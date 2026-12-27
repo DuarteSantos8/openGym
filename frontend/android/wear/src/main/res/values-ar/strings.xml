@@ -32,6 +32,7 @@
     <string name="checkin_title">كيف حالك اليوم؟</string>
     <string name="complication_desc">مجموعاتك حتى الآن، أو سلسلتك.</string>
     <string name="continue_workout">متابعة التمرين</string>
+    <string name="could_not_save">تعذر الحفظ</string>
     <string name="crown_hint">أدر التاج للتغيير.</string>
     <string name="discard_workout">تجاهل التمرين</string>
     <string name="discard_workout_q">تجاهل التمرين؟</string>

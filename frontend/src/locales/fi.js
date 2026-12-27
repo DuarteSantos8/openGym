@@ -2416,6 +2416,8 @@ export default {
   "Install Health Connect to share workouts and weigh-ins with other apps.": "Asenna Health Connect, niin voit jakaa treenit ja punnitukset muiden sovellusten kanssa.",
   "Update Health Connect to share workouts and weigh-ins with other apps.": "Päivitä Health Connect, niin voit jakaa treenit ja punnitukset muiden sovellusten kanssa.",
   "Permission withdrawn. Tap to allow again": "Lupa peruttu. Salli uudelleen napauttamalla",
+  "Send sets as segments": "Lähetä sarjat osioina",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "Jokaisen sarjan liike ja toistot lähetetään voimatreenien mukana. Poista käytöstä Samsung Healthia varten, koska se ohittaa treenit, joissa niitä on.",
   "Workouts and weigh-ins go to Health Connect when you finish or change them.": "Treenit ja punnitukset siirtyvät Health Connectiin, kun saat ne valmiiksi tai muokkaat niitä.",
   "Health Connect permission not granted": "Health Connect -lupaa ei ole myönnetty",
   "Could not write to Health Connect": "Kirjoittaminen Health Connectiin epäonnistui",

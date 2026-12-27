@@ -166,4 +166,9 @@ describe('the native sides', () => {
     expect(java).toMatch(/"-kcal"/)
     expect(manifest).toMatch(/android\.permission\.health\.WRITE_ACTIVE_CALORIES_BURNED/)
   })
+  it('Health Connect writes a TotalCaloriesBurnedRecord beside the session when allowed', () => {
+    expect(java).toMatch(/new TotalCaloriesBurnedRecord\(/)
+    expect(java).toMatch(/"-total-kcal"/)
+    expect(manifest).toMatch(/android\.permission\.health\.WRITE_TOTAL_CALORIES_BURNED/)
+  })
 })

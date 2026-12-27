@@ -437,7 +437,7 @@ public class WatchBridgePlugin extends Plugin {
         long seq = map.getLong("seq", 0);
         boolean added = false;
         synchronized (LOCK) {
-            JSONArray next = json == null ? null : WatchEventQueue.add(readQueue(ctx), json, seq);
+            JSONArray next = json == null ? null : WatchEventQueue.add(readQueue(ctx), json, seq, "wear");
             if (next != null) added = writeQueue(ctx, next);
         }
         // On disk first: only then is the watch's copy let go of. A bad item is let go of too.
@@ -466,7 +466,7 @@ public class WatchBridgePlugin extends Plugin {
     static boolean storeEvent(Context ctx, String json, long seq) {
         synchronized (LOCK) {
             JSONArray before = readQueue(ctx);
-            JSONArray next = WatchEventQueue.add(before, json, seq);
+            JSONArray next = WatchEventQueue.add(before, json, seq, "garmin");
             return next != null && next != before && writeQueue(ctx, next);
         }
     }

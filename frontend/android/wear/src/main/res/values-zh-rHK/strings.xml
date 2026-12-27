@@ -32,6 +32,7 @@
     <string name="checkin_title">今天感覺如何？</string>
     <string name="complication_desc">目前完成的組數，或你的連續週數。</string>
     <string name="continue_workout">繼續訓練</string>
+    <string name="could_not_save">儲存失敗</string>
     <string name="crown_hint">轉動錶冠來更改。</string>
     <string name="discard_workout">捨棄本次訓練</string>
     <string name="discard_workout_q">捨棄本次訓練？</string>

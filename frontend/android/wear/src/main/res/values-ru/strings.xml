@@ -32,6 +32,7 @@
     <string name="checkin_title">Как ты сегодня?</string>
     <string name="complication_desc">Подходы на сейчас или ваша серия недель.</string>
     <string name="continue_workout">Продолжить тренировку</string>
+    <string name="could_not_save">Не удалось сохранить</string>
     <string name="crown_hint">Поверните колёсико, чтобы изменить.</string>
     <string name="discard_workout">Отменить тренировку</string>
     <string name="discard_workout_q">Отменить тренировку?</string>

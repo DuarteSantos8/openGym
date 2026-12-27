@@ -76,7 +76,9 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
   carries its average and maximum, exactly the `hr` the Apple Watch sends; a set ticked on the
   phone gets its heart rate from the watch afterwards, measured from the set's start to the
   phone's tick (`setHr`, `SessionCore.phoneTicks`), and the rest after a set sends its own
-  reading once it is over (`setHr` with `restHr`: ran out, skipped, the next set logged, or the end). Three hours with nothing happening in the
+  reading once it is over (`setHr` with `restHr`: ran out, skipped, the next set logged, or the end).
+  At workout end, the watch also queues a `workoutHr` event with the session's 5-second averaged
+  heart-rate samples for Health Connect. Three hours with nothing happening in the
   workout (`SensorPlan`) and the sensor rests; the next set or phone change wakes it.
 - **Ongoing activity**, **Tile** (streak and today's plan, or the sets as a ring and the exercise
   up next, plus the waiting count) and **complication** (sets done as a ring, else the streak;
@@ -171,7 +173,13 @@ it again, each time waiting twice as long (20 s up to 10 min, `OutboxCore.wait`)
 the link every 30 s while a workout runs. The watch also checks in (`watchStatus`, at most every six
 hours and after an update), which is what "Last heard" in the status pill of the phone's Settings shows. `WatchListenerService` on the phone writes each to a
 queue file (even with the app closed), then deletes the item; the page drains the queue, applies
-each event once by its id and acknowledges it (`WatchEventQueue.java`). Capabilities:
+each event once by its id and acknowledges it (`WatchEventQueue.java`). Both `OutboxCore` on the
+watch and `WatchEventQueue.java` on the phone keep `workoutHr` events in a separate cap of
+`MAX_WORKOUT_HR = 20` unapplied sessions (independent of action events, `MAX = 1000` on the watch
+and `MAX = 500` on the phone). If more than 20 finished workouts accumulate offline before the
+phone page applies them, older workouts remain recoverable with their sets and any per-set
+`hr`/`restHr`, while evicted detailed 5-second session `workoutHr` series are intentionally not
+recoverable on reconnect. Capabilities:
 `opengym_phone` (phone app) and `opengym_wear` (watch app) let each side find the other.
 
 Without Google Play services or without the watch app, `status()` says "no watch" and the page

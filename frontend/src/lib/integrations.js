@@ -108,7 +108,7 @@ export const PILL = {
 
 // Every read counts: a phone that only reads vitals or sport is connected too.
 const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
-const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healthOn(h) && h.readError === 'permission')))
+const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || h.removing || (healthOn(h) && h.readError === 'permission')))
 
 /**
  * What a card shows here, or null when it does not show at all.

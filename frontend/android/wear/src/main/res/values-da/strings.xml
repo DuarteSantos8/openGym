@@ -32,6 +32,7 @@
     <string name="checkin_title">Hvordan har du det i dag?</string>
     <string name="complication_desc">Dine sæt indtil nu, eller din streak.</string>
     <string name="continue_workout">Fortsæt passet</string>
+    <string name="could_not_save">Kunne ikke gemme</string>
     <string name="crown_hint">Drej på kronen for at ændre det.</string>
     <string name="discard_workout">Kassér træningen</string>
     <string name="discard_workout_q">Kasser passet?</string>

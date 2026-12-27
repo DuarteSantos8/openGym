@@ -72,6 +72,7 @@ object WearStore {
     val keypadOpen = MutableStateFlow(false)
     private val _summary = MutableStateFlow<WorkoutSummary?>(null)
     val summary: StateFlow<WorkoutSummary?> = _summary
+    val finishFailed = MutableStateFlow(false)
     private val _heartRate = MutableStateFlow<Int?>(null)
     val heartRate: StateFlow<Int?> = _heartRate
     // heartRate skips equal values; this counts every reading so the Pulse page redraws on each
@@ -108,8 +109,9 @@ object WearStore {
     /** Always On (wrist down): outlines, nothing moves (MainActivity's AmbientLifecycleObserver). */
     val ambient = MutableStateFlow(false)
 
-    // Heart-rate readings since the workout started, for a set's avg/max and the summary's.
-    private val readings = ArrayDeque<Pair<Long, Int>>()
+    // Heart-rate readings since the workout started: recent raw readings for set/rest calculations
+    // plus downsampled history so long workouts keep their full session timeline (#1370).
+    private val readings = HrHistory()
     private var setFrom = 0L
     private var seenAt = 0L
     /** The last change to the running workout, made here or from the phone (the Apple Watch's activityAt). */
@@ -244,15 +246,23 @@ object WearStore {
         val gone = before.workout
         // The phone ended the workout the watch had (finished or discarded there).
         if (gone != null && after.workout == null) {
-            closeRest(now())
+            val end = SessionCore.endedAt(snap, gone.id, off, now())
+            closeRest(end)
             val discarded = snap.discarded?.contains(gone.id) == true
-            _summary.value = if (discarded) null else SessionCore.summary(gone, now().toDouble(), endedOnPhone = true, hr = hrOf(0), kcal = _calories.value)
+            val paused = snap.paused == true
+            if (!discarded && !paused) sendWorkoutHr(gone.id, end)
+            _summary.value = if (discarded || paused) null else SessionCore.summary(gone, end.toDouble(), endedOnPhone = true, hr = hrOf(0, end), kcal = _calories.value)
             stopHold(); stopHoldCount(); stopRest(); closeFix()
             readings.clear()
         }
         if (gone?.id != after.workout?.id && after.workout != null) {
             // Another workout: the last one's rest ends here, and its stamp with it (protocol 2, rule 2).
-            if (gone != null) { closeRest(now()); stopRest() }
+            if (gone != null) {
+                val end = SessionCore.endedAt(snap, gone.id, off, now())
+                closeRest(end)
+                if (snap.discarded?.contains(gone.id) != true && snap.paused != true) sendWorkoutHr(gone.id, end)
+                stopRest()
+            }
             noteRestAt(0.0, after.workout.id)
             readings.clear(); setFrom = now(); seenAt = now(); _summary.value = null; restAfter = null
             kcal.switchTo(after.workout.id); _calories.value = null
@@ -664,20 +674,33 @@ object WearStore {
     /* ---------- finishing ---------- */
 
     /** Finish (a 1 s hold on the Overview): saved on the phone, as its Finish and save. */
-    fun finish(at: Long = now(), idle: Boolean = false, left: Boolean = false) {
+    fun finish(at: Long = now(), idle: Boolean = false, left: Boolean = false): Boolean {
+        finishFailed.value = false
         // Finished mid-hold: the seconds held so far are that set, not lost.
         if (!idle && _hold.value != null) endHold(early = true)
         val before = _state.value
-        val w = before.workout ?: return
-        closeRest(minOf(at, now()))
+        val w = before.workout ?: return false
+        val end = minOf(at, now())
+        val hadRest = restAfter != null
+        val restHrEvent = buildRestHrEvent(end)
+        val finishId = UUID.randomUUID().toString()
+        val hrEvent = buildWorkoutHrEvent(w.id, end, finishId = finishId)
         // An idle end is saved at the last set plus rest, but the count runs to now: none sent, the phone estimates.
         val kcal = if (idle) null else _calories.value
-        val (s1, event) = SessionCore.finish(before, at.toDouble(), UUID.randomUUID().toString(), idle = idle, left = left, kcal = kcal)
-        event?.let { PhoneLink.send(app, it) }
-        _summary.value = SessionCore.summary(w, at.toDouble(), hr = hrOf(0), kcal = kcal)
+        val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
+        if (!PhoneLink.sendBatch(app, listOfNotNull(restHrEvent, hrEvent, event))) {
+            finishFailed.value = true
+            return false
+        }
+        if (hadRest) {
+            restAfter = null
+            setFrom = end
+        }
+        _summary.value = SessionCore.summary(w, at.toDouble(), hr = hrOf(0, end), kcal = kcal)
         endAll()
         commit(s1)
         // No finish taps here: the summary's medal plays its own when it is seen (Medal.beats).
+        return true
     }
 
     fun discard() {
@@ -969,16 +992,27 @@ object WearStore {
     fun onHeartRate(bpm: Int, at: Long = now()) {
         if (bpm !in 25..250) return
         _heartRate.value = bpm
-        readings.addLast(at to bpm)
-        while (readings.size > 20_000) readings.removeFirst()
+        readings.add(at, bpm)
         _readingCount.value++
     }
 
     // The calories stay with the workout: an exercise restarted mid-workout adds to them (KcalCount).
     fun clearHeartRate() { _heartRate.value = null }
 
-    /** The workout's heart-rate readings so far (time, bpm), for the Pulse page. */
-    fun heartSamples(): List<Pair<Long, Int>> = readings.toList()
+    /** The workout's heart-rate readings so far (time, bpm), for the Pulse page chart. */
+    fun heartSamples(): List<Pair<Long, Int>> = readings.samples()
+
+    /** Exact seconds in each HR zone Z1..Z5 across archived and raw readings, for the Zones page. */
+    fun heartTimeInZones(maxHr: Double): List<Double> = readings.timeInZones(maxHr)
+
+    /** Most recent heart-rate reading (bpm), for highlighting the current zone on the Zones page. */
+    fun heartLatestBpm(): Int? = readings.latestBpm()
+
+    /** Exact weighted session average bpm across archived and raw readings, for the Pulse page. */
+    fun heartAverage(): Int? = readings.average()
+
+    /** Exact session min..max bpm across archived and raw readings, for the Pulse page. */
+    fun heartRange(): IntRange? = readings.range()
 
     private val kcal = KcalCount()
     private val _calories = MutableStateFlow<Double?>(null)
@@ -1025,22 +1059,37 @@ object WearStore {
     private data class RestAfter(val exId: String, val entryIdx: Int, val setIdx: Int, val wid: String, val from: Long, val sid: String? = null)
     private var restAfter: RestAfter? = null
 
+    /** Builds the closing rest heart-rate event without clearing restAfter or moving setFrom. */
+    private fun buildRestHrEvent(end: Long): Event? {
+        val r = restAfter ?: return null
+        return hrOf(r.from, end)?.let { SessionCore.setHrEvent(r.wid, r.exId, r.entryIdx, r.setIdx, UUID.randomUUID().toString(), restHr = it, sid = r.sid) }
+    }
+
     /**
      * The rest after a set is over (it ran out, was skipped, the next set was logged, the workout
      * ended): its heart rate goes to that set as a setHr's restHr, and the next set counts from here.
      */
     private fun closeRest(end: Long) {
-        val r = restAfter ?: return
+        if (restAfter == null) return
+        val ev = buildRestHrEvent(end)
         restAfter = null
         setFrom = end
-        hrOf(r.from, end)?.let { PhoneLink.send(app, SessionCore.setHrEvent(r.wid, r.exId, r.entryIdx, r.setIdx, UUID.randomUUID().toString(), restHr = it, sid = r.sid)) }
+        ev?.let { PhoneLink.send(app, it) }
     }
 
     /** avg and max of the readings from `from` up to `to` (ms), or null without any (the phone's sanitizeHr shape). */
-    private fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? {
-        val xs = readings.filter { it.first in from..to }.map { it.second }
-        if (xs.isEmpty()) return null
-        return xs.average().roundToInt() to xs.max()
+    private fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? = readings.hrOf(from, to)
+
+    /** Builds the workout's session heart-rate and 5-second averaged samples event (#1370). */
+    private fun buildWorkoutHrEvent(wid: String?, end: Long, finishId: String? = null): Event? {
+        val id = wid?.takeIf { it.isNotEmpty() } ?: return null
+        val out = readings.export(end) ?: return null
+        return SessionCore.workoutHrEvent(id, end, UUID.randomUUID().toString(), out.avg to out.max, out.count, out.samples, finishId = finishId)
+    }
+
+    /** Sends the workout's session heart rate and 5-second averaged samples to the phone (#1370). */
+    private fun sendWorkoutHr(wid: String?, end: Long, finishId: String? = null) {
+        buildWorkoutHrEvent(wid, end, finishId = finishId)?.let { PhoneLink.send(app, it) }
     }
 
     /* ---------- saving and telling the rest of the watch ---------- */
@@ -1054,7 +1103,10 @@ object WearStore {
             activityAt = now(); sensorsResting = false
         }
         _state.value = s
-        if (wasId != s.workout?.id) dropStaleStills(s.workout?.id)
+        if (wasId != s.workout?.id) {
+            dropStaleStills(s.workout?.id)
+            finishFailed.value = false
+        }
         prefs.edit().putString("state", WireJson.encodeToString(SessionState.serializer(), s)).apply()
         if (had != (s.workout != null) || s.workout != null) WorkoutService.sync(app)
         refreshSurfacesSoon()

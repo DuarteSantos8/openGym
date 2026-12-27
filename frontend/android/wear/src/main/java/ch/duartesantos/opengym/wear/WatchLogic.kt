@@ -434,7 +434,7 @@ sealed class SyncState {
  */
 fun OutboxCore.waitingSets(o: Outbox): Int = o.items.count { !it.delivered && eventType(it) == "setDone" }
 
-fun OutboxCore.eventType(item: OutItem): String? = try {
+fun OutboxCore.eventType(item: OutItem): String? = item.type ?: try {
     WireJson.parseToJsonElement(item.json).jsonObject["type"]?.jsonPrimitive?.content
 } catch (_: Exception) { null }
 

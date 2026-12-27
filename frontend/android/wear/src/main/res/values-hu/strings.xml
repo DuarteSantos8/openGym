@@ -32,6 +32,7 @@
     <string name="checkin_title">Hogy vagy ma?</string>
     <string name="complication_desc">Az eddigi sorozataid vagy a heti sorozatod.</string>
     <string name="continue_workout">Edzés folytatása</string>
+    <string name="could_not_save">Nem sikerült menteni</string>
     <string name="crown_hint">Forgasd a koronát a módosításhoz.</string>
     <string name="discard_workout">Edzés elvetése</string>
     <string name="discard_workout_q">Elveted az edzést?</string>

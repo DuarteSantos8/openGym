@@ -330,6 +330,49 @@ class OfflineSyncTest {
         assertEquals(4L, o.items.last().seq)
     }
 
+    @Test fun workoutHrEventsNeverEvictWorkoutActionsFromOutbox() {
+        var o = Outbox()
+        for (i in 1..OutboxCore.MAX) {
+            o = OutboxCore.add(o, setEvent("s$i"))!!.first
+        }
+        for (i in 1..(OutboxCore.MAX_WORKOUT_HR + 5)) {
+            val ev = SessionCore.workoutHrEvent("w-$i", t0.toLong() + i, "hr-$i", 130 to 150, 2, listOf(t0.toLong() to 130))
+            o = OutboxCore.add(o, ev)!!.first
+        }
+        val actions = o.items.filter { type(it) != "workoutHr" }
+        val hrs = o.items.filter { type(it) == "workoutHr" }
+        assertEquals(OutboxCore.MAX, actions.size)
+        assertEquals("s1", actions.first().id)
+        assertEquals("s${OutboxCore.MAX}", actions.last().id)
+        assertEquals(OutboxCore.MAX_WORKOUT_HR, hrs.size)
+        assertEquals("hr-6", hrs.first().id)
+        assertEquals("hr-${OutboxCore.MAX_WORKOUT_HR + 5}", hrs.last().id)
+    }
+
+    @Test fun addAllPersistsFinishAndWorkoutHrTogether() {
+        val fin = JsonObject(mapOf(
+            "id" to JsonPrimitive("fin-1"),
+            "type" to JsonPrimitive("finish"),
+            "wid" to JsonPrimitive("w-1"),
+            "at" to JsonPrimitive(t0.toLong() + 60_000L),
+        ))
+        val hr = SessionCore.workoutHrEvent("w-1", t0.toLong() + 60_000L, "hr-1", 132 to 155, 2, listOf(t0.toLong() to 132), finishId = "fin-1")
+        val (outbox, added) = OutboxCore.addAll(Outbox(), listOf(hr, fin))
+        assertEquals(listOf("hr-1", "fin-1"), added.map { it.id })
+        assertEquals(listOf("hr-1", "fin-1"), outbox.items.map { it.id })
+        assertEquals(listOf(1L, 2L), outbox.items.map { it.seq })
+        assertEquals("fin-1", (WireJson.parseToJsonElement(outbox.items[0].json).jsonObject["finishId"] as? JsonPrimitive)?.content)
+    }
+
+    @Test fun parsesPausedSnapshotFlag() {
+        val paused = Snapshot.parse("""{"v":2,"unit":"kg","active":null,"ready":null,"paused":true}""")
+        assertNotNull(paused)
+        assertEquals(true, paused!!.paused)
+        val normal = Snapshot.parse("""{"v":2,"unit":"kg","active":null,"ready":null}""")
+        assertNotNull(normal)
+        assertNull(normal!!.paused)
+    }
+
     /** The watch hears that the phone stored an event only if its listener is told of the deletion. */
     @Test fun theListenerIsToldOfEveryPathItHandles() {
         val manifest = File("src/main/AndroidManifest.xml").readText()

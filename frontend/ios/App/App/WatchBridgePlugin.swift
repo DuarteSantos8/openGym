@@ -443,6 +443,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         guard let data = json.data(using: .utf8),
               let event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let id = event["id"] as? String else { return nil }
+        if (event["type"] as? String) == "workoutHr" { return nil }
         // Stored (or there already) is what the answer to the watch means: an event that could not
         // be written is not named, so the watch keeps sending it instead of counting it delivered.
         var stored = true, added = false

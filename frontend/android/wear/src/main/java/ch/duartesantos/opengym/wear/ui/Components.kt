@@ -427,7 +427,7 @@ fun SyncLine(state: SyncState, showSynced: Boolean = true, heard: Boolean = true
  * One tick when it starts. TalkBack: a plain action (a double tap there is never a stray one).
  */
 @Composable
-fun HoldToFinish(modifier: Modifier = Modifier, onDone: () -> Unit) {
+fun HoldToFinish(modifier: Modifier = Modifier, onDone: () -> Boolean) {
     val a = LocalAccent.current
     val dim = LocalAmbient.current
     val reduce = LocalReduceMotion.current
@@ -442,14 +442,20 @@ fun HoldToFinish(modifier: Modifier = Modifier, onDone: () -> Unit) {
             .clip(CircleShape)
             .background(if (dim) Color.Transparent else Og.Surface2)
             .border(1.5.dp, a.accent, CircleShape)
-            .semantics { contentDescription = said; role = Role.Button; onClick { onDone(); true } }
+            .semantics {
+                contentDescription = said; role = Role.Button
+                onClick {
+                    if (!onDone()) scope.launch { progress.snapTo(0f) }
+                    true
+                }
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     val run = scope.launch {
                         progress.animateTo(1f, tween((HOLD_MS * (1 - progress.value)).toInt(), easing = LinearEasing))
-                        onDone()
+                        if (!onDone()) progress.snapTo(0f)
                     }
                     waitForUpOrCancellation()
                     if (progress.value < 1f) {

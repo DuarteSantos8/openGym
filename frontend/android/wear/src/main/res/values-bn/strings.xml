@@ -32,6 +32,7 @@
     <string name="checkin_title">আজ কেমন আছ?</string>
     <string name="complication_desc">এখন পর্যন্ত আপনার সেট, বা আপনার স্ট্রিক।</string>
     <string name="continue_workout">ওয়ার্কআউট চালিয়ে যান</string>
+    <string name="could_not_save">সেভ করা যায়নি</string>
     <string name="crown_hint">বদলাতে ক্রাউন ঘোরান।</string>
     <string name="discard_workout">ওয়ার্কআউট বাদ দিন</string>
     <string name="discard_workout_q">ওয়ার্কআউট বাদ দেবেন?</string>

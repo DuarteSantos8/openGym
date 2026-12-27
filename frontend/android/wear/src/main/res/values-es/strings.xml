@@ -32,6 +32,7 @@
     <string name="checkin_title">¿Qué tal estás hoy?</string>
     <string name="complication_desc">Tus series hasta ahora, o tu racha.</string>
     <string name="continue_workout">Continuar entrenamiento</string>
+    <string name="could_not_save">No se pudo guardar</string>
     <string name="crown_hint">Gira la corona para cambiarlo.</string>
     <string name="discard_workout">Descartar entrenamiento</string>
     <string name="discard_workout_q">¿Descartar entrenamiento?</string>

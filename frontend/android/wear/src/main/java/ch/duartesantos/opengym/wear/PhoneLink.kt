@@ -43,20 +43,35 @@ object PhoneLink {
         return saved ?: Outbox(seq = p.getLong("seq", 0))
     }
 
-    private fun save(ctx: Context, o: Outbox) {
+    private fun save(ctx: Context, o: Outbox, rollbackOnFail: Boolean): Boolean {
+        val p = prefs(ctx)
+        val prevJson = if (rollbackOnFail) p.getString(OUTBOX, null) else null
+        val prevSeq = if (rollbackOnFail) p.getLong("seq", 0) else 0
         // commit, not apply: the outbox is the event's only copy until the Data Layer has it.
-        prefs(ctx).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        val ok = p.edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        if (!ok && rollbackOnFail) {
+            val restore = p.edit()
+            if (prevJson != null) restore.putString(OUTBOX, prevJson) else restore.remove(OUTBOX)
+            restore.putLong("seq", prevSeq).apply()
+            return false
+        }
         waiting.value = OutboxCore.waiting(o)
         val sets = OutboxCore.waitingSets(o)
         val changed = sets != waitingSets.value
         waitingSets.value = sets
         if (changed) WearStore.refreshSurfacesSoon()
+        return ok
     }
 
     private fun <T> edit(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
         val (o, out) = fn(load(ctx))
-        save(ctx, o)
+        save(ctx, o, rollbackOnFail = false)
         out
+    }
+
+    private fun <T> editChecked(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): Pair<Boolean, T> = synchronized(this) {
+        val (o, out) = fn(load(ctx))
+        save(ctx, o, rollbackOnFail = true) to out
     }
 
     /** One event for the phone: saved in the outbox, then sent. */
@@ -67,6 +82,18 @@ object PhoneLink {
         val withOff = RestEvents.withOff(event, WearStore.clockOff())
         val item = edit(app) { o -> OutboxCore.add(o, withOff) ?: (o to null) } ?: return
         io.launch { put(app, listOf(item)); refreshNear(app) }
+    }
+
+    /** Multiple events for the phone: committed to the outbox together in one atomic save, then sent. */
+    fun sendBatch(ctx: Context, events: List<Event>): Boolean {
+        if (events.isEmpty()) return true
+        val app = ctx.applicationContext
+        val off = WearStore.clockOff()
+        val withOff = events.map { RestEvents.withOff(it, off) }
+        val (saved, items) = editChecked(app) { o -> OutboxCore.addAll(o, withOff) }
+        if (!saved) return false
+        if (items.isNotEmpty()) io.launch { put(app, items); refreshNear(app) }
+        return true
     }
 
     /** The phone applied these: out of the outbox. Then whatever is due goes out again. */

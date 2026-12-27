@@ -2353,6 +2353,8 @@ export default {
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Telepítsd a Health Connectet, hogy megoszthasd az edzéseket és mérlegeléseket más appokkal.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Frissítsd a Health Connectet, hogy megoszthasd az edzéseket és mérlegeléseket más appokkal.',
   'Permission withdrawn. Tap to allow again': 'Engedély visszavonva — koppints az újbóli megadáshoz',
+  "Send sets as segments": "Sorozatok küldése szakaszokként",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "Minden sorozat gyakorlata és ismétlésszáma az erőedzésekkel együtt kerül elküldésre. Kapcsold ki a Samsung Health használatához, mert az kihagyja az ezeket tartalmazó edzéseket.",
   'Workouts and weigh-ins go to Health Connect when you finish or change them.': 'Az edzések és mérlegelések a befejezésükkor vagy módosításukkor a Health Connectbe kerülnek.',
   'Health Connect permission not granted': 'A Health Connect engedély nincs megadva',
   'Could not write to Health Connect': 'Nem sikerült írni a Health Connectbe',
