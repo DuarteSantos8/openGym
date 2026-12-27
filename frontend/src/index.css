@@ -2654,6 +2654,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* Eight small moves a second, not sixty: on a 90 s rest each is half a pixel, and a bar that glides
    had the phone drawing every frame of every rest. */
 #timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s steps(8);will-change:transform}
+#timer.countin .bar i{transition-timing-function:linear}   /* three seconds across the whole bar: steps would be jumps of 15 px */
 [dir="rtl"] #timer .bar i{transform-origin:right center}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
    gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the

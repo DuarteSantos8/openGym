@@ -83,4 +83,6 @@ it('the tab bar labels stop growing on a narrow phone, and every tab stays 44 px
 // A rest is the longest thing on screen in a workout: a gliding bar kept the phone drawing at 60 fps.
 it('the rest bar moves in steps, not every frame', () => {
   expect(rule('#timer .bar i')).toMatch(/transition:transform 1s steps\(\d\)/)
+  // the three seconds before a hold cross the whole bar, which must glide
+  expect(rule('#timer.countin .bar i')).toContain('transition-timing-function:linear')
 })
