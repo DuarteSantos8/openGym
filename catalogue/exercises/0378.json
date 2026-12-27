@@ -9,15 +9,18 @@
     "rhomboids"
   ],
   "category": "strength",
-  "description": "Bent forward, you swing dumbbells out to the sides with a soft elbow bend. It builds the rear shoulders and upper back.",
+  "description": "Seated and bent forward, you raise dumbbells out to the sides with nearly straight arms. It builds the rear shoulders and upper back.",
   "instructions": [
-    "Stand with your feet shoulder-width apart and hold a dumbbell in each hand.",
-    "Bend your knees slightly and hinge forward at the hips, keeping your back straight.",
-    "Extend your arms straight down towards the ground, palms facing each other.",
-    "Keeping a slight bend in your elbows, lift your arms out to the sides and squeeze your shoulder blades together.",
-    "Pause for a moment at the top, then slowly lower your arms back down to the starting position.",
+    "Sit on the edge of a bench with a dumbbell in each hand.",
+    "Lean forward from the hips with your back straight and let your arms hang, palms facing each other.",
+    "Keep your arms nearly straight and raise them out to the sides to shoulder height.",
+    "Squeeze your shoulder blades together.",
+    "Pause for a moment at the top, then slowly lower your arms back down.",
     "Repeat for the desired number of repetitions."
   ],
   "femaleVariant": "2392",
-  "textSource": "exercisedb"
+  "textSource": "exercisedb",
+  "needs": [
+    "bench"
+  ]
 }

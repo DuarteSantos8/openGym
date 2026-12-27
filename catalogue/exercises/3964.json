@@ -3,6 +3,9 @@
   "name": "twist push up",
   "bodyPart": "chest",
   "equipment": "body weight",
+  "needs": [
+    "bench"
+  ],
   "target": "pectorals",
   "secondaryMuscles": [
     "triceps",
@@ -10,13 +13,14 @@
     "obliques"
   ],
   "category": "calisthenics",
-  "description": "A push up with a rotation at the top. It trains the chest and arms and adds core work.",
+  "description": "A push-up with one arm on a bench and most of the weight on the floor hand. It trains the chest and arms, and the uneven support adds core work.",
   "instructions": [
-    "Start in a high plank with hands under your shoulders.",
-    "Lower your chest to the floor.",
-    "Push up and rotate one arm toward the ceiling.",
-    "Return the hand to the floor.",
-    "Alternate sides each rep."
+    "Place one arm on a bench with the elbow bent to about 90 degrees and the other hand on the floor.",
+    "Straighten your legs behind you and keep your body in a straight line.",
+    "Lower your chest with most of your weight on the floor hand. The side on the bench moves less.",
+    "Push back up mainly with the floor arm. The side on the bench rises a little too.",
+    "Finish your reps, then switch sides."
   ],
-  "textSource": "opengym"
+  "textSource": "opengym",
+  "side": true
 }

@@ -302,12 +302,12 @@
     ]
   },
   "1030": {
-    "name": "Pec deck -aukaisu",
-    "description": "Laitteella tehtävä rinta-aukaisu, jossa kädet tuodaan yhteen rinnan eteen. Eristää rintalihakset.",
+    "name": "Vipunosto rinnalle pec deck -laitteessa",
+    "description": "Laitteella tehtävä vipunosto, jossa kädet tuodaan yhteen rinnan eteen. Eristää rintalihakset.",
     "instructions": [
       "Istu pec deck -laitteeseen selkä suorana ja laitteen varret rinnan korkeudella.",
       "Aseta kyynärvarret tai kädet pehmusteille niin, että kyynärpäät ovat hieman koukussa.",
-      "Vie kädet yhteen rinnan edessä.",
+      "Tuo kädet yhteen rinnan eteen.",
       "Purista hetki ja avaa sitten rauhallisesti, kunnes tunnet rinnassa venytyksen.",
       "Pidä hartiat alhaalla ja takana."
     ]
@@ -759,7 +759,7 @@
     ]
   },
   "1074": {
-    "name": "Aukaisu harjoitushihnoilla",
+    "name": "Vipunosto rinnalle harjoitushihnoilla",
     "description": "Avaa käsivarret leveästi hihnoja vasten. Se venyttää ja vahvistaa rintalihaksia.",
     "instructions": [
       "Seiso selkä kiinnityspisteeseen päin kädet rinnan korkeudella.",
@@ -925,8 +925,8 @@
     ]
   },
   "1090": {
-    "name": "Käänteinen aukaisu harjoitushihnoilla",
-    "description": "Käänteinen aukaisu harjoitushihnoilla. Se treenaa takaolkapäitä ja yläselkää.",
+    "name": "Vipunosto taakse harjoitushihnoilla",
+    "description": "Vipunosto taakse harjoitushihnoilla. Se treenaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Tartu kahvoihin ja nojaa taakse kädet suorina.",
       "Pidä keho suorana.",
@@ -1369,8 +1369,8 @@
     ]
   },
   "1130": {
-    "name": "Aktivoiva käänteinen aukaisu harjoitushihnoilla",
-    "description": "Hihnoilla tehtävä käänteinen aukaisu, joka kuormittaa takaolkapäitä ja yläselkää ja parantaa ryhtiä.",
+    "name": "Aktivoiva vipunosto taakse harjoitushihnoilla",
+    "description": "Hihnoilla tehtävä vipunosto taakse, joka kuormittaa takaolkapäitä ja yläselkää ja parantaa ryhtiä.",
     "instructions": [
       "Tartu kahvoihin ja nojaa taakse kädet suorina edessäsi.",
       "Pidä kehosi suorassa linjassa.",
@@ -1477,15 +1477,15 @@
     ]
   },
   "1139": {
-    "name": "Saksiaukaisu harjoitushihnoilla",
-    "description": "Hihnoilla tehtävä aukaisu käyntiasennossa. Treenaa olkapäitä ja rintaa.",
+    "name": "Vipunosto taakse harjoitushihnoilla, toinen käsi ylös ja toinen alas",
+    "description": "Hihnoilla tehtävä vipunosto taakse, jossa toinen käsi avautuu ylös ja toinen alas. Kuormittaa takaolkapäitä ja yläselkää.",
     "instructions": [
-      "Tartu kahvoihin, astu käyntiasentoon ja nojaa hieman eteenpäin.",
-      "Pidä kädet kevyesti koukussa ja edessäsi.",
-      "Avaa kädet leveästi sivuille.",
-      "Purista liikkeen lopussa nostamatta hartioita korviin.",
-      "Tuo kädet hallitusti takaisin yhteen.",
-      "Vaihda etujalkaa puolivälissä."
+      "Seiso kasvot kiinnityspisteeseen päin ja tartu kahvoihin.",
+      "Nojaa taaksepäin jalat rinnakkain.",
+      "Pidä vartalo suorassa linjassa ja kädet lähes suorina edessäsi.",
+      "Avaa toinen käsi ylös ja toinen alas.",
+      "Purista lapoja yhteen ja palaa hitaasti.",
+      "Vaihda ylös nousevaa kättä ja jatka vuorotellen."
     ]
   },
   "1140": {
@@ -1586,14 +1586,14 @@
   },
   "1149": {
     "name": "Ojentajapunnerrus jalat harjoitushihnoissa",
-    "description": "Laske otsa kahvojen väliin ja punnerra ylös. Tehokas ojentajaliike harjoitushihnoilla.",
+    "description": "Punnerrus kyynärvarsien varasta jalat harjoitushihnoissa. Kyynärpäiden ojennus kuormittaa ojentajia tehokkaasti, ja hihnat haastavat keskivartaloa.",
     "instructions": [
-      "Tartu kahvoihin ja nojaa eteenpäin kädet suorina.",
+      "Aseta jalat hihnoihin ja kyynärvarret lattiaan kädet noin hartioiden leveydellä ja eteenpäin osoittaen.",
       "Pidä vartalo suorassa linjassa.",
-      "Koukista kyynärpäät ja laske otsa käsien väliin.",
-      "Pidä kyynärpäät osoittamassa eteenpäin.",
-      "Punnerra takaisin ylös, kunnes kädet ovat suorina.",
-      "Siirrä jalkoja taaksepäin haasteen lisäämiseksi."
+      "Paina kämmenillä lattiaa ja nosta kyynärvarret irti lattiasta.",
+      "Pidä kyynärpäät lähellä kylkiä äläkä päästä niitä leviämään sivuille.",
+      "Punnerra ylös, kunnes kädet ovat suorina.",
+      "Laske kyynärvarret hallitusti takaisin lattiaan ja toista."
     ]
   },
   "1150": {
@@ -2755,8 +2755,8 @@
     ]
   },
   "1262": {
-    "name": "Yhden käden aukaisu alaviistossa taljassa",
-    "description": "Yhden käden aukaisu alaviistossa taljalla. Harjoittaa rinnan alaosaa.",
+    "name": "Yhden käden vipunosto rinnalle alaviistopenkillä taljassa",
+    "description": "Yhden käden vipunosto taljassa alaviistopenkillä. Harjoittaa rinnan alaosaa.",
     "instructions": [
       "Kiinnitä D-kahva alataljaan ja aseta penkki alaviistoon.",
       "Asetu makaamaan penkille pää laitteeseen päin ja tartu kahvaan oikealla kädellä.",
@@ -2767,8 +2767,8 @@
     ]
   },
   "1263": {
-    "name": "Yhden käden aukaisu jumppapallolla taljassa",
-    "description": "Yhden käden talja-aukaisu istuen jumppapallolla. Harjoittaa rintaa ja keskivartaloa.",
+    "name": "Yhden käden vipunosto rinnalle jumppapallolla taljassa",
+    "description": "Yhden käden vipunosto taljassa istuen jumppapallolla. Harjoittaa rintaa ja keskivartaloa.",
     "instructions": [
       "Istu jumppapallolle jalat tukevasti lattialla ja selkä suorana.",
       "Pidä kiinni taljan kahvasta yhdellä kädellä ja ojenna käsi sivulle lattian suuntaisesti.",
@@ -2779,11 +2779,11 @@
     ]
   },
   "1264": {
-    "name": "Yhden käden aukaisu vinossa jumppapallolla taljassa",
-    "description": "Yhden käden vinoaukaisu taljassa jumppapallolla. Se harjoittaa ylärintaa.",
+    "name": "Yhden käden vipunosto rinnalle vinoasennossa jumppapallolla taljassa",
+    "description": "Yhden käden vipunosto taljassa vinoasennossa jumppapallolla. Se harjoittaa ylärintaa.",
     "instructions": [
-      "Istu jumppapallolle jalat lattialla ja selkä nojaten vinopenkkiin.",
-      "Pidä taljan kahvasta kiinni yhdellä kädellä käsi ojennettuna ja kämmen sisäänpäin.",
+      "Nojaa selkä jumppapalloon noin 45 asteen kulmassa jalat tukevasti lattiassa.",
+      "Pidä alataljan kahvasta kiinni yhdellä kädellä käsi ojennettuna ja kämmen sisäänpäin.",
       "Pidä kyynärpää kevyesti koukussa ja laske käsi hallitusti sivulle olkapään korkeudelle.",
       "Pysähdy hetkeksi ja tuo käsi takaisin aloitusasentoon rintalihaksia supistamalla.",
       "Tee haluamasi määrä toistoja ja vaihda sitten kättä."
@@ -2918,8 +2918,8 @@
     ]
   },
   "1276": {
-    "name": "Yhden käden aukaisu alaviistopenkillä käsipainolla",
-    "description": "Alaviistopenkillä maaten tehtävä aukaisu yhdellä kädellä. Se kohdistuu rinnan alaosaan puoli kerrallaan.",
+    "name": "Yhden käden vipunosto rinnalle alaviistopenkillä käsipainolla",
+    "description": "Alaviistopenkillä maaten tehtävä vipunosto yhdellä kädellä. Se kohdistuu rinnan alaosaan puoli kerrallaan.",
     "instructions": [
       "Asetu makuulle alaviistopenkille käsipaino toisessa kädessä reiden päällä.",
       "Nosta käsipaino reiden avulla ylös olkapään kohdalle kämmen vartaloon päin.",
@@ -2930,8 +2930,8 @@
     ]
   },
   "1277": {
-    "name": "Aukaisu jumppapallolla käsipainoilla",
-    "description": "Käsipainoaukaisu selinmakuulla jumppapallon päällä. Epävakaa alusta pakottaa keskivartalon töihin, kun rinta tekee avaus- ja sulkuliikettä.",
+    "name": "Vipunosto rinnalle jumppapallolla käsipainoilla",
+    "description": "Vipunosto käsipainoilla selinmakuulla jumppapallon päällä. Epävakaa alusta pakottaa keskivartalon töihin, kun rinta tekee avaus- ja sulkuliikettä.",
     "instructions": [
       "Istu jumppapallolle ja pidä käsipainoa kummassakin kädessä.",
       "Kävele jaloillasi eteenpäin ja rullaa vartaloa alaspäin, kunnes pää, niska ja yläselkä lepäävät pallon päällä.",
@@ -2942,8 +2942,8 @@
     ]
   },
   "1278": {
-    "name": "Aukaisu vinoasennossa jumppapallolla käsipainoilla",
-    "description": "Aukaisu käsipainoilla yläselkä vinopenkillä ja lantio jumppapallon tukemana. Liike kohdistuu ylärintaan ja haastaa tasapainoa.",
+    "name": "Vipunosto rinnalle vinoasennossa jumppapallolla käsipainoilla",
+    "description": "Vipunosto käsipainoilla yläselkä vinopenkillä ja lantio jumppapallon tukemana. Liike kohdistuu ylärintaan ja haastaa tasapainoa.",
     "instructions": [
       "Säädä vinopenkki 45 asteen kulmaan.",
       "Istu jumppapallolle ja rullaa eteenpäin, kunnes yläselkäsi lepää vinopenkkiä vasten.",
@@ -2954,8 +2954,8 @@
     ]
   },
   "1279": {
-    "name": "Yhden käden aukaisu vinopenkillä käsipainolla",
-    "description": "Yhden käden aukaisu vinopenkillä ylärinnalle. Kun teet liikkeen puoli kerrallaan, huomaat ja korjaat puolierot helpommin.",
+    "name": "Yhden käden vipunosto rinnalle vinopenkillä käsipainolla",
+    "description": "Yhden käden vipunosto vinopenkillä ylärinnalle. Kun teet liikkeen puoli kerrallaan, huomaat ja korjaat puolierot helpommin.",
     "instructions": [
       "Säädä vinopenkki 30–45 asteen kulmaan.",
       "Istu penkille käsipaino toisessa kädessä reiden päällä.",
@@ -2967,8 +2967,8 @@
     ]
   },
   "1280": {
-    "name": "Yhden käden aukaisu vinoasennossa jumppapallolla käsipainolla",
-    "description": "Yhden käden vinoaukaisu selkä jumppapallon tukemana. Epävakaa alusta tuo ylärinnan venytykseen lisähaastetta keskivartalolle.",
+    "name": "Yhden käden vipunosto rinnalle vinoasennossa jumppapallolla käsipainolla",
+    "description": "Yhden käden vipunosto vinoasennossa selkä jumppapallon tukemana. Epävakaa alusta tuo ylärinnan venytykseen lisähaastetta keskivartalolle.",
     "instructions": [
       "Istu jumppapallolle käsipaino toisessa kädessä.",
       "Kävele jaloillasi eteenpäin ja rullaa vartaloa alaspäin, kunnes pää, niska ja yläselkä ovat pallon tukemina.",
@@ -3026,8 +3026,8 @@
     ]
   },
   "1285": {
-    "name": "Yhden käden aukaisu penkillä käsipainolla",
-    "description": "Yhden käden aukaisu käsipainolla tasapenkillä. Leveä kaari venyttää rinnan toista puolta, ja palautus supistaa sitä.",
+    "name": "Yhden käden vipunosto rinnalle penkillä käsipainolla",
+    "description": "Yhden käden vipunosto käsipainolla tasapenkillä. Leveä kaari venyttää rinnan toista puolta, ja palautus supistaa sitä.",
     "instructions": [
       "Istu tasapenkille pitäen käsipainoa toisessa kädessä reiden päällä.",
       "Käy pitkällesi penkille ja pidä käsipaino reittä vasten.",
@@ -3039,8 +3039,8 @@
     ]
   },
   "1286": {
-    "name": "Yhden käden aukaisu jumppapallolla käsipainolla",
-    "description": "Yhden käden aukaisu yläselkä jumppapallolla. Epävakaa alusta haastaa keskivartalon, kun rinta tekee työn.",
+    "name": "Yhden käden vipunosto rinnalle jumppapallolla käsipainolla",
+    "description": "Yhden käden vipunosto yläselkä jumppapallolla. Epävakaa alusta haastaa keskivartalon, kun rinta tekee työn.",
     "instructions": [
       "Istu jumppapallolle käsipaino toisessa kädessä ja jalat lattialla.",
       "Kävele jaloilla eteenpäin ja rullaa palloa, kunnes yläselkäsi lepää pallolla ja pää, niska ja olkapäät ovat sen ulkopuolella.",
@@ -3063,8 +3063,8 @@
     ]
   },
   "1288": {
-    "name": "Yhden käden aukaisu jumppapallolla käsipainolla v. 2",
-    "description": "Yhden käden aukaisu käsipainolla yläselkä jumppapalloa vasten. Liike venyttää ja muokkaa rintaa, kun keskivartalo pitää sinut vakaana.",
+    "name": "Yhden käden vipunosto rinnalle jumppapallolla käsipainolla v. 2",
+    "description": "Yhden käden vipunosto käsipainolla yläselkä jumppapalloa vasten. Liike venyttää ja muokkaa rintaa, kun keskivartalo pitää sinut vakaana.",
     "instructions": [
       "Istu jumppapallolle käsipaino toisessa kädessä ja jalat lattialla.",
       "Kävele jaloilla eteenpäin ja laskeudu, kunnes yläselkäsi lepää jumppapallolla.",
@@ -3109,14 +3109,14 @@
     ]
   },
   "1292": {
-    "name": "Aukaisu jumppapallolla yksi jalka ilmassa käsipainoilla",
-    "description": "Käsipainoaukaisu jumppapallolla toinen jalka nostettuna, mikä vaikeuttaa tasapainoa. Se vahvistaa rintaa ja kehittää keskivartalon hallintaa.",
+    "name": "Vipunosto rinnalle jumppapallolla käsipainoilla, yksi jalka ilmassa",
+    "description": "Vipunosto käsipainoilla jumppapallolla toinen jalka nostettuna, mikä vaikeuttaa tasapainoa. Se vahvistaa rintaa ja kehittää keskivartalon hallintaa.",
     "instructions": [
-      "Istu jumppapallolle käsipaino kummassakin kädessä, kämmenet vastakkain.",
-      "Aseta toinen jalka lattialle ja ojenna toinen jalka suoraan eteen.",
-      "Nojaa hieman eteenpäin ja vie kädet sivuille pitäen kyynärpäät hieman koukussa.",
-      "Laske käsipainoja hitaasti alas ja sivuille, kunnes tunnet venytyksen rinnassa.",
-      "Pysähdy hetkeksi alhaalla ja nosta käsipainot rintalihaksia puristaen takaisin aloitusasentoon.",
+      "Istu jumppapallolle käsipaino kummassakin kädessä ja kävele jaloilla eteenpäin, kunnes pallo tukee selkääsi.",
+      "Pidä käsipainot rinnan yläpuolella kämmenet vastakkain.",
+      "Pidä toinen jalka lattialla ja ojenna toinen suoraan eteen.",
+      "Pidä kyynärpäät kevyesti koukussa ja laske käsipainoja sivuille, kunnes tunnet venytyksen rinnassa.",
+      "Pysähdy hetkeksi ja nosta käsipainot rintalihaksia puristaen takaisin ylös.",
       "Tee haluamasi määrä toistoja ja vaihda sitten jalkaa."
     ]
   },
@@ -4950,8 +4950,8 @@
     ]
   },
   "1449": {
-    "name": "Aukaisun pito 30 asteen vinopenkillä käsipainoilla",
-    "description": "Staattinen pito vinopenkkiaukaisun ala-asennossa. Se opettaa jännittämään rintaa ja kehittää hallintaa venytetyssä asennossa.",
+    "name": "Vipunosto rinnalle 30 asteen vinopenkillä käsipainoilla, pito",
+    "description": "Staattinen pito vinopenkillä tehtävän vipunoston ala-asennossa. Se opettaa jännittämään rintaa ja kehittää hallintaa venytetyssä asennossa.",
     "instructions": [
       "Säädä penkki noin 30 asteen kulmaan ja asetu selinmakuulle käsipainot käsissä rinnan yläpuolella.",
       "Avaa kädet leveälle kyynärpäät kevyesti koukussa, kunnes käsipainot ovat samalla tasolla rinnan kanssa.",
@@ -4961,8 +4961,8 @@
     ]
   },
   "1450": {
-    "name": "Aukaisun pito tasapenkillä käsipainoilla",
-    "description": "Staattinen pito tasapenkkiaukaisun ala-asennossa. Se kehittää rinnan jännitystä ja hallintaa venytetyssä asennossa.",
+    "name": "Vipunosto rinnalle tasapenkillä käsipainoilla, pito",
+    "description": "Staattinen pito tasapenkillä tehtävän vipunoston ala-asennossa. Se kehittää rinnan jännitystä ja hallintaa venytetyssä asennossa.",
     "instructions": [
       "Asetu tasapenkille selinmakuulle käsipainot käsissä rinnan yläpuolella.",
       "Avaa kädet leveälle kyynärpäät kevyesti koukussa, kunnes käsipainot ovat samalla tasolla rinnan kanssa.",
@@ -6347,13 +6347,13 @@
     ]
   },
   "1577": {
-    "name": "Lonkankoukistajan venytys vatsamakuulla",
-    "description": "Makuulla tehtävä venytys, joka avaa lonkan etuosan. Kätevä pitkän istumisen jälkeen.",
+    "name": "Lonkankoukistajan venytys kylkimakuulla",
+    "description": "Kylkimakuulla tehtävä venytys, joka avaa lonkan etuosan. Kätevä pitkän istumisen jälkeen.",
     "instructions": [
-      "Asetu selinmakuulle lähelle penkin tai sängyn reunaa.",
-      "Halaa toista polvea rintaa vasten.",
-      "Anna toisen jalan roikkua reunan yli polvi rentona.",
-      "Pidä alaselkä painettuna alustaan ja hengitä rauhallisesti.",
+      "Asetu kylkimakuulle polvet kevyesti koukussa.",
+      "Koukista ylempää jalkaa enemmän ja ota kädellä kiinni sen jalkaterästä.",
+      "Vedä jalkaterää kevyesti kohti pakaraa, kunnes tunnet venytyksen lonkan ja reiden etuosassa.",
+      "Pidä lantio suorassa ja hengitä rauhallisesti.",
       "Pidä asentoa 20–30 sekuntia ja vaihda sitten jalkaa."
     ]
   },
@@ -7664,13 +7664,13 @@
   },
   "1689": {
     "name": "Työntö ja veto seisten",
-    "description": "Kehonpainoliike, jossa työnnetään ja vedetään omaa kehonpainoa vastuksena. Se harjoittaa rintaa ja käsivarsia.",
+    "description": "Seisten tehtävä liike, jossa toinen käsi työntyy eteen samalla kun toinen vetäytyy taakse, vähän kuin nyrkkeillessä. Se harjoittaa rintaa, olkapäitä ja käsivarsia.",
     "instructions": [
-      "Asetu punnerrusasentoon kädet hieman hartioita leveämmälle ja vartalo suorana.",
-      "Laske rintaa kohti lattiaa koukistamalla kyynärpäitä ja pitäen vartalon suorana.",
-      "Punnerra kämmenillä takaisin aloitusasentoon ojentamalla kädet.",
-      "Laskeudu uudelleen alas punnerrusasennosta vetämällä rintaa kohti lattiaa kyynärpäitä koukistamalla ja vartalo suorana pitäen.",
-      "Punnerra kämmenillä takaisin ylös aloitusasentoon.",
+      "Seiso ryhdikkäästi jalat lantion leveydellä ja nosta kädet hartioiden korkeudelle.",
+      "Ojenna toinen käsi suoraksi eteen ja pidä toinen kyynärpää koukussa niin, että kyynärvarsi osoittaa eteenpäin hartioiden korkeudella.",
+      "Työnnä koukussa oleva käsi suoraksi eteen ja vedä toinen käsi samalla taakse.",
+      "Jatka käsien vuorottelua tasaisessa rytmissä.",
+      "Pidä keskivartalo tiukkana ja kädet hartioiden korkeudella.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -10916,7 +10916,7 @@
       "Pidä siinä kädessä pitkää keppiä niin, että se kulkee ylös olkavarren takaa.",
       "Tartu kepin yläpäähän toisella kädellä.",
       "Vedä kepin yläpäätä kevyesti eteenpäin, kunnes tunnet venytyksen olkapäässä.",
-      "Pidä 20-30 sekuntia ja vaihda sitten puolta."
+      "Pidä asento 20–30 sekuntia ja vaihda sitten puolta."
     ]
   },
   "1988": {
@@ -12755,9 +12755,9 @@
   },
   "2333": {
     "name": "Riipunta suorin jaloin",
-    "description": "Jalannosto roikkuen suorin jaloin. Vahvistaa vatsalihaksia ja lonkankoukistajia sekä haastaa puristusvoimaa.",
+    "description": "Jalannosto suorin jaloin käsivarret lenkkien varassa. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
-      "Riipu leuanvetotangossa kädet täysin suorina ja jalat suoraan alaspäin.",
+      "Aseta käsivarret kahden riippuvan lenkin alaosaan, ota käsillä kiinni lenkeistä ylempää ja anna jalkojen roikkua suorina.",
       "Jännitä keskivartalo ja nosta suoria jalkoja edessäsi, kunnes ne ovat lattian suuntaiset.",
       "Pidä asento hetki ylhäällä ja laske sitten jalat rauhassa takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
@@ -12799,8 +12799,8 @@
     ]
   },
   "2337": {
-    "name": "Aukaisu käsipainoilla, käsivarret (tekniikka)",
-    "description": "Rintalihasten aukaisun tekniikkatarkistus, joka näyttää, miten kyynärpäät pidetään kevyesti koukussa ja liike tehdään laajalla, tasaisella kaarella.",
+    "name": "Vipunosto rinnalle käsipainoilla (käsivarsien tekniikka)",
+    "description": "Rintalihasten vipunoston tekniikkatarkistus, joka näyttää, miten kyynärpäät pidetään kevyesti koukussa ja liike tehdään laajalla, tasaisella kaarella.",
     "instructions": [
       "Asetu penkille maaten käsipaino kummassakin kädessä rinnan yläpuolella.",
       "Pidä kyynärpäät hieman koukussa.",
@@ -13001,10 +13001,10 @@
   },
   "2355": {
     "name": "Riipunta koukkupolvin",
-    "description": "Riipunnassa tehtävä polvennosto, jossa polvet viedään kohti kyynärpäitä. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
+    "description": "Polvien nosto käsivarret lenkkien varassa. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
-      "Riipu leuanvetotangossa kädet suorina ja polvet koukussa 90 asteen kulmassa.",
-      "Jännitä keskivartalo ja nosta polvia kohti rintaa tuoden ne mahdollisimman lähelle kyynärpäitä.",
+      "Aseta käsivarret kahden riippuvan lenkin alaosaan, ota käsillä kiinni lenkeistä ylempää ja anna jalkojen roikkua.",
+      "Jännitä keskivartalo, koukista polvet ja nosta ne kohti rintaa.",
       "Laske jalat hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -13767,8 +13767,8 @@
     ]
   },
   "2487": {
-    "name": "Aukaisu taakse kumartuneena käsipainoilla",
-    "description": "Etukumarassa tehtävä aukaisu taakse, joka kohdistuu takaolkapäihin.",
+    "name": "Vipunosto taakse kumartuneena käsipainoilla",
+    "description": "Etukumarassa tehtävä vipunosto taakse, joka kohdistuu takaolkapäihin.",
     "instructions": [
       "Taivu lantiosta eteenpäin selkä suorana, käsipainot rinnan alapuolella.",
       "Pidä kyynärpäät hieman koukussa.",
@@ -13779,8 +13779,8 @@
     ]
   },
   "2500": {
-    "name": "Aukaisu taakse vinopenkillä käsipainoilla",
-    "description": "Rinta tuettuna vinopenkillä tehtävä aukaisu taakse, joka eristää takaolkapäät.",
+    "name": "Vipunosto taakse vinopenkillä käsipainoilla",
+    "description": "Rinta tuettuna vinopenkillä tehtävä vipunosto taakse, joka eristää takaolkapäät.",
     "instructions": [
       "Asetu päinmakuulle vinopenkille käsipaino kummassakin kädessä.",
       "Anna käsien roikkua kyynärpäät hieman koukussa.",
@@ -16080,8 +16080,8 @@
     ]
   },
   "2905": {
-    "name": "Aukaisu taakse kelkalla",
-    "description": "Takaolkapäiden vipunosto vastuskelkalla. Kuormittaa takaolkapäitä ja yläselkää.",
+    "name": "Vipunosto taakse kelkalla",
+    "description": "Vipunosto taakse kelkalla. Kuormittaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Tartu kelkan kahvoihin kädet edessä ja kumarru hieman lantiosta.",
       "Pidä kyynärpäät hieman koukussa.",
@@ -17816,8 +17816,8 @@
     ]
   },
   "3175": {
-    "name": "Aukaisu käsipainoilla polvet 90 asteen kulmassa",
-    "description": "Aukaisu käsipainoilla jalat ilmassa ja polvet 90 asteen kulmassa. Venyttää rintaa ja pitää selän tasaisena.",
+    "name": "Vipunosto rinnalle käsipainoilla, polvet 90 asteen kulmassa",
+    "description": "Vipunosto käsipainoilla jalat ilmassa ja polvet 90 asteen kulmassa. Venyttää rintaa ja pitää selän tasaisena.",
     "instructions": [
       "Asetu selinmakuulle penkille käsipainot rinnan yläpuolella.",
       "Nosta jalat ilmaan polvet 90 asteen kulmaan.",
@@ -18356,12 +18356,12 @@
     ]
   },
   "3234": {
-    "name": "Aukaisu käsipainoilla istuen",
-    "description": "Aukaisu käsipainoilla tasapenkillä laajassa kaaressa niin, että rinta venyy. Eristää rintalihakset.",
+    "name": "Vipunosto rinnalle vinopenkillä alhaalta ylös käsipainoilla",
+    "description": "Vipunosto vinopenkillä käsipainoilla, jossa painot nousevat kaaressa vyötärön korkeudelta rinnan yläpuolelle. Eristää rintalihakset.",
     "instructions": [
-      "Asetu selinmakuulle tasapenkille käsipaino kummassakin kädessä, kämmenet vastakkain.",
+      "Säädä vinopenkki noin 45 asteen kulmaan ja asetu selinmakuulle käsipaino kummassakin kädessä, kämmenet vastakkain.",
       "Ojenna kädet suoraan ylös rinnan yläpuolelle kyynärpäät kevyesti koukussa.",
-      "Laske käsipainoja sivuille leveässä kaaressa kyynärpäät kevyesti koukussa, kunnes tunnet venytyksen rinnassa.",
+      "Pidä kyynärpäät kevyesti koukussa ja laske käsipainot kaaressa noin vyötärön korkeudelle, hieman eteesi.",
       "Pysähdy hetkeksi ja tuo käsipainot samaa kaarta takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -18630,11 +18630,11 @@
   },
   "3264": {
     "name": "Kylkilankku ja jalannosto suorin käsin",
-    "description": "Pidä kylkilankkua ja nosta päällimmäistä jalkaa. Vahvistaa lantion ulkosivua ja kylkiä.",
+    "description": "Pidä kylkilankkua käsi suorana ja nosta päällimmäistä jalkaa. Vahvistaa lantion ulkosivua ja kylkiä.",
     "instructions": [
-      "Asetu kylkimakuulle ja tue itsesi kyynärvarren varaan niin, että kyynärpää on olkapään alla.",
+      "Asetu kylkimakuulle ja tue itsesi suoran käden varaan niin, että kämmen on lattiassa olkapään alla.",
       "Nosta lantiota niin, että vartalosi muodostaa suoran linjan.",
-      "Nosta päällimmäinen jalka noin lantion korkeudelle varpaat eteenpäin osoittaen.",
+      "Pidä aluksi jalkaterät lattiassa ja nosta sitten päällimmäinen jalka suorana ylös varpaat eteenpäin osoittaen.",
       "Laske sitä hieman alas antamatta lantion pudota.",
       "Tee toistot loppuun ja vaihda puolta."
     ]
@@ -19107,13 +19107,13 @@
     ]
   },
   "3315": {
-    "name": "Maltalainen pito lattialla",
-    "description": "Edistynyt voimistelupito renkailla, jossa kädet ovat suorina sivuilla ja vartalo suorana. Vaatii valtavasti voimaa rinnalta, olkapäiltä ja keskivartalolta.",
+    "name": "Maltalainen risti vartalo suorana",
+    "description": "Edistynyt voimistelupito kasvot alaspäin, kädet suorina sivuilla ja vartalo suorana. Vaatii valtavasti voimaa rinnalta, olkapäiltä ja keskivartalolta.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuna suoraan sivuille.",
-      "Nojaa hitaasti eteenpäin pitäen kädet suorina, kunnes ylävartalosi on lattian suuntainen.",
-      "Jännitä keskivartalo ja pidä tämä asento muutaman sekunnin ajan.",
-      "Palaa aloitusasentoon työntämällä jaloilla ja nousemalla takaisin pystyyn.",
+      "Aloita kasvot alaspäin kädet suorina sivuilla.",
+      "Siirrä paino suorille käsille ja nosta keho ilmaan jalat yhdessä.",
+      "Jännitä keskivartalo ja pidä keho suorana ja vaakatasossa muutaman sekunnin ajan.",
+      "Laskeudu hallitusti alas.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -19173,7 +19173,7 @@
     ]
   },
   "3321": {
-    "name": "Vipunosto taakse kuminauhalla",
+    "name": "Vipunosto taakse vastuskuminauhaa levittäen",
     "description": "Vipunosto taakse kuminauhalla. Kehittää takaolkapäitä ja yläselkää, kätevä liike ryhdille.",
     "instructions": [
       "Pidä kuminauhasta kiinni molemmin käsin edessäsi kädet suorina.",
@@ -19318,8 +19318,8 @@
     ]
   },
   "3334": {
-    "name": "Yhden käden aukaisu lattialla käsipainolla",
-    "description": "Yhden käden aukaisu lattialla maaten, mikä on turvallinen tapa venyttää ja kuormittaa rintaa rajatulla liikeradalla.",
+    "name": "Yhden käden vipunosto rinnalle lattialla käsipainolla",
+    "description": "Yhden käden vipunosto lattialla maaten, mikä on turvallinen tapa venyttää ja kuormittaa rintaa rajatulla liikeradalla.",
     "instructions": [
       "Asetu selinmakuulle lattialle polvet koukussa ja käsipaino toisessa kädessä rinnan yläpuolella.",
       "Pidä kyynärpää hieman koukussa.",
@@ -19761,8 +19761,8 @@
     ]
   },
   "3375": {
-    "name": "Köysien aukaisu",
-    "description": "Köysien vienti ulos ja sisään aukaisun tapaan. Kuormittaa olkapäitä ja ylävartaloa.",
+    "name": "Köysien vienti sivuille ja yhteen",
+    "description": "Köysien vienti ulos ja sisään vipunoston tapaan. Kuormittaa olkapäitä ja ylävartaloa.",
     "instructions": [
       "Seiso polvet koukussa, köyden pää kummassakin kädessä ja kädet edessä.",
       "Vie kädet leveälle sivuille ja hieman ylöspäin.",
@@ -23314,8 +23314,8 @@
     ]
   },
   "3744": {
-    "name": "Aukaisu taakse lakanalla",
-    "description": "Välineetön aukaisu, jossa lakanaa vedetään käsillä erilleen. Vahvistaa takaolkapäitä.",
+    "name": "Vipunosto taakse lakanalla",
+    "description": "Välineetön vipunosto taakse, jossa lakanaa vedetään käsillä erilleen. Vahvistaa takaolkapäitä.",
     "instructions": [
       "Pidä lakanasta kiinni kireästi molemmin käsin edessäsi.",
       "Pidä kädet lähes suorina.",
@@ -23413,10 +23413,10 @@
     ]
   },
   "3757": {
-    "name": "Yläviisto aukaisu kuminauhalla",
-    "description": "Kuminauhalla tehtävä rintalihasten aukaisu korkealta kiinnityskohdalta. Vetäminen alaspäin kohdistaa työn rintalihasten alaosaan.",
+    "name": "Vipunosto rinnalle ylhäältä alas kahdella kuminauhalla",
+    "description": "Kahdella kuminauhalla tehtävä vipunosto korkeilta kiinnityskohdilta. Veto alaspäin kohdistaa työn rintalihasten alaosaan.",
     "instructions": [
-      "Kiinnitä kuminauha korkealle, seiso selin kiinnityskohtaan ja ota pää kumpaankin käteen.",
+      "Kiinnitä kaksi kuminauhaa ylös telineeseen leveälle, seiso selin telineeseen ja ota nauha kumpaankin käteen.",
       "Ota askel eteenpäin ja nojaa kevyesti eteenpäin.",
       "Tuo kädet yhteen vyötärön edessä kyynärpäät hieman koukussa.",
       "Purista rintaa liikkeen alaosassa.",
@@ -24331,18 +24331,18 @@
     ]
   },
   "3868": {
-    "name": "Aukaisu rinta tuettuna taljassa",
-    "description": "Taljassa tehty rintalihasliike penkkiä vasten tuettuna, mikä eristää rintaa tasaisella rasituksella.",
+    "name": "Vipunosto rinnalle rinta tuettuna taljassa",
+    "description": "Vipunosto taljassa rinta penkkiä vasten, mikä eristää rintaa tasaisella rasituksella.",
     "instructions": [
-      "Säädä taljat olkapäiden korkeudelle ja aseta vinopenkki pakan eteen rintatuki taljoihin päin.",
+      "Säädä molemmat taljat ylös ja asetu niiden väliin rinta vinopenkkiä vasten.",
       "Ota kahva kumpaankin käteen ja pidä kädet sivuilla.",
-      "Pidä kyynärpäissä pieni koukku ja vedä kädet eteen leveässä kaaressa.",
+      "Pidä kyynärpäät kevyesti koukussa ja tuo molemmat kädet leveässä kaaressa eteen ja hieman alaviistoon.",
       "Purista rintalihaksia kahvojen kohdatessa.",
       "Palaa hitaasti takaisin, kunnes tunnet venytyksen rinnassa."
     ]
   },
   "3869": {
-    "name": "Aukaisu istuen taljassa",
+    "name": "Vipunosto rinnalle istuen taljassa",
     "description": "Taljalaitteessa istuen tehtävä rintaliike, joka eristää rintalihaksia tasaisella rasituksella.",
     "instructions": [
       "Istu penkille kahden taljapakan väliin taljat rinnan korkeudella.",
@@ -24739,14 +24739,14 @@
     ]
   },
   "3911": {
-    "name": "Matala aukaisu käsipainoilla",
-    "description": "Käsipainoaukaisu matalalla liikeradalla, joka kohdistuu erityisesti rintalihasten alaosaan.",
+    "name": "Vipunosto rinnalle alhaalta ylös käsipainoilla",
+    "description": "Seisten tehtävä vipunosto käsipainoilla, jossa painot nousevat kaaressa alhaalta hartioiden korkeudelle.",
     "instructions": [
-      "Asetu selinmakuulle tasapenkille tai seiso ja pidä käsipainoja kämmenet vastakkain.",
-      "Pidä pieni koukku kyynärpäissä.",
-      "Liikuta käsipainoja leveässä kaaressa.",
-      "Tuo ne yhteen rinnan alaosan eteen.",
-      "Purista rintaa.",
+      "Seiso ryhdikkäästi käsipainot vartalon sivuilla.",
+      "Pidä kyynärpäät kevyesti koukussa.",
+      "Nosta käsipainot kaaressa eteesi ylös, kämmenet vastakkain.",
+      "Pysähdy, kun ne kohtaavat hartioiden korkeudella.",
+      "Purista rintaa yläasennossa.",
       "Laske hitaasti ja hallitusti."
     ]
   },
@@ -24883,8 +24883,8 @@
     ]
   },
   "3923": {
-    "name": "Yhden käden aukaisu lattialla landminella",
-    "description": "Yhden käden aukaisu lattialla landmine-tangolla. Se kehittää rintaa ja hallintaa.",
+    "name": "Yhden käden vipunosto rinnalle lattialla landminella",
+    "description": "Yhden käden vipunosto lattialla landmine-tangolla. Se kehittää rintaa ja hallintaa.",
     "instructions": [
       "Asetu selinmakuulle lattialle ja tartu landmine-tangon päähän toisella kädellä.",
       "Ojenna käsi rinnan yläpuolelle.",
@@ -24895,8 +24895,8 @@
     ]
   },
   "3924": {
-    "name": "Aukaisu lattialla pyyhkeillä",
-    "description": "Lattialla tehtävä aukaisu, jossa kädet liukuvat pyyhkeiden päällä. Eristää rintalihaksia kehonpainolla.",
+    "name": "Vipunosto rinnalle lattialla pyyhkeillä",
+    "description": "Lattialla tehtävä vipunosto, jossa kädet liukuvat pyyhkeiden päällä. Eristää rintalihaksia kehonpainolla.",
     "instructions": [
       "Polvistu tai asetu lankkuasentoon niin, että kätesi ovat pyyhkeiden päällä.",
       "Liu’uta kädet leveälle sivuille.",
@@ -25196,13 +25196,13 @@
   },
   "3964": {
     "name": "Punnerrus toinen käsi penkillä",
-    "description": "Etunojapunnerrus, johon sisältyy kierto yläasennossa. Se treenaa rintaa ja käsiä sekä tuo mukaan keskivartalotreeniä.",
+    "description": "Etunojapunnerrus toinen käsi penkillä ja paino pääosin lattialla olevalla kädellä. Se treenaa rintaa ja käsiä, ja epätasainen tuki haastaa myös keskivartaloa.",
     "instructions": [
-      "Aloita punnerrusasennosta kädet olkapäiden alla.",
-      "Laske rinta lattiaan.",
-      "Punnerra ylös ja kierrä samalla toinen käsi kohti kattoa.",
-      "Laske käsi takaisin lattialle.",
-      "Vaihda puolta joka toistolla."
+      "Aseta toinen käsi penkille kyynärpää noin 90 asteen kulmassa ja toinen käsi lattialle.",
+      "Suorista jalat taakse ja pidä vartalo suorassa linjassa.",
+      "Laske rintaa alaspäin paino pääosin lattialla olevalla kädellä. Penkin puoli kehosta laskeutuu vähemmän.",
+      "Punnerra takaisin ylös pääosin lattialla olevalla kädellä. Myös penkin puoli nousee hieman.",
+      "Tee toistot loppuun ja vaihda puolta."
     ]
   },
   "3965": {
@@ -25272,11 +25272,11 @@
     ]
   },
   "3971": {
-    "name": "Vipunosto taakse kumartuneena kuminauhalla",
+    "name": "Vipunosto taakse kumartuneena kuminauhalla telineestä",
     "description": "Kuminauhalla tehtävä vipunosto sivuille eteenpäin kumartuneena. Kohdistuu takaolkapäihin.",
     "instructions": [
-      "Seiso kuminauhan päällä ja kumarru eteenpäin suoralla selällä.",
-      "Tartu kuminauhan päihin kädet alhaalla.",
+      "Kiinnitä kuminauha alas telineen molemmille puolille ja kumarru eteenpäin selkä suorana.",
+      "Pidä päistä kiinni ristikkäin edessäsi kädet alhaalla.",
       "Nosta kädet sivuille hartioiden korkeudelle.",
       "Pysähdy hetkeksi ja laske hitaasti alas.",
       "Pidä kyynärpäät kevyesti koukussa."
@@ -26306,13 +26306,13 @@
     ]
   },
   "4073": {
-    "name": "Aukaisu alaviistosta kuminauhalla",
-    "description": "Rinnan aukaisu alas kiinnitetyllä kuminauhalla, jossa kädet viedään kaarella ylös ja yhteen. Se kohdistuu ylärintaan.",
+    "name": "Vipunosto rinnalle ylhäältä alas kuminauhalla",
+    "description": "Vipunosto ylös kiinnitetyllä kuminauhalla: kädet tuodaan kaarella alas ja yhteen vyötärön eteen. Se kohdistuu alarintaan.",
     "instructions": [
-      "Kiinnitä kuminauha alas taaksesi ja ota päistä kiinni.",
-      "Astu eteen ja nojaa hieman eteenpäin.",
-      "Aloita kädet sivuilla ja kyynärpäät kevyesti koukussa.",
-      "Vedä kädet kaarella ylös ja yhteen rinnan eteen.",
+      "Kiinnitä kuminauha yhteen pisteeseen ylös taaksesi ja ota päistä kiinni.",
+      "Astu käyntiasentoon ja nojaa hieman eteenpäin.",
+      "Aloita kädet levällään sivuilla ja hieman takana.",
+      "Tuo kädet kaarella alas ja yhteen vyötärön eteen.",
       "Palaa hitaasti aloitusasentoon."
     ]
   },
@@ -26328,11 +26328,11 @@
     ]
   },
   "4075": {
-    "name": "Rinnan aukaisu kuminauhalla",
-    "description": "Seisten tehtävä kuminauha-aukaisu, jossa kädet tuodaan yhteen rinnan eteen. Se harjoittaa rintalihaksia.",
+    "name": "Vipunosto rinnalle kuminauhalla",
+    "description": "Seisten tehtävä vipunosto kuminauhalla, jossa kädet tuodaan yhteen rinnan eteen. Se harjoittaa rintalihaksia.",
     "instructions": [
       "Kiinnitä kuminauha taaksesi rinnan korkeudelle ja ota päistä kiinni.",
-      "Astu askelasentoon.",
+      "Asetu käyntiasentoon.",
       "Aloita kädet sivuilla ja kyynärpäät kevyesti koukussa.",
       "Tuo kädet yhteen rinnan eteen.",
       "Palaa hitaasti ja hallitusti."
@@ -26361,12 +26361,12 @@
     ]
   },
   "4078": {
-    "name": "Vuorottainen aukaisu alaviistosta kuminauhalla",
-    "description": "Vuorottainen yhden käden rinnan aukaisu alas kiinnitetyllä kuminauhalla.",
+    "name": "Vuorottainen vipunosto rinnalle ylhäältä alas kuminauhalla",
+    "description": "Vuorottainen vipunosto ylös kiinnitetyllä kuminauhalla. Se kohdistuu alarintaan.",
     "instructions": [
-      "Kiinnitä kuminauha alas taaksesi ja ota päistä kiinni.",
-      "Astu askelasentoon.",
-      "Vie toinen käsi kaarella ylös ja rinnan eteen.",
+      "Kiinnitä kuminauha ylös taaksesi ja ota päistä kiinni.",
+      "Asetu käyntiasentoon.",
+      "Vie toinen käsi kaarella alas ja rinnan eteen.",
       "Palaa hitaasti aloitusasentoon.",
       "Vuorottele käsiä."
     ]
@@ -26757,11 +26757,11 @@
     ]
   },
   "4114": {
-    "name": "Vipunosto taakse kuminauhalla kumartuneena",
+    "name": "Vipunosto taakse kumartuneena vastuskuminauhalla",
     "description": "Kumartuen tehtävä vipunosto kuminauhalla. Liike kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
       "Seiso kuminauhan päällä ja taivu lantiosta eteenpäin pitäen kahvoista kiinni.",
-      "Pidä kyynärpäissä pieni koukistus.",
+      "Pidä kyynärpäät kevyesti koukussa.",
       "Nosta kädet sivuille.",
       "Purista lapoja yhteen.",
       "Laske hitaasti alas."
@@ -27147,10 +27147,10 @@
     ]
   },
   "4149": {
-    "name": "Aukaisu lattialla käsipainoilla",
-    "description": "Rintalihasten aukaisu lattialla maaten. Lattia rajoittaa liikerataa alhaalla ja suojaa olkapäitä. Liike eristää rintalihaksia.",
+    "name": "Vipunosto rinnalle lattialla käsipainoilla",
+    "description": "Vipunosto lattialla maaten. Lattia rajoittaa liikerataa alhaalla ja suojaa olkapäitä. Liike eristää rintalihaksia.",
     "instructions": [
-      "Asetu selinmakuulle polvet koukussa ja pidä käsipainoa kummassakin kädessä rinnan yläpuolella.",
+      "Asetu selinmakuulle jalat suorina ja pidä käsipainoa kummassakin kädessä rinnan yläpuolella.",
       "Koukista kyynärpäitä kevyesti ja pidä kulma ennallaan.",
       "Avaa käsivarsia sivuille, kunnes olkavarret osuvat lattiaan.",
       "Pidä pieni tauko laskematta painoja lepäämään lattialle.",
@@ -27159,8 +27159,8 @@
     ]
   },
   "4150": {
-    "name": "Yhden käden matala aukaisu käsipainolla",
-    "description": "Yhden käden aukaisu, jossa käsipaino nostetaan alhaalta ylös kohti rintaa. Se kuormittaa ylärintaa ja etuolkapäätä.",
+    "name": "Yhden käden vipunosto rinnalle alhaalta ylös käsipainolla",
+    "description": "Yhden käden vipunosto, jossa käsipaino nostetaan alhaalta ylös kohti rintaa. Se kuormittaa ylärintaa ja etuolkapäätä.",
     "instructions": [
       "Seiso käyntiasennossa ja pidä käsipainoa sivullasi kyynärpää kevyesti koukussa.",
       "Jännitä keskivartalo ja pidä rinta ylhäällä.",
@@ -27747,8 +27747,8 @@
     ]
   },
   "4200": {
-    "name": "Aukaisu ketjuja vastaan",
-    "description": "Rinta-aukaisu, jossa ketjut lisäävät kuormaa.",
+    "name": "Vipunosto rinnalle ketjuja vastaan",
+    "description": "Vipunosto rinnalle, jossa ketjut lisäävät kuormaa.",
     "instructions": [
       "Asetu penkille ketjujen kanssa.",
       "Pidä painot rinnan yläpuolella.",
@@ -28907,8 +28907,8 @@
     ]
   },
   "4342": {
-    "name": "Kiertävä aukaisu käsipainoilla",
-    "description": "Aukaisu käsipainoilla, jossa ranteita kierretään liikkeen aikana, jolloin rinta supistuu voimakkaammin.",
+    "name": "Kiertävä vipunosto rinnalle käsipainoilla",
+    "description": "Vipunosto käsipainoilla, jossa ranteita kierretään liikkeen aikana, jolloin rinta supistuu voimakkaammin.",
     "instructions": [
       "Asetu selinmakuulle penkille käsipainot rinnan yläpuolella, kämmenet vastakkain.",
       "Avaa kädet leveään kaareen kyynärpäät kevyesti koukussa.",
@@ -29259,8 +29259,8 @@
     ]
   },
   "4374": {
-    "name": "Vuorottainen matala aukaisu seisten taljassa",
-    "description": "Seisten alataljasta tehtävä aukaisu, jossa kädet viedään vuorotellen kaarella ylös ja vartalon yli. Vahvistaa ylärintaa.",
+    "name": "Vuorottainen vipunosto rinnalle seisten alataljassa",
+    "description": "Seisten alataljasta tehtävä vipunosto, jossa kädet viedään vuorotellen kaarella ylös ja vartalon yli. Vahvistaa ylärintaa.",
     "instructions": [
       "Seiso kahden alataljan välissä pitäen kiinni kahvoista.",
       "Ota pieni askel eteenpäin ja nojaa kevyesti eteenpäin.",
@@ -32107,8 +32107,8 @@
     ]
   },
   "4682": {
-    "name": "Takaolkapääaukaisu kumartuneena kuminauhalla",
-    "description": "Takaolkapääaukaisu kumartuneena kuminauhalla. Kohdistuu takaolkapäihin ja yläselkään.",
+    "name": "Vipunosto taakse kumartuneena kuminauhalla",
+    "description": "Vipunosto taakse kumartuneena kuminauhalla. Kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
       "Seiso kuminauhan päällä ja pidä nauhan päistä kiinni kummallakin kädellä.",
       "Taivu lantiosta eteenpäin selkä suorana.",
@@ -34527,8 +34527,8 @@
     ]
   },
   "4922": {
-    "name": "Aukaisu rinnalle renkailla",
-    "description": "Aukaisu renkailla punnerrusasennosta. Se venyttää ja kuormittaa rintaa vaatien runsaasti keskivartalon hallintaa.",
+    "name": "Vipunosto rinnalle renkailla",
+    "description": "Vipunosto renkailla punnerrusasennosta. Se venyttää ja kuormittaa rintaa vaatien runsaasti keskivartalon hallintaa.",
     "instructions": [
       "Säädä renkaat alas ja tartu niihin lankkuasennossa.",
       "Pidä kädet lähes suorina ja kyynärpäät hieman koukussa.",
@@ -35951,14 +35951,14 @@
     ]
   },
   "5079": {
-    "name": "Aukaisu lattialla maaten",
-    "description": "Makaa lattialla ja tee käsipainoilla kaarimainen aukaisu sivuille ja yhteen. Lattia rajoittaa liikerataa, mikä on hellävaraista olkapäille.",
+    "name": "Vipunosto rinnalle lattialla maaten omalla painolla",
+    "description": "Lattialla maaten viet tyhjät kädet kaaressa sivuille ja takaisin yhteen. Opettaa rintalihasten jännittämistä ja toimii lämmittelynä.",
     "instructions": [
-      "Asetu selinmakuulle pitäen käsipainoja rinnan yläpuolella kämmenet vastakkain.",
-      "Pidä kyynärpäissä pieni mutka.",
-      "Avaa käsiä sivuille, kunnes olkavarret osuvat lattiaan.",
-      "Purista rintalihaksia ja tuo painot takaisin yhteen.",
-      "Pidä ranteet suorina ja liike rauhallisena."
+      "Asetu selinmakuulle jalat suorina ja ojenna kädet rinnan yläpuolelle, kämmenet vastakkain.",
+      "Pidä kädet lähes suorina.",
+      "Avaa kädet sivuille, kunnes ne koskettavat lattiaa.",
+      "Purista rintalihaksia ja tuo kädet takaisin yhteen.",
+      "Pidä liike hitaana ja hallittuna."
     ]
   },
   "5080": {
@@ -36105,14 +36105,14 @@
     ]
   },
   "5098": {
-    "name": "Vuorottainen yhden käden aukaisu käsipainoilla",
-    "description": "Tee rinnan aukaisuja yhdellä käsipainolla kerrallaan. Vuorotteleva liike haastaa vakautta samalla, kun se treenaa rintaa.",
+    "name": "Vuorottainen vipunosto rinnalle käsipainoilla",
+    "description": "Vipunosto rinnalle käsipainoilla käsiä vuorotellen. Vuorotteleva liike haastaa vakautta samalla, kun se treenaa rintaa.",
     "instructions": [
       "Asetu penkille pitäen käsipainoa kummassakin kädessä rinnan yläpuolella.",
-      "Pidä kyynärpäissä pieni, pehmeä mutka.",
+      "Pidä kyynärpäät kevyesti koukussa.",
       "Laske toinen käsi sivulle leveässä kaaressa.",
       "Purista rintalihaksia ja tuo käsi takaisin ylös.",
-      "Tee sama toisella kädellä."
+      "Vuorottele käsiä."
     ]
   },
   "5099": {
@@ -36653,12 +36653,12 @@
     ]
   },
   "5173": {
-    "name": "Aukaisu seisten omalla painolla",
-    "description": "Seisten tehtävä aukaisu ilman painoja, jossa kädet puristetaan yhteen. Opettaa rintalihasten jännittämistä ja toimii lämmittelynä.",
+    "name": "Vipunosto rinnalle seisten omalla painolla",
+    "description": "Seisten tehtävä vipunosto ilman painoja, jossa kädet puristetaan yhteen. Opettaa rintalihasten jännittämistä ja toimii lämmittelynä.",
     "instructions": [
       "Seiso jalat lantion leveydellä, kädet levitettyinä sivuille kyynärpäät kevyesti koukussa.",
       "Jännitä keskivartalo ja pidä rinta ylhäällä.",
-      "Vedä kädet yhteen rinnan edessä.",
+      "Tuo kädet yhteen rinnan eteen.",
       "Purista rintalihaksia tiukasti sekunnin ajan.",
       "Avaa kädet takaisin sivuille hallitusti."
     ]
@@ -37262,7 +37262,7 @@
     ]
   },
   "5303": {
-    "name": "Aukaisu taakse 45 asteen kulmassa käsipainoilla",
+    "name": "Vipunosto taakse 45 asteen vinopenkillä käsipainoilla",
     "description": "Nosta käsipainoja sivuille noin 45 asteen kulmaan säädetyllä penkillä. Liike kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
       "Säädä penkki 45 asteen kulmaan ja asetu sille vatsalleen käsipaino kummassakin kädessä.",
@@ -39118,8 +39118,8 @@
     ]
   },
   "5737": {
-    "name": "Aukaisu harjoitushihnoilla v. 2",
-    "description": "Rintalihasten aukaisu harjoitushihnoilla omalla painolla. Avaa kädet leveälle ja nojaa samalla eteenpäin, jolloin rintalihakset venyvät ja kuormittuvat.",
+    "name": "Vipunosto rinnalle harjoitushihnoilla v. 2",
+    "description": "Vipunosto harjoitushihnoilla omalla painolla. Avaa kädet leveälle ja nojaa samalla eteenpäin, jolloin rintalihakset venyvät ja kuormittuvat.",
     "instructions": [
       "Tartu kahvoihin ja nojaa eteenpäin vartalo suorana.",
       "Aloita siten, että kätesi ovat edessäsi hieman koukussa.",
@@ -39393,12 +39393,12 @@
     ]
   },
   "5843": {
-    "name": "Aukaisu vinossa laitteessa",
-    "description": "Laitteessa tehtävä vinoaukaisu, joka kohdistuu erityisesti ylärintaan. Kahvat liikkuvat kiinteää kaarta pitkin.",
+    "name": "Vipunosto rinnalle vinoasennossa vipuvarsilaitteessa",
+    "description": "Laitteessa vinoasennossa tehtävä vipunosto, joka kohdistuu erityisesti ylärintaan. Kahvat liikkuvat kiinteää kaarta pitkin.",
     "instructions": [
       "Istu laitteeseen selkänojaa vasten.",
       "Tartu kahvoihin kyynärpäät kevyesti koukussa.",
-      "Vedä kahvat yhteen ylärinnan eteen.",
+      "Tuo kahvat yhteen ylärinnan eteen.",
       "Purista rintaa.",
       "Palaa hallitusti takaisin venytykseen."
     ]
@@ -39481,7 +39481,7 @@
     ]
   },
   "5858": {
-    "name": "Aukaisu lattialla kahvakuulilla",
+    "name": "Vipunosto rinnalle lattialla kahvakuulilla",
     "description": "Makaa lattialla ja avaa käsivarret sivuille kahvakuulat käsissä. Pysähdy, kun kyynärpäät koskettavat lattiaa. Treenaa rintalihaksia.",
     "instructions": [
       "Makaa selinmakuulla pitäen kahvakuulaa kummassakin kädessä rinnan yläpuolella.",
@@ -41450,8 +41450,8 @@
     ]
   },
   "6162": {
-    "name": "Matala aukaisu vinopenkillä käsipainoilla",
-    "description": "Aukaisu vinopenkillä käsipainoilla matalaa liikerataa käyttäen. Venyttää ja kuormittaa rintalihaksia.",
+    "name": "Vipunosto rinnalle loivalla vinopenkillä käsipainoilla",
+    "description": "Vipunosto loivalla vinopenkillä käsipainoilla. Venyttää ja kuormittaa rintalihaksia.",
     "instructions": [
       "Säädä penkki loivaan yläviistoon ja asetu selinmakuulle.",
       "Ota käsipainot rintasi yläpuolelle kyynärpäät kevyesti koukussa.",
@@ -41592,8 +41592,8 @@
     ]
   },
   "6219": {
-    "name": "Yhden käden aukaisu seisten taljassa",
-    "description": "Seisten tehtävä aukaisu taljassa yhdellä kädellä kerrallaan. Kasvattaa rintalihaksia.",
+    "name": "Yhden käden vipunosto rinnalle seisten taljassa",
+    "description": "Seisten tehtävä vipunosto taljassa yhdellä kädellä kerrallaan. Kasvattaa rintalihaksia.",
     "instructions": [
       "Asetu sivuttain taljaan nähden, kahva rinnan korkeudella.",
       "Ota askel eteenpäin tasapainon vuoksi.",
@@ -42662,13 +42662,13 @@
     ]
   },
   "6542": {
-    "name": "Aukaisu polvillaan ylhäältä alas taljassa",
-    "description": "Polviasennossa tehtävä aukaisu taljassa ylhäältä alas vartalon poikki. Kuormittaa alarintaa.",
+    "name": "Vipunosto rinnalle polvillaan ylhäältä alas taljassa",
+    "description": "Polviasennossa tehtävä vipunosto taljassa ylhäältä alas vartalon poikki. Kuormittaa alarintaa.",
     "instructions": [
       "Säädä taljat ylös, polvistu niiden väliin ja ota kahva kumpaankin käteen.",
       "Pidä kyynärpäät hieman koukussa.",
-      "Vedä käsivarsia alaspäin ja yhteen lantion edessä.",
-      "Jännitä rintalihaksia ala-asennossa.",
+      "Vie käsivarret kaarella alas ja yhteen lantion eteen.",
+      "Purista rintalihaksia ala-asennossa.",
       "Palaa hitaasti aloitusasentoon ja toista."
     ]
   },
@@ -43819,11 +43819,11 @@
     ]
   },
   "6820": {
-    "name": "Aukaisu vinopenkillä kahvakuulilla",
-    "description": "Vinopenkillä tehtävä aukaisu kahvakuulilla. Venyttää ja kuormittaa ylärintaa.",
+    "name": "Vipunosto rinnalle vinopenkillä kahvakuulilla",
+    "description": "Vinopenkillä tehtävä vipunosto kahvakuulilla. Venyttää ja kuormittaa ylärintaa.",
     "instructions": [
       "Asetu vinopenkille pitäen kahvakuulaa kummassakin kädessä rinnan yläpuolella.",
-      "Pidä pieni koukku kyynärpäissä.",
+      "Pidä kyynärpäät kevyesti koukussa.",
       "Avaa kädet leveälle kaarelle, kunnes tunnet venytyksen rinnassa.",
       "Tuo painot takaisin yhteen rintalihaksia supistaen.",
       "Hallitse painoja ja pidä ranteet vakaina."
@@ -44877,11 +44877,11 @@
     ]
   },
   "7416": {
-    "name": "Aukaisu neutraalilla otteella seisten taljassa",
-    "description": "Seisten tehtävä aukaisu taljassa kämmenet vastakkain. Supistaa rintalihaksia tehokkaasti.",
+    "name": "Vipunosto rinnalle neutraalilla otteella seisten taljassa",
+    "description": "Seisten tehtävä vipunosto taljassa kämmenet vastakkain. Supistaa rintalihaksia tehokkaasti.",
     "instructions": [
       "Säädä taljat rinnan korkeudelle ja ota kahvoista kiinni.",
-      "Astu eteen käyntiasentoon ja pidä kyynärpäissä pieni koukku.",
+      "Astu eteen käyntiasentoon ja pidä kyynärpäät kevyesti koukussa.",
       "Tuo kädet yhteen rinnan eteen.",
       "Purista rintalihaksia hetken ajan.",
       "Palaa hitaasti, kunnes tunnet venytyksen."
@@ -45926,7 +45926,7 @@
   },
   "8141": {
     "name": "Ristitalja seisten",
-    "description": "Seisten tehtävä aukaisu taljassa, jossa kädet menevät ristiin rinnan edessä. Keskittyy rintalihasten supistamiseen.",
+    "description": "Seisten tehtävä vipunosto taljassa, jossa kädet menevät ristiin rinnan edessä. Keskittyy rintalihasten supistamiseen.",
     "instructions": [
       "Säädä taljat yläasentoon ja tartu kahvaan kummallakin kädellä.",
       "Ota askel eteenpäin ja nojaa kevyesti eteenpäin.",
@@ -46662,7 +46662,7 @@
     ]
   },
   "8616": {
-    "name": "Kyynärpääaukaisu istuen tuolilla",
+    "name": "Vipunosto rinnalle kyynärpäät koukussa istuen tuolilla",
     "description": "Istuen tehtävä rintaliike kyynärpäät koukussa. Käsivarsien puristaminen yhteen supistaa rintalihaksia.",
     "instructions": [
       "Istu ryhdikkäästi tukevan tuolin etuosassa jalat lattialla.",
@@ -47846,13 +47846,13 @@
     ]
   },
   "9398": {
-    "name": "Aukaisu seisten laitteessa",
+    "name": "Vipunosto rinnalle seisten vipuvarsilaitteessa",
     "description": "Laitteessa seisten tuodaan kädet yhteen rinnan edessä. Liike eristää rintalihakset.",
     "instructions": [
       "Asetu laitteeseen ja tartu kahvoihin.",
       "Pidä kyynärpäät kevyesti koukussa.",
-      "Vie kahvat yhteen rinnan edessä.",
-      "Jännitä rintalihaksia liikkeen lopussa.",
+      "Tuo kahvat yhteen rinnan eteen.",
+      "Purista rintalihaksia liikkeen lopussa.",
       "Palaa rauhallisesti, kunnes tunnet venytyksen rinnassa.",
       "Pidä rinta ylhäällä ja selkä paikallaan."
     ]
@@ -49368,13 +49368,13 @@
     ]
   },
   "10095": {
-    "name": "Yhden käden karhuaukaisu taljassa",
-    "description": "Yhden käden aukaisu taljassa tukevassa käyntiasennossa. Kohdistuu rintaan ja pitää vartalon vakaana.",
+    "name": "Yhden käden vipunosto rinnalle konttausasennossa taljassa",
+    "description": "Konttausasennossa tehtävä yhden käden vipunosto taljassa, jossa kahva viedään vartalon alle. Kohdistuu rintaan ja pitää vartalon vakaana.",
     "instructions": [
-      "Säädä talja rinnan korkeudelle ja asetu käyntiasentoon.",
-      "Tartu kahvaan yhdellä kädellä ja jännitä keskivartalo.",
-      "Pidä kyynärpää hieman koukussa ja vie käsi kaarella vartalon poikki.",
-      "Purista rintaa liikkeen lopussa.",
+      "Säädä talja noin keskikorkeudelle ja asetu konttausasentoon sen viereen.",
+      "Tartu kahvaan yhdellä kädellä ja pidä vartalo vaakasuorassa.",
+      "Aloita kyynärpää koukussa sivulla.",
+      "Tuo käsi rinnan alle toisen käden viereen ja purista rintaa.",
       "Palaa hitaasti aloitusasentoon.",
       "Tee toistot loppuun ja vaihda kättä."
     ]
@@ -52555,13 +52555,13 @@
     ]
   },
   "11250": {
-    "name": "Aukaisu seisten taljassa v. 3",
+    "name": "Vipunosto rinnalle seisten taljassa v. 3",
     "description": "Taljassa tehtävä rintaliike, joka haastaa rintalihaksia laajalla kaarella. Tasainen taljan vastus pitää lihakset työssä koko liikkeen ajan.",
     "instructions": [
       "Säädä molemmat taljat hartiakorkeudelle ja ota kahva kumpaankin käteen.",
-      "Ota askel eteenpäin käyntiasentoon ja nojaa hieman eteenpäin.",
-      "Pidä kyynärpäät kevyesti koukussa ja vedä kädet yhteen rinnan eteen.",
-      "Jännitä rintalihaksia hetki.",
+      "Astu käyntiasentoon ja nojaa hieman eteenpäin.",
+      "Pidä kyynärpäät kevyesti koukussa ja tuo kädet yhteen rinnan eteen.",
+      "Purista rintalihaksia hetki.",
       "Avaa käsiä hitaasti takaisin, kunnes tunnet venytyksen."
     ]
   },
@@ -52808,13 +52808,13 @@
     ]
   },
   "11273": {
-    "name": "Aukaisu maaten taljassa v. 3",
-    "description": "Maaten tehtävä aukaisu taljassa, joka venyttää ja supistaa rintalihaksia. Taljat pitävät jännityksen yllä myös yläasennossa.",
+    "name": "Vipunosto rinnalle maaten taljassa v. 3",
+    "description": "Maaten tehtävä vipunosto taljassa, joka venyttää ja supistaa rintalihaksia. Taljat pitävät jännityksen yllä myös yläasennossa.",
     "instructions": [
       "Asetu penkille kahden alataljan väliin ja pidä kahvaa kummassakin kädessä rinnan yläpuolella.",
       "Pidä kyynärpäät hieman koukussa.",
       "Laske käsiä sivuille leveässä kaaressa.",
-      "Pysähdy miellyttävään venytykseen.",
+      "Pysähdy, kun venytys tuntuu vielä mukavalta.",
       "Tuo kahvat takaisin yhteen rinnan yläpuolelle."
     ]
   },
@@ -52908,8 +52908,8 @@
     ]
   },
   "11284": {
-    "name": "Vuorottainen yhden käden aukaisu kahvakuulalla",
-    "description": "Maaten tehtävä aukaisu kahvakuulalla käsiä vuorotellen. Se treenaa rintaa ja haastaa hallintaa.",
+    "name": "Vuorottainen vipunosto rinnalle kahvakuulalla",
+    "description": "Maaten tehtävä vipunosto kahvakuulalla käsiä vuorotellen. Se treenaa rintaa ja haastaa hallintaa.",
     "instructions": [
       "Asetu selinmakuulle pitäen kahvakuulaa rinnan päällä yhdellä kädellä.",
       "Pidä kyynärpää hieman koukussa.",
@@ -54500,12 +54500,12 @@
   },
   "0068": {
     "name": "Bulgarialainen askelkyykky levytangolla",
-    "description": "Yhden jalan kyykky tanko yläselällä. Haastaa etureidet, pakarat ja tasapainon.",
+    "description": "Yhden jalan kyykky tanko yläselällä ja takajalka penkillä. Haastaa etureidet, pakarat ja tasapainon.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja aseta levytanko yläselän päälle.",
-      "Nosta toinen jalka irti lattiasta ja ojenna se eteen lattian suuntaisena.",
-      "Koukista tukijalkaa ja laskeudu alas ikään kuin istuisit tuolille, pitäen rinnan ylhäällä ja selän suorana.",
-      "Laskeudu, kunnes reisi on lattian suuntainen, ja ponnista sitten kantapään kautta aloitusasentoon.",
+      "Seiso selin penkkiin ja aseta levytanko yläselän päälle.",
+      "Vie toinen jalka taakse ja aseta jalkapöytä penkin päälle.",
+      "Koukista etujalkaa ja laskeudu suoraan alas pitäen rinnan ylhäällä ja selän suorana.",
+      "Laskeudu, kunnes etureisi on suunnilleen lattian suuntainen, ja ponnista sitten kantapään kautta aloitusasentoon.",
       "Tee haluamasi määrä toistoja ja vaihda sitten jalkaa."
     ]
   },
@@ -55482,13 +55482,13 @@
     ]
   },
   "0158": {
-    "name": "Aukaisu alaviistoon taljassa",
-    "description": "Taljassa alaviistoon tehtävä aukaisu alarinnalle.",
+    "name": "Vipunosto rinnalle alaviistoon taljassa",
+    "description": "Taljassa alaviistoon tehtävä vipunosto alarinnalle.",
     "instructions": [
       "Säädä taljalaite alaviistoasentoon.",
       "Seiso selkä laitteeseen päin jalat hartioiden leveydellä.",
       "Pidä kahvoista kiinni kämmenet eteenpäin ja kädet suorina edessäsi.",
-      "Pidä kyynärpäissä pieni kulma ja avaa kädet sivuille hallitulla liikkeellä.",
+      "Pidä kyynärpäät kevyesti koukussa ja avaa kädet sivuille hallitulla liikkeellä.",
       "Pysähdy hetkeksi ääriasennossa ja palaa sitten hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -55628,28 +55628,28 @@
     ]
   },
   "0170": {
-    "name": "Aukaisu vinoasennossa jumppapallolla taljassa",
-    "description": "Yläviistoaukaisu taljassa jumppapallolla tehtynä. Kehittää rintaa ja keskivartalon hallintaa.",
+    "name": "Vipunosto rinnalle vinoasennossa jumppapallolla taljassa",
+    "description": "Vipunosto taljassa vinoasennossa jumppapallolla. Kehittää rintaa ja keskivartalon hallintaa.",
     "instructions": [
       "Aseta jumppapallo yläviistoon asentoon.",
-      "Kiinnitä taljakahvat taljakoneen ylätaljoihin.",
+      "Kiinnitä kahvat taljalaitteen ylätaljoihin.",
       "Istu jumppapallolle selkä laitteeseen päin niin, että jalkaterät ovat tukevasti lattiassa.",
       "Tartu taljakahvoihin myötäotteella kämmenet eteenpäin.",
       "Nojaa hieman eteenpäin pitäen selän suorana ja keskivartalon tiukkana.",
-      "Vie kädet hallitusti sivuille pitäen kyynärpäissä pieni kulma.",
+      "Vie kädet hallitusti sivuille pitäen kyynärpäät kevyesti koukussa.",
       "Jatka liikettä, kunnes käsivarret ovat lattian suuntaiset.",
       "Pysähdy hetkeksi ja palaa sitten hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
   "0171": {
-    "name": "Aukaisu vinopenkillä taljassa",
-    "description": "Yläviistoaukaisu taljalla. Kohdistuu ylärintaan.",
+    "name": "Vipunosto rinnalle vinopenkillä taljassa",
+    "description": "Vipunosto taljassa vinopenkillä. Kohdistuu ylärintaan.",
     "instructions": [
       "Säädä taljalaite matalaan asentoon ja kiinnitä kahvat.",
       "Istu vinopenkille selkänojaa vasten jalkaterät tasaisesti lattiassa.",
       "Tartu kahvoihin myötäotteella ja ojenna kätesi suoraan eteen.",
-      "Pidä kyynärpäissä pieni kulma ja avaa kädet hallitusti sivuille.",
+      "Pidä kyynärpäät kevyesti koukussa ja avaa kädet hallitusti sivuille.",
       "Pysähdy hetkeksi ääriasennossa ja palaa sitten hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -55739,14 +55739,14 @@
     ]
   },
   "0179": {
-    "name": "Aukaisu alataljassa",
-    "description": "Aukaisu alataljoista, jossa kädet tuodaan kaarena ylös ja yhteen eteesi. Painottaa ylärintaa jatkuvan jännityksen ansiosta.",
+    "name": "Vipunosto rinnalle alataljassa",
+    "description": "Vipunosto alataljoista: kädet tuodaan kaarena ylös ja yhteen eteesi. Painottaa ylärintaa jatkuvan jännityksen ansiosta.",
     "instructions": [
       "Kiinnitä kahvat alataljoihin ja valitse sopiva paino.",
       "Seiso laitteen keskellä jalat hartioiden leveydellä ja polvet kevyesti koukussa.",
       "Tartu kahvoihin myötäotteella ja ojenna kädet sivuille kyynärpäät kevyesti koukussa.",
       "Tuo kädet hallitusti eteen kaarevalla liikkeellä ristiin vartalon edessä.",
-      "Pysähdy hetkeksi liikkeen huipulla ja tunne venytys rintalihaksissa.",
+      "Pysähdy hetkeksi liikkeen huipulla ja purista rintalihaksia.",
       "Palauta kädet hitaasti aloitusasentoon ja pidä rintalihakset jännittyneinä koko liikkeen ajan.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -55814,12 +55814,12 @@
     ]
   },
   "0185": {
-    "name": "Aukaisu maaten taljassa",
-    "description": "Tasapenkillä maaten tehtävä aukaisu taljassa. Kädet avautuvat leveään kaareen ja sulkeutuvat uudelleen, mikä kuormittaa rintaa syvässä venytyksessä.",
+    "name": "Vipunosto rinnalle maaten taljassa",
+    "description": "Tasapenkillä maaten tehtävä vipunosto taljassa. Kädet avautuvat leveään kaareen ja sulkeutuvat uudelleen, mikä kuormittaa rintaa syvässä venytyksessä.",
     "instructions": [
       "Kiinnitä kahvat taljoihin ja asetu selinmakuulle penkille jalat tukevasti lattiassa.",
       "Tartu kahvoihin kämmenet vastakkain ja ojenna kädet suoraan rintasi yläpuolelle.",
-      "Pidä kyynärpäissä pieni koukistus ja laske käsiä sivuille leveässä kaaressa, kunnes tunnet venytyksen rinnassa.",
+      "Pidä kyynärpäät kevyesti koukussa ja laske käsiä sivuille leveässä kaaressa, kunnes tunnet venytyksen rinnassa.",
       "Pysähdy hetkeksi, supista sitten rintalihaksia ja tuo kädet takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -55849,13 +55849,13 @@
     ]
   },
   "0188": {
-    "name": "Aukaisu keskikorkeudelta taljassa",
-    "description": "Seisten rinnan korkeudelta tehtävä aukaisu taljassa. Tuot kahvat yhteen eteesi ja puristat rintalihaksia.",
+    "name": "Vipunosto rinnalle keskikorkeudelta taljassa",
+    "description": "Seisten rinnan korkeudelta tehtävä vipunosto taljassa. Tuot kahvat yhteen eteesi ja puristat rintalihaksia.",
     "instructions": [
       "Kiinnitä kahvat taljalaitteen molemmille puolille rinnan korkeudelle.",
-      "Seiso koneen keskellä toinen jalka hieman toisen edessä.",
+      "Seiso laitteen keskellä toinen jalka hieman toisen edessä.",
       "Tartu kahvoihin myötäotteella ja ojenna kädet sivuille.",
-      "Pidä kyynärpäissä pieni koukistus ja säilytä kevyt etunoja.",
+      "Pidä kyynärpäät kevyesti koukussa ja säilytä kevyt etunoja.",
       "Jännitä rintalihakset ja tuo kädet eteen kaarevalla liikkeellä.",
       "Pysähdy hetkeksi keskellä ja palauta sitten kädet hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
@@ -56287,8 +56287,8 @@
     ]
   },
   "0225": {
-    "name": "Korkea käänteinen aukaisu seisten ristitaljassa",
-    "description": "Seisten tehtävä käänteinen aukaisu ristitaljassa, jossa vaijerit menevät ristiin. Avaat kädet ulos ja taakse, mikä harjoittaa takaolkapäitä ja yläselkää.",
+    "name": "Korkea vipunosto taakse seisten ristitaljassa",
+    "description": "Seisten tehtävä vipunosto taakse ristitaljassa, jossa vaijerit menevät ristiin. Avaat kädet ulos ja taakse, mikä harjoittaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Säädä molemmat taljat yläasentoon, kiinnitä kumpaankin kahva ja asetu niiden väliin.",
       "Ota vasemmasta kahvasta kiinni oikealla kädellä ja oikeasta vasemmalla, jolloin vaijerit menevät ristiin edessäsi.",
@@ -56310,15 +56310,15 @@
     ]
   },
   "0227": {
-    "name": "Aukaisu seisten taljassa",
-    "description": "Seisten tehtävä aukaisu taljassa, jossa kahvat tuodaan yhteen rinnan eteen. Harjoittaa rintalihaksia jatkuvalla jännityksellä.",
+    "name": "Vipunosto rinnalle seisten taljassa",
+    "description": "Seisten tehtävä vipunosto taljassa, jossa kahvat tuodaan yhteen rinnan eteen. Harjoittaa rintalihaksia jatkuvalla jännityksellä.",
     "instructions": [
       "Kiinnitä kahvat taljoihin rinnan korkeudelle.",
-      "Seiso jalat hartioiden leveydellä, selkä taljakoneeseen päin.",
+      "Seiso jalat hartioiden leveydellä, selkä taljalaitteeseen päin.",
       "Tartu kahvoihin myötäotteella kämmenet eteenpäin.",
       "Ota pieni askel eteenpäin, jotta vaijerit kiristyvät.",
       "Pidä keskivartalo tiukkana ja selkä suorana koko liikkeen ajan.",
-      "Pidä kyynärpäät kevyesti koukussa ja tuo kädet hitaasti eteen yhteen rinnan eteen.",
+      "Pidä kyynärpäät kevyesti koukussa ja tuo kädet hitaasti yhteen rinnan eteen.",
       "Purista rintalihaksia liikkeen huipulla.",
       "Palaa hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
@@ -56477,13 +56477,13 @@
     ]
   },
   "0240": {
-    "name": "Käänteinen aukaisu selinmakuulla taljassa",
-    "description": "Vatsallaan penkillä maaten nostat taljan kahvat sivuille. Harjoittaa takaolkapäitä ja yläselkää.",
+    "name": "Vipunosto taakse selinmakuulla taljassa",
+    "description": "Selällään penkillä maaten avaat taljan kahvat sivuille. Harjoittaa takaolkapäitä ja yläselkää.",
     "instructions": [
-      "Kiinnitä D-kahva alataljaan ja asetu makaamaan vatsallaan tasapenkille.",
-      "Tartu kahvoihin kämmenet alaspäin ja ojenna kädet suoraan eteen.",
-      "Pidä kädet suorina ja nosta ne sivuille, kunnes ne ovat lattian suuntaiset.",
-      "Pysähdy hetkeksi ylhäällä ja laske kädet hitaasti takaisin alas aloitusasentoon.",
+      "Asetu selinmakuulle tasapenkille taljojen väliin.",
+      "Ota kahva kumpaankin käteen ja pidä kädet suorina rinnan yläpuolella.",
+      "Pidä kädet lähes suorina ja avaa ne sivuille.",
+      "Pysähdy hetkeksi ja palaa hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -57120,8 +57120,8 @@
     ]
   },
   "0302": {
-    "name": "Aukaisu alaviistopenkillä käsipainoilla",
-    "description": "Aukaisu käsipainoilla alaviistopenkillä. Kädet avautuvat laajaan kaareen, mikä venyttää ja harjoittaa alarintaa.",
+    "name": "Vipunosto rinnalle alaviistopenkillä käsipainoilla",
+    "description": "Vipunosto käsipainoilla alaviistopenkillä. Kädet avautuvat laajaan kaareen, mikä venyttää ja harjoittaa alarintaa.",
     "instructions": [
       "Asetu alaviistopenkille jalat tuettuina ja pää lantiota alempana.",
       "Ota käsipaino kumpaankin käteen kämmenet vastakkain ja ojenna kädet rinnan yläpuolelle.",
@@ -57177,20 +57177,20 @@
     ]
   },
   "0307": {
-    "name": "Kiertävä aukaisu alaviistopenkillä käsipainoilla",
-    "description": "Alaviistopenkillä tehtävä aukaisu, jossa ranteita kierretään. Kierto tehostaa rintalihasten supistusta.",
+    "name": "Kiertävä vipunosto rinnalle alaviistopenkillä käsipainoilla",
+    "description": "Alaviistopenkillä tehtävä vipunosto, jossa ranteita kierretään. Kierto tehostaa rintalihasten supistusta.",
     "instructions": [
       "Asetu alaviistopenkille pää lantiota alempana.",
       "Ota kumpaankin käteen käsipaino kämmenet vastakkain ja ojenna kädet suoriksi ylös rinnan yläpuolelle.",
       "Laske käsipainoja sivuille leveässä kaaressa, kunnes tunnet venytyksen rinnassa.",
       "Kierrä ranteitasi laskun aikana niin, että kämmenet osoittavat eteenpäin liikkeen ala-asennossa.",
-      "Tee liike takaisin ja tuo käsipainot ylös aloitusasentoon supistaen rintalihaksia yläasennossa.",
+      "Palaa samaa reittiä ja tuo käsipainot ylös aloitusasentoon supistaen rintalihaksia yläasennossa.",
       "Tee haluamasi määrä toistoja."
     ]
   },
   "0308": {
-    "name": "Aukaisu käsipainoilla",
-    "description": "Perinteinen aukaisu käsipainoilla tasapenkillä. Kädet liikkuvat kaaressa, mikä venyttää ja supistaa rintalihaksia.",
+    "name": "Vipunosto rinnalle käsipainoilla",
+    "description": "Perinteinen vipunosto käsipainoilla tasapenkillä. Kädet liikkuvat kaaressa, mikä venyttää ja supistaa rintalihaksia.",
     "instructions": [
       "Asetu selinmakuulle tasapenkille käsipaino kummassakin kädessä, kämmenet vastakkain.",
       "Ojenna kädet suoraan ylös rinnan yläpuolelle kyynärpäät kevyesti koukussa.",
@@ -57284,8 +57284,8 @@
     ]
   },
   "0316": {
-    "name": "Aukaisu vinopenkillä käsipainoilla (kämmenet eteenpäin)",
-    "description": "Aukaisu vinopenkillä käsipainoilla kämmenet eteenpäin. Kädet avautuvat leveälle lähes suorina ja kaartuvat takaisin yhteen rinnan yläpuolelle, mikä harjoittaa ylärintaa.",
+    "name": "Vipunosto rinnalle vinopenkillä käsipainoilla (kämmenet eteenpäin)",
+    "description": "Vipunosto vinopenkillä käsipainoilla kämmenet eteenpäin. Kädet avautuvat leveälle lähes suorina ja kaartuvat takaisin yhteen rinnan yläpuolelle, mikä harjoittaa ylärintaa.",
     "instructions": [
       "Säädä vinopenkki noin 45 asteen kulmaan ja istu selkä sitä vasten käsipaino kummassakin kädessä.",
       "Punnerra käsipainot ylärinnan yläpuolelle kämmenet eteenpäin ja kädet lähes suorina.",
@@ -57320,8 +57320,8 @@
     ]
   },
   "0319": {
-    "name": "Aukaisu vinopenkillä käsipainoilla",
-    "description": "Aukaisu käsipainoilla vinopenkillä. Kädet liikkuvat kaaressa, mikä harjoittaa ylärintaa.",
+    "name": "Vipunosto rinnalle vinopenkillä käsipainoilla",
+    "description": "Vipunosto käsipainoilla vinopenkillä. Kädet liikkuvat kaaressa, mikä harjoittaa ylärintaa.",
     "instructions": [
       "Säädä vinopenkki 45 asteen kulmaan.",
       "Istu penkille käsipainot käsissä, kämmenet vastakkain.",
@@ -57462,14 +57462,14 @@
     ]
   },
   "0331": {
-    "name": "Kiertävä aukaisu vinopenkillä käsipainoilla",
-    "description": "Aukaisu vinopenkillä, jossa ranteita kierretään ala-asennossa. Kierto tehostaa ylärinnan supistusta.",
+    "name": "Kiertävä vipunosto rinnalle vinopenkillä käsipainoilla",
+    "description": "Vipunosto vinopenkillä, jossa ranteita kierretään ala-asennossa. Kierto tehostaa ylärinnan supistusta.",
     "instructions": [
       "Säädä vinopenkki 45 asteen kulmaan ja istu sille käsipaino kummassakin kädessä, kämmenet vastakkain.",
       "Asetu selinmakuulle penkille ja punnerra käsipainot aloitusasentoon suoraan rinnan yläpuolelle kädet ojennettuina.",
       "Laske käsipainoja sivuille leveässä kaaressa, kunnes tunnet venytyksen rinnassa.",
       "Kun lasket käsipainoja, kierrä ranteita niin, että kämmenet osoittavat eteenpäin ala-asennossa.",
-      "Tee liike takaisin ja tuo käsipainot ylös aloitusasentoon puristaen rintalihaksia yhteen yläasennossa.",
+      "Palaa samaa reittiä ja tuo käsipainot ylös aloitusasentoon puristaen rintalihaksia yläasennossa.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -57998,14 +57998,14 @@
     ]
   },
   "0378": {
-    "name": "Aukaisu taakse käsipainoilla",
-    "description": "Kumarassa asennossa viet käsipainoja sivuille kyynärpäät kevyesti koukussa. Se vahvistaa takaolkapäitä ja yläselkää.",
+    "name": "Vipunosto taakse kumartuneena istuen käsipainoilla",
+    "description": "Istuen ja kumartuneena nostat käsipainoja sivuille kädet lähes suorina. Se vahvistaa takaolkapäitä ja yläselkää.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja pidä käsipaino kummassakin kädessä.",
-      "Koukista polvia hieman ja taivu lantiosta eteenpäin pitäen selän suorana.",
-      "Ojenna kädet suoraan alas kohti lattiaa kämmenet vastakkain.",
-      "Pidä kyynärpäät kevyesti koukussa, nosta kädet sivuille ja purista lapoja yhteen.",
-      "Pysäytä liike hetkeksi ylhäällä ja laske kädet hitaasti takaisin aloitusasentoon.",
+      "Istu penkin reunalle käsipaino kummassakin kädessä.",
+      "Kumarru lantiosta eteenpäin selkä suorana ja anna käsien roikkua kämmenet vastakkain.",
+      "Pidä kädet lähes suorina ja nosta ne sivuille hartioiden tasolle.",
+      "Purista lapoja yhteen.",
+      "Pysähdy hetkeksi ylhäällä ja laske kädet hitaasti takaisin alas.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -58021,7 +58021,7 @@
     ]
   },
   "0380": {
-    "name": "Vipunosto taakse kumartuneena käsipainoilla",
+    "name": "Vipunosto taakse kumartuneena koukkukäsin käsipainoilla",
     "description": "Lantiosta eteenpäin kumartuneena nostat käsipainoja sivuille. Se treenaa takaolkapäitä ja lapojen välisiä lihaksia.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja pidä käsipaino kummassakin kädessä kämmenet vartaloon päin.",
@@ -58055,14 +58055,14 @@
     ]
   },
   "0383": {
-    "name": "Käänteinen aukaisu käsipainoilla",
-    "description": "Kumarassa asennossa avaat kädet leveästi käsipainoilla. Liike kohdistuu takaolkapäihin ja yläselkään.",
+    "name": "Vipunosto taakse vinopenkillä etuviistosta käsipainoilla",
+    "description": "Rinta vinopenkkiä vasten nostat käsipainot etuviistosta sivuille. Liike kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja pidä käsipaino kummassakin kädessä.",
-      "Koukista polvia hieman ja taivu lantiosta eteenpäin pitäen selän suorana.",
-      "Anna käsien roikkua suorina alas edessäsi kämmenet vastakkain.",
-      "Pidä kyynärpäät kevyesti koukussa ja nosta kädet sivuille, kunnes ne ovat lattian suuntaiset.",
-      "Pysähdy hetkeksi ylhäällä ja laske kädet hitaasti takaisin aloitusasentoon.",
+      "Asetu rinta vinopenkkiä vasten.",
+      "Ota käsipaino kumpaankin käteen, kämmenet vastakkain.",
+      "Ojenna kädet eteen alaviistoon.",
+      "Pidä kädet lähes suorina ja nosta ne sivuille hartioiden tasolle.",
+      "Pysähdy hetkeksi ja palaa hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -58862,15 +58862,15 @@
     ]
   },
   "0458": {
-    "name": "Aukaisu lattialla levytangolla",
-    "description": "Lattialla maaten viet kädet sivuille ja punnerrat tangon ylös. Lattia rajoittaa liikerataa, mikä säästää olkapäitä mutta kuormittaa silti rintaa.",
+    "name": "Levenevä punnerrus levytankojen päällä",
+    "description": "Punnerrus kädet kahden kuormatun levytangon päällä. Tangot vierivät alas mentäessä sivuille ja ylös noustessa takaisin yhteen. Kuormittaa rintaa.",
     "instructions": [
-      "Asetu selinmakuulle lattialle polvet koukussa ja jalkaterät lattialla.",
-      "Tartu levytankoon myötäotteella ja ojenna kädet suoraan ylös rinnan yläpuolelle.",
-      "Laske tankoa hitaasti sivuille pitäen kyynärpäät kevyesti koukussa.",
-      "Laske tankoa, kunnes käsivarret ovat lattian suuntaiset ja tunnet venytyksen rinnassa.",
-      "Pysähdy hetkeksi ja tuo tanko rintalihaksia puristaen takaisin aloitusasentoon.",
-      "Tee haluamasi määrä toistoja."
+      "Aseta kaksi levypainoin kuormattua tankoa lattialle rinnakkain, vartalon suuntaisesti.",
+      "Asetu punnerrusasentoon käsi kummankin tangon päällä, kämmenet vastakkain ja jalat suorina.",
+      "Koukista kyynärpäät ja laske rintaa samalla, kun tangot vierivät sivuille.",
+      "Mene vain niin leveälle kuin pystyt hallitsemaan.",
+      "Punnerra ylös ja vieritä tangot rintalihaksilla takaisin yhteen.",
+      "Pidä vartalo suorassa linjassa koko liikkeen ajan."
     ]
   },
   "0459": {
@@ -60326,7 +60326,7 @@
     ]
   },
   "0596": {
-    "name": "Aukaisu istuen laitteessa",
+    "name": "Vipunosto rinnalle istuen vipuvarsilaitteessa",
     "description": "Istut laitteessa ja tuot kahvat yhteen eteesi kädet lähes suorina. Eristää rintalihakset.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu laitteeseen selkänojaa vasten.",
@@ -60385,7 +60385,7 @@
     ]
   },
   "0601": {
-    "name": "Käänteinen aukaisu istuen neutraalilla otteella laitteessa",
+    "name": "Vipunosto taakse istuen neutraalilla otteella vipuvarsilaitteessa",
     "description": "Rinta pehmustetta vasten vedät kahvoja taakse ja sivuille neutraalilla otteella. Kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu laitteeseen rinta pehmustetta vasten ja jalkapohjat lattialla.",
@@ -60396,7 +60396,7 @@
     ]
   },
   "0602": {
-    "name": "Käänteinen aukaisu istuen laitteessa",
+    "name": "Vipunosto taakse istuen vipuvarsilaitteessa",
     "description": "Rinta pehmustetta vasten vedät kahvoja taakse ja sivuille leveässä kaaressa. Kohdistuu takaolkapäihin ja yläselkään.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu laitteeseen rinta pehmustetta vasten ja jalkapohjat lattialla.",
@@ -60967,11 +60967,11 @@
   },
   "0656": {
     "name": "Punnerrus jalat jumppapallolla vaakatasossa",
-    "description": "Etunojapunnerrus kädet jumppapallon päällä. Epävakaa alusta haastaa keskivartaloa ja olkapäitä rintatreenin ohella.",
+    "description": "Etunojapunnerrus jalat jumppapallon päällä. Epävakaa alusta haastaa keskivartaloa ja olkapäitä rintatreenin ohella.",
     "instructions": [
-      "Aseta jumppapallo lattialle ja asetu kasvot alaspäin kädet pallon päällä hartioiden leveydellä.",
-      "Ojenna jalat suoriksi taakse ja tasapainoile varpaiden varassa.",
-      "Jännitä keskivartalo ja laske rintaa kohti palloa koukistamalla kyynärpäitä niin, että kehosi pysyy suorana.",
+      "Aseta kädet lattialle hieman hartioita leveämmälle ja jalat jumppapallon päälle.",
+      "Suorista jalat niin, että kehosi muodostaa suoran linjan päästä kantapäihin.",
+      "Jännitä keskivartalo ja laske rintaa kohti lattiaa koukistamalla kyynärpäitä niin, että kehosi pysyy suorana.",
       "Pysähdy hetkeksi ala-asennossa ja punnerra sitten takaisin aloitusasentoon ojentamalla kädet.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -63528,8 +63528,8 @@
     ]
   },
   "0908": {
-    "name": "Aukaisu alhaalta ylös kuminauhalla",
-    "description": "Aukaisu, jossa kädet nousevat kaarena alhaalta ylös. Se kohdistuu ylärintaan.",
+    "name": "Vipunosto rinnalle alhaalta ylös kuminauhalla",
+    "description": "Vipunosto, jossa kädet nousevat kaarena alhaalta ylös. Se kohdistuu ylärintaan.",
     "instructions": [
       "Kiinnitä kuminauha matalalle ja asetu käyntiasentoon.",
       "Tartu päihin kyynärpäät hieman koukussa.",
@@ -63583,12 +63583,12 @@
     ]
   },
   "0913": {
-    "name": "Keskiaukaisu kuminauhalla",
-    "description": "Rintalihasten aukaisu kuminauhalla rinnan korkeudelta. Kaareva liike kuormittaa rintalihaksia.",
+    "name": "Vipunosto rinnalle keskikorkeudelta kuminauhalla",
+    "description": "Vipunosto kuminauhalla rinnan korkeudelta. Kaareva liike kuormittaa rintalihaksia.",
     "instructions": [
       "Kiinnitä kuminauha rinnan korkeudelle ja seiso selkä kiinnityspisteeseen päin.",
       "Tartu päihin kyynärpäät kevyesti koukussa.",
-      "Vedä kädet yhteen rinnan eteen.",
+      "Tuo kädet yhteen rinnan eteen.",
       "Purista rintalihaksia.",
       "Palaa hitaasti aloitusasentoon."
     ]
@@ -64329,8 +64329,8 @@
     ]
   },
   "0993": {
-    "name": "Aukaisu taakse kuminauhalla",
-    "description": "Käänteinen aukaisu kuminauhalla: käsivarret avataan sivuille. Se vahvistaa takaolkapäitä ja yläselkää.",
+    "name": "Vipunosto taakse kuminauhalla",
+    "description": "Vipunosto taakse kuminauhalla: käsivarret avataan sivuille. Se vahvistaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Kiinnitä kuminauha rinnan korkeudella olevaan kiinteään esineeseen.",
       "Seiso jalat hartioiden leveydellä ja pidä kuminauhasta kiinni molemmin käsin edessäsi.",
