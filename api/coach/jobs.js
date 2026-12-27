@@ -25,7 +25,7 @@ import { userMessageFor } from './core/failure.js';
 import { hashPlan } from './core/plan-hash.js';
 import { buildPrompt } from './core/prompt.js';
 import { waitingProposal } from './core/pending.js';
-import { handleFor } from './handle.js';
+import { handleFor, withCoachSession } from './handle.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
@@ -354,7 +354,8 @@ async function execute(job) {
   if (!S.coach?.consent?.agreedAt) return finish(job, { outcome: 'failed', errorClass: 'consent' });
   if (!cfgStore.isEnabled()) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
-  const cfg = cfgStore.load();
+  const handle = handleFor(job.uid);
+  const cfg = withCoachSession(cfgStore.load(), handle);
   const adapter = adapterFor(cfg.provider);
   if (!adapter) return finish(job, { outcome: 'failed', errorClass: 'off' });
   // The gate again, for the provider this job actually runs on: enqueue asked about the one
@@ -372,7 +373,7 @@ async function execute(job) {
   // and the person having switched it on for themselves.
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
   const payload = payloadLib.build(S, {
-    handle: handleFor(job.uid),
+    handle,
     kind: job.kind,
     intake: job.intake,
     note: job.note,

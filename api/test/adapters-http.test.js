@@ -16,6 +16,7 @@ const gemini = (await import('../coach/core/adapters/gemini.js')).default;
 const compatible = (await import('../coach/core/adapters/compatible.js')).default;
 const { attemptOnce } = await import('../coach/core/pipeline.js');
 const { HTTP_PROVIDERS, validateBaseUrl, validateHeaders, isPrivateHost, phoneMayCall } = await import('../coach/core/providers.js');
+const { handleFor, withCoachSession } = await import('../coach/handle.js');
 const { modelSubstitute } = await import('../coach/core/adapters/http.js');
 const { SYSTEM_PROMPT } = await import('../coach/core/system-prompt.js');
 const { REVIEW_SCHEMA, CREATE_SCHEMA } = await import('../coach/core/schemas.js');
@@ -713,6 +714,40 @@ test('compatible: configured extra headers ride on models, check and jobs — au
   await compatible.invoke({ cfg: evil, prompt: 'P', env, model: 'llama3', fetch: e });
   assert.equal(e.calls[0].headers.authorization, 'Bearer compat-1');
   assert.equal(e.calls[0].headers['content-type'], 'application/json');
+});
+
+test('Go Coach jobs use stable distinct profile sessions on the wire, without changing admin headers', async () => {
+  const cfg = { provider: 'compatible', providerOptions: { compatible: {
+    baseUrl: 'https://opencode.ai/inference/go/openai/v1',
+    headers: { 'X-OpenCode-Session': 'admin-session', 'x-title': 'openGym' }
+  } } };
+  const f = fakeFetch([ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] })]);
+  for (const uid of ['profile-a', 'profile-b', 'profile-a']) {
+    const r = await compatible.invoke({ cfg: withCoachSession(cfg, handleFor(uid)), prompt: 'P', env, model: 'm', fetch: f });
+    assert.equal(r.code, 0);
+  }
+  const sessions = f.calls.map(c => c.headers['x-opencode-session']);
+  assert.equal(sessions[0], sessions[2]);
+  assert.notEqual(sessions[0], sessions[1]);
+  assert.equal(sessions[0], 'opengym-coach-' + handleFor('profile-a'));
+  assert.ok(f.calls.every(c => c.headers['x-title'] === 'openGym' && c.headers.authorization === 'Bearer compat-1'));
+  assert.deepEqual(cfg.providerOptions.compatible.headers, { 'X-OpenCode-Session': 'admin-session', 'x-title': 'openGym' });
+  const m = fakeFetch([ok({ data: [] })]);
+  await compatible.models(cfg, env, { fetch: m });
+  assert.equal(m.calls[0].headers['x-opencode-session'], 'admin-session');
+});
+
+test('Go session routing is limited to the direct Go endpoint', () => {
+  for (const baseUrl of ['https://opencode.ai/inference/go', 'https://opencode.ai/inference/go/openai/v1/']) {
+    const cfg = { provider: 'compatible', providerOptions: { compatible: { baseUrl } } };
+    assert.equal(withCoachSession(cfg, 'handle').providerOptions.compatible.headers['x-opencode-session'], 'opengym-coach-handle');
+  }
+  for (const baseUrl of ['http://opencode.ai/inference/go', 'https://opencode.ai.evil.test/inference/go', 'https://opencode.ai/inference/gopher', 'https://opencode.ai/inference/openai/v1', 'http://ollama.lan:11434', 'not a URL']) {
+    const cfg = { provider: 'compatible', providerOptions: { compatible: { baseUrl } } };
+    assert.equal(withCoachSession(cfg, 'handle'), cfg, baseUrl);
+  }
+  const cfg = { provider: 'openai' };
+  assert.equal(withCoachSession(cfg, 'handle'), cfg);
 });
 
 test('validateHeaders: small maps pass, framing names and junk do not', () => {
