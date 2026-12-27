@@ -10,11 +10,10 @@ import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
-import { useWideScreen } from './lib/tabbar-side.js'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
-import { statusColumn, useRightInset } from './lib/tabbar-side.js'
+import { statusColumn, tabsOnSide, useRightInset, useWideScreen } from './lib/tabbar-side.js'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
@@ -379,14 +378,15 @@ function Shell() {
   const authed = user || isGuest
   // The tab bar in a column on the right edge of a wide screen (lib/tabbar-side.js): a class on the
   // body, so the page, the rest bar and the toast make room for it there instead of at the bottom.
+  // iPhone Duo closed is taller than wide, but its right edge is the system's column all the same.
   const wide = useWideScreen()
-  const sideTabs = !!authed && !noTabs && wide
+  const rightInset = useRightInset()
+  const sideTabs = !!authed && !noTabs && tabsOnSide(wide, rightInset)
   useEffect(() => {
     document.body.classList.toggle('tabbar-side', sideTabs)
     return () => document.body.classList.remove('tabbar-side')
   }, [sideTabs])
   // On a screen whose right edge is the system's status column, the bar is that column.
-  const rightInset = useRightInset()
   const inStatusColumn = sideTabs && statusColumn(rightInset)
   useEffect(() => {
     document.body.classList.toggle('tabbar-status', inStatusColumn)

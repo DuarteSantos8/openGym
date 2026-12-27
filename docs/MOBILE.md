@@ -720,7 +720,8 @@ it after every web-code change before building natively.
 **iPhone Duo:** the app fills both displays when built with the iOS 27.1 SDK. The status bar and
 camera sit beside the page there, so anything `position:fixed` in the stylesheet has to add the side
 insets (`--sal`, `--sar`; `--ctl-l` for something you tap). Held half open, `FoldObserver.swift`
-tells the page where the fold is and the tab bar, rest timer, sheets and dialogs move past it. To try
+tells the page where the fold is and the rest timer, sheets and dialogs move past it. The tab bar
+stands in the status column at the side (`lib/tabbar-side.js`). To try
 it, pick the iPhone Duo simulator in Xcode and use the open, close, rotate and fold buttons in Device
 Hub.
 

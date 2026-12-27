@@ -78,13 +78,7 @@
 .workout-swipe-stack{container-type:inline-size}
 @media (max-width:999px){
   #app:has(.workout-swipe-stack){
-    max-width:none;
-    padding-left:calc(var(--pad) + env(safe-area-inset-left,0px));
-    padding-right:calc(var(--pad) + env(safe-area-inset-right,0px));
-  }
-  body.no-tabbar #timer,body.no-tabbar .sheet{
-    left:env(safe-area-inset-left,0px);
-    right:env(safe-area-inset-right,0px);
+    max-width:none;   /* the body keeps the side insets (index.css) */
   }
   body.no-tabbar.resting #app:has(.workout-swipe-stack){
     padding-bottom:calc(var(--workout-dock,96px) + 16px + var(--native-kb,0px));

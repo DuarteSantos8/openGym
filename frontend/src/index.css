@@ -5012,8 +5012,11 @@ body.tabbar-side #tabbar button{flex:0 1 auto;padding:6px 0}
 body.tabbar-side #tabbar button.start{margin:6px 0}
 body.tabbar-side #app{padding-bottom:calc(24px + var(--sab))}
 body.tabbar-side.resting #app{padding-bottom:calc(96px + var(--sab))}
-body.tabbar-side #timer{bottom:calc(12px + var(--sab));left:12px;right:calc(var(--rail) + 12px)}
-body.tabbar-side #toast{left:calc(50% - var(--rail) / 2);bottom:calc(24px + var(--sab))}
+body.tabbar-side #timer{bottom:calc(12px + var(--sab));left:calc(12px + var(--ctl-l));right:calc(var(--rail) + 12px)}
+body.tabbar-side #toast{left:calc(50% + (var(--ctl-l) - var(--rail)) / 2);max-width:min(88vw,calc(100vw - var(--ctl-l) - var(--rail) - 24px));bottom:calc(24px + var(--sab))}
+/* the connection bar and the page under an edge swipe end at the rail too */
+body.tabbar-side .conn-bar{padding-right:calc(var(--pad) + var(--rail))}
+body.tabbar-side #app > .page.under{right:var(--rail)}
 body.tabbar-side.resting #toast{bottom:calc(100px + var(--sab))}
 /* Back to top keeps to the page's column, which now ends at the rail: beside the column's edge, and
    never under the rail on a narrow screen. Physical sides: the rail is on the right in every language. */

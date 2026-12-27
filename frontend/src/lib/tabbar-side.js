@@ -29,6 +29,10 @@ export const STATUS_COLUMN_MIN = 70
 
 export const statusColumn = rightInset => Number(rightInset) >= STATUS_COLUMN_MIN
 
+/** Whether the tabs stand on the side: a wide screen, or that column, which the iPhone Duo closed
+ *  and held upright has too, though it is taller than it is wide. */
+export const tabsOnSide = (wide, rightInset) => !!wide || statusColumn(rightInset)
+
 /** The right safe-area inset in px, measured as CSS sees it, kept up to date on resize. */
 export function useRightInset() {
   const [inset, setInset] = useState(0)
