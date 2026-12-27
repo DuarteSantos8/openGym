@@ -7,6 +7,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 ## Unreleased
 
 - Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
+- "All done this week" no longer waits for a day you already did when a Coach week starts next week with the same routine (thanks @himanshujain112 in #2241).
 
 ## v1.4.10 (unreleased)
 

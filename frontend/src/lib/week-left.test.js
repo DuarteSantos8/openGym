@@ -55,6 +55,15 @@ describe('workouts left this week (#753)', () => {
       expect(workoutsLeft(P, TODAY)).toEqual({ left: 2, of: 3, done: 1 })
     })
   })
+  // #2241: next week's plan starts with the routine that finished this one.
+  test('a coach week that has not started yet does not reopen a day that is done', () => {
+    const queue = { ids: ['C', 'A'], since: Date.parse('2026-10-30T18:00:00'), startsOn: '2026-11-02', label: '' }
+    const S = base({ week: { 1: ['A'], 5: ['C'] }, queue, workouts: [wk('2026-10-26')] })
+    expect(workoutsLeft(S, '2026-10-30')).toEqual({ left: 1, of: 2, done: 1 })
+    const done = { ...S, workouts: [...S.workouts, wk('2026-10-30', 'C')] }
+    expect(workoutsLeft(done, '2026-10-30')).toEqual({ left: 0, of: 2, done: 2 })
+    expect(weekDoneBy(done, done.workouts[1], '2026-10-30')).toBe(2)
+  })
   describe('moved days', () => {
     const plan = { 1: ['A'], 3: ['B'], 5: ['C'] }
     test('a missed day made up on a free day counts, with its routine or without', () => {

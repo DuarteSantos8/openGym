@@ -69,7 +69,9 @@ function todayOpen(S, today) {
   let ids
   try { ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today) } catch { return false }
   if (!ids.length) return false
-  const queueIds = queueOf(S)?.ids || []
+  // A coach week that starts later has no say today (weekTally): its Monday can repeat today's routine.
+  const q = queueOf(S)
+  const queueIds = q && today >= q.startsOn ? q.ids : []
   const logged = S.workouts.filter(w => w && w.d === today)
   const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)
