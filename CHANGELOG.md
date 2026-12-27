@@ -4,6 +4,10 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- Unfolded phones, small tablets, wide windows and phones held sideways: during a workout the animation and the exercise's details sit on one side and the sets on the other, also with the rest timer open. In Focus the animation shows beside the set there. Folding or unfolding in the middle of a set keeps what you were typing, the timer and your place. A phone held upright looks as before (#1654, thanks @Brandon168 in #2309 for the idea).
+
 ## v1.4.10 (unreleased)
 
 **Weights and today's plan**

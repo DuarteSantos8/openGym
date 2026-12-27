@@ -29,6 +29,7 @@ import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyr
 import { failureSuffix } from '../lib/failure-selection.ts'
 import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapRest, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, SWITCH_SIDES_SEC, openSideOf, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
 import Media from '../components/Media.jsx'
+import { useWorkoutWide } from '../lib/workout-wide.js'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
 import { filmSetSheet, SetVideoBadge, ActiveSetVideo } from '../components/SetVideo.jsx'
@@ -1058,7 +1059,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {row}
     </SwipeRow>
   }
-  return <>
+  // Two boxes, stacked on a phone and side by side where the screen is wide (lib/workout-wide.js).
+  return <div className="exb">
+    <div className="exb-info">
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
         first set is on screen without scrolling; a tap brings the full animation back. */}
     {!dense && !thumb && <Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
@@ -1129,7 +1132,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
     {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
     </>}
-    <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
+    </div>
+    <div className="card exb-sets">
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
@@ -1236,7 +1240,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
       </div> : <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>}
     </div>
-  </>
+  </div>
 }
 
 /* ---------- swipe on sets: delete, undo, copy (v1.3.11) ---------- */
@@ -1481,6 +1485,7 @@ function ActiveWorkout() {
   const listMode = workoutView === 'list' || workoutView === 'compact'
   const focusMode = workoutView === 'focus'
   const dense = workoutView === 'compact'
+  const wide = useWorkoutWide(!dense)
   // A superset's heading: its own name and rest between rounds when it has them (#292).
   const ssTitle = u => {
     const m = supersetMeta(A.entries, u, { onTarget: true })
@@ -2957,6 +2962,21 @@ function ActiveWorkout() {
       window.scrollTo({ top: (window.scrollY || 0) + by, behavior: still ? 'instant' : 'smooth' })
     })
   }, [cur, A.entries.length])
+  // Folded or unfolded mid-set (lib/workout-wide.js): the page is laid out anew under the same
+  // scroll position, so what you were at comes back: the field you type in, else the next open set.
+  const wasWide = useRef(wide)
+  useEffect(() => {
+    if (wasWide.current === wide) return
+    wasWide.current = wide
+    const root = hdrRef.current?.parentElement
+    const typing = document.activeElement?.matches?.('input,textarea') && root?.contains(document.activeElement) ? document.activeElement : null
+    const card = root?.querySelector('.wl-unit.cur') || root?.querySelector('.workout-swipe-card')
+    const open = card?.querySelector('.focus-set, .setrow:not(.done)')
+    const el = typing || open?.closest('.setrow-side') || open
+    if (!el || typeof el.scrollIntoView !== 'function') return
+    const under = listMode ? hdrRef.current.getBoundingClientRect().bottom : 0
+    if (!rowOnScreen(el) || el.getBoundingClientRect().top < under) el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [wide])
   // Brings a list unit to the top of the screen, under the pinned header. The header grows when
   // the name wraps and by the chip row, so the unit's scroll margin (index.css) is fed its height
   // as it is right now. A jump the eye should follow glides, unless the system asks for less motion.
@@ -3279,7 +3299,7 @@ function ActiveWorkout() {
             {...blockProps(adjacent[0])} />
         }}>
       {focusMode ? (
-        <FocusView entryIdx={cur} unit={unit}
+        <FocusView entryIdx={cur} unit={unit} wide={wide}
           onSelectEntry={selectFocusEntry} onAdvanceUnit={advanceFocusUnit} pointerEpoch={focusPointerEpoch.current}
           onPairPrev={onPairPrev} onPairNext={onPairNext} onUnpair={() => unpairAt(cur)}
           {...blockProps(cur)} />

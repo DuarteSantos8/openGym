@@ -3890,6 +3890,7 @@ button.cal-wk:active{background:var(--press-fill)}
   text-align:center;display:flex;align-items:center;justify-content:center;gap:5px;
 }
 .ss-ex{position:relative}
+.card.exb-sets{margin:12px 0 0}
 .ss-amp{text-align:center;font-size:var(--fs-subhead);font-weight:600;color:var(--acc-ink);margin:14px 0 8px}
 
 /* --- workout list view: every unit stacked, the current one outlined --- */
@@ -4072,6 +4073,17 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(380px,50vh)}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
+
+/* The workout with room for two columns: an unfolded phone, a small tablet, a phone held sideways,
+   a computer (lib/workout-wide.js sets the class). After the 1000px rules, whose page width it
+   replaces. The sets keep at least the width they have on a phone, the exercise takes the rest;
+   the page goes to the edges here, so it minds the notch beside it itself. */
+body.wk-wide #app{max-width:952px;padding-left:max(var(--pad),var(--sal));padding-right:max(var(--pad),var(--sar))}
+body.wk-wide #app .narrow{max-width:none}
+body.wk-wide .exb{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,1.15fr);gap:16px;align-items:start}
+body.wk-wide .card.exb-sets{margin-top:0}
+body.wk-wide :is(.wl-unit,.ss-card) .card.exb-sets{padding-inline:8px}
+body.wk-wide .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(280px,42vh)}
 
 /* ------------------------------------------------------- gym check-in -- */
 /* Mobile-only feature (views/CheckIn.jsx): saved membership codes shown as QR, swiped

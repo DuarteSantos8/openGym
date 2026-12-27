@@ -38,6 +38,7 @@ import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'
 import { BandChips } from '../components/Bands.jsx'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
+import Media from '../components/Media.jsx'
 import Glyph from '../components/Glyph.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
 import { wheelOn, openSetWheel } from '../components/NumberWheel.jsx'
@@ -179,7 +180,7 @@ function PlateBadge({ S, entry, set, onOpen }) {
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onSideWeight, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onSwapBackup, onRemoveExercise,
-  onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
+  onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch, wide,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
   const live = useStore(state => state.S)
@@ -445,6 +446,10 @@ export default function FocusView({
           <button aria-label={t('Next superset set')} disabled={sequenceIdx < 0 || sequenceIdx >= sequence.length - 1} onClick={() => selectSequence(sequenceIdx + 1)}><Icon name="chevronRight" /></button>
         </div>
       </div>}
+      <div className="focus-cols">
+      <div className="focus-info">
+      {/* Focus leaves the animation to Details, except beside the set, where it costs no height. */}
+      {wide && <Media ex={ex} notes={entry.target?.notes} key={entry.id} minimizable sayAs={exerciseNameText(ex)} />}
       <header className="focus-card-header">
         <h2 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h2>
         <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
@@ -474,6 +479,8 @@ export default function FocusView({
         <PlateBadge S={S} entry={entry} set={set} onOpen={enterPlates} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
+      </div>
+      <div className="focus-do">
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
 
       {noWeight && <NoWeightLine onOpen={addWeight} say={nameIn(noWeightSet, t('No weight yet. Tap to add it.'))} />}
@@ -554,6 +561,8 @@ export default function FocusView({
       </> : <EmptyState className="in-sect" text={tn('{0} set', '{0} sets', 0)}>
         <Button variant="primary" icon="plus" onClick={addRow(onAddSet)}>{t('Add set')}</Button>
       </EmptyState>}
+      </div>
+      </div>
     </div>
 
     {set && <footer className="focus-pager">
