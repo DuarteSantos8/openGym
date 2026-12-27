@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "Przytrzymanie w każdym powtórzeniu (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Każde powtórzenie: do pozycji, przytrzymaj {0} s, powrót do spoczynku. Na treningu przewodnik liczy za ciebie.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Do rehabilitacji i kontrolowanej pracy: zatrzymaj się w pozycji w każdym powtórzeniu. 0 to wyłączone.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Układ na komputer",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Pasek boczny i strony obok siebie na szerokich ekranach. Tylko na komputer, składane telefony i tablety: ekran telefonu zachowuje zwykły układ.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Nieużywany na ekranie telefonu. Składany telefon przełącza się, gdy go otworzysz.",
+  "Not in use here: this window is too narrow.": "Nieużywany tutaj: to okno jest za wąskie.",
+  "In use on this screen.": "Używany na tym ekranie.",
 }

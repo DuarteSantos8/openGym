@@ -302,6 +302,8 @@ export const SEARCH = [
   { page: 'themes', title: 'Advent calendar', icon: 'tree', tint: 'var(--green)', kw: 'advent calendar doors open tree christmas countdown december present surprise', when: () => adventOpenable() },
   { page: 'look', title: 'Motion', icon: 'sparkles', tint: 'var(--teal)', kw: 'reduce motion animation animations accessibility calm still vestibular', opts: ['Like the phone', 'Less'] },
   { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
+  // Desktop layout (Beta, lib/desktop-layout.ts): people look for it by the device they are on.
+  { page: 'look', title: 'Desktop layout', icon: 'layout', tint: 'var(--indigo)', kw: 'desktop computer pc mac laptop monitor wide widescreen ultrawide 4k 1080p sidebar side bar tablet ipad fold foldable folding layout beta' },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
   // Data & backup
   { page: 'data', title: 'Export backup (JSON)', icon: 'share', tint: 'var(--blue)', kw: 'export backup json download save' },

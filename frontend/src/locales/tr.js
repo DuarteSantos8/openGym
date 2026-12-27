@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Masaüstü düzeni",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Geniş ekranlarda kenar çubuğu ve yan yana sayfalar. Yalnızca masaüstü, katlanabilir telefonlar ve tabletler için: telefon ekranı alışılmış düzenini korur.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Telefon ekranında kullanılmıyor. Katlanabilir telefon açtığında geçiş yapar.",
+  "Not in use here: this window is too narrow.": "Burada kullanılmıyor: bu pencere çok dar.",
+  "In use on this screen.": "Bu ekranda kullanılıyor.",
 }

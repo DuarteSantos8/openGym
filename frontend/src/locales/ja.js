@@ -6104,4 +6104,11 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "デスクトップレイアウト",
+  "Beta": "ベータ",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "広い画面でサイドバーとページの横並び表示を使います。デスクトップ、折りたたみスマホ、タブレット専用です。スマホの画面はいつものレイアウトのままです。",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "スマホの画面では使われません。折りたたみスマホは開くと切り替わります。",
+  "Not in use here: this window is too narrow.": "ここでは使われていません。ウィンドウの幅が狭すぎます。",
+  "In use on this screen.": "この画面で使われています。",
 }

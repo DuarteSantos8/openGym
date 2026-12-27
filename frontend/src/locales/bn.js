@@ -6251,4 +6251,11 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "ডেস্কটপ লেআউট",
+  "Beta": "বেটা",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "চওড়া স্ক্রিনে সাইডবার আর পাশাপাশি পেজ। শুধু ডেস্কটপ, ফোল্ডিং ফোন আর ট্যাবলেটের জন্য: ফোনের স্ক্রিনে আগের লেআউটই থাকে।",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "ফোনের স্ক্রিনে চালু নেই। ফোল্ডিং ফোন খুললে বদলে যায়।",
+  "Not in use here: this window is too narrow.": "এখানে চালু নেই: এই উইন্ডোটা খুব সরু।",
+  "In use on this screen.": "এই স্ক্রিনে চালু আছে।",
 }

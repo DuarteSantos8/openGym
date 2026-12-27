@@ -6079,4 +6079,11 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "פריסת מחשב",
+  "Beta": "בטא",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "סרגל צד ועמודים זה לצד זה במסכים רחבים. רק למחשב, לטלפונים מתקפלים ולטאבלטים: מסך של טלפון שומר על הפריסה הרגילה.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "לא בשימוש במסך של טלפון. טלפון מתקפל עובר כשפותחים אותו.",
+  "Not in use here: this window is too narrow.": "לא בשימוש כאן: החלון צר מדי.",
+  "In use on this screen.": "בשימוש במסך הזה.",
 }

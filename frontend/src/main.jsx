@@ -11,11 +11,14 @@ import { registerDailyFormSource } from './lib/daily-form.js'
 import './admin.css'
 import './coach.css'
 import './index.css'
+// Settings → Look & Home → Desktop layout (Beta): every rule there waits for html.desktop-layout.
+import './desktop.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
+import { applyLayout } from './lib/desktop-layout.ts'
 
 // App.jsx restores per-route scroll itself; the browser's own attempt races it.
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
@@ -29,6 +32,8 @@ if (!MOBILE) guardFocusZoom()
 
 // Settings → Look & Home → Motion and Text size, before anything draws.
 applyDisplay()
+// Desktop layout (Beta), off unless switched on on this device: before anything draws, too.
+applyLayout()
 
 // Settings → About → Network log (lib/net-log.js): from the very first request on.
 if (MOBILE) startNetLog()

@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "데스크톱 레이아웃",
+  "Beta": "베타",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "넓은 화면에서 사이드바와 나란히 놓인 페이지를 씁니다. 데스크톱, 폴더블 폰, 태블릿 전용이며 휴대폰 화면은 평소 레이아웃을 그대로 씁니다.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "휴대폰 화면에서는 쓰이지 않아요. 폴더블 폰은 펼치면 바뀌어요.",
+  "Not in use here: this window is too narrow.": "여기서는 쓰이지 않아요: 창이 너무 좁아요.",
+  "In use on this screen.": "이 화면에서 쓰이고 있어요.",
 }

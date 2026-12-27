@@ -6183,4 +6183,11 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "เลย์เอาต์เดสก์ท็อป",
+  "Beta": "เบต้า",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "แถบด้านข้างและหน้าเรียงคู่กันบนหน้าจอกว้าง ใช้ได้เฉพาะคอมพิวเตอร์ โทรศัพท์พับได้ และแท็บเล็ต: หน้าจอโทรศัพท์ยังคงใช้เลย์เอาต์เดิม",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "ไม่ได้ใช้บนหน้าจอโทรศัพท์ โทรศัพท์พับได้จะเปลี่ยนเมื่อกางออก",
+  "Not in use here: this window is too narrow.": "ไม่ได้ใช้ที่นี่: หน้าต่างนี้แคบเกินไป",
+  "In use on this screen.": "กำลังใช้บนหน้าจอนี้",
 }

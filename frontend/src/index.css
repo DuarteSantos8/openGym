@@ -932,6 +932,9 @@ h4.sec{
   font-weight:500;
 }
 .tag.acc{background:var(--acc-soft);color:var(--acc-ink)}
+/* A Beta mark after a settings row's title (Row's badge; Settings → Look & Home → Desktop layout). */
+.lrow-tb{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;min-width:0}
+.tag.beta-tag{flex:none;padding:1px 6px;font-size:var(--fs-caption2);font-weight:600}
 /* Left / Right on a per-side row: one width for both (#322). The two hidden words share the
    visible one's grid cell, so the pill is as wide as the longer word. */
 .tag.sidepill{display:inline-grid;justify-items:center;flex:none}

@@ -6227,4 +6227,11 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "تخطيط سطح المكتب",
+  "Beta": "تجريبي",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "شريط جانبي وصفحات متجاورة على الشاشات العريضة. لسطح المكتب والهواتف القابلة للطي والأجهزة اللوحية فقط: شاشة الهاتف تحتفظ بتخطيطها المعتاد.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "غير مستخدم على شاشة هاتف. الهاتف القابل للطي يتحول عند فتحه.",
+  "Not in use here: this window is too narrow.": "غير مستخدم هنا: هذه النافذة ضيقة جدًا.",
+  "In use on this screen.": "مستخدم على هذه الشاشة.",
 }

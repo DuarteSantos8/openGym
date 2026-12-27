@@ -402,7 +402,7 @@ export function Section({ title, footer, children, className = '', tour }) {
 /** How long a value may be and still sit beside a row's title and subtitle on a phone. */
 export const VALUE_BESIDE_MAX = 14
 
-export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '', tour }) {
+export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '', tour, badge }) {
   const Tag = onClick ? 'button' : 'div'
   // A worded value on a row that also has a subtitle ("Wie die Arbeitssätze" beside "Pause vor der
   // nächsten Übung") leaves the title a column a word wide on a phone: it goes under the text
@@ -413,7 +413,10 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
     <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + (vlong ? ' lrow-vlong' : '') + ' ' + className} onClick={onClick} data-tour={tour}>
       {icon && <span className="lrow-i" style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
       <span className="lrow-m">
-        <span className="lrow-t" id={id}>{title}</span>
+        {/* A badge (Beta) sits beside the title, not in it: the settings search finds a row by
+            its title's exact words (Settings.jsx). */}
+        {badge ? <span className="lrow-tb"><span className="lrow-t" id={id}>{title}</span>{badge}</span>
+          : <span className="lrow-t" id={id}>{title}</span>}
         {subtitle && <span className="lrow-s">{subtitle}</span>}
       </span>
       <RowTitle.Provider value={id}>{children}</RowTitle.Provider>

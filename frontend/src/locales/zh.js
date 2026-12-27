@@ -6172,4 +6172,11 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "桌面布局",
+  "Beta": "测试版",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "在宽屏上使用侧边栏和并排页面。仅适用于电脑、折叠屏手机和平板：手机屏幕保持原来的布局。",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "在手机屏幕上不使用。折叠屏手机展开后就会切换。",
+  "Not in use here: this window is too narrow.": "这里没有使用：窗口太窄。",
+  "In use on this screen.": "正在这个屏幕上使用。",
 }

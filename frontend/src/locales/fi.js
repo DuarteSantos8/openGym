@@ -6079,4 +6079,11 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Työpöytäasettelu",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Sivupalkki ja sivut rinnakkain leveillä näytöillä. Vain tietokoneille, taittuville puhelimille ja tableteille: puhelimen näyttö pitää tavallisen asettelunsa.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Ei käytössä puhelimen näytöllä. Taittuva puhelin vaihtaa, kun avaat sen.",
+  "Not in use here: this window is too narrow.": "Ei käytössä tässä: ikkuna on liian kapea.",
+  "In use on this screen.": "Käytössä tällä näytöllä.",
 }

@@ -6137,4 +6137,11 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Tata letak desktop",
+  "Beta": "Beta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Bilah samping dan halaman berdampingan di layar lebar. Hanya untuk desktop, ponsel lipat, dan tablet: layar ponsel tetap memakai tata letak biasanya.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Tidak dipakai di layar ponsel. Ponsel lipat beralih saat kamu membukanya.",
+  "Not in use here: this window is too narrow.": "Tidak dipakai di sini: jendela ini terlalu sempit.",
+  "In use on this screen.": "Dipakai di layar ini.",
 };

@@ -37,6 +37,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
+import { useSplitPage } from '../lib/use-split-page.js'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -185,8 +186,11 @@ export default function Plan() {
   const mode = scheduleModeOf(S)
   // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
   const progChip = programmeChip(S)
+  // Desktop layout (Beta), from xl: Schedule and Routines side by side, no switch between them.
+  // With no routines yet both would say so, so the page stays one column until there is one.
+  const split = useSplitPage() && S.routines.length > 0
 
-  return <div className="narrow plan">
+  return <div className={'narrow plan' + (split ? ' plan-split' : '')}>
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
       <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
@@ -196,14 +200,26 @@ export default function Plan() {
       </div>
     </div>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
-    <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
-      options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
+    {!split && <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
+      options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />}
     {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
       <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
     </button>}
-    {view === 'routines'
-      ? <Routines S={S} update={update} nav={nav} />
-      : <Schedule S={S} update={update} nav={nav} mode={mode} />}
+    {split
+      // The app tour points at the two views; side by side, that is the two columns.
+      ? <div className="plan-cols" data-tour="plan-views">
+        <section className="plan-col plan-col-schedule" aria-labelledby="plan-col-schedule">
+          <h2 className="plan-col-h" id="plan-col-schedule">{t('Schedule')}</h2>
+          <Schedule S={S} update={update} nav={nav} mode={mode} />
+        </section>
+        <section className="plan-col plan-col-routines" aria-labelledby="plan-col-routines">
+          <h2 className="plan-col-h" id="plan-col-routines">{t('Routines')}</h2>
+          <Routines S={S} update={update} nav={nav} />
+        </section>
+      </div>
+      : view === 'routines'
+        ? <Routines S={S} update={update} nav={nav} />
+        : <Schedule S={S} update={update} nav={nav} mode={mode} />}
   </div>
 }
 

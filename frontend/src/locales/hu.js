@@ -6175,4 +6175,11 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- Settings → Look & Home: Desktop layout (Beta), lib/desktop-layout.ts ---
+  "Desktop layout": "Asztali elrendezés",
+  "Beta": "Béta",
+  "Sidebar and side-by-side pages on wide screens. Only for desktop, folding phones and tablets: a phone screen keeps its usual layout.": "Oldalsáv és egymás melletti oldalak széles kijelzőn. Csak számítógépre, összehajtható telefonra és tabletre: a telefon kijelzője megtartja a megszokott elrendezést.",
+  "Not in use on a phone screen. A folding phone switches when you open it.": "Telefon kijelzőjén nincs használatban. Az összehajtható telefon kinyitáskor vált.",
+  "Not in use here: this window is too narrow.": "Itt nincs használatban: ez az ablak túl keskeny.",
+  "In use on this screen.": "Ezen a kijelzőn használatban.",
 }
