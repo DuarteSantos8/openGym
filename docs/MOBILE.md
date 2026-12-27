@@ -725,6 +725,11 @@ stands in the status column at the side (`lib/tabbar-side.js`). To try
 it, pick the iPhone Duo simulator in Xcode and use the open, close, rotate and fold buttons in Device
 Hub.
 
+**Any simulator with Xcode 27:** run `ruby ios/ci/simulator-without-mlkit.rb` after `build:mobile`.
+The barcode scanner's library (Google's ML Kit) has no simulator build for Apple silicon, and with it
+in the project Xcode offers no iPhone simulator at all. Run `build:mobile` again before you build for
+a phone: that puts the scanner back.
+
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.
 > Run a plain `npm run build` again before deploying `dist` to a server.
 

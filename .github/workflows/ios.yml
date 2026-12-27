@@ -104,6 +104,9 @@ jobs:
       - name: Phone build (pod install retried)
         run: for i in 1 2 3; do npm run build:mobile && break; [ "$i" = 3 ] && exit 1; echo "::warning::build:mobile failed, retry $i"; sleep 30; done
         working-directory: frontend
+      # Google's ML Kit has no Apple silicon simulator build; device-archive keeps it.
+      - run: ruby ios/ci/simulator-without-mlkit.rb
+        working-directory: frontend
       # The asset pack downloader extension, until the project with it is committed (does nothing then).
       - run: ruby ios/ci/add-asset-downloader.rb
         working-directory: frontend
@@ -445,6 +448,9 @@ jobs:
       # there (PromisesObjC, 2026-11-03) is not a broken build, so it gets two more tries.
       - name: Phone build (pod install retried)
         run: for i in 1 2 3; do npm run build:mobile && break; [ "$i" = 3 ] && exit 1; echo "::warning::build:mobile failed, retry $i"; sleep 30; done
+        working-directory: frontend
+      # Google's ML Kit has no Apple silicon simulator build; device-archive keeps it.
+      - run: ruby ios/ci/simulator-without-mlkit.rb
         working-directory: frontend
       - run: rm -rf ios/App/App/public/exercise-media
         working-directory: frontend
