@@ -21,7 +21,7 @@ import { scheduleModeOf } from '../lib/rotation.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import {
   useTour, tourSteps, stepFrom, indexOfStep, noteStep, markTourDone, markTutorialDone, markOffered, markResumeAsked,
-  openTour, closeTour, placeCard, visiblePart, aboveBar, routeOf, reached, passOver, TUTORIALS, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
+  openTour, closeTour, placeCard, cardTopOf, visiblePart, aboveBar, routeOf, reached, passOver, TUTORIALS, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
 } from '../lib/tour.js'
 import { beginWorkout } from '../sheets.jsx'
 import { Button } from './ui.jsx'
@@ -258,7 +258,7 @@ function viewBand(insets) {
   const vH = vv ? vv.height : ih
   const keyboard = vv && ih - vH > 120
   return { vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom, left: insets.left, right: insets.right,
-    cardLeft: Math.max(insets.left, insets.cardLeft), cardTop: Math.max(insets.top, vTop, insets.cardTop) }
+    cardLeft: Math.max(insets.left, insets.cardLeft), cardTop: cardTopOf(Math.max(insets.top, vTop), insets.cardTop, keyboard) }
 }
 
 // The band as visiblePart reads it: its top and bottom edges.

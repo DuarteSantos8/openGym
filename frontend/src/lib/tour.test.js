@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   STEPS, FLOWS, TUTORIALS, TUTORIAL_COPY, tourSteps, stepFrom, indexOfStep, readTour, noteStep, markTourDone, markOffered, markResumeAsked,
-  markTutorialDone, tutorialDone, shouldOffer, resumeAt, placeCard, visiblePart, aboveBar, reached, passOver, routeOf,
+  markTutorialDone, tutorialDone, shouldOffer, resumeAt, placeCard, cardTopOf, visiblePart, aboveBar, reached, passOver, routeOf,
   openTour, closeTour, tourState, tourRunning, startTour, tourBack,
 } from './tour.js'
 
@@ -211,6 +211,12 @@ describe('placeCard', () => {
     expect(beside).toMatchObject({ left: 512, arrow: null })
     const table = placeCard({ top: 100, left: 200, width: 200, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 951, top: 496, bottom: 30 })
     expect(table).toMatchObject({ top: 512, side: 'below', arrow: null })
+  })
+  it('comes back above the fold while a keyboard covers the half below it', () => {
+    expect(cardTopOf(82, 496, false)).toBe(496)
+    const top = cardTopOf(82, 496, true)
+    const p = placeCard({ top: 200, left: 40, width: 300, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 560, top })
+    expect(p.top + 160).toBeLessThanOrEqual(560)
   })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }

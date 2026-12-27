@@ -232,6 +232,12 @@ export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0, left: sideL
 }
 
 /**
+ * Where the cards may start from the top: below the fold of an iPhone Duo stood half open on a
+ * table. A keyboard takes that half, so while it is up the card goes above the fold instead.
+ */
+export const cardTopOf = (top, fold, keyboard) => (keyboard ? top : Math.max(top, fold))
+
+/**
  * The part of an element's box that is on screen (`view`: { top, bottom, vw }, the band between
  * the phone's insets and the keyboard), or null when too little of it shows to point at: a
  * spotlight on a sliver at the edge reads as pointing at nothing.
