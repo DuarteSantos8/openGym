@@ -27,8 +27,10 @@ export function useWorkoutWide(on) {
     const drop = () => { if (q?.removeEventListener) q.removeEventListener('change', read); else q?.removeListener?.(read) }
     const ask = () => { drop(); q = query(); if (q?.addEventListener) q.addEventListener('change', read); else q?.addListener?.(read); read() }
     ask()
+    // Android says nothing when its text size changes: asked again on the way back, after display-prefs.js.
     window.addEventListener(TEXT_SCALE_EVENT, ask)
-    return () => { drop(); window.removeEventListener(TEXT_SCALE_EVENT, ask) }
+    document.addEventListener('visibilitychange', ask)
+    return () => { drop(); window.removeEventListener(TEXT_SCALE_EVENT, ask); document.removeEventListener('visibilitychange', ask) }
   }, [])
   const wide = on && fits
   useLayoutEffect(() => {

@@ -101,5 +101,8 @@ describe('two columns on a wide screen', () => {
     expect(two()).toBe(true)
     act(() => { document.documentElement.style.setProperty('--text-k', '1.4'); window.dispatchEvent(new Event(TEXT_SCALE_EVENT)) })
     expect(two()).toBe(false)
+    // Android has no event for it: read again when the app comes back to the front.
+    act(() => { document.documentElement.style.setProperty('--text-k', '1'); document.dispatchEvent(new Event('visibilitychange')) })
+    expect(two()).toBe(true)
   })
 })
