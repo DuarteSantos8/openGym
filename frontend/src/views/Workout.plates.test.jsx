@@ -158,6 +158,24 @@ describe('plate line under set rows', () => {
     expect(last.moves).toBe('−2.5 −2.5 +5 +5 +2.5 +2.5')
   })
 
+  it('keeps every plate move when a bilateral row has bare handles', () => {
+    mount([entry(DB_BENCH, [work(7), work(2)])], {
+      unit: 'kg', dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 2.5: 2 } }, barWeights: { [DB_BENCH]: 2 },
+      loadKind: { [DB_BENCH]: { kind: 'pairs' } },
+    })
+    expect(lines().at(-1).moves).toBe('−2.5 −2.5 −2.5 −2.5')
+  })
+
+  it('keeps every plate move when bare handles become loaded', () => {
+    mount([entry(DB_BENCH, [work(2), work(7)])], {
+      unit: 'kg', dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 2.5: 2 } }, barWeights: { [DB_BENCH]: 2 },
+      loadKind: { [DB_BENCH]: { kind: 'pairs' } },
+    })
+    expect(lines().at(-1).moves).toBe('+2.5 +2.5 +2.5 +2.5')
+  })
+
   it('a body-weight exercise without added weight has no line at all', () => {
     mount([entry(COCOONS, [work(0), work(0)])])
     expect(lines()).toEqual([])

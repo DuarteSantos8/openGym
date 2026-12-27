@@ -615,9 +615,15 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const crossStack = prev?.crossStack || L.crossStack
     const different = prev?.stacks && L.stacks && JSON.stringify(prev.stacks) !== JSON.stringify(L.stacks)
     const allStacks = bilateral || (prev?.stacks && L.stacks && (crossStack || (base === 0 && different)))
+    const stackCount = Math.max(prev?.stacks?.length || 0, L.stacks?.length || 0)
+    const stacksOf = load => load.stacks || (bilateral && !load.plates.length
+      ? Array.from({ length: stackCount }, () => [])
+      : null)
+    const prevStacks = prev && stacksOf(prev)
+    const nextStacks = stacksOf(L)
     const d = prev && !dense
-      ? allStacks && prev.stacks && L.stacks
-        ? stackPlateDelta(prev.stacks, L.stacks)
+      ? allStacks && prevStacks && nextStacks
+        ? stackPlateDelta(prevStacks, nextStacks)
         : plateDelta(prev.plates, L.plates)
       : null
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
