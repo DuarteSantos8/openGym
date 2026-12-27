@@ -122,6 +122,7 @@ public class OpenGymWidgetConfigure extends Activity {
         done.setTextColor(ink());
         done.setMinHeight(dp(50));
         done.setBackground(pressable(round(accent, 25), ink()));
+        done.setFocusable(true);   // no button style to do it, and before Android 8 a click listener does not
         done.setOnClickListener(v -> save());
 
         // The button stays in reach under the list where a small or turned screen has to scroll it.
@@ -228,6 +229,7 @@ public class OpenGymWidgetConfigure extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setMinHeight(dp(42));
         t.setPadding(dp(8), dp(4), dp(8), dp(4));
+        t.setFocusable(true);
         t.setOnClickListener(v -> { beside = forBeside; show(); });
         return t;
     }
@@ -262,6 +264,7 @@ public class OpenGymWidgetConfigure extends Activity {
                 info.setChecked(host.isSelected());
             }
         });
+        r.setFocusable(true);
         r.setOnClickListener(v -> {
             if (beside) second = kind; else first = kind;
             show();
