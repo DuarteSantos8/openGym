@@ -8,6 +8,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 - Stats opens faster on a long training log, and going back and forth between Home and Stats is quicker too.
 - A running rest is easier on the battery: the thin bar on top moves in tiny steps instead of redrawing all the time, and "Ready" stops counting behind a dark screen. Your rest alert comes at the same moment as before.
+- Large text on a small phone: the words in the tab bar no longer run into each other or off the edge, in any language.
 
 ## v1.4.10 (unreleased)
 

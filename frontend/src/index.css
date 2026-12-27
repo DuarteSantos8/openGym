@@ -811,16 +811,19 @@ h4.sec{
 #tabbar{
   position:fixed;inset-inline-start:0;inset-inline-end:0;bottom:0;z-index:50;
   display:flex;justify-content:space-around;align-items:flex-end;
-  padding:7px 6px calc(6px + var(--sab));
+  padding:7px 3px calc(6px + var(--sab));
   background:var(--bg-el);background:color-mix(in srgb,var(--bg-el) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
   border-top:var(--hair) solid var(--sep-op);
 }
 :root[data-theme="light"] #tabbar{background:rgba(249,249,251,.94)}
-/* 11px: the minimum text size Apple's HIG gives for iOS (11 pt) */
+/* 11px: the minimum text size Apple's HIG gives for iOS (11 pt). With large text on a narrow phone
+   the labels stop growing where the widest five (Russian) still fit side by side: 11.5 px at 320,
+   13 at 360, all of it from 430. A label wider than its fifth takes the room the others leave, and
+   keeps 6 px to the next word. */
 #tabbar button{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
-  color:var(--label-2);font-size:var(--fs-caption2);font-weight:500;letter-spacing:.005em;padding-top:3px;
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 3px 0;
+  color:var(--label-2);font-size:min(var(--fs-caption2),3.6vw);font-weight:500;letter-spacing:.005em;
   transition:color var(--fast);
 }
 /* The inactive tint is semi-transparent, so wherever two strokes cross inside an
@@ -839,7 +842,11 @@ h4.sec{
   background:var(--orange);box-shadow:0 0 0 2px var(--bg-el);pointer-events:none;
 }
 .iconbtn .tab-dot{top:5px;right:5px;box-shadow:0 0 0 2px var(--bg)}
-#tabbar button.start{margin-top:-24px}
+#tabbar button>span:last-child{min-width:38px;text-align:center}   /* 44 px to tap, however short the word */
+/* Start's word is the one that changes (Resume, Edit, a clock): where all five do not fit it is the
+   one to give, onto a second line, and only then. */
+#tabbar button.start{margin-top:-24px;flex:0 1 auto;min-width:17%;padding-inline:1px}
+#tabbar button.start>span:last-child{max-width:100%;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 #tabbar button.start .cir{
   width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);
   display:flex;align-items:center;justify-content:center;position:relative;
@@ -849,7 +856,7 @@ h4.sec{
 #tabbar button.start:active .cir{transform:scale(.93)}
 #tabbar button.start .cir .icn{font-size:1.625rem;--icon-stroke:2;color:inherit;opacity:1}
 #tabbar button.start span{color:var(--acc-ink);font-weight:600}
-#tabbar button.start .tab-time{font-variant-numeric:tabular-nums}
+#tabbar button.start .tab-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* `.cir` is itself a <span>, so the label rules above and below reach it too and
    outrank the `.cir` block — which is how the running state ended up painting an
    orange play glyph onto an orange disc. Both states restate their own colour.
@@ -869,7 +876,8 @@ h4.sec{
    wider than it is tall. */
 @media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (max-width:999px){
   #tabbar{align-items:center;padding:0 max(6px,var(--sar)) var(--sab) max(6px,var(--sal))}
-  #tabbar button{flex-direction:row;justify-content:center;gap:7px;min-width:0;min-height:44px;padding-top:0;font-size:min(var(--fs-caption),15px)}
+  #tabbar button,#tabbar button.start{flex:1 1 auto}   /* a long word takes its room from the short ones */
+  #tabbar button{flex-direction:row;justify-content:center;gap:7px;min-width:0;min-height:44px;padding:0;font-size:min(var(--fs-caption),15px)}
   #tabbar button>span:last-child{white-space:nowrap}
   #tabbar button .icn{font-size:1.375rem}
   #tabbar button.start{margin-top:0}
