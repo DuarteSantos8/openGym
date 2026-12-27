@@ -12,8 +12,9 @@ import { routineFromSession } from './session-routines.js'
 import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
-import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
+import { ownedWeightsFor, rowsOnOwned, entryDbLoad } from './dumbbells.ts'
 import { weightIncrement, defaultIncrement } from './progression.ts'
+import { snappedTargetWeight } from './session-start.js'
 
 const sourceEntries = w => (Array.isArray(w?.entries) ? w.entries : []).filter(entry => entry?.sets?.length)
 
@@ -38,14 +39,23 @@ export function repeatSessionEntries(st, w, { exists = id => !!EXIDX[id] } = {})
     // A per-side timed hold logs a left and a right row per set (setsFromRows).
     const done = setsFromRows(setup, (source?.sets || []).filter(row => row?.done && !isWarmupRow(row)).length)
     const cfg = { ...setup, ...(done ? { sets: done } : {}) }
-    const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st?.unit) : defaultIncrement(cfg.id, st?.unit)
     // Only this entry of this workout is history here, so a later session of the same exercise,
     // or the same exercise twice in one workout, does not seed the rows.
     const only = { ...st, workouts: [{ ...w, entries: [source] }] }
-    const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
-    const sets = applyIntensifierPlan(rowsOnOwned(buildSets(only, cfg, { step, preferLast: true }), owned), cfg, dropGrid(st, cfg))
+    const gridCfg = { ...cfg, dbLoad: entryDbLoad(source) }
+    const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, gridCfg) : null
+    const emptyGrid = owned === undefined || (Array.isArray(owned) && !owned.length) ? dropGrid(st, gridCfg) : null
+    const step = modeOf(cfg) === 'reps' ? (owned?.length ? owned : emptyGrid || weightIncrement(cfg, st?.unit)) : defaultIncrement(cfg.id, st?.unit)
+    const sets = applyIntensifierPlan(rowsOnOwned(buildSets(only, cfg, { step, preferLast: true }), owned, emptyGrid), cfg, dropGrid(st, gridCfg))
       .map(row => ({ ...row, done: false }))
-    entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target: { ...cfg }, plan: null, sets })
+    const target = { ...cfg }
+    delete target.rowWeights
+    delete target.backoffStep
+    if (owned === undefined) {
+      const weight = snappedTargetWeight(sets, cfg, emptyGrid)
+      if (weight != null) target.weight = weight
+    }
+    entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target, plan: null, sets })
   })
   return { entries: regroup(entries), skipped }
 }

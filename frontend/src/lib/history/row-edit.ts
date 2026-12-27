@@ -2,8 +2,9 @@
 // copying it, or putting it back.
 import { isWarmupRow, syncSideAggregate, isSideSet, WEIGHT_ORIGIN_MANUAL } from '../workout-model.ts'
 import { backoffAt } from '../backoff.js'
+import { snapDown } from '../warmup-snap.js'
 import type { SetRow } from '../../types/model.ts'
-import type { Side } from '../../types/training.ts'
+import type { DropGrid, Side } from '../../types/training.ts'
 
 /**
  * Cascade an explicit work-set load edit through the later inherited work sets.
@@ -22,12 +23,13 @@ import type { Side } from '../../types/training.ts'
  * one more step below the edited one rather than at the same load, so 26 → 27.5 on the top set
  * makes the back-off sets 25.5 and 23.5, not 27.5 three times.
  *
- * `opts.prev` (#1166): the edited row's weight before the edit. With it, only a later row that
- * still holds that same weight is inherited and follows; a row with a load of its own (a pyramid's
+ * `opts.grid` snaps a back-off row onto the current gym's loadable grid; without it the
+ * arithmetic sequence is retained. `opts.prev` (#1166): the edited row's weight before the edit.
+ * With it, only a later row that still holds that same weight is inherited and follows; a row with a load of its own (a pyramid's
  * 70/85/100/110, or each set's weight carried from last time) keeps it. Without it, every later
  * undone row follows, as before. Back-off rows always follow, since they hang off the edited one.
  */
-export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown } | null = {}): SetRow[] {
+export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown; grid?: DropGrid } | null = {}): SetRow[] {
   const source = rows[from]
   if (!source || isWarmupRow(source)) return rows.slice()
   const sides: Side[] | null = isSideSet(source) ? (side ? [side] : ['L', 'R']) : null
@@ -40,7 +42,16 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
   const setWeight = (row: SetRow): SetRow => {
     const out = { ...row }
     if (value == null) delete out.w
-    else out.w = stepDown ? backoffAt(value, k, backoffStep) : value
+    else {
+      const planned = stepDown ? backoffAt(value, k, backoffStep) : value
+      const grid = opts?.grid
+      const canSnap = stepDown && (typeof grid === 'function' || (Array.isArray(grid) && grid.length > 0))
+      const snapped = canSnap ? snapDown(planned, grid) : planned
+      // An owned minimum may be above the arithmetic plan but still be a real drop below the
+      // edited top; never replace it with a weight the rack cannot load.
+      out.w = canSnap && snapped === 0 ? Number(row.w) || 0
+        : canSnap && snapped > 0 && snapped <= value ? snapped : planned
+    }
     return out
   }
   const setSideWeight = (row: SetRow, key: Side): SetRow => {

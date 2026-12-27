@@ -1645,6 +1645,7 @@ export default {
   'Single stack': 'Pojedynczy stos',
   'Bar only': 'Sam gryf',
   'Load {0}': 'Załóż {0}',
+  "Load {0} on a {1} bar": "Załaduj {0} na sztandze {1}",
   '{0} short': 'brakuje {0}',
   'Plates split over both sides of a bar.': 'Talerze rozłożone na obu końcach gryfu.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Jeden stos: pas, landmine, maszyna na talerze, sanie.',

@@ -176,6 +176,14 @@ describe('nextDropWeight / nextBurstReps', () => {
     expect(nextDropWeight(100, 25, w => Math.floor(w / 10) * 10)).toBe(70)
   })
 
+  it('returns zero when a function grid cannot make a real drop', () => {
+    expect(nextDropWeight(10, 20, () => 10)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 12)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 0)).toBe(0)
+    expect(nextDropWeight(0, 20, () => 5)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 8)).toBe(8)
+  })
+
   it('roughly halves the previous rep count, floored at 1', () => {
     expect(nextBurstReps(8)).toBe(4)
     expect(nextBurstReps(1)).toBe(1)
@@ -313,8 +321,8 @@ describe('toggleSide', () => {
 })
 
 // Per-side intensifiers: a unilateral set's drop-sets and rest-pause bursts are logged per limb
-// too (issue #60). The structure stays symmetric (both sides carry the same count) while each
-// side's numbers are edited independently; drops/clusters live on the sides, and the aggregate's
+// too (issue #60). Each side's numbers and drop chains are edited independently; drops/clusters
+// live on the sides, and the aggregate's
 // extra volume sums both.
 describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
   it('adds a drop to both sides, each seeded from its own side weight and reps', () => {
@@ -327,11 +335,38 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
     expect(s.drops).toBeUndefined()                    // drops live on the sides, not the row
   })
 
+  it('does not append a zero drop when no lighter load exists', () => {
+    const row = makeSideSet({ w: 16, r: 8 })
+    const out = addSideDrop(row, 50, () => 0)
+    expect(out.sides.L.drops).toBeUndefined()
+    expect(out.sides.R.drops).toBeUndefined()
+    expect(out.type).toBeUndefined()
+  })
+
+  it('allows a bodyweight drop to zero when explicitly allowed', () => {
+    const row = makeSideSet({ w: 2.5, r: 8 })
+    const out = addSideDrop(row, 20, 2.5, true)
+    expect(out.sides.L.drops).toEqual([{ w: 0, r: 4 }])
+    expect(out.sides.R.drops).toEqual([{ w: 0, r: 4 }])
+  })
+
   it('edits one side drop independently, leaving the other side untouched', () => {
     let s = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
     s = setSideDropAt(s, 'L', 0, { w: 12 })
     expect(s.sides.L.drops[0].w).toBe(12)
     expect(s.sides.R.drops[0].w).toBe(16)
+  })
+
+  it('removes a drop only from the selected side when chains differ', () => {
+    const ownedDrop = w => [8, 12, 16].filter(x => x <= w).at(-1) ?? 0
+    let row = makeSideSet({ w: 16, r: 16 })
+    row = setSideField(row, 'L', 'w', 8)
+    row = addSideDrop(row, 20, ownedDrop)
+    row = setSideField(row, 'L', 'w', 16)
+    row = addSideDrop(row, 20, ownedDrop)
+    const out = removeSideDropAt(row, 0, 'L')
+    expect(out.sides.L.drops ?? []).toEqual([])
+    expect(out.sides.R.drops).toEqual([{ w: 12, r: 8 }, { w: 8, r: 8 }])
   })
 
   it('removes a drop from both sides, reverting to straight when the last goes', () => {

@@ -1344,6 +1344,7 @@ export default {
   'Single stack': 'กองเดียว',
   'Bar only': 'บาร์เปล่า',
   'Load {0}': 'โหลด {0}',
+  "Load {0} on a {1} bar": "โหลด {0} บนบาร์ {1}",
   '{0} short': 'ขาดอีก {0}',
   'Plates split over both sides of a bar.': 'แผ่นน้ำหนักแบ่งใส่ทั้งสองข้างของบาร์',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'หนึ่งชิ้น: เข็มขัด แลนด์ไมน์ เครื่องที่ใช้แผ่นน้ำหนัก หรือสเลด',

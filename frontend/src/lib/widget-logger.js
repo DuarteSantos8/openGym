@@ -22,6 +22,7 @@ import { shownWeight, exUnitOf } from './ex-unit.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { upcomingSets } from './live-activity.js'
 import { weightLadder, LADDER, withNumbers } from './live-adjust.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { glanceOf, detailsFor, kindOf } from './live-glance.js'
 import { setValues, clip } from './live-tiles.js'
 export { weightLadder, LADDER }
@@ -62,7 +63,7 @@ export function loggerSet (S, A, { entryIdx, setIdx }) {
     out.secLabel = t('Seconds')
     return out
   }
-  const lad = weightLadder(S, cfg, s.w)
+  const lad = weightLadder(S, { ...cfg, dbLoad: entryDbLoad(e) }, s.w)
   out.w = { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, e.id, x))} ${unit}`), i: lad.i }
   out.wLabel = isBw(cfg) ? t('Added') : t('Weight')
   out.r = { v: Math.max(0, Math.round(num(s.r) ?? num(cfg.reps) ?? 0)), step: repStep(cfg) }

@@ -62,6 +62,12 @@ describe('% of 1RM and RPE', () => {
     expect(percentTable(100, { grid: x => Math.floor(x / 5) * 5 }).find(r => r.pct === 85).w).toBe(85)
     expect(percentTable(0)).toEqual([])
   })
+  it('preserves zero from a loadable grid instead of inventing the raw weight', () => {
+    const grid = () => 0
+    expect(percentTable(100, { grid })[0].w).toBe(0)
+    expect(rpeLoad(100, 5, 8, grid).w).toBe(0)
+  })
+
   it('reads the RTS chart: 5 @ 8 is 81.1 %, 1 @ 10 is 100 %, halves in between', () => {
     expect(rpePercent(1, 10)).toBe(100)
     expect(rpePercent(5, 8)).toBe(81.1)

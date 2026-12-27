@@ -61,6 +61,18 @@ describe('the logger in the widget snapshot', () => {
     expect(lad.i).toBe(2)
   })
 
+  it('does not freeze the weight ladder when no listed bell is plate-feasible', () => {
+    const S0 = {
+      unit: 'kg',
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [CURL]: 0 },
+      loadKind: { [CURL]: { kind: 'pairs' } },
+    }
+    const lad = W.weightLadder(S0, { id: CURL, mode: 'reps', inc: 2.5 }, 17)
+    expect(lad.v.length).toBeGreaterThan(1)
+  })
+
   it('a hold steps its seconds, and the widget stops at a cardio set', () => {
     const A = { id: 'w', entries: [entry('plank', [set({ sec: 45 })], { target: { mode: 'time' } }), entry('run', [{ min: 20, done: false }], { target: { mode: 'cardio' } })] }
     const lg = W.buildLogger(S(A))

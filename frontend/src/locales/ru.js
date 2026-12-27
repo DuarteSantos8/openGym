@@ -1616,6 +1616,7 @@ export default {
   'Single stack': 'В стопку',
   'Bar only': 'Только гриф',
   'Load {0}': 'Загрузить {0}',
+  "Load {0} on a {1} bar": "Загрузи {0} на штангу {1}",
   '{0} short': 'не хватает {0}',
   'Plates split over both sides of a bar.': 'Блины распределены по обеим сторонам грифа.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Одна стопка: пояс, лэндмайн, тренажёр под блины, сани.',

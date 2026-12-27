@@ -27,4 +27,25 @@ describe('the plate line', () => {
     expect(plateText(rowLoad('single', 25, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('Load 25')
     expect(plateText(rowLoad('pairs', 30, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('15 per side')
   })
+
+  it('keeps identical shared allocations available for plate deltas', () => {
+    const load = rowLoad('pairs', 5, 0, [{ w: 5, n: 1 }, { w: 2.5, n: 2 }], { id: '0289' })
+    expect(load.stacks).toEqual([[2.5], [2.5], [2.5], [2.5]])
+  })
+
+  it('shows different shared stack allocations instead of one per-side mix', () => {
+    const load = rowLoad('pairs', 5, 0, [{ w: 2.5, n: 1 }, { w: 1.25, n: 2 }], { id: '0289' })
+    expect(load.stacks).toHaveLength(4)
+    const text = plateText(load, { unit: 'kg' })
+    expect(text).toContain('1.25 + 1.25')
+    expect(text).not.toContain('per side')
+  })
+
+  it('keeps the bar annotation without per-side wording on unequal stacks', () => {
+    const load = rowLoad('pairs', 30, 20, [{ w: 2.5, n: 1 }, { w: 1.25, n: 2 }], { id: '0289' })
+    const text = plateText(load, { unit: 'kg', base: 20, first: true })
+    expect(text).toContain('1.25 + 1.25')
+    expect(text).toContain('on a 20 kg bar')
+    expect(text).not.toContain('per side')
+  })
 })

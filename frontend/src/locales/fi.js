@@ -1694,6 +1694,7 @@ export default {
   "Single stack": "Yksi pino",
   "Bar only": "Pelkkä tanko",
   "Load {0}": "Lastaa {0}",
+  "Load {0} on a {1} bar": "Lataa {0} tankoon {1}",
   "{0} short": "{0} puuttuu",
   "Plates split over both sides of a bar.": "Levypainot jaettuna tangon molemmille puolille.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "Yksi pino: painovyö, landmine, levypainolaite, kelkka.",

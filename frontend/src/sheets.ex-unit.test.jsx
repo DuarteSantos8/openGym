@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.jsx'
-import { withExUnit } from './lib/ex-unit.js'
+import { withExUnit, storedTarget } from './lib/ex-unit.js'
 import { bindUI } from './components/ui.jsx'
 import { EXIDX } from './lib/exercises.ts'
 
@@ -123,6 +123,19 @@ describe('the exercise’s weight unit', () => {
     expect(valueOf(host, 'Weight (kg)')).toBe('20.41')
     act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[0][0].weight).toBe(20.4117)
+  })
+
+  it('uses the pinned unit grid in the back-off preview', () => {
+    const id = '0289'
+    useStore.setState({ S: {
+      ...S(), unit: 'kg', exUnit: withExUnit({}, id, 'lb', 1),
+      dumbbells: { lb: { weights: [10, 20], _ts: 1 } },
+    } })
+    const view = { sets: 3, reps: 5, mode: 'reps', weight: 15, inc: 2.5, prog: 'linear', backoff: true }
+    const stored = storedTarget(S(), id, view)
+    exConfigSheet(EXIDX[id], stored, vi.fn())
+    const host = mountTopSheet()
+    expect(host.textContent).toContain('Sets open at 10 → 7.5 → 5 lb.')
   })
 
   it('after a CSV round trip (20.41 kg), a lb-pinned slot shows 45, keeps 20.41 untouched and steps from 45', () => {

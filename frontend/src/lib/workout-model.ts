@@ -144,7 +144,8 @@ export function setClusterAt(set: MaybeRow, i: number, patch: Cluster): MaybeRow
  * Suggested weight for the next drop: pct% lighter than the previous weight, on a weight you can
  * actually load. `grid` is the exercise's weight step (5 → 80 kg, not 80.5) or a function that
  * snaps a weight onto the plates you own (lib/plates.js dropGrid); without one it rounds to .5,
- * the way it always did. A drop never comes out at or above the weight it drops from.
+ * the way it always did. A drop never comes out at or above the weight it drops from; zero means
+ * that the grid cannot provide a real lighter load.
  */
 export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: DropGrid): number {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
@@ -153,7 +154,7 @@ export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: Dr
   const tidy = (w: number) => Math.round(w * 1000) / 1000
   if (typeof grid === 'function') {
     const w = Number(grid(raw))
-    if (Number.isFinite(w) && w >= 0) return tidy(w)
+    if (Number.isFinite(w) && w >= 0) return w >= prev ? 0 : tidy(w)
   } else if (Number(grid) > 0) {
     const step = Number(grid)
     let w = Math.round(raw / step) * step
@@ -322,10 +323,10 @@ export function toggleSide(row: unknown, side: string): SetRow {
 
 // --- per-side intensifiers (drop-sets / rest-pause) --------------------------------------------
 //
-// On a unilateral set the intensifier is logged per limb too. The structure stays symmetric —
-// both sides always carry the same number of drops/bursts — while each side's weights and reps
-// are edited independently, mirroring how the main set works. These reuse the side-agnostic
-// helpers above (addDrop/dropsOf/setDropAt/…) on each side object, then resync the aggregate.
+// On a unilateral set the intensifier is logged per limb too. Each side's weights, reps and drop
+// chains are edited independently, mirroring how the main set works. A zero sentinel can stop one
+// side's planned chain before the other's. These reuse the side-agnostic helpers above
+// (addDrop/dropsOf/setDropAt/…) on each side object, then resync the aggregate.
 
 // Apply an editing fn to a single side and resync (used to edit one side's drop/burst).
 function patchSide(row: unknown, side: string, fn: (side: SideRow) => MaybeRow): SetRow {
@@ -341,16 +342,19 @@ function patchBothSides(row: unknown, fn: (side: SideRow, key: Side) => MaybeRow
 }
 
 // Append a drop to both sides, each seeded from its own side's weight (pct lighter) and reps.
-// `grid` as nextDropWeight's.
-export function addSideDrop(row: unknown, pct?: unknown, grid?: DropGrid): SetRow {
+// `grid` as nextDropWeight's. `allowZero` is for a bodyweight exercise's final drop to zero
+// added weight; otherwise the zero sentinel stops the chain without appending a drop.
+export function addSideDrop(row: unknown, pct?: unknown, grid?: DropGrid, allowZero = false): SetRow {
   return patchBothSides(row, side => {
     const drops = dropsOf(side)
     const base = drops.length ? drops[drops.length - 1]!.w : (side.w || 0)
-    return addDrop(side, { w: nextDropWeight(base, pct, grid), r: side.r })
+    const w = nextDropWeight(base, pct, grid)
+    return w > 0 || (allowZero && w === 0 && Number(base) > 0) ? addDrop(side, { w, r: side.r }) : side
   })
 }
-export function removeSideDropAt(row: unknown, i: number): SetRow {
-  return patchBothSides(row, side => removeDropAt(side, i))
+export function removeSideDropAt(row: unknown, i: number, side?: Side): SetRow {
+  if (side) return patchSide(row, side, sd => removeDropAt(sd, i))
+  return patchBothSides(row, sd => removeDropAt(sd, i))
 }
 export function setSideDropAt(row: unknown, side: string, i: number, patch: Drop): SetRow {
   return patchSide(row, side, sd => setDropAt(sd, i, patch))

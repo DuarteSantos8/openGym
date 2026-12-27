@@ -220,6 +220,17 @@ describe('mid-workout', () => {
     },
   })
 
+  it('uses the entry meaning for legacy entries without a dbLoad stamp', () => {
+    const S = {
+      unit: 'kg',
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+      dbLoad: { [CURL]: { mode: 'total' } },
+      active: { entries: [{ id: CURL, target: { sets: 1, reps: 5, mode: 'reps' }, sets: [{ w: 28, r: 5, done: false }] }] },
+    }
+    expect(reRoundOpenSets(S)).toBe(1)
+    expect(S.active.entries[0].sets[0].w).toBe(14)
+  })
+
   it('moves the open sets onto the new gym’s plates and dumbbells, leaves the done ones', () => {
     let S = migrated()
     switchGym(S, 'big', 2000)
@@ -234,6 +245,24 @@ describe('mid-workout', () => {
     expect(curl.sets.map(s => s.w)).toEqual([10, 10])   // bells at home: 5, 10, 15, 20
     expect(moved).toBe(3)
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
+  })
+
+  it('updates grid back-off targets for open rows without rewriting done rows', () => {
+    let S = migrated()
+    switchGym(S, 'big', 2000)
+    S = session(S)
+    const entry = S.active.entries[1]
+    entry.target = { ...entry.target, mode: 'reps', backoff: true, rowWeights: [12, 13, 14] }
+    entry.sets = [
+      { w: 12, r: 10, done: true },
+      { w: 13, r: 10, done: false },
+      { w: 14, r: 10, done: false },
+    ]
+    switchGym(S, 'home', 3000)
+    reRoundOpenSets(S)
+    const updated = S.active.entries[1]
+    expect(updated.sets.map(s => s.w)).toEqual([12, 10, 10])
+    expect(updated.target.rowWeights).toEqual([12, 10, 10])
   })
 
   it('the watch is handed the moved weights', () => {

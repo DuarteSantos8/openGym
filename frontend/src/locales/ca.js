@@ -1304,6 +1304,7 @@ export default {
   'Single stack': 'Columna única',
   'Bar only': 'Només la barra',
   'Load {0}': 'Carrega {0}',
+  "Load {0} on a {1} bar": "Carrega {0} en una barra de {1}",
   '{0} short': 'Falten {0}',
   'Plates split over both sides of a bar.': 'Els discos es reparteixen a banda i banda d\'una barra.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Una sola càrrega: un cinturó de llast, un suport angular, una màquina de discos o un trineu.',

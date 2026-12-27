@@ -1637,6 +1637,7 @@ export default {
   'Single stack': '單側配重 / 插銷配重',
   'Bar only': '空槓',
   'Load {0}': '裝載 {0}',
+  "Load {0} on a {1} bar": "在 {1} 槓鈴上裝載 {0}",
   '{0} short': '還差 {0}',
   'Plates split over both sides of a bar.': '槓片平均分配在槓鈴左右兩側。',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': '單一配重：負重腰帶、地雷管、掛片式器材、雪橇車。',

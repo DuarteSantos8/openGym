@@ -20,6 +20,7 @@ import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
 import { dropGrid } from './plates.ts'
+import { entryDbLoad } from './dumbbells.ts'
 import { snapDown } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
@@ -176,7 +177,7 @@ const HANDLERS = {
     inEntryUnit(s, idx, e => {
       const cfg = { ...(e.target || {}), id: e.id }
       const V = exView(s, e.id)
-      const grid = dropGrid(V, cfg)
+      const grid = dropGrid(V, { ...cfg, dbLoad: entryDbLoad(e) })
       const floor = barFloor(V, e.id)
       const move = w => (w > 0 ? Math.max(floor, snapDown(w * factor, grid)) : w)
       for (const i of openWorkIdx(e)) {

@@ -139,7 +139,14 @@ export type LoadKind = 'pairs' | 'single' | 'none'
 /** A plate inventory: n pairs of each size w, heaviest first (lib/plates.ts inventoryFor). */
 export type PlateInventory = { w: number; n: number }[]
 /** The plates for a weight, and what the inventory is short of (lib/plates.ts plateStack). */
-export interface PlateStack { plates: number[]; missing: number }
+export interface PlateStack {
+  plates: number[]
+  missing: number
+  /** Different plate mixtures when shared stacks cannot all use the same one. */
+  stacks?: number[][]
+  /** Whether an exact cross-stack allocation, rather than equal shares, was used. */
+  crossStack?: boolean
+}
 /** The load line for one set row (lib/plates.ts rowLoad). */
 export interface RowLoad extends PlateStack {
   kind: 'pairs' | 'single'

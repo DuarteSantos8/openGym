@@ -1645,6 +1645,7 @@ export default {
   'Single stack': 'Pilha única',
   'Bar only': 'Só a barra',
   'Load {0}': 'Carregar {0}',
+  "Load {0} on a {1} bar": "Carrega {0} numa barra de {1}",
   '{0} short': '{0} a menos',
   'Plates split over both sides of a bar.': 'Discos divididos pelos dois lados da barra.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Uma pilha única: um cinto, uma landmine, uma máquina de discos, um trenó.',

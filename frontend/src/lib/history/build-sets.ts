@@ -7,7 +7,7 @@ import { hasIncline, inclineFrom, hasLevel, levelFrom } from '../incline.js'
 import { modeForSet, isWarmupRow, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
-import { modeOf, isPerSide } from './modes.ts'
+import { modeOf, isPerSide, isBw } from './modes.ts'
 import { lastEntryFor } from './lookups.ts'
 import { insertWarmupRow } from './warmups.ts'
 import type { Drop, SetRow, State } from '../../types/model.ts'
@@ -280,8 +280,17 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     const withDrops = (row: SetRow): SetRow => {
       const drops: Drop[] = []
       let w = row.w || 0
-      for (let k = 0; k < count; k++) { w = nextDropWeight(w, pct, grid); drops.push({ w, r: row.r }) }
-      return { ...row, type: 'dropset', drops }
+      for (let k = 0; k < count; k++) {
+        const next = nextDropWeight(w, pct, grid)
+        if (!(next > 0)) {
+          // Bodyweight can legitimately end at zero added weight; other grids stop at the sentinel.
+          if (next === 0 && isBw(cfg) && w > 0) drops.push({ w: 0, r: row.r })
+          break
+        }
+        w = next
+        drops.push({ w, r: row.r })
+      }
+      return drops.length ? { ...row, type: 'dropset', drops } : row
     }
     // Reddit: "drop sets only on the last set, in the plan". `on: 'last'` stamps the last work
     // row only; without it every work row drops, as plans always did.

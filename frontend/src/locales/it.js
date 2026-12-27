@@ -1649,6 +1649,7 @@ export default {
   'Single stack': 'Pila unica',
   'Bar only': 'Solo bilanciere',
   'Load {0}': 'Carica {0}',
+  "Load {0} on a {1} bar": "Carica {0} su un bilanciere da {1}",
   '{0} short': '{0} in meno',
   'Plates split over both sides of a bar.': 'Dischi distribuiti su entrambi i lati del bilanciere.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Una pila unica: una cintura, una landmine, una macchina a dischi, una slitta.',

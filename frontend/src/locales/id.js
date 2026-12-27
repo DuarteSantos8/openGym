@@ -1704,6 +1704,7 @@ export default {
   "Single stack": "Beban tunggal",
   "Bar only": "Hanya barbel kosong",
   "Load {0}": "Muat {0}",
+  "Load {0} on a {1} bar": "Muat {0} pada barbel {1}",
   "{0} short": "Kurang {0}",
   "Plates split over both sides of a bar.": "Plat beban dibagi rata di kedua sisi barbel.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "Satu tumpukan beban: dipping belt, landmine, mesin plate-loaded, atau sled.",

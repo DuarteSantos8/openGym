@@ -18,6 +18,7 @@ import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-u
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
 import { withSessionTarget } from './session-targets.js'
 import { isTmPolicy } from './training-max.ts'
+import { snapDown } from './warmup-snap.js'
 
 /**
  * Where a planned session's reps come from (Settings → During a workout). 'plan', the default:
@@ -102,6 +103,14 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
+/** The target weight for a plate-aware fallback, taken from the first work row when possible. */
+export function snappedTargetWeight(sets, cfg, grid) {
+  if (!grid) return null
+  const first = sets.find(s => !isWarmupRow(s) && Number(s.w) > 0)
+  const weight = first ? Number(first.w) : Number(cfg.weight) > 0 ? snapDown(cfg.weight, grid) : 0
+  return weight > 0 ? weight : null
+}
+
 function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
@@ -114,6 +123,8 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
   // default for its optional load.
   const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st.unit) : defaultIncrement(cfg.id, st.unit)
+  const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
+  const emptyGrid = owned === undefined || (Array.isArray(owned) && !owned.length) ? dropGrid(st, cfg) : null
   // A running programme's target for this exercise this week (lib/programmes.js) replaces the
   // policy's prescription: the weight from the %1RM, the reps from the routine, so neither the
   // policy nor "Your last session" moves numbers the programme set.
@@ -147,7 +158,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const fromLast = !noProg && policyKind === 'off' && !slot && startsFromLast(st)
   // Warm-ups ramp over the dumbbells you own when the profile lists them (issue #376): a rung
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
-  const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
+  const ramp = modeOf(cfg) === 'reps' ? (owned?.length ? owned : emptyGrid || step) : step
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
   const backoffStep = !tmRule && modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
   // Or at a share of the top set (backoff.js backoffPctOf), with reps of their own when the plan
@@ -167,9 +178,10 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
   if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
-  const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
-  const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
-  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
+  const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned, emptyGrid)
+  const backoffGrid = backoffStep ? dropGrid(st, cfg) : null
+  const gridBackoff = !!backoffStep && !backoffPct && (typeof backoffGrid === 'function' || (Array.isArray(backoffGrid) && backoffGrid.length > 0))
+  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffGrid) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
@@ -180,8 +192,16 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.js).
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
-  if (owned && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
+  if (plan.weight > 0) {
+    const nextWeight = owned?.length ? ownedFloor(owned, plan.weight)
+      : emptyGrid ? snapDown(plan.weight, emptyGrid) : plan.weight
+    if (nextWeight > 0) plan = { ...plan, weight: nextWeight }
+  }
   if (plan.weight != null) target.weight = plan.weight
+  if (plan.weight == null && emptyGrid) {
+    const weight = snappedTargetWeight(sets, cfg, emptyGrid)
+    if (weight != null) target.weight = weight
+  }
   if (plan.reps != null) target.reps = plan.reps
   if (plan.sec != null) target.sec = plan.sec
   if (plan.sets != null) target.sets = plan.sets
@@ -196,7 +216,10 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // (progression.js readSession) holds each set to its own weight even after the plan changes.
   // A % back-off session stamps its share instead: an app that knows only the step then reads its
   // rows against the plain target, not against a step-down they were never built from.
-  if (backoffStep && !backoffPct) target.backoffStep = backoffStep
+  // Grid-backed step back-off keeps its actual row thresholds without an arithmetic
+  // backoffStep. Older readers then ignore those rows instead of grading them against
+  // weights the rack could never load; current readers recognize the rowWeights below.
+  if (backoffStep && !backoffPct && !gridBackoff) target.backoffStep = backoffStep
   else delete target.backoffStep
   if (backoffPct) target.backoffPct = backoffPct
   // A training-max rule's TM, the unit it is in, its 5/3/1 week or phase and each row's weight
@@ -207,7 +230,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   else delete target.wk
   if (tmRule && (plan.ph === 'acc' || plan.ph === 'int')) target.ph = plan.ph
   else delete target.ph
-  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
+  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct || gridBackoff) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
   else delete target.rowWeights
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
@@ -345,12 +368,20 @@ function freestyleEntry(st, id, cfg) {
   const past = sessionHistory(st)
   // Freestyle stamps the meaning of a dumbbell weight and reads last time in it, the way
   // buildPlannedEntry does for a planned exercise (lib/dumbbells.js).
-  const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
-  const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
+  const emptyGrid = owned === undefined || (Array.isArray(owned) && !owned.length) ? dropGrid(st, full) : null
+  const step = modeOf(full) === 'reps' ? (owned?.length ? owned : emptyGrid || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
+  const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
+  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned, emptyGrid), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
-  return { target: withMeaning(st, cfg, id), plan: null, sets }
+  const target = withMeaning(st, cfg, id)
+  delete target.rowWeights
+  delete target.backoffStep
+  if (owned === undefined) {
+    const weight = snappedTargetWeight(sets, full, emptyGrid)
+    if (weight != null) target.weight = weight
+  }
+  return { target, plan: null, sets }
 }
 
 // Returns a bare array of session entries. "Excluded from progression" is per-entry now

@@ -84,4 +84,65 @@ describe('weight means', () => {
     act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[1][0].dbLoad).toBe('as')
   })
+
+  it('uses the legacy entry meaning for weight steps instead of the global default', () => {
+    useStore.setState(s => ({ S: {
+      ...s.S,
+      dbLoad: withDbLoad({}, BENCH.id, 'total', 1),
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+    } }))
+    exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 14, mode: 'reps' }, vi.fn(), null, null, null, null, undefined, { entryMeaning: 'as' })
+    const host = render(useUI.getState().sheets.at(-1))
+    const increase = host.querySelector('button[aria-label="Weight (kg): Increase"]')
+    expect(increase).toBeTruthy()
+    act(() => increase.click())
+    expect(host.querySelector('input[aria-label="Weight (kg)"]').value).toBe('14')
+  })
+
+  it('keeps an explicit new pick even when it equals the exercise default', () => {
+    useStore.setState(s => ({ S: { ...s.S, dbLoad: withDbLoad({}, BENCH.id, 'total', 1) } }))
+    const onSave = vi.fn()
+    exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 14, mode: 'reps' }, onSave, null, null, null, null, undefined, { entryMeaning: 'as' })
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(segButton(host, 'As entered').classList.contains('on')).toBe(true)
+    act(() => segButton(host, 'Both').click())
+    act(() => button(host, 'Save').click())
+    expect(onSave.mock.calls[0][0].dbLoad).toBe('total')
+  })
+
+  it('uses the entry meaning in the back-off preview', () => {
+    useStore.setState(s => ({ S: {
+      ...s.S,
+      dbLoad: withDbLoad({}, BENCH.id, 'total', 1),
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+    } }))
+    exConfigSheet(BENCH, { sets: 2, reps: 10, weight: 20, mode: 'reps', inc: 2.5, prog: 'linear', backoff: true, backoffPct: 50 }, vi.fn(), null, null, null, null, undefined, { entryMeaning: 'as' })
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(host.textContent).toContain('Sets open at 14 → 7 kg.')
+  })
+
+  it('uses the plate grid in the non-percentage back-off preview', () => {
+    useStore.setState(s => ({ S: {
+      ...s.S,
+      dumbbells: { kg: { weights: [20], _ts: 1 } },
+      plates: { kg: { 5: 2, 2.5: 2, _ts: 1 } },
+      barWeights: { [BENCH.id]: 0 },
+      loadKind: { [BENCH.id]: { kind: 'pairs' } },
+    } }))
+    exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 20, mode: 'reps', inc: 2.5, prog: 'linear', backoff: true }, vi.fn(), null, null, null, null, undefined, { entryMeaning: 'each' })
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(host.textContent).toContain('Sets open at 15 → 10 → 10 kg.')
+  })
+
+  it('uses the entry meaning in the warm-up preview', () => {
+    useStore.setState(s => ({ S: {
+      ...s.S,
+      dbLoad: withDbLoad({}, BENCH.id, 'total', 1),
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+    } }))
+    exConfigSheet(BENCH, { sets: 2, reps: 10, weight: 20, mode: 'reps', inc: 2.5, warmup: 'auto' }, vi.fn(), null, null, null, null, undefined, { entryMeaning: 'as' })
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(host.textContent).toContain('7 ×')
+    expect(host.textContent).not.toContain('14 ×')
+  })
 })

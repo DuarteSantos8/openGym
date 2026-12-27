@@ -1484,6 +1484,7 @@ export default {
   "Single stack": "ערימה אחת",
   "Bar only": "מוט בלבד",
   "Load {0}": "העמסה {0}",
+  "Load {0} on a {1} bar": "טען {0} על מוט {1}",
   "{0} short": "חסרים {0}",
   "Plates split over both sides of a bar.": "צלחות מחולקות לשני צדי המוט.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "ערימה אחת: חגורה, לנדמיין, מכונה עם צלחות, מזחלת.",

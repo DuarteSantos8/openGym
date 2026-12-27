@@ -1645,6 +1645,7 @@ export default {
   'Single stack': 'Tek tarafa',
   'Bar only': 'Sadece bar',
   'Load {0}': '{0} yükle',
+  "Load {0} on a {1} bar": "{1} çubuğuna {0} yükle",
   '{0} short': '{0} eksik',
   'Plates split over both sides of a bar.': 'Diskler barın iki tarafına paylaştırılır.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Tek tarafa: dips kemeri, landmine, diskli makine, kızak.',

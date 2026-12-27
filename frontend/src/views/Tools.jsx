@@ -80,6 +80,19 @@ function LiftChips({ lifts, value, onPick, onOther }) {
 }
 
 // Which lift a card works from, and its 1RM: from the log until you type your own.
+function latestLiftConfig(S, id) {
+  for (let i = (S.workouts || []).length - 1; i >= 0; i--) {
+    const entries = S.workouts[i]?.entries || []
+    for (let j = entries.length - 1; j >= 0; j--) {
+      const entry = entries[j]
+      if (entry?.id === id && modeOf({ ...(entry.target || {}), id: entry.id }) === 'reps') {
+        return { ...(entry.target || {}), id: entry.id }
+      }
+    }
+  }
+  return null
+}
+
 function useLift(S, lifts) {
   const [id, setId] = useState(lifts[0]?.id || null)
   const [typed, setTyped] = useState(null)
@@ -87,7 +100,8 @@ function useLift(S, lifts) {
   const oneRm = typed ?? (best?.est || 100)
   const pick = next => { setId(next); setTyped(null) }
   const other = () => { const p = exercisePicker(ex => { pick(ex.id); p.close() }, { title: t('Pick a lift') }) }
-  const grid = dropGrid(S, id ? { id } : {})
+  const history = id ? latestLiftConfig(S, id) : null
+  const grid = id ? dropGrid(S, { ...(history || {}), id, dbLoad: currentDbLoad(S, id) }) : dropGrid(S, {})
   return { id, best, oneRm, setOneRm: setTyped, pick, other, grid, typed: typed != null }
 }
 
@@ -109,7 +123,7 @@ function PercentCard({ S, lifts, unit, formula }) {
       <thead><tr><th scope="col">%</th><th scope="col">{t('Load')}</th><th scope="col">{t('About')}</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.pct}>
         <th scope="row">{r.pct}%</th>
-        <td><b>{fmtNum(r.w)} {unit}</b></td>
+        <td><b>{r.w > 0 ? fmtNum(r.w) + ' ' + unit : '–'}</b></td>
         <td className="dim">{r.reps == null ? t('12+ reps') : tn('{0} rep', '{0} reps', r.reps)}</td>
       </tr>)}</tbody>
     </table>
@@ -130,8 +144,8 @@ function RpeCard({ S, lifts, unit }) {
       <Stepper label={t('RPE')} value={rpe} step={0.5} min={6} max={10} onChange={setRpe} />
     </div>
     <div className="tools-result" aria-live="polite">
-      <span className="tools-big">{res ? fmtNum(res.w) + ' ' + unit : '–'}</span>
-      <span className="small dim">{res ? t('{0}% of your 1RM (RTS chart)', fmtNum(res.pct)) : t('Off the chart. Try fewer reps or a higher RPE.')}</span>
+      <span className="tools-big">{res && res.w > 0 ? fmtNum(res.w) + ' ' + unit : '–'}</span>
+      <span className="small dim">{!res ? t('Off the chart. Try fewer reps or a higher RPE.') : res.w > 0 ? t('{0}% of your 1RM (RTS chart)', fmtNum(res.pct)) : '–'}</span>
     </div>
   </section>
 }

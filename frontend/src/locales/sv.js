@@ -1666,6 +1666,7 @@ export default {
   'Single stack': 'En stapel',
   'Bar only': 'Bara stången',
   'Load {0}': 'Ladda {0}',
+  "Load {0} on a {1} bar": "Ladda {0} på en {1} stång",
   '{0} short': '{0} kvar',
   'Plates split over both sides of a bar.': 'Skivor fördelade på stångens båda sidor.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'En stapel: ett viktbälte, en landmine, en skivladdad maskin, en släde.',

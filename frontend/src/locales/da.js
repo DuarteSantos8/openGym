@@ -1701,6 +1701,7 @@ export default {
   "Single stack": "Én stak",
   "Bar only": "Kun stang",
   "Load {0}": "Læs {0} på",
+  "Load {0} on a {1} bar": "Læs {0} på en {1} stang",
   "{0} short": "{0} mangler",
   "Plates split over both sides of a bar.": "Skiver fordelt på begge sider af en stang.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "Én stak: et vægtbælte, en landmine, en skivemaskine, en slæde.",
