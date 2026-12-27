@@ -1805,7 +1805,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .sethead .hd-swap svg{font-size:.85em;opacity:.7}
 .sethead .hd-swap:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .sethead .eff-sp{text-align:center}
-.sethead .ck-sp{width:30px;flex:none}
+.sethead .ck-sp,.setrow .ck-sp{width:30px;flex:none}
 .setrow{display:flex;align-items:center;gap:8px;padding:6px 0;position:relative}
 .setrow+.setrow::before{
   content:'';position:absolute;inset-inline-start:32px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep);
@@ -1878,6 +1878,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 .effcell:active{transform:scale(var(--press-scale-sm))}
 .effcell.effgap{visibility:hidden}  /* a warm-up left unrated (#1374): the slot stays, the row lines up */
+.effcell.effck{display:flex;align-items:center;justify-content:center}  /* the same slot holding its tick (effortAsk) */
 .effcell.is-empty{color:var(--label-2);font-weight:500;font-size:var(--fs-caption);letter-spacing:.02em}
 /* a logged rating becomes a −/value/+ stepper, tinted by its effort band: the band colour
    fills the cell at low opacity (set inline via color-mix), borders it, and colours the value.

@@ -254,14 +254,14 @@ fun EdgeButton(said: String, modifier: Modifier = Modifier, glyph: G? = null, te
 
 /** ‹ or ›, as tall as the button between them. */
 @Composable
-fun ArrowButton(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
+fun ArrowButton(left: Boolean, enabled: Boolean, slim: Boolean = false, onClick: () -> Unit) {
     val dim = LocalAmbient.current
     val said = stringResource(if (left) R.string.previous_set else R.string.next_set_btn)
     Box(
         Modifier
-            .width(32.dp).height(Og.Tap)
+            .width(if (slim) 22.dp else 32.dp).height(Og.Tap)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (dim) Color.Transparent else Og.Surface)
+            .background(if (dim || slim) Color.Transparent else Og.Surface)
             .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
