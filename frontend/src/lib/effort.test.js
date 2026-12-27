@@ -359,3 +359,17 @@ describe('readsRatingsOnly (Stats → Effort, 2026-11-24)', () => {
     expect(readsRatingsOnly({ workouts: [w([...Array(6)].map(() => s({ rir: 2 })), 200)] }, 0)).toBe(true)
   })
 })
+
+// EffortCard hands the anchors only the period and the 91 days before it (views/Stats.jsx).
+describe('estimates for a period', () => {
+  it('need no workout older than 90 days before it', () => {
+    const all = Array.from({ length: 40 }, (_, i) => W(400 - i * 10, [{ w: 60 + (i * 7) % 25, r: 8 }, { w: 55 + i, r: 5 }]))
+    const read = ws => {
+      const anchors = anchorsByWorkout(ws, { unit: 'kg' })
+      return effortSummary(S(...all), 30, (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), { unit: 'kg' }))
+    }
+    const cut = Date.now() - (30 + 91) * 86400000
+    expect(read(all).est).toBeGreaterThan(0)
+    expect(read(all.filter(w => w.start > cut))).toEqual(read(all))
+  })
+})

@@ -4,6 +4,10 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- Stats opens faster on a long training log, and going back and forth between Home and Stats is quicker too.
+
 ## v1.4.10 (unreleased)
 
 **Weights and today's plan**

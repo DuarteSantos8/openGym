@@ -217,41 +217,45 @@ function addEntry(base, entry, formula) {
 
 const keyOf = w => w?.id ?? w
 
-/**
- * The exercises with a trophy on a set, for every saved workout: the answer savedEntryRecords
- * gives, read in one pass over the log. A list of workouts asks for all of them, and one scan of
- * the history per row and exercise took over a second on a long one.
- */
-function trophyExercises(S, formula) {
-  const byKey = new Map()
-  const dated = (S?.workouts || []).map(w => ({ w, at: workoutAt(w) })).filter(x => Number.isFinite(x.at)).sort((a, b) => a.at - b.at)
-  // The meanings a weight of each exercise is read in (lib/dumbbells.ts), one baseline each.
-  const bases = new Map()
-  for (const { w } of dated) for (const e of w.entries || []) {
-    if (!e || e.id == null) continue
-    if (!bases.has(e.id)) bases.set(e.id, new Map())
-    const as = entryDbLoad(e)
-    if (!bases.get(e.id).has(as)) bases.get(e.id).set(as, emptyBaseline(e.id))
+// The log sorted once per list of workouts: every entry of an exercise in time order, and which
+// exercises each workout holds. `won` keeps the answers of trophyWorkouts.
+function trophyLog(workouts) {
+  const byEx = new Map(), idsOf = new Map()
+  const dated = workouts.map(w => ({ w, at: workoutAt(w) })).filter(x => Number.isFinite(x.at)).sort((a, b) => a.at - b.at)
+  for (const { w, at } of dated) {
+    const ids = new Set()
+    for (const e of w.entries || []) {
+      if (!e || e.id == null) continue
+      ids.add(e.id)
+      if (!byEx.has(e.id)) byEx.set(e.id, [])
+      byEx.get(e.id).push({ w, at, e })
+    }
+    idsOf.set(keyOf(w), ids)
   }
-  for (let i = 0; i < dated.length;) {
+  return { byEx, idsOf, won: new Map() }
+}
+
+/**
+ * The workouts (by keyOf) in which exercise `id` has a trophy on a set: the answer savedEntryRecords
+ * gives, read in one pass over the exercise's own entries. A list of workouts asks for all it shows,
+ * and one scan of the history per row and exercise took over a second on a long one. One exercise at
+ * a time, since Stats shows three workouts and a long log holds far more exercises than those.
+ */
+function trophyWorkouts(list, formula) {
+  const out = new Set()
+  // The meanings a weight of the exercise is read in (lib/dumbbells.ts), one baseline each.
+  const bases = new Map(list.map(x => [entryDbLoad(x.e), null]))
+  for (const as of bases.keys()) bases.set(as, emptyBaseline(list[0].e.id))
+  for (let i = 0; i < list.length;) {
     // Two workouts with the same start do not count as before one another.
     let end = i + 1
-    while (end < dated.length && dated[end].at === dated[i].at) end++
-    const group = dated.slice(i, end)
-    for (const { w } of group) {
-      const ids = new Set()
-      for (const e of w.entries || []) {
-        if (!e || e.id == null || entryExcluded(w, e)) continue
-        if (entryRecords(e, bases.get(e.id).get(entryDbLoad(e)), formula).some(k => k.length)) ids.add(e.id)
-      }
-      if (ids.size) byKey.set(keyOf(w), ids)
-    }
-    for (const { w } of group) for (const e of w.entries || []) {
-      if (e && e.id != null) for (const [as, base] of bases.get(e.id)) addEntry(base, entryAs(e, as), formula)
-    }
+    while (end < list.length && list[end].at === list[i].at) end++
+    const group = list.slice(i, end)
+    for (const { w, e } of group) if (!entryExcluded(w, e) && entryRecords(e, bases.get(entryDbLoad(e)), formula).some(k => k.length)) out.add(keyOf(w))
+    for (const { e } of group) for (const [as, base] of bases) addEntry(base, entryAs(e, as), formula)
     i = end
   }
-  return byKey
+  return out
 }
 
 const trophyCache = new WeakMap()
@@ -266,10 +270,14 @@ export function recordExercises(S, w) {
   const saved = countedPrs(w)
   if (!liveRecordsOn(S) || !Array.isArray(S?.workouts)) return [...new Set(saved)]
   const formula = formulaOf(S)
-  let byFormula = trophyCache.get(S.workouts)
-  if (!byFormula) { byFormula = new Map(); trophyCache.set(S.workouts, byFormula) }
-  if (!byFormula.has(formula)) byFormula.set(formula, trophyExercises(S, formula))
-  return [...new Set([...saved, ...(byFormula.get(formula).get(keyOf(w)) || [])])]
+  let log = trophyCache.get(S.workouts)
+  if (!log) trophyCache.set(S.workouts, log = trophyLog(S.workouts))
+  const won = id => {
+    const key = formula + '|' + id
+    if (!log.won.has(key)) log.won.set(key, trophyWorkouts(log.byEx.get(id), formula))
+    return log.won.get(key).has(keyOf(w))
+  }
+  return [...new Set([...saved, ...[...(log.idsOf.get(keyOf(w)) || [])].filter(won)])]
 }
 
 /**
