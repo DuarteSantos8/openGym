@@ -215,6 +215,25 @@ describe('a session', () => {
     expect(built.target.dbLoad).toBe('each')
   })
 
+  // #2312: the plan a session was held to is read in today's meaning along with its sets.
+  it('back-off sets done as planned still count as done after a switch', () => {
+    const S = state([workout('2026-10-01', [entry(BENCH, [set(20, 8), set(18, 8)], { dbLoad: 'each', backoffStep: 2, backoff: true })])])
+    const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', dbLoad: 'total', inc: 4, backoff: true }, null)
+    expect(built.sets.map(s => s.w)).toEqual([44, 40])
+  })
+
+  it('a training max goes on in today\'s meaning after a switch', () => {
+    const cfg = { id: BENCH, sets: 3, reps: 5, mode: 'reps', prog: 'wendler', inc: 1, tm: 40, dbLoad: 'each' }
+    const first = buildPlannedEntry(state(), cfg, null)
+    first.sets = first.sets.map(s => ({ ...s, done: true }))
+    const S = state([workout('2026-10-01', [{ ...first, id: BENCH }])])
+    const same = buildPlannedEntry(S, cfg, null)
+    const total = buildPlannedEntry(S, { ...cfg, dbLoad: 'total' }, null)
+    expect(same.target.tm).toBe(40)
+    expect(total.target.tm).toBe(80)
+    expect(total.sets.at(-1).w).toBe(same.sets.at(-1).w * 2)
+  })
+
   it('keeps today\'s numbers for an exercise that never chose', () => {
     const S = state([workout('2026-10-01', [entry(BENCH, [set(40, 8), set(40, 8)], { reps: 8, sets: 2 })])])
     const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', inc: 2 }, null)

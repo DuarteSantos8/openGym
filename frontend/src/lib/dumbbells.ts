@@ -156,7 +156,12 @@ export function entryAs(entry: Entry, to: string): Entry {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  // The weights the session was held to go along (#2312): a back-off or training-max set reads as
+  // lighter than planned otherwise, and the training max carries on in the old meaning.
+  const target: Record<string, unknown> = { ...(entry.target || {}), dbLoad: to }
+  for (const k of ['tm', 'backoffStep']) if (Number(target[k]) > 0) target[k] = tidy(Number(target[k]) * f)
+  if (Array.isArray(target.rowWeights)) target.rowWeights = target.rowWeights.map(w => tidy((Number(w) || 0) * f))
+  const out: Entry = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
 }

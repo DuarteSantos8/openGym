@@ -9,6 +9,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
 - "All done this week" no longer waits for a day you already did when a Coach week starts next week with the same routine (thanks @himanshujain112 in #2241).
 - CSV import: one date like 12/25/24 now settles day and month for the whole file, so 12/05/24 in it is 5 December and not 12 May. A file that never says stays day first (#2188, #2199, thanks @tuandinh0801).
+- Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
 
 ## v1.4.10 (unreleased)
 
