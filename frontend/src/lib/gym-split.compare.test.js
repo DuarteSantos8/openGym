@@ -21,6 +21,13 @@ import { anchorsByWorkout } from './recovery.ts'
 import { exView } from './ex-unit.js'
 import { appendLoggedWorkout } from './log-workout.ts'
 import { placedWorkouts } from '../../../api/coach/core/places.js'
+import { strengthLevel } from './strength-level.js'
+import { strengthExerciseRows } from './strength-exercises.js'
+import { computeBalance } from './structuralBalance.js'
+import { TEMPLATES } from './structuralBalanceTemplates.js'
+import { buildSession } from './session-builder.js'
+import { buildSnapshot } from './watch-sync.ts'
+import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
 import { gymSplitView, gymStandingAll, gymStandingView, onlyPlace } from './gym-split.js'
 
 const EX = '0160', OTHER = '0025'
@@ -124,6 +131,26 @@ describe('kept per gym: one saved session', () => {
     expect(rebuildPrHistory([...S.workouts, badge], [EX], null, S.exGym)[4].prs).toEqual([EX])
     expect(rebuildPrHistory([...S.workouts, wk('a0', '2026-10-06', 'a', 58), badge], [EX], null, S.exGym)[5].prs).toEqual([])
   })
+  it('Save in the editor and a workout sent in for a past day do the same', () => {
+    const S = state({ workouts: [...log(), wk('a3', '2026-10-09', 'a', 50)] })
+    editCompletedSession(S, 'a3'); S.active.entries[0].sets[0].w = 57
+    expect(saveWorkoutEdit(S).prs).toEqual([EX])
+    const T = state()
+    expect(appendLoggedWorkout(T, { workout: wk('x', '2026-10-04', 'a', 53), past: true }).workout.prs).toEqual([EX])
+  })
+  it('badges agree with the finish for every place and brand, and a long log takes no longer per workout', () => {
+    // Every workout logged as it happened, then filed again: the same badges come out.
+    const gyms = [null, 'a', 'b', 'c'], brands = [undefined, 'Matrix', 'matrix', 'Hoist']
+    const all = Array.from({ length: 80 }, (_, i) => wk('r' + i, new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), i < 5 ? null : gyms[i * 7 % 4], 40 + i * 13 % 37 + i / 4, { brand: brands[i * 5 % 4] }))
+    const exGym = state().exGym
+    all.forEach((w, i) => { w.prs = sessionPrs(state({ workouts: all.slice(0, i) }), w.entries, { of: w }).prs })
+    expect(all.filter(w => w.prs.includes(EX)).length).toBeGreaterThan(5)
+    const every = all.map(w => ({ ...w, prs: [EX, OTHER] }))
+    expect(rebuildPrHistory(every, [EX], null, exGym).map(w => w.prs.includes(EX))).toEqual(all.map(w => w.prs.includes(EX)))
+    const long = Array.from({ length: 3000 }, (_, i) => wk('l' + i, '2026-01-01', i % 2 ? 'a' : 'b', 40 + i / 50))
+    const t = performance.now(); rebuildPrHistory(long, [EX], null, exGym)
+    expect(performance.now() - t).toBeLessThan(3000)   // read again for every session, 1,500 workouts of six such exercises took 8 s
+  })
   it('a workout sent in without a gym is held against none', () => {
     const S = state()
     const { workout } = appendLoggedWorkout(S, { workout: { ...wk('x', '2026-10-20', null, 57) }, past: false })
@@ -157,8 +184,32 @@ describe('kept per gym: the pages', () => {
     expect(monthStats(badged, '2026-10').records[0]).toMatchObject({ id: EX, w: 55, gain: 5 })
     // A month without saved badges works them out by the same rule.
     expect(monthStats(S, '2026-10').records.map(r => r.gain)).toEqual([10])
+    expect(monthStats(at('c'), '2026-10').records).toEqual(monthStats(S, '2026-10').records)
     const year = at('a', { workouts: [wk('y1', '2025-05-01', 'b', 80), wk('y2', '2025-05-03', 'a', 50), wk('y3', '2026-05-03', 'a', 55, { prs: [EX] })] })
     expect(biggestPr(year, 2026)).toMatchObject({ gain: 5, prev: 50 })
+  })
+  it('at a gym where it was never done, the strength pages stand where it was last done', () => {
+    // The bench at A 60, at B 100; now at C.
+    const BENCH = '0025', day = (d, gym, w) => ({ ...wk(d, d, gym, 1), entries: [{ id: BENCH, sets: [set(w, 1)] }, { id: '0043', sets: [set(100, 1)] }] })
+    const S = at('c', { exGym: { [BENCH]: { split: true } }, workouts: [day('2026-10-01', 'b', 100), day('2026-10-03', 'a', 60)], bodyweight: [{ d: '2026-10-01', w: 80 }] })
+    const now = Date.parse('2026-10-04T10:00:00Z')
+    expect(strengthLevel(S, BENCH, { now }).e1rm).toBeCloseTo(60, 0)
+    expect(strengthExerciseRows(S, now).find(r => r.id === BENCH)).toEqual(strengthExerciseRows({ ...S, activeEquipId: 'a' }, now).find(r => r.id === BENCH))
+    expect(computeBalance(S, TEMPLATES.thibaudeauPowerlifting).find(r => r.roleId === 'bench').actualPct).toBeCloseTo(60)
+    const lift = reportData(S, { range: 'custom', from: '2026-10-01', to: '2026-10-04', today: '2026-10-04' }).lifts.find(l => l.id === BENCH)
+    expect(lift.points.map(p => p.w)).toEqual([60])
+  })
+  it('the watch is told the best of the gym you are at, also after a switch', () => {
+    const S = at('a'), best = gym => buildSnapshot({ ...S, activeEquipId: gym,
+      active: { id: 'w', name: 'x', cur: 0, d: '2026-10-20', start: 1, gym: { id: gym }, entries: [{ id: EX, target: { sets: 1, reps: 10 }, sets: [{ w: 50, r: 10, done: false }] }] } }).active.entries[0].best
+    expect([best('a')?.w, best('b')?.w, best('c')?.w]).toEqual([55, 90, undefined])
+  })
+  it('a session built for you reads the same tiredness as the muscle map', () => {
+    // Against the 90 at B, 50 at A would pass for a warm-up.
+    const day = (n, gym, w) => ({ ...wk('d' + n, '2026-10-0' + n, gym, w), entries: [{ id: '0025', sets: Array(4).fill(set(w, 10)) }] })
+    const S = at('a', { exGym: { '0025': { split: true } }, workouts: [day(1, 'b', 200), day(5, 'a', 50)] })
+    const built = exGym => buildSession({ ...S, exGym }, { terms: ['chest'], now: Date.parse('2026-10-05T14:00:00Z') })
+    expect([built(S.exGym), built({})].map(s => s.allTired || s.tired.includes('chest'))).toEqual([true, false])
   })
   it('form, deload hint and estimated effort do not read a machine as a bad day', () => {
     const S = at('a', { workouts: [wk('1', '2026-10-01', 'b', 90), wk('2', '2026-10-03', 'b', 90), wk('3', '2026-10-05', 'a', 50), wk('4', '2026-10-07', 'a', 50), wk('5', '2026-10-09', 'a', 50)] })

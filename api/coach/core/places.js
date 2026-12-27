@@ -1,6 +1,6 @@
 /* Exercises kept per gym (S.exGym), for the numbers the Coach and a trainer are given: a stall or
  * a record is never worked out across two gyms' machines. The app's own copy with the reasoning is
- * frontend/src/lib/gym-split.js, which this side cannot import; frontend gym-split.coach.test.js
+ * frontend/src/lib/gym-split.js, which this side cannot import; frontend gym-split.compare.test.js
  * holds the two together. */
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const list = v => (Array.isArray(v) ? v : []);

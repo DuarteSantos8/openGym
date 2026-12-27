@@ -8,8 +8,8 @@
 // Kept pure and separate from backfill.js (which is about logging a session that never
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
 import { insertChronological, backfillStart } from './backfill.js'
-import { bestWeightFor, bestWeightForEntry, entryExcluded } from './history.ts'
-import { entryContext, firstHere, gymSplitView, isGymSplit } from './gym-split.js'
+import { bestWeightForEntry, entryExcluded } from './history.ts'
+import { entryContext, isGymSplit, matchesContext } from './gym-split.js'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.ts'
@@ -18,6 +18,8 @@ import type { ISODate, Millis, State, Workout } from '../types/model.ts'
 import type { DbLoad } from '../types/library.ts'
 
 const MEANINGS: DbLoad[] = ['as', 'each', 'total']
+type Bar = Partial<Record<DbLoad, number>>
+type Place = { at: ReturnType<typeof entryContext>; bar: Bar }
 
 /** What tells two copies of a workout apart: its id, or a legacy record's day and start. */
 type WorkoutKeyed = { id?: string | null; d?: ISODate; start?: Millis } | null | undefined
@@ -76,9 +78,9 @@ export function retimeWorkout(w: Workout, iso: ISODate, time?: string): Workout 
 export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<string> | null | undefined, moved: object | null = null, exGym: State['exGym'] = undefined): Workout[] {
   const ids = new Set(exerciseIds || [])
   if (!ids.size) return workouts
-  const best = new Map<string, Partial<Record<DbLoad, number>>>()   // the bar to beat, per meaning
-  // The entries so far of each exercise kept per gym: which of them count differs from place to place.
-  const placed = new Map<string, Workout[]>()
+  const best = new Map<string, Bar>()   // the bar to beat, per meaning
+  // For an exercise kept per gym, the bar at each place so far: one pass, however long the log is.
+  const placed = new Map<string, Map<string, Place>>()
   return workouts.map(w => {
     const had = w.prs || []
     const kept = []
@@ -93,19 +95,25 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
       // is the finish sheet's own test (beatsWeight): on an assistance machine the record is the
       // least help, so there a lighter load leads (issue #232).
       const bar = best.get(e.id) || {}
+      const bars = [bar]
       let toBeat = bar[as] || 0, first = false
       if (isGymSplit({ exGym }, e.id)) {
-        const past = placed.get(e.id) || []
-        const all = { exGym, workouts: past } as unknown as State
-        const here = gymSplitView(all, e.id, entryContext(w, e)) as State
-        toBeat = bestWeightFor(here, e.id, as)
-        first = firstHere(all, here, e.id)
-        placed.set(e.id, [...past, { ...w, entries: [e] }])
+        // The places that count as this one, as gymSplitView reads them: the matching ones, else
+        // the sessions from before there were gyms.
+        const at = entryContext(w, e), key = at.gym + '|' + at.brand.toLocaleLowerCase()
+        const places = placed.get(e.id) || new Map<string, Place>()
+        const same = [...places.values()].filter(p => matchesContext(p.at, at))
+        const here = same.length ? same : [...places.values()].filter(p => p.at.gym == null && !p.at.brand)
+        first = !here.length && places.size > 0
+        toBeat = here.reduce((b, p) => (beatsWeight(e.id, p.bar[as] || 0, b) ? p.bar[as]! : b), 0)
+        if (!places.has(key)) places.set(key, { at, bar: {} })
+        bars.push(places.get(key)!.bar)
+        placed.set(e.id, places)
       }
       const leads = !first && beatsWeight(e.id, top, toBeat)
       for (const to of MEANINGS) {
         const w = as === to ? top : bestWeightForEntry(entryAs(e, to))
-        if (beatsWeight(e.id, w, bar[to] || 0)) bar[to] = w
+        for (const b of bars) if (beatsWeight(e.id, w, b[to] || 0)) b[to] = w
       }
       best.set(e.id, bar)
       // Kept out of progression (#2138): it raises the bar like any lift, and wears no badge.
