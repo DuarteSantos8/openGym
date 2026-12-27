@@ -18,6 +18,10 @@
 
 /* ---------------------------------------------------------------- tokens -- */
 :root {
+  /* The visible height. Not a bare 100dvh beside a var(): an Android WebView before 108 has no dvh,
+     reads the line anyway and then throws the whole value away, its fallback line included. A sheet
+     lost its max-height that way, grew past the top of the screen and could not scroll (#2208). */
+  --dvh100:100vh;
   /* surfaces — dark is the default */
   --bg:        #000000;
   --bg-el:     #0e0e10;   /* elevated backdrop (sheets, bars) */
@@ -114,10 +118,15 @@
      the bars does not count them twice. */
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
+  /* The notch beside the page on a phone held sideways. Left and right, not start and end: the
+     notch does not move with the language. */
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
   /* height of the connection indicator under the status bar, 0 while there is none — set by
      components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
 }
+@supports (height:100dvh){:root{--dvh100:100dvh}}
 
 :root[data-theme="light"] {
   --bg:        #f2f2f7;
@@ -144,7 +153,6 @@
   --yellow:#ffcc00; --teal:#30b0c7; --indigo:#5856d6; --pink:#ff2d55;
   --purple:#af52de; --mint:#00c7be; --brown:#a2845e; --grey:#8e8e93;
   --acc-2:#248a3d;
-  --on-acc:#ffffff;
 }
 
 /* The brand's own green, the logo's #a3e635 (1.4.5, the default for a new profile). Far lighter than
@@ -157,14 +165,14 @@
 :root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
 :root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
-:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
-:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }
-:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00; --on-acc:#000 }
-:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab; --on-acc:#fff }
-:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036; --on-acc:#fff }
-:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
-:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
-:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d }
+:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df }
+:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00 }
+:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab }
+:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036 }
+:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015 }
+:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4 }
+:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --knob-ring:rgba(0,0,0,.28) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
@@ -177,19 +185,11 @@
 :root[data-theme="light"][data-accent="red"]   { --acc-ink:#d70015 }
 :root[data-theme="light"][data-accent="teal"]  { --acc-ink:#0071a4 }
 :root[data-theme="light"][data-accent="gold"]  { --acc-ink:#8f5e00 }
-/* Label colour on a filled accent button is picked per accent by measured contrast,
-   not by taste. Button text is 17px/600, so the AA bar is 3:1 (large text). White on
-   the light-theme green is 2.22:1 and on teal 2.57:1 — both fail, and green is the
-   DEFAULT accent, so every primary button in light mode was failing. Black scores
-   9.46 / 8.16 there. Blue, purple, pink and red keep white (3.5–4.1:1), which both
-   passes and matches the platform convention. */
-:root[data-theme="light"][data-accent="lime"],
-:root[data-theme="light"][data-accent="teal"]  { --on-acc:#000 }
-:root[data-theme="light"][data-accent="brand"] { --on-acc:#0c0e12 }
-:root[data-theme="light"][data-accent="sky"],
-:root[data-theme="light"][data-accent="violet"],
-:root[data-theme="light"][data-accent="pink"],
-:root[data-theme="light"][data-accent="red"]   { --on-acc:#fff }
+/* The label on a filled accent (--on-acc) is black everywhere, by measured contrast: 5.1:1 or better
+   on every preset in both themes, where white had 3.4 to 4.1 on sky, violet, pink and red. The fills
+   stay as picked. Brand wears its own near-black (above), Increase Contrast has one exception (below),
+   and a colour of the user's own gets black or white from lib/accent.js inkOn.
+   a11y-contrast-transparency.test.js works all of them out. */
 /* Selected text and the text caret wear the accent too (#980), in both themes. The highlight is the
    38 % accent line, so the text on it stays the text colour and reads in light and dark alike;
    old Safari without color-mix() gets --acc-line's own stand-in (the @supports block below). The
@@ -201,9 +201,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
 /* Increase Contrast (iOS, macOS) and the other platforms' high-contrast settings. Apple's HIG
    asks custom colours to supply a "significantly more differentiated increased contrast option";
    the system colours below are the increased-contrast values from its colour table. Secondary
-   text and hairlines get firmer too, since those are what fade first. The brighter dark-theme
-   accents fall under 3:1 with white on a filled button (blue 2.2:1, red 2.9:1), so every accent
-   takes black text there; the darker light-theme ones keep the inks chosen above. */
+   text and hairlines get firmer too, since those are what fade first. The fills change
+   with them, so the label on a filled button is measured again. */
 @media (prefers-contrast: more){
   :root{
     --blue:#5cb8ff; --green:#4ad968; --red:#ff6165; --orange:#ffa056;
@@ -213,15 +212,16 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:rgba(235,235,245,.66);
     --sep:rgba(84,84,88,.95); --sep-op:rgba(84,84,88,.8);
   }
-  :root:not([data-theme="light"]){ --on-acc:#000 }
   :root[data-theme="light"]{
-    --blue:#1e6ef4; --green:#008932; --red:#e9152d; --orange:#c55300;
+    --blue:#1e6ef4; --green:#008932; --red:#e9152d; --orange:#c55300; --on-orange:#fff;
     --yellow:#a16a00; --teal:#008198; --indigo:#564ade; --pink:#e7124d;
     --purple:#b02fc2; --mint:#008575; --brown:#956d51; --grey:#6c6c70;
     --label-2:rgba(60,60,67,.82); --label-3:rgba(60,60,67,.6); --label-4:rgba(60,60,67,.4);
     --label-dim:var(--label-2);
     --sep:rgba(60,60,67,.6); --sep-op:rgba(60,60,67,.5);
   }
+  /* The one fill dark enough for white: 5.2:1, black has 4.0. */
+  :root[data-theme="light"][data-accent="violet"]{ --on-acc:#fff }
   /* The brand's green keeps its own shades; its words go one step deeper (7:1 on white). */
   :root[data-theme="light"][data-accent="brand"]{ --green-ink:#3f6212; --acc-ink:#3f6212; --win-ink:#3f6212 }
 }
@@ -283,7 +283,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
    no data-style and gets none. A new component on --surface or --panel goes on one of these lists
    (themes.test.js fails for one that is on neither). */
 /* panels: cards, grouped lists, sections */
-:where(:root[data-style] :is(.card,.sect-b,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
+:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
 /* rows that are a card of their own */
 :where(:root[data-style] .item){box-shadow:var(--edge-row)}
 /* small things, and anything that sits inside a panel: a fine line, never a second frame */
@@ -441,12 +441,6 @@ button.conn:active{filter:brightness(1.12)}
    a box this tight, and that is what turned "Упражнения" into "Упра / жнен / ия". */
 .hdr>div{min-width:0}
 .hdr>.btn{flex:none}
-/* Back, the title and two buttons (History): where a small phone or large text leaves the title less
-   than its longest word, the buttons take the next line instead of breaking it ("Истори / я"). */
-.hdr.hdr-wrap{flex-wrap:wrap;row-gap:10px}
-.hdr.hdr-wrap>.hdr-actions{gap:20px}
-.hdr.hdr-wrap>.hdr-main{flex:1 1 0;min-width:min-content;margin-inline-start:12px}
-.hdr.hdr-wrap>.hdr-actions{margin-inline-start:auto}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 .hdr h1{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);overflow-wrap:break-word}
 /* the page title drops a step on phone widths (the Library's header leaves it the least room) */
@@ -456,9 +450,12 @@ button.conn:active{filter:brightness(1.12)}
    button, which left it ~200px on a phone: the catalogue count plus your own exercises stays one
    line in every language. The ellipsis is only the safety net (the strings are kept short), and
    text-overflow follows the text direction, so Arabic clips on its own end. */
-.hdr.lib-hdr{flex-wrap:wrap;align-items:center;row-gap:0}
-.hdr.lib-hdr>.sub.lib-count{flex:1 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr.lib-hdr{flex-wrap:wrap;align-items:center;row-gap:6px}
+.hdr.lib-hdr>.sub.lib-count{flex:1 0 100%;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.hdr.lib-hdr>.sub.lib-count{white-space:normal;overflow:visible;text-overflow:clip}}
+.text-big .hdr.lib-hdr>.sub.lib-count{white-space:normal;overflow:visible;text-overflow:clip}
+/* Create your own, at the end of the title's line; the labelled buttons wrap under it on a phone. */
+.hdr.lib-hdr>.lib-new{margin-inline-start:auto}
 /* With the Community button (LIBRARY=on) three buttons share the row: at 360 px "By muscle" broke
    in two and Ladders ran off the screen (full QA 146). Each keeps one line, and the row wraps. */
 .hdr.lib-hdr .lib-hdr-btns{flex-wrap:wrap;row-gap:6px;min-width:0}
@@ -570,24 +567,33 @@ h4.sec{
    into place (lib/use-list-reorder.js). EMIL: transform/opacity only, ease-out, under 300 ms. */
 .lay-group{margin-top:14px}
 .lay-list{position:relative}
-.lay-row{padding:10px 14px 12px;background:var(--row-fill);border-radius:inherit;position:relative;
+.lay-row{padding:4px 14px;background:var(--row-fill);border-radius:inherit;position:relative;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;
   transition:box-shadow .2s var(--ease),background-color .2s var(--ease)}
 .lay-row+.lay-row{box-shadow:inset 0 .5px 0 var(--separator)}
 .lay-row.held{z-index:2;border-radius:14px;background:var(--surface-2)}
-.lay-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}
+.lay-top{display:flex;align-items:center;gap:6px;min-height:44px}
+/* The card's name and its state (Show, Collapsed, Hide) are one button that opens the picker. Three
+   segments per card ran into each other in German and made the sheet twice as long. */
+.lay-pick{flex:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;text-align:start;color:inherit}
+.lay-pick .lay-name{flex:1 1 9rem}
+/* Workout > Reorder exercises: a superset's names take two or three lines. */
+.lay-top>.lay-name{padding-block:8px}
+.lay-pick .lay-val{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--label-2);font-size:var(--fs-body)}
+.lay-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
 /* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
-   row anywhere instead, on every list (lib/use-list-reorder.js). */
-@media (hover:hover) and (pointer:fine){.lay-grip,.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
+   row anywhere, on every list (lib/use-list-reorder.js). Customize shows it on a phone too, or
+   nothing there says its rows move (#1980): the hold works as before, the grip lifts at once. */
+.lay-grip{display:grid;margin-inline-start:-8px}
+@media (hover:hover) and (pointer:fine){.reorder-grip{display:grid}.lay-grip{margin-inline-start:0}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
 .lay-grip:active,.lay-row.held .lay-grip,.reorder-grip:active,[data-held] .reorder-grip{color:var(--acc);cursor:grabbing;transform:scale(.94)}
-.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
 .lay-hint{font-weight:400;font-size:var(--fs-footnote);color:var(--label-2)}
 .lay-row.off .lay-name{color:var(--label-2)}
-.lay-row .seg{margin-inline-start:0}
-@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}.lay-row .seg{margin-inline-start:38px}}
-.lay-subs{margin-top:10px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
+@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}}
+.lay-subs{margin:4px 0 8px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
 .lay-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px;color:var(--label)}
 .lay-sub+.lay-sub{box-shadow:inset 0 .5px 0 var(--separator)}
 @media (hover:hover) and (pointer:fine){.lay-subs{margin-inline-start:38px}}
@@ -692,8 +698,22 @@ h4.sec{
    title column was left its longest word and stacked "Rest / between / warm-ups" one word a line
    (design review 1.4.5). */
 .lrow:has(.lrow-s)>.lrow-v{max-width:44%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
+/* On a phone a value too long for its share takes a second line instead of losing its end: "Linear
+   pro…" on a routine's Progression row, "Wie i…" on an exercise's weight unit. Two at most, so a
+   list of many picks stays a row. Not where the value has always been shown whole: under its title
+   (Stats' exercise, whose weight comes last) and beside a subtitle. :where adds no weight, so the
+   large-text rule below still wins. */
+@media (max-width:440px){
+  .lrow.tap>.lrow-v{white-space:normal;overflow-wrap:break-word;text-wrap:balance;line-height:1.25}
+  .lrow.tap:where(:not(.lrow-stack-value):not(:has(.lrow-s)))>.lrow-v{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+}
+/* A switch stays inside its card at large text: the title breaks a word longer than its column
+   ("Wochen- und Monatsrückblick" pushed it over the edge). */
+.text-big .lrow:has(>.sw)>.lrow-m{min-width:0}
+.text-big .lrow:has(>.sw)>.lrow-m>.lrow-t{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.lrow>.sw{flex:none}
 /* Larger text and up (lib/display-prefs.js): a value wraps onto two lines rather than end in "…". */
-.text-big .lrow-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
+.text-big .lrow-v,.text-big .lrow.tap>.lrow-v{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* …and a picker row's value goes under its title, the way iOS lays out rows at large text sizes,
    instead of leaving "New exercises start with" a column a word wide. */
 .text-big .lrow.tap:has(>.lrow-i):has(>.lrow-v){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
@@ -712,6 +732,14 @@ h4.sec{
   .lrow.lrow-vlong>.lrow-m{grid-column:2;grid-row:1}
   .lrow.lrow-vlong>.lrow-v{grid-column:2;grid-row:2;max-width:none;text-align:start;font-size:var(--fs-subhead);color:var(--label)}
   .lrow.lrow-vlong>.lrow-c{grid-column:3;grid-row:1 / span 2}
+}
+@media (max-width:359px){
+  .lrow.lrow-vsmall:not(.lrow-stack-value){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
+  .lrow.lrow-vsmall:not(.lrow-stack-value):has(>.lrow-i){grid-template-columns:auto minmax(0,1fr) auto}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-i{grid-column:1;grid-row:1 / span 2}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-m{grid-column:-3;grid-row:1}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-v{grid-column:-3;grid-row:2;max-width:none;text-align:start;font-size:var(--fs-subhead)}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-c{grid-column:-2;grid-row:1 / span 2}
 }
 .lrow-c{color:var(--label);font-size:var(--fs-subhead);flex:none;--icon-stroke:2.4}
 .lrow-k{color:var(--acc-ink);font-size:var(--fs-body);flex:none;--icon-stroke:2.4}
@@ -836,6 +864,20 @@ h4.sec{
   content:'';position:absolute;inset:0;border-radius:50%;
   border:2px solid var(--orange);animation:ping 1.9s var(--ease) 3 both;
 }
+/* A phone held sideways has little height: the icon beside its word, Start inside the bar and not
+   raised over it. The width keeps this off a phone held upright whose keyboard has made the page
+   wider than it is tall. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (max-width:999px){
+  #tabbar{align-items:center;padding:0 max(6px,var(--sar)) var(--sab) max(6px,var(--sal))}
+  #tabbar button{flex-direction:row;justify-content:center;gap:7px;min-width:0;min-height:44px;padding-top:0;font-size:min(var(--fs-caption),15px)}
+  #tabbar button>span:last-child{white-space:nowrap}
+  #tabbar button .icn{font-size:1.375rem}
+  #tabbar button.start{margin-top:0}
+  #tabbar button.start .cir{width:32px;height:32px;box-shadow:none}
+  #tabbar button.start .cir .icn{font-size:1.125rem}
+  #app{padding-bottom:calc(60px + var(--sab))}
+  body.resting #app{padding-bottom:calc(136px + var(--sab))}
+}
 @keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
 
 /* NOTE on every backdrop-filter pair in this file: the -webkit- line comes first and the
@@ -907,6 +949,7 @@ h4.sec{
 .ex-del+.ex-del{margin-top:16px}
 .ex-del-i{flex:none;font-size:var(--fs-title3)}
 .ex-merge-i{color:var(--acc-ink)}
+.ex-merge{margin-top:14px}
 .lrow:disabled:active{background:none}
 /* One column at every width (#277), whatever page it is on. The desktop layout puts the #app
    lists outside a .narrow page in two columns, and before the .narrow rule below won on
@@ -961,6 +1004,8 @@ h4.sec{
   font-weight:500;
 }
 .tag.acc{background:var(--acc-soft);color:var(--acc-ink)}
+/* "Good first plan" beside a name in the starter plans */
+.sp-tt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 /* Left / Right on a per-side row: one width for both (#322). The two hidden words share the
    visible one's grid cell, so the pill is as wide as the longer word. */
 .tag.sidepill{display:inline-grid;justify-items:center;flex:none}
@@ -978,6 +1023,13 @@ h4.sec{
   .tag.sidepill>.short{display:block}
   .tag.sidepill>.full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
+/* The same in a word (Arabic, Persian): on a hold's row the number and the word stand one above the
+   other in the space the two had side by side. */
+@media (max-width:480px){
+  .setrow.timed:has(>.sidepill.long)>.n{align-self:flex-start}
+  .tag.sidepill.long{position:relative;background:none;overflow:visible;pointer-events:none}
+  .tag.sidepill.long>.short{position:absolute;inset-inline-end:0;bottom:-9px;padding:0 4px;border-radius:7px;background:var(--acc-soft);font-size:min(var(--fs-caption2), 13px);line-height:15px;white-space:nowrap}
+}
 @media (max-width:400px){
   .setrow.timed:has(>.sidepill){gap:4px}
   .setrow.timed>.sidepill{width:20px}
@@ -994,6 +1046,8 @@ h4.sec{
    the accent "chosen" tag at the row's end, which means "already in a routine or the log" */
 .fav-star{color:var(--gold-ink);font-size:var(--fs-caption);display:inline-block;margin-inline-end:5px;vertical-align:-1px}
 .fav-btn{margin-top:-4px;flex:none}
+/* One long word as a name breaks, or it pushed the star off the sheet. */
+.sheet h3:has(+.fav-btn){min-width:0;overflow-wrap:anywhere}
 /* One long word (a German custom name) wraps instead of pushing the star off the screen. */
 .exdetail-name{min-width:0;overflow-wrap:anywhere}
 .fav-btn.on{color:var(--gold-ink)}
@@ -1011,8 +1065,12 @@ h4.sec{
    picker's "+" carries an inline padding/margin that widens its hit area in a row; on a card it
    sits on the picture, so those give way here. */
 .ex-grid .item>.tag{position:absolute;top:14px;inset-inline-start:14px}
-.ex-grid .item:not(.ex-new)>.chev{position:absolute;top:14px;inset-inline-end:14px;width:32px;height:32px;margin:0 !important;padding:7px !important;border-radius:50%;background:var(--surface)}
+.ex-grid .item:not(.ex-new)>.chev,.ex-grid .item>.lib-add{position:absolute;top:14px;inset-inline-end:14px;width:32px;height:32px;margin:0 !important;padding:7px !important;border-radius:50%;background:var(--surface)}
 .ex-grid .item>.btn{width:100%}
+/* A line of words between the cards takes the whole row. */
+.ex-grid>.empty,.ex-grid>.gym-hidden-line{grid-column:1/-1}
+/* Two cards side by side on the narrowest phones too; one filled the screen (#2272). */
+@media (max-width:359px){:root:not(.text-big) #app .list.ex-grid,:root:not(.text-big) #modal-root .list.ex-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 /* "Create your own exercise" stays a row across the top of the grid */
 .ex-grid .item.ex-new{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:10px 12px}
 .ex-grid .item.ex-new .thumb{width:50px;height:50px;border-radius:9px}
@@ -1027,7 +1085,10 @@ h4.sec{
 
 /* ---------------------------------------------------------------- chips -- */
 .chips{
-  display:flex;gap:7px;overflow-x:auto;padding:4px 4px 6px;   /* room for a chip's focus outline inside a sheet (#162) */
+  /* Room for a chip's focus outline inside a sheet (#162), and for its tap target: the strip clips
+     what pokes out of it, so the target grows into this padding (--chip-hit) and no further. */
+  --chip-hit:6px;
+  display:flex;gap:7px;overflow-x:auto;padding:var(--chip-hit) 4px;
   scrollbar-width:none;
 }
 .chips::-webkit-scrollbar{display:none}
@@ -1044,16 +1105,22 @@ h4.sec{
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
 .chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+/* .chips and .seg.seg-scroll are left out on purpose: their padding is the room for the target. */
+:is(.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
-   whole row up by 4px and left it there. Vertical slop is clipped by the strip anyway. */
-.chips .chip::before{top:0;bottom:0}
+   whole row up by 4px and left it there. So it grows by the strip's own padding and no more: that
+   is inside the scroll box, and a 32px chip still gets a 44px target. */
+.chips .chip::before{top:calc(-1 * var(--chip-hit));bottom:calc(-1 * var(--chip-hit))}
+/* Chips on several lines: each target ends where the next line's begins. */
+.chips.wrap,.chips[style*="flex-wrap"]{--chip-hit:5px;row-gap:10px}
 /* A row of a few chips that never scrolls (the weigh-in nudges): no strip to poke out of, so each
    chip gets the full 44 pt tap height, and they wrap rather than run off a narrow screen. */
 .chips.fit{overflow:visible;flex-wrap:wrap}
 .chips.fit .chip::before{top:-7px;bottom:-7px}
+/* A long name (an equipment profile's) goes on two lines instead of out of the sheet. */
+.chips.fit .chip{max-width:100%;overflow-wrap:anywhere}
 .chip{
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
   font-size:.875rem;font-weight:400;color:var(--label);
@@ -1070,6 +1137,23 @@ h4.sec{
 /* The Library's one filter row (P7): a chosen chip is a neutral fill, --label on --surface-3, so
    the accent is not spent on chrome three times before the first exercise. */
 .lib-filters{margin-bottom:10px}
+/* Exercises: search and filters pinned under the status bar, on the ground of .gl-sticky. With the
+   iPhone's keyboard up, the visible part of the page starts lower (--vv-top, viewport-guard.js). */
+.lib-stick{position:sticky;top:calc(var(--sat) + var(--conn) + var(--vv-top,0px));z-index:15;
+  margin:0 calc(-1 * var(--pad)) 10px;padding:6px var(--pad);
+  background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
+.lib-stick.stuck{box-shadow:0 1px 0 var(--sep)}
+/* Moved down with the page, the rows would show above it, behind the clock: covered for as far as
+   iOS has moved it (.stuck does not know of that movement). */
+:root[data-kb] .lib-stick::before{content:'';position:absolute;inset-inline:0;bottom:100%;height:min(var(--vv-top,0px),calc(var(--sat) + var(--conn)));background:var(--bg)}
+.lib-stick>.search-row{margin-bottom:8px}
+.lib-stick>.lib-filters{margin-bottom:0}
+/* No room to give away: a phone held sideways, or very large text. */
+@media (max-height:480px){.lib-stick{position:static}}
+@media (max-height:760px){.text-big .lib-stick{position:static}}
+/* The tab bar floated in the middle of the list above the iPhone's keyboard (#2272). */
+:root[data-kb] #tabbar,:root[data-kb] #totop{visibility:hidden}
 .lib-filters .chip.on{background:var(--surface-3);color:var(--label)}
 .lib-filters .chip.ichip .icn{font-size:var(--fs-caption);--icon-stroke:2.2}
 .lib-filters .chip.on .icn{color:var(--label-2)}
@@ -1105,14 +1189,23 @@ body.chips-dragging *{cursor:inherit}
 :root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder{color:rgba(60,60,67,.8)}
 .field:focus,.input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
 .field.area,textarea.input{min-height:92px;resize:vertical;line-height:1.42}
+/* What someone writes reads in its own direction: an English note in an Arabic app, and the other
+   way round. An empty field keeps the app's. */
+textarea{unicode-bidi:plaintext}
 .measure-date{display:block;margin-bottom:14px}
 .measure-date>span,.measure-field>span:first-child{display:block;color:var(--label-2);font-size:var(--fs-footnote);margin:0 2px 6px}
 .measure-date .field{background:var(--surface-2)}
 /* The weigh-in sheet's date and time side by side (#859); the list's rows open a weigh-in to edit. */
 .bw-when{gap:10px;align-items:stretch;margin-bottom:14px}
 .bw-when>.measure-date{flex:1;min-width:0;margin-bottom:0}
-.bw-when>.bw-time{flex:0 0 auto;display:flex;flex-direction:column}
+/* A set width, and on an iPhone no padding of its own (below): WebKit there adds it on top of the
+   width whatever box-sizing says, and the field ran off the screen. */
+.bw-when>.bw-time{flex:0 0 8rem;min-width:0;display:flex;flex-direction:column}
+/* Large text: the time goes under the date before the date is cut. */
+.text-big .bw-when{flex-wrap:wrap}
+.text-big .bw-when>*{flex:1 1 auto;max-width:100%}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
+@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;min-width:0;max-width:100%}}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
 .bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
@@ -1193,7 +1286,7 @@ body.chips-dragging *{cursor:inherit}
   position:absolute;inset-inline-start:11px;font-size:var(--fs-callout);color:var(--label-3);
   pointer-events:none;--icon-stroke:2.1;z-index:1;
 }
-.searchf .field{padding-inline-start:35px;padding-inline-end:36px;background:var(--surface-2);border-radius:10px}
+.searchf .field{padding-inline-start:35px;padding-inline-end:36px;background:var(--surface-2);border-radius:10px;text-overflow:ellipsis}
 :root[data-theme="light"] .searchf .field{background:rgba(118,118,128,.12)}
 .searchf .clear{
   position:absolute;inset-inline-end:8px;width:22px;height:22px;border-radius:50%;
@@ -1291,12 +1384,27 @@ body.chips-dragging *{cursor:inherit}
 .seg-inline{flex:none;min-width:132px;max-width:100%;margin-inline-start:auto}
 .lrow:has(.seg-inline){flex-wrap:wrap}
 .lrow:has(.seg-inline) .lrow-m{min-width:min(150px,100%)}
+/* Large text: the control goes under the title as soon as the two do not fit side by side. A word
+   wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
+.text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
+/* Equal shares get tight on a small phone and with large text ("Angepasst", "3 Monate"): the room
+   goes to the words, not to the padding, and they stop growing before they touch. */
+.text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
 .seg-range{margin-bottom:10px}
 /* More choices than a phone row holds (Stats → Exercise progress can offer five): each segment as
    wide as its label, the row scrolling sideways inside its track, the chosen one lifted in place.
    Squeezed into fifths, "Top set" broke onto two lines and "Bodyweight" ran out of the track.
    Where the row does fit, the segments still share it out evenly (design review 1.4.5). */
-.seg.seg-scroll{overflow-x:auto;scrollbar-width:none}
+/* The track is a 36px band inside a taller box: the box is what clips, so the tabs' targets reach
+   44px (tap-targets.test.js). The margin gives the extra height back to the page. */
+.seg.seg-scroll{overflow-x:auto;scrollbar-width:none;padding:6px 2px;margin-block:-4px;border-radius:11px/15px;background-clip:content-box!important}
+.seg.seg-scroll>button::before{top:-6px;bottom:-6px}
+/* More to the side: the row fades out there (ui.jsx sets data-more while there is). */
+.seg.seg-scroll[data-more]{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.seg.seg-scroll[data-more~="left"]{--fl:28px}
+.seg.seg-scroll[data-more~="right"]{--fr:28px}
+.text-big .seg.seg-scroll>button{padding-inline:9px}
 .seg.seg-scroll::-webkit-scrollbar{display:none}
 .seg.seg-scroll>button{flex:1 0 auto;padding-inline:12px;white-space:nowrap;border-radius:7px;transition:background var(--fast),opacity var(--fast)}
 .seg.seg-scroll>.seg-sel{display:none}
@@ -1320,6 +1428,12 @@ body.chips-dragging *{cursor:inherit}
   .seg-inline.seg-full button{padding-inline:2px}
 }
 @media (max-width:359px){.seg-inline button{padding-inline:6px}.seg-inline button span{line-height:1.2}.seg-inline.seg-full button{font-size:var(--fs-caption)}}
+/* The same for the control in a row: at large text the letters stop before they run into the next
+   word ("Einzelstapel"). Stats' muscle map ("Abgeschlossen") and the full-width one ("Im
+   Dunkelmodus") have the least room per word, so there the width of the phone sets the size. */
+.text-big .seg-inline button{padding-inline:3px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:440px){.seg-inline.mus-mode button{padding-inline:1px;font-size:min(var(--fs-footnote),3.4vw);letter-spacing:-.02em}
+  .text-big .seg-inline.seg-full button{font-size:min(var(--fs-caption),3.6vw)}}
 .seg-inline button .icn{font-size:.875rem}
 
 /* native time input, restyled to sit in a row like a value label */
@@ -1398,7 +1512,11 @@ body.chips-dragging *{cursor:inherit}
    without painting it; the left side stays shorter so a neighbouring button keeps its edge
    (set rows have an 8px gap, so they take the full 7px) */
 .chk::before,.ck::before{content:'';position:absolute;inset:-7px -7px -7px -4px}
-.setrow .chk::before{inset:-7px}
+/* 36px where the row has the room. Beside an effort or timer cell on a narrow phone, or at the largest
+   text, the numbers have no width left to give: the tick then gives up to 6px before the row runs out */
+.setrow .chk{width:var(--ck);height:auto;aspect-ratio:1;min-width:30px;flex:0 1 auto}
+.setrow .chk .icn{font-size:max(var(--fs-callout), 18px)}
+.setrow .chk::before{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .chk.on{background:var(--acc);box-shadow:none;color:var(--on-acc)}
 .chk:active,.ck:active{transform:scale(var(--press-scale-sm))}
 .ck svg{
@@ -1610,7 +1728,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
 /* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
+.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff center/contain no-repeat}
 /* Dark animations (Settings → Look & Home, lib/themes/index.ts darkMediaOn): the catalogue's
    pictures, black lines on white, drawn inverted on a near-black tile. The hue turns half way round
    with them, so the highlighted muscles keep roughly their own red. Only the catalogue's (.cat,
@@ -1620,7 +1738,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 :root[data-media="dark"] .exmedia.cat:has(> video.catvid){background:#1a1a1a}
 /* The filter turns an element's own background with it: white here is the tile's #1a1a1a on screen. */
 :root[data-media="dark"] .exmedia.cat video.catvid,
-:root[data-media="dark"] img.thumb.cat{background:#fff}
+:root[data-media="dark"] img.thumb.cat{background-color:#fff}
 :root[data-media="dark"] .exmedia.cat>img,
 :root[data-media="dark"] .exmedia.cat>video,
 :root[data-media="dark"] img.thumb.cat{filter:invert(.9) hue-rotate(180deg)}
@@ -1714,7 +1832,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .fv-private{display:flex;gap:6px;align-items:flex-start}
 .fv-private .icn{flex:none;margin-top:2px}
 .fv-badge{
-  display:inline-flex;align-items:center;gap:5px;margin-block:2px 4px;margin-inline-start:32px;
+  display:inline-flex;align-items:center;gap:5px;margin-block:2px 4px;margin-inline-start:36px;
   border:0;border-radius:99px;padding:3px 10px;font:inherit;font-size:var(--fs-caption);font-weight:500;cursor:pointer;
   background:var(--surface-2);background:color-mix(in srgb,var(--acc) 14%,var(--surface-2));color:var(--acc-ink);
 }
@@ -1778,6 +1896,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    grid cut into months, each photo with its date on it. */
 .pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
 .pp-actions .btn{min-width:0}
+/* large text: one under the other, "aufnehmen" does not fit half a phone */
+.text-big .pp-actions:not(.stick){grid-template-columns:minmax(0,1fr)}
 .pp-actions .pp-wide{grid-column:1/-1}
 /* While picking photos to compare, Confirm and Cancel stay pinned under the top edge, at the offsets
    of the pinned workout header (.whdr.stick). The strip above them, under the status bar, is covered
@@ -1885,7 +2005,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (prefers-reduced-motion: reduce){.pp-flash{animation:none;outline:3px solid var(--acc)}.pp-tile{transition:none}}
 .mviewer{
   position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;
-  padding:var(--sat) 0 var(--sab);animation:pop-fade .2s var(--ease);
+  padding:var(--sat) var(--sar) var(--sab) var(--sal);animation:pop-fade .2s var(--ease);
 }
 @keyframes pop-fade{from{opacity:0}to{opacity:1}}
 .mviewer-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;flex:none}
@@ -1909,7 +2029,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   display:flex;align-items:center;gap:8px;padding:0 0 6px;
   font-size:var(--fs-caption);color:var(--label-2);font-weight:500;letter-spacing:0;
 }
-.sethead .n-sp{width:24px;flex:none}
+.sethead,.setrow,.setrow-side{--ck:36px;--nd:28px}   /* the tick and the number dot, and the header's gaps for them */
+.sethead .n-sp{width:var(--nd);min-width:24px;flex:0 1 auto}
 .sethead .w-sp{flex:1 1 var(--num);text-align:center}
 .sethead .r-sp{flex:1 1 var(--num);text-align:center}
 /* Cardio's second heading switches Speed and Distance (#887): it reads as the heading it is,
@@ -1919,18 +2040,19 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .sethead .hd-swap svg{font-size:.85em;opacity:.7}
 .sethead .hd-swap:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .sethead .eff-sp{text-align:center}
-.sethead .ck-sp{width:30px;flex:none}
+.sethead .ck-sp{width:var(--ck);min-width:30px;flex:0 1 auto}
+.sethead.timed .ck-sp:not(:last-child){width:30px}   /* over the play button */
 .setrow{display:flex;align-items:center;gap:8px;padding:6px 0;position:relative}
 .setrow+.setrow::before{
-  content:'';position:absolute;inset-inline-start:32px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep);
+  content:'';position:absolute;inset-inline-start:36px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep);
 }
 .setph{margin:8px 0 2px;font-size:var(--fs-caption);font-weight:500;color:var(--label-2);display:flex;align-items:center;gap:10px}
 .setph::after{content:'';flex:1;height:1px;background:var(--sep)}
 .setsep{height:1px;background:var(--sep);margin:9px 0}
 /* the per-side wrapper carries its own .n (the set number in front of the L/R rows) */
 .setrow .n,.setrow-side>.n{
-  width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);
-  display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption);font-weight:500;flex:none;
+  width:var(--nd);aspect-ratio:1;min-width:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);
+  display:flex;align-items:center;justify-content:center;font-size:var(--fs-footnote);font-weight:500;flex:0 1 auto;
   position:relative;padding:0;border:0;font-family:inherit;cursor:pointer;
   transition:background var(--fast),color var(--fast);
 }
@@ -2037,6 +2159,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* effort quick picker sheet: colour-coded preset buttons, hardest (purple) first */
 /* effort picker: the ⋯-menu list with the value in the icon square, tinted per band; the
    exact-value row carries the same stepper as the logged cell in the set row. */
+.effpick-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:2px}
+.effpick-h h3{margin:0;min-width:0}
+.effpick-h .helpbtn{font-size:var(--fs-title3,20px);margin-block:-9px;margin-inline:0 -4px}
 .effpick.menu-list .menu-item .effpick-n{
   background:var(--bc);color:#fff;font-size:var(--fs-footnote);font-weight:700;letter-spacing:-.02em;
   font-variant-numeric:tabular-nums;
@@ -2105,7 +2230,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    line up with the header exactly like a straight set — only the leading .n circle is replaced by
    a small L/R badge of the same width. */
 .setrow-side{display:flex;align-items:center;gap:8px;padding:4px 0;position:relative}
-.setrow-side+.setrow-side::before{content:'';position:absolute;inset-inline-start:32px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep)}
+.setrow-side+.setrow-side::before{content:'';position:absolute;inset-inline-start:36px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep)}
 .setrow-side>.n{align-self:center}
 .setrow-side .side-rows{flex:1;min-width:0;display:flex;flex-direction:column}
 /* inner side rows: no leading number circle (the badge takes its place), no top hairline between
@@ -2116,6 +2241,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   width:24px;height:24px;border-radius:8px;background:var(--surface-2);color:var(--label-3);
   display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption2);font-weight:600;flex:none;
 }
+/* A word instead of a letter (Arabic, Persian: lib/side-words.ts). The badge keeps its place in
+   the row, so nothing beside it moves, and its word reaches back toward the row's start: the set
+   number stands between the two sides, so above and below it there is room. Same height as ever.
+   Large text stops at 13px here, where the longest word still ends inside the card. */
+.sidetag.long,.setrow-side .setrow.side.done .sidetag.long{position:relative;background:none;pointer-events:none}
+.sidetag.long>span{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);padding:0 4px;border-radius:7px;background:var(--surface-2);font-size:min(1em, 13px);line-height:18px;white-space:nowrap}
+.setrow.side.done .sidetag.long>span{background:var(--acc)}
 /* A one-sided row with an effort column is the tightest line in the app: set number, L/R badge,
    two steppers, effort, tick. On a narrow phone the reps stepper's two buttons took all of its
    width and the number between them was gone (issue #235, 368 px). The number outranks the
@@ -2129,7 +2261,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    of their cells (QA C5). `.per-side` (set by Workout.jsx) widens the number slot by the badge
    and takes the badge's gap as its own, so header and rows share one column track; with an
    effort column it also mirrors the side rows' own shares (reps 1.4, effort .6). */
-.sethead.per-side .n-sp{width:56px}
+.sethead.per-side .n-sp{width:calc(var(--nd) + 32px);flex:none}
 .sethead.per-side.eff3{gap:4px}
 .sethead.per-side.eff3 .r-sp{flex:1.4}
 .sethead.per-side.eff3 .eff-sp{flex:.6 1 0}
@@ -2137,6 +2269,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   /* the same squeeze on a plain row, where the list view's own inset costs the last pixels */
   .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:21px}
   .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{flex:1.25}
+  .setrow-side,.sethead.per-side{--nd:24px}   /* the badge beside the dot leaves it no more */
   .setrow-side{gap:5px}
   /* and on every L/R row, with or without an effort column — the default profile (no effort,
      buttons on) lost the per-side reps number the same way at 320 and 368 px (QA C2, C3) */
@@ -2148,9 +2281,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .setrow.side .stp.w,.sethead.per-side .w-sp{--num:calc(41px * var(--num-k))}
   .setrow-side .setrow.side .stp.r,.sethead.per-side .r-sp{--num:calc(30px * var(--num-k))}
   .setrow-side .side-rows .setrow.side .stp.w button,.setrow-side .side-rows .setrow.side .stp.r button{width:18px}
-  /* number 24 + gap 5 + badge 20; the row's 4 px gap is the header's too */
+  /* the number dot + gap 5 + badge 20; the row's 4 px gap is the header's too */
   .sethead.per-side{gap:4px}
-  .sethead.per-side .n-sp{width:49px}
+  .sethead.per-side .n-sp{width:49px;flex:none}
 }
 /* The effort column steps down twice on the way to a narrow screen, not once. Its −/+ are gone
    below 360 px (see the 359 px query), and from 366 px an L/R row carries them at full size in a
@@ -2279,12 +2412,33 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 /* Plate line under a set row (Workout.jsx loadLine): the stack for this row's weight, what is
    missing from the inventory, and what to strip/add from the row above. */
-.plateline{display:flex;align-items:center;gap:6px;padding-block:0 5px;padding-inline:32px 0;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3}
+/* A tap on it enters the weight by plates: 28px with a hit area over the gaps around it (44px). */
+.plateline{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:28px;margin:0;padding-block:2px 5px;padding-inline:36px 2px;border:0;border-radius:var(--r-sm);
+  background:none;font:inherit;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3;text-align:start;cursor:pointer;transition:background var(--fast)}
+.subrow{position:relative;z-index:1} /* a drop's fields win over the wider tap area of the plate line next to them */
+.plateline::before{content:'';position:absolute;inset:-8px 0}
+.plateline:active{background:var(--press-fill)}
+.plateline>span:not(.moves){min-width:0}
+.plateline>[data-icon="chevronRight"]{color:var(--label-3)}
+.plateline>span:last-of-type:not(.moves){flex:1}
 .plateline .icn{font-size:var(--fs-caption);flex:none;opacity:.8}
 .plateline .short{color:var(--orange)}
 .plateline .moves{margin-inline-start:auto;color:var(--label-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The weight by tapping plates (components/PlateEntry.jsx). The row of loaded plates keeps one
+   line's height while empty, so the sizes under it do not move away from the finger. */
+.pe-total{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.pe-line,.pe-hint{text-align:center;font-size:var(--fs-footnote);color:var(--label-2);line-height:1.35}
+.pe-line .short{color:var(--orange-ink)}
+.pe-on{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 8px;min-height:44px;margin:10px 0}
+.pe-on .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.75rem,1fr));gap:8px;margin:10px 0 16px}
+.pe-plate{min-height:52px;padding:4px;border:0;border-radius:var(--r);background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-body);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:background var(--fast)}
+.pe-plate:active{background:var(--surface-3)}
+.pe-plate:disabled{opacity:.4;cursor:default}
+.pe-foot{gap:8px;margin-top:6px}
+.pe-foot>*{flex:1;min-width:0}
 /* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
-.setrow .n::before{content:'';position:absolute;inset:-10px}
+.setrow .n::before{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 /* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
    gives "nothing left" (effort.js EFFORT_BANDS). */
 .setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:-5px;inset-inline-end:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
@@ -2300,24 +2454,28 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* A note on one set: a quiet row under the set, on the plate line's indent, that opens the note.
    32px tall with a hit area reaching into the gaps around it (44px); a row, so a press fills
    (P13). In History, a mark after the set and the note under the exercise. */
-.setnote-line{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:0 0 2px;padding-block:4px;padding-inline:32px 4px;border:0;border-radius:var(--r-sm);
+.setnote-line{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:0 0 2px;padding-block:4px;padding-inline:36px 4px;border:0;border-radius:var(--r-sm);
   background:none;color:var(--label-2);font:inherit;font-size:var(--fs-caption);line-height:1.3;text-align:start;cursor:pointer;min-width:0;transition:background var(--fast)}
 .setnote-line::before{content:'';position:absolute;inset:-6px 0}
 .setnote-line:active{background:var(--press-fill)}
 .setnote-line .icn{flex:none;font-size:var(--fs-caption);color:var(--gold-ink)}
 .setnote-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* A set ticked without a weight (components/FirstWeight.jsx): the same row, in the accent as it is a way to act. */
+.setnote-line.no-w .icn{color:var(--acc-ink)}
+.setnote-line.no-w span{white-space:normal}
+.focus-card .setnote-line.no-w{padding-inline:0}
 @media (max-width:359px){.setnote-line{padding-inline-start:24px}}
 .setnote-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption2);color:var(--gold-ink);vertical-align:-1px}
 /* Records on the set (lib/set-records.js, components/SetRecord.jsx). The trophy line arrives once,
    the moment the set is ticked: a short rise from just under full size, then it sits still. Rare
    enough to earn a little motion; reduced motion keeps only the fade. The hint before a set is
    quieter still, the same size and colour as the plan line. */
-.setrec{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 2px;padding-inline:32px 4px;
+.setrec{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 2px;padding-inline:36px 4px;
   font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);animation:setrec-in var(--med) var(--ease) both}
 .setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop 360ms var(--ease) both}
 .setrec b{color:var(--gold-ink);font-weight:600}
 .setrec span{min-width:0}
-.setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:32px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
+.setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:36px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
 .setrec-hint .icn{flex:none;font-size:var(--fs-caption);opacity:.8}
 .setrec-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption);color:var(--gold-ink);vertical-align:-1px}
 @keyframes setrec-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
@@ -2356,10 +2514,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .menu-list .menu-more .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [dir="rtl"] .menu-more .menu-chev{transform:none}
 .subrow .rp-total{flex:none;font-variant-numeric:tabular-nums}
-.rp-note{padding-block:1px 5px;padding-inline:32px 0;font-size:var(--fs-caption);line-height:1.35;color:var(--label-2)}
+.rp-note{padding-block:1px 5px;padding-inline:36px 0;font-size:var(--fs-caption);line-height:1.35;color:var(--label-2)}
 .rp-note.warn{color:var(--orange)}
 .setrow-side .side-rows .rp-note{padding-inline-start:0}
-.setextra{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
+.setextra{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 36px}
 .setextra .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .setextra .chip.add svg{width:13px;height:13px}
 .setextra .chip.add:disabled{opacity:.35}
@@ -2368,6 +2526,23 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   width:100%;display:flex;align-items:flex-start;gap:7px;margin:6px 0 2px;padding:0;
   text-align: start;font-size:var(--fs-footnote);line-height:1.38;color:var(--acc-ink);
 }
+/* how to pick a first weight: a sentence to read, not a button */
+.progline.first-w{color:var(--label-2)}
+.progline.first-w svg{color:var(--acc-ink)}
+/* the way to a planned backup, on the tag row and as tall as its tags */
+.swap-chip{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;font-size:var(--fs-footnote);color:var(--acc-ink)}
+.swap-chip::before{content:"";position:absolute;inset:-8px -4px}
+.swap-chip:disabled{opacity:.4}
+.focus-card .swap-chip{background:var(--surface-2)}
+/* Cards and Focus: the exercise is done, so the way on is filled and says where it goes. A long name
+   gets three lines, no more (a screen reader has all of it): two cut "Bankdrücken mit Langhantel" before
+   the word that tells it from the dumbbell one at 320px. Prev keeps only its arrow beside it. */
+.wk-prev{width:52px;flex:none;padding-inline:0}
+.wk-next{flex:1;min-width:0;padding-inline:14px;font-size:var(--fs-subhead)}
+.wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* Large text: a long name ("Vordere Plank mit Zusatzgewicht") still fits, a little smaller and on four lines. */
+.text-big .wk-next{font-size:min(var(--fs-subhead),17px)}
+.text-big .wk-next>span{-webkit-line-clamp:4}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
@@ -2522,7 +2697,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    inside it. */
 body.no-tabbar #timer{
   inset-inline-start:0;inset-inline-end:0;bottom:0;
-  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
+  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px max(14px,var(--sar)) calc(10px + var(--sab)) max(14px,var(--sal));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
@@ -2583,7 +2758,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   padding:8px 18px calc(20px + var(--sab));
   /* A tall sheet stops short of the status bar / Dynamic Island: every cap carries the top
      safe-area inset, which the layout viewport does not (viewport-fit=cover). */
-  max-height:90vh;max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)));
+  max-height:min(90vh,calc(var(--dvh100) - var(--sat) - 8px - var(--native-kb,0px)));
   /* overflow-y:auto alone makes overflow-x auto as well, so one child wider than the sheet (the
      iOS 27 date input, #809) turned into a sideways scrollbar. A sheet only ever scrolls down. */
   overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:calc(20px + var(--sab));
@@ -2597,7 +2772,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
      under the notch, hence the inset here too */
-  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
+  max-height:min(90vh,calc(var(--dvh100) - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
 }
 /* Android 15: the window is not resized for the soft keyboard, the app passes the height it
    covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.js). Every
@@ -2608,6 +2783,10 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   padding-bottom:20px;scroll-padding-bottom:20px;
 }
 :root[data-theme="light"] .sheet{background:var(--bg)}
+/* From a phone held sideways up, a sheet is a column in the middle instead of rows as wide as the
+   screen. That also keeps it clear of the notch; narrower screens step around it. */
+.sheet{padding-left:max(18px,var(--sal));padding-right:max(18px,var(--sar))}
+@media (min-width:600px) and (max-width:999px){.sheet{max-width:560px;margin-inline:auto;padding-inline:18px}}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 .sheet .grab{width:36px;height:5px;border-radius:99px;background:var(--label-4);margin:6px auto 14px}
 .sheet h3{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.021em;margin-bottom:14px}
@@ -2618,6 +2797,20 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   background:var(--bg-el);
 }
 :root[data-theme="light"] .picker-search{background:var(--bg)}
+/* Under a list row's muscle and equipment: when you last did it, or the routine it is in; with a
+   tick for the routine being built. */
+.pick-here{color:var(--acc-ink)}
+.pick-here .icn{display:inline-block;vertical-align:-1px;margin-inline-end:4px}
+.ex-grid .item .item-open{justify-content:flex-start}
+/* "Done · 2 added" while building a routine (.mk-foot): over the rows' own buttons, and the browser's
+   scroll to a focused row stops above it. */
+.picker-foot{z-index:2}
+.sheet:has(.picker-foot){scroll-padding-bottom:calc(60px + 3rem + var(--sab))}
+/* While you type, the keyboard leaves a small phone the search and little else: Done then waits at
+   the end of the list instead of taking the results' place. */
+@media (pointer:coarse){.sheet:has(.picker-search input:focus) .picker-foot{position:static}}
+/* A search that found nothing: "Create ..." below it stays clear of that Done on a small phone. */
+.sheet:has(.picker-foot) .empty{padding-block:12px}
 /* The swap picker's way to the Coach (#1003): full width above the lists, the accent on its icon. */
 .picker-coach{width:100%;margin:0 0 10px}
 .picker-coach .icn{color:var(--acc-ink)}
@@ -2631,7 +2824,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .center{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:min(84vw,300px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
-  max-height:calc(100dvh - 2*var(--sat) - 24px);overflow-y:auto;
+  max-height:calc(var(--dvh100) - 2*var(--sat) - 24px);overflow-y:auto;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
   animation:pop .28s var(--ease);
 }
@@ -2643,7 +2836,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* a dialog with a field centres in what the Android 15 keyboard leaves */
 :root[data-native-kb] .center{
   top:calc((100% - var(--native-kb)) / 2);
-  max-height:calc(100dvh - var(--native-kb) - 2*var(--sat) - 24px);
+  max-height:calc(var(--dvh100) - var(--native-kb) - 2*var(--sat) - 24px);
 }
 @keyframes pop{from{transform:translate(-50%,-50%) scale(.94);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 
@@ -2713,7 +2906,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-gb{padding:6px 10px;border-radius:var(--r-sm);font-size:var(--fs-footnote);color:var(--acc-ink);position:relative}
 .mk-gb::before{content:'';position:absolute;inset:-6px -2px}
 .mk-gb:disabled{color:var(--label-3)}
-.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.375rem),1fr));gap:8px}
 .mk-card{
   display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 10px 10px 12px;text-align:start;
   border-radius:var(--r-card);background:var(--surface);color:var(--label);
@@ -2724,7 +2917,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-ic{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--surface-2);color:var(--label-2);font-size:1.125rem;transition:background var(--fast),color var(--fast)}
 .mk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .mk-c{font-size:var(--fs-caption);color:var(--label-2)}
 .mk-ck{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 1.5px var(--label-4);font-size:.875rem}
@@ -2758,7 +2951,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .iconbtn.mk-not{color:var(--label-3);padding:8px;margin:-8px 0}
 .iconbtn.mk-not:active{color:var(--label)}
 /* In the card view it sits on the picture, under the quick action (or in its place in the Library). */
-.ex-grid .item>.mk-not{position:absolute;top:54px;inset-inline-end:14px;width:32px;height:32px;margin:0;padding:7px;border-radius:50%;background:var(--surface);color:var(--label-2)}
+.ex-grid .item>.mk-not{position:absolute;top:58px;inset-inline-end:14px;width:32px;height:32px;margin:0;padding:7px;border-radius:50%;background:var(--surface);color:var(--label-2)}
 @media (prefers-reduced-motion:reduce){.mk-card,.mk-ic{transition:none}.mk-card:active{transform:none}}
 
 /* --- big weight readout --- */
@@ -2845,7 +3038,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sharew-stage.is-full .sharew-canvas{width:100%;max-height:none}
 .sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
 .sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
+.seg.seg-scroll.sharew-tpl{margin-bottom:6px}   /* 10 px to the row below, less the strip's own -4 */
 .sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
 .sharew-photo{margin-bottom:4px}
 .sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -2893,6 +3086,18 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sharew-els .chip.on,.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
 @media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
+.fin-first{margin:0 0 14px;color:var(--label-2);font-size:var(--fs-subhead);text-wrap:balance}
+/* The week is done (sheets.jsx WeekDone): filled dots, each popping in after the one before it, seven
+   of them within 0.9 s. Without motion they are simply filled. */
+.fin-week{margin:0 0 12px;text-align:center}
+.fin-week p{margin:8px 0 0;font-weight:600;text-wrap:balance}
+.fin-dots{display:inline-flex;gap:8px}
+.fin-dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-3)}
+.fin-dots i::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--acc-ink);animation:fin-dot .24s cubic-bezier(.23,1,.32,1) calc(.12s + var(--i)*.09s) backwards}
+.reduce-motion .fin-dots i::after{animation:none}
+@media (prefers-reduced-motion:reduce){.fin-dots i::after{animation:none}}  /* the page-wide rule skips ::after */
+@keyframes fin-dot{from{opacity:0;transform:scale(.4)}}
+.fin-next{margin:0 0 14px;color:var(--label-2);text-align:center;text-wrap:balance}
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
 .fin-actions .btn:first-child{flex:1 1 auto;min-width:0}
@@ -2977,7 +3182,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mrow .v{font-size:var(--fs-caption);color:var(--label-2);min-width:52px;text-align: end;flex:none}
 /* The Week view's "done/planned · %" (#573): wider than a set count, and as wide on every row, so
    the bars line up the way they do in 30d, 90d and All. coach.css has a `.cmp` of its own (the
-   Coach's comparison rows) with a rule line and padding, loaded on every page: reset both here. */
+   Coach's comparison rows) with a rule line and padding, on the page once a Coach screen was open: reset both here. */
 .mrow .v.cmp{min-width:92px;font-variant-numeric:tabular-nums;white-space:nowrap;border-top:none;padding:0}
 /* Selected-muscle fatigue detail: the legend's three bands as one bar, the value above
    its marker, the 0–100% endpoints under it and each zone named beneath itself. Ready is
@@ -3252,6 +3457,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .center .tiles.fin{grid-template-columns:repeat(6,1fr)}
 .tiles.fin .tile{grid-column:span 3;min-width:0}
 .tiles.fin .tile.wide{grid-column:span 4}
+.tiles.fin .tile.wide.all{grid-column:1/-1}
 .tiles.fin .tile.narrow{grid-column:span 2}
 
 /* Stats → exercise progress, one row per workout: the date on one line in its own column, the sets
@@ -3261,7 +3467,20 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .ex-hist-d{flex:none;white-space:nowrap}
 .ex-hist-s{min-width:0;text-align:end;text-wrap:pretty}
 
-.ex-best{margin-bottom:6px;line-height:1.4}
+/* The exercise page's first lines: last time and best, History beside them. */
+.ex-last{display:flex;align-items:flex-start;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:var(--r-card);background:var(--panel);font-size:var(--fs-subhead);line-height:1.4}
+.ex-last-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ex-last-s{overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.ex-last>.btn{flex:none;width:auto}
+.how-more{width:auto;margin:6px 0 0}
+/* One closed row for a page's settings (components/OptionsFold.jsx). */
+.optfold{margin-top:22px}
+.optfold-b{padding-top:14px}
+.optfold-b[hidden]{display:none}
+.optfold-c{transition:transform var(--fast) var(--ease)}
+.optfold.open .optfold-c{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.optfold-c{transition:none}}
+.ex-best{line-height:1.4}
 .ex-best>.icn{display:inline-block;vertical-align:-2px;margin-inline-end:5px}
 
 /* --- PR badge --- */
@@ -3274,6 +3493,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 
 /* --- toast --- */
 #toast{
+  overflow-wrap:break-word;
   position:fixed;left:50%;transform:translateX(-50%) translateY(6px);
   bottom:calc(96px + var(--sab));z-index:200;
   background:var(--surface-2);background:color-mix(in srgb,var(--surface-2) 88%,transparent);
@@ -3289,12 +3509,16 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* With an action (Undo): the message, then the button at the end, and the toast takes taps. */
-#toast.has-action{pointer-events:auto;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 6px;text-align:start}
-#toast.has-action .toast-msg{flex:1;min-width:0;padding:7px 0}
-#toast .toast-act{flex:none;display:inline-flex;align-items:center;gap:5px;color:var(--acc-ink);font-weight:700;padding:8px 12px;border-radius:14px;min-height:36px}
+#toast.has-action{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:4px 6px 4px 6px;text-align:start}
+/* With large text and a long "Undo" (Rückgängig) the button takes a line of its own; the message
+   used to be squeezed to a few letters a line. */
+#toast.has-action .toast-msg{flex:1 1 7em;min-width:0;padding:7px 0}
+#toast .toast-act{flex:none;margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;color:var(--acc-ink);font-weight:700;padding:8px 12px;border-radius:14px;min-height:36px;position:relative}
 #toast .toast-act:active{background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent)}
 #toast .toast-act .icn{font-size:var(--fs-callout)}
-#toast .toast-x{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--label-2)}
+#toast .toast-x{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--label-2);position:relative}
+/* 44 px to hit, the pill as slim as before */
+#toast .toast-act::before,#toast .toast-x::before{content:"";position:absolute;inset:-4px}
 #toast .toast-x:active{background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent)}
 #toast .toast-x .icn{font-size:var(--fs-subhead)}
 body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
@@ -3326,6 +3550,15 @@ body.resting #totop{bottom:calc(172px + var(--sab))}
    out from under it rather than sitting beneath it. */
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
 body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
+/* What floats above the tab bar sits lower with the low one of a phone held sideways. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (max-width:999px){
+  body:not(.no-tabbar) #timer{bottom:calc(52px + var(--sab))}
+  body:not(.no-tabbar) #toast{bottom:calc(56px + var(--sab))}
+  #totop{inset-inline-end:max(16px,var(--sal),var(--sar));bottom:calc(54px + var(--sab))}
+  body.resting #totop{bottom:calc(136px + var(--sab))}
+  body.totop-on #app{padding-bottom:calc(112px + var(--sab))}
+  body.totop-on.resting #app{padding-bottom:calc(196px + var(--sab))}
+}
 
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
@@ -3377,7 +3610,21 @@ button.wk-rnote{cursor:pointer}
 .wk-rnote-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wk-rnote-b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .wk-rnote-b.open{display:block;overflow:visible}
-.routine-note{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;resize:vertical;line-height:1.4}
+.routine-note{display:block;width:100%;box-sizing:border-box;margin:0;resize:vertical;line-height:1.4}
+/* The routine's name (views/RoutineEdit.jsx RoutineName): one line, two for a long one. ::after holds
+   the same text and so the height; past two lines the text scrolls. The box is the label's and the
+   text has no padding of its own above and below, or a slice of the third line would show there. */
+.rname.input{display:grid;margin:-6px 0 14px;padding:12px 0;cursor:text;font-weight:600;font-size:var(--fs-title3);line-height:1.3;letter-spacing:-.021em}
+.rname:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.rname>textarea,.rname::after{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:2.6em;margin:0;padding:0 14px;border:0;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.rname>textarea{height:100%;resize:none;overflow-y:auto;color:inherit;background:none;outline:none;scrollbar-width:none}
+.rname::after{content:attr(data-v) '\200B';visibility:hidden;overflow:hidden;pointer-events:none}
+/* The routine's note in one line under its name; a tap opens the field (Routine settings). */
+.rnote-line{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:32px;margin:-8px 0 10px;padding:4px 4px;border:0;border-radius:8px;background:none;color:var(--label-2);font:inherit;font-size:var(--fs-subhead);text-align:start;cursor:pointer}
+.rnote-line::before{content:'';position:absolute;inset:-6px 0}
+.rnote-line>.icn{flex:none}
+.rnote-line>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rnote-line:active{background:var(--press-fill)}
 /* Edit for this day (views/RoutineEdit.jsx day mode, lib/day-edit.ts): what the screen changes,
    and once edited, the marker in the accent's ink with Reset under it. No coloured bar. */
 .day-edit-note{margin-bottom:16px}
@@ -3681,7 +3928,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    chip is the same height whatever its state, and the row scrolls sideways (.chips), so nothing
    here can move the page while you type. 28px chips with the strip's own padding keep the row at
    about the height of the line it replaces. */
-.chips.wchips{gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
+.chips.wchips{--chip-hit:4px;gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
 .whdr.stick .chips.wchips{margin-bottom:5px}   /* the pinned header's own 6px margin is the rest of the 16 */
 .wchip{
   --ring:var(--sep);
@@ -3715,6 +3962,26 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
+/* A loop or a coach week: today's workout opens the card, what follows is one row to tap
+   (components/QueueRow.jsx). */
+.card>.today-row:first-child{margin-top:0}
+.queue-more{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:4px;padding:6px 14px;border-radius:var(--r);text-align:start}
+.queue-more:active{background:var(--surface-2)}
+.queue-more .icn{flex:none;color:var(--label-2)}
+.queue-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.queue-t{font-size:var(--fs-subhead);line-height:1.3;color:var(--label);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.queue-n{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);overflow-wrap:anywhere}
+.queue .chips{margin-top:6px}
+.queue+.prog-chip{margin:8px 0 0}
+/* The one filled thing on Home: what to do today. The row is the button, this is where the eye lands. */
+.today-row .today-go{background:var(--acc);color:var(--on-acc);font-size:var(--fs-subhead);font-weight:600;padding:7px 14px;border-radius:99px;transition:scale var(--fast) var(--ease)}
+.today-row .today-go.running{background:var(--orange);color:var(--on-orange,#000)}
+.today-row:active .today-go{scale:var(--press-scale)}
+/* On a 360 to 400px phone the bigger button took a quarter of the name's room: "Full Body A" broke. */
+@media (max-width:404px){
+  .today-row{padding-inline-end:10px}
+  .today-row .today-go{font-size:var(--fs-footnote);padding:7px 11px}
+}
 .today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--acc) 16%,transparent)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:var(--acc-soft)}}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
@@ -3749,6 +4016,11 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Below 360px the mini body map and the Start tag leave the name about 120px, so "Push Day"
    already wrapped in ru. The map is a nice-to-have there; the name is what the row is for. */
 @media (max-width:359px){
+  .today-row .bm-mini-wrap{display:none}
+}
+/* Large text squeezes the name the same way on any phone; em here grows with the text size. */
+.today-row{container-type:inline-size}
+@container (max-width:14.5em){
   .today-row .bm-mini-wrap{display:none}
 }
 
@@ -3967,17 +4239,35 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.
    The back column is at least as wide as its label ("Einstellungen" stays whole), and the two
    side columns share what is left equally, so the title is centred whenever it can be and moves
-   over when the label needs the room. Only a label past half the screen is cut. */
-.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:6px;
-  min-height:44px;margin:4px -6px 10px}
+   over when the label needs the room. Only a label past half the screen is cut. The same bar
+   (components/SubHead.jsx) tops every page off a tab, with its actions at the end and a line below. */
+.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr);grid-template-rows:minmax(44px,auto);align-items:center;column-gap:6px;
+  margin:4px -6px 10px}
 .sp-back{display:inline-flex;align-items:center;gap:2px;color:var(--acc-ink);font-size:var(--fs-body);padding:6px;border-radius:10px;
   min-width:0;max-width:50vw;justify-self:start}
 .sp-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-back .icn{font-size:var(--fs-title2);--icon-stroke:2.2;flex:none}
+/* Little room or large text: the arrow alone, as on the iPhone. The words are still there for a
+   screen reader; beside a long title they were cut to "Einstellu…". */
+.text-big .sp-back,.text-big .sp-nav .sp-title{min-width:0}
+.text-big .sp-back{min-width:44px}
+.text-big .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:359px){
+  .sp-back{min-width:44px}
+  .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* A worded action ("Share yours") beside the back label breaks the title on a phone ("Communi / ty"),
+   so there it takes a line of its own. */
+@media (max-width:479px){.sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}}
+.text-big .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 /* A long title ("Alertas do temporizador", "Megjelenés és Kezdőlap") takes a second line rather
    than lose its end to an ellipsis next to a whole back label. */
 .sp-title{text-align:center;font-weight:600;font-size:var(--fs-body);line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-wrap:balance}
+.sp-nav .sp-title{grid-column:2}
+:where(.sp-nav) .sp-acts{grid-area:1/3;justify-self:end;display:flex;align-items:center;gap:8px}
+/* width 0 + min-width 100%: the line takes the bar's width without widening its columns */
+.sp-sub{grid-column:1/-1;width:0;min-width:100%;text-align:center;text-wrap:balance;color:var(--label-2);font-size:var(--fs-subhead);line-height:1.35;margin-top:-5px;padding:0 6px 6px}
 .sp-root-title{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);margin:2px 0 10px}
 .sp-search{margin-bottom:18px}
 /* the account card on top of the root: a big round avatar, the name, one line under it */
@@ -4067,6 +4357,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    the same hue. The bare system green and orange were 2:1 as text in the light theme. */
 .intg-pill{display:inline-flex;align-self:flex-start;margin-top:5px;padding:2px 8px;border-radius:99px;font-size:var(--fs-caption);font-weight:600;
   line-height:1.35;background:var(--surface-2);color:var(--label-2);white-space:nowrap}
+.text-big .intg-pill{white-space:normal;max-width:100%;box-sizing:border-box;border-radius:14px}
+.text-big .card-head-indent.row{flex-wrap:wrap}   /* two buttons side by side ran off a 320 px phone */
 .intg-pill.connected{background:rgba(48,209,88,.16);background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink)}
 .intg-pill.attention{background:rgba(255,159,10,.18);background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange-ink)}
 .lrow-s .intg-pill{margin-inline-start:6px;margin-top:0;vertical-align:1px}
@@ -4112,6 +4404,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .intg-facts .lrow-t{font-weight:600;font-size:var(--fs-subhead)}
 /* The add form: a label you can see over each field, the problem right under the URL. */
 .intg-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.connect-label{display:block;margin-bottom:6px;font-size:var(--fs-footnote);font-weight:500;color:var(--label-2);padding-inline:4px}
 .intg-label{font-size:var(--fs-footnote);font-weight:500;color:var(--label-2);padding-inline:4px}
 .intg-problem{color:var(--red-ink);font-size:var(--fs-footnote);line-height:var(--lh-small);padding-inline:4px}
 .intg-field .field[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--red-ink)}
@@ -4145,7 +4438,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 [dir="rtl"] .chart-i svg{direction:ltr}
 /* Tight tracking is tuned for Latin; Arabic is a connected script and gets none. */
 [dir="rtl"] *{letter-spacing:0}
-.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:14px 0 4px;color:var(--label-3);text-decoration:none}
+.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:2px 0 -8px;padding:12px 0;color:var(--label-3);text-decoration:none}
 .list .similar-label{margin:16px 2px 6px;grid-column:1/-1}
 
 /* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
@@ -4176,7 +4469,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gym-hit-none .lrow-t{font-size:var(--fs-subhead);color:var(--label-2)}
 /* The editor's map: a rounded card about 40% of the screen, the pin fixed in the middle while the
    map moves under it. The pin lifts a little while you drag. */
-.gmap{position:relative;height:clamp(200px,40dvh,380px);border-radius:var(--r-card);overflow:hidden;background:var(--surface-2);isolation:isolate}
+.gmap{position:relative;height:clamp(200px,calc(var(--dvh100)*.4),380px);border-radius:var(--r-card);overflow:hidden;background:var(--surface-2);isolation:isolate}
 .gym-map{position:absolute;inset:0;z-index:0;background:var(--surface-2)}
 :root:not([data-theme="light"]) .gym-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)}
 .gym-map.leaflet-container{font:inherit}
@@ -4346,7 +4639,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Your week / Your month: four tiles in the sheet. The figure is a display size in a fixed box. */
 .recap-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .recap-tile{padding:12px;border-radius:var(--r-card);background:var(--surface-2);min-width:0}
-.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* the lifted total: a long number gets smaller, its unit smaller still, and neither is cut */
+.recap-v.long{font-size:min(1.25rem,6vw)}
+.recap-u{font-size:.7em;font-weight:600;letter-spacing:0;color:var(--label-2)}
 .recap-most{display:flex;align-items:center;gap:6px;margin:4px 0 16px}
 .recap-most .icn{flex:none}
 
@@ -4376,7 +4672,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card .ex-pick{background:var(--surface-2);margin-bottom:10px}
 .ex-pick .lrow-stack-value .lrow-v{white-space:normal;overflow-wrap:break-word}
 /* the key lifts as chips under the picker (lib/key-lifts.ts), the strip running to the card's edge */
-.chips.key-lifts{margin:-4px -4px 6px}
+.chips.key-lifts{margin:-6px -4px 6px}
 .ex-cap{margin-top:8px;line-height:var(--lh-small)}
 .ex-cap b{font-weight:600}
 .ex-note{margin-top:4px;line-height:var(--lh-small)}
@@ -4400,8 +4696,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
 /* a list among the cards keeps their distance, wherever it was moved to (#2027) */
+/* Stats before the first workout (Stats.jsx StatsWelcome): what will be here, one line each. */
+.stats-soon ul{list-style:none;margin:16px 0 18px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.stats-soon li{display:flex;align-items:center;gap:10px;font-size:var(--fs-subhead);line-height:1.35;color:var(--label-2)}
+.stats-soon li>.icn{flex:none;width:29px;font-size:1.25rem}
+.stats-soon li>span{flex:1;min-width:0}
+/* large text: the words keep the line, the button goes under them */
+.text-big .stats-soon li{flex-wrap:wrap}
+.text-big .stats-soon li>span{flex-basis:calc(100% - 39px);overflow-wrap:break-word}
+.text-big .stats-soon li>.btn{margin-inline-start:29px}
+.stats-soon li b{display:block;font-weight:500;color:var(--label)}
 .stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
+/* Records: the heaviest set and the estimated 1RM on a line each, the figure ahead of its date */
+.rec-l{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rec-l b{font-weight:600;color:var(--label)}
+.rec-row .lrow-t{overflow-wrap:anywhere}
+/* A routine named with one long word breaks: at 320px it pushed the tick or chevron out of the sheet */
+.rgroups .lrow-t{overflow-wrap:anywhere}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on
    one line (it broke as "-1.6 / kg" at 320). */
@@ -4424,7 +4736,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    quiet on the app's own grouped surfaces. On a wide screen the list and the person sit side by side. */
 @media (min-width:1000px){#app:has(.tr-dash.wide){max-width:1180px}}
 .tr-dash.wide{display:grid;grid-template-columns:minmax(340px,400px) 1fr;gap:28px;align-items:start}
-.tr-dash.wide .tr-col-r{position:sticky;top:calc(var(--sat) + 12px);max-height:calc(100dvh - var(--sat) - 24px);overflow:auto;padding-bottom:24px;scrollbar-width:thin}
+.tr-dash.wide .tr-col-r{position:sticky;top:calc(var(--sat) + 12px);max-height:calc(var(--dvh100) - var(--sat) - 24px);overflow:auto;padding-bottom:24px;scrollbar-width:thin}
 .tr-switch{margin:4px 0 14px}
 .tr-pad{padding:12px 4px}
 .tr-controls{display:flex;gap:10px;align-items:center;margin:10px 0 14px}
@@ -4698,11 +5010,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tools-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-body);font-weight:600;letter-spacing:-.01em}
 .tools-h .icn{color:var(--acc-ink);font-size:1.125rem}
 .tools-sub{margin:14px 0 6px;font-size:var(--fs-subhead);font-weight:600}
-.tools-chips{margin-bottom:10px;flex-wrap:wrap;overflow:visible}
-/* A long exercise name (or a long translation of one) stays inside the card: one line, cut with an
-   ellipsis on the name, so the chip keeps its hit area (::before) around it. */
-.tools-chips .chip{flex:none;max-width:100%;display:inline-flex}
-.tools-chips .chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* One row that scrolls sideways to the card's edges, as on the Exercises tab: six long names under
+   each other pushed the calculator off the screen. */
+.tools-chips{margin:-6px -14px 4px;padding-inline:14px;scroll-padding-inline:14px}
+.tools-chips .chip{white-space:nowrap}
 .tools-chips .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .tools-result{display:flex;flex-direction:column;gap:2px;padding:6px 0 2px}
 .tools-big{font-size:var(--fs-title2);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -4756,7 +5067,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    app, under the sheets (#modal-root, z 100), so a confirm can still open over it. */
 .cp-screen{position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--label);display:flex;justify-content:center;
   overflow-y:auto;overscroll-behavior:contain;outline:none;
-  padding:calc(var(--sat) + 8px) 16px calc(var(--sab) + 16px);
+  padding:calc(var(--sat) + 8px) max(16px,var(--sar)) calc(var(--sab) + 16px) max(16px,var(--sal));
   --cp-phase:var(--acc);animation:cp-in 260ms var(--ease)}
 @keyframes cp-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 .cp-body{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100%}
@@ -4875,8 +5186,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-note .icon,.sb-note svg{flex:none;margin-top:1px}
 .sb-item .ss{white-space:normal}
 .sb-total{margin:10px 2px 0}
-.sb-actions{display:grid;gap:8px;margin-top:16px}
-.sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.sb-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px}
+.sb-actions-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+@media (max-width:480px){.text-big .sb-actions-2{grid-template-columns:minmax(0,1fr)}}
 /* Skill ladders (components/Ladders.jsx): each chain a card, its rungs a vertical track with a dot
    per rung, filled once reached, the next one ringed in the accent. Shapes as well as colour. */
 .ladder-card h3{font-size:var(--fs-title3)}
@@ -4988,10 +5300,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-surface,.gl-kinds,.gl-moments{width:100%}
 .gl-kinds button span{font-size:var(--fs-footnote)}
 /* Five kinds share 358px at 390 wide: a long single word ("Bæreøvelser", "Transportes") ran out of
-   its segment and into the next one (QA 1.4.5, Danish). Tighter sides, and a word that still does
-   not fit breaks, hyphenated where the language allows. */
-.gl-kinds button{padding-inline:3px}
-.gl-kinds button span{min-width:0;text-align:center;hyphens:auto;overflow-wrap:anywhere}
+   its segment, and at large text "Strength" broke in two. So this row scrolls sideways. */
+.seg.seg-scroll.gl-kinds>button{padding-inline:8px}
 /* The same for the surfaces (three on the web: "Dynamic Island" took two lines and pushed out of
    its segment) and the moments ("Your workout" makes four while a workout runs). */
 .gl-surface button,.gl-moments button{padding-inline:4px}
@@ -5004,7 +5314,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* The preview stays in view while the switches scroll under it (StickyPreview): pinned under the
    status bar on the page's own frosted ground, edge to edge. Pinned, it drops the wallpaper's clock
    and tightens; on a short phone it is compact from the start, so it never eats the screen. */
-.gl-sticky-mark{height:1px;margin-bottom:-1px}
+.gl-sticky-mark,.stick-mark{height:1px;margin-bottom:-1px}
 .gl-sticky{position:sticky;top:calc(var(--sat) + var(--conn));z-index:15;display:flex;flex-direction:column;gap:10px;
   margin:0 calc(-1 * var(--pad)) 12px;padding:6px var(--pad) 10px;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
@@ -5021,7 +5331,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Keyboard focus and a search hit never land under the pinned block (its height, set by StickyPreview). */
 .gl-settings .lrow,.gl-settings .seg{scroll-margin-top:calc(var(--gl-stuck,280px) + 8px)}
 @media (prefers-reduced-motion:no-preference){.gl-sticky .gl-stage{transition:padding-top var(--fast,160ms) var(--ease,ease-out)}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gl-sticky{background:var(--bg)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gl-sticky,.lib-stick{background:var(--bg)}}
 /* The status card: the master switch, what is in the way (label-coloured words beside the orange
    sign, never orange words alone), and "Try it" as a row like Voice's. */
 .gl-status{margin-top:4px}
@@ -5034,7 +5344,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-look .seg{width:100%}
 
 /* The stage: a Lock Screen's wallpaper, the top of the screen for the island, the shade. */
-.gl-stage{--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
+/* The real card has the size the phone gives it, not the app's: --gl-rem takes Settings → Text size
+   out again, or "Set 3 of 4" ran off the edge here and nowhere else. */
+.gl-stage{--gl-rem:calc(1rem / var(--text-k,1));--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
   border-radius:var(--r-xl);padding:14px 6px 8px;background:var(--gl-wall);display:flex;flex-direction:column;align-items:stretch;gap:10px;
   font-family:-apple-system,system-ui,sans-serif;min-height:228px;justify-content:flex-end;position:relative}
 /* The card in its place: at the foot of the wallpaper, under the top of the screen for the island.
@@ -5058,27 +5370,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 :root:not([data-theme="light"]) .gl-stage{--gl-wall:#151820;--gl-mat:rgba(44,46,52,.92);--gl-ink:#f2f4f8;--gl-ink-2:rgba(242,244,248,.62);--gl-btn:rgba(255,255,255,.12)}
 .gl-stage-island{justify-content:flex-start;background:var(--surface-2);min-height:0}
 .gl-stage-android{background:var(--surface-2);min-height:0;padding:12px}
-.gl-stage-app{min-height:0;background:var(--bg);padding:0}
-.gl-wall-time{align-self:center;font-size:3.25rem;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
+.gl-stage-app{--gl-rem:1rem;min-height:0;background:var(--bg);padding:0}
+.gl-wall-time{align-self:center;font-size:calc(3.25 * var(--gl-rem,1rem));line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
 
 /* The Lock Screen: at most 160 points tall on the phone, so the same here. */
 .gl-lock{box-sizing:border-box;max-height:160px;min-height:120px;padding:14px;border-radius:22px;background:var(--gl-mat);color:var(--gl-ink);
   display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .gl-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
 .gl-head{display:flex;flex-direction:column;min-width:0;flex:1}
-.gl-title{font-size:1.0625rem;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gl-sub{font-size:.8125rem;line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-title{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-sub{font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl-strong{color:var(--gl-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.gl-kicker{font-size:.6875rem;font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
+.gl-kicker{font-size:calc(.6875 * var(--gl-rem,1rem));font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
 .gl-bigrow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .gl-bigrow .gl-sub{margin-inline-start:auto;flex:none}
-.gl-big-long{font-size:1.25rem}
+.gl-big-long{font-size:calc(1.25 * var(--gl-rem,1rem))}
 /* The numbers are never cut: the set's line beside them gives way first (flex:none here). */
-.gl-big{flex:none;font-size:1.625rem;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
+.gl-big{flex:none;font-size:calc(1.625 * var(--gl-rem,1rem));font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
 /* unicode-bidi:plaintext: "80 kg × 8" keeps its order in a right-to-left language, as the phone's
    own text does (the page's direction turned it into "kg × 8 80" in Arabic). */
 .gl-bigline{display:flex;align-items:baseline;gap:8px;min-width:0;margin-top:2px}
-.gl-bigline .gl-big{font-size:1.375rem}
+.gl-bigline .gl-big{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-bigline .gl-sub{min-width:0}
 .gl-top-line{align-items:center}
 .gl-top-line .gl-title{flex:1;min-width:0}
@@ -5086,24 +5398,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-steps{display:flex;align-items:center;gap:6px;min-width:0}
 .gl-step{display:inline-flex;align-items:center;gap:4px;flex:none}
 .gl-step-btn{height:30px;min-width:30px;padding:0}
-.gl-step-v{font-size:1.1875rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.gl-step-v{font-size:calc(1.1875 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
 .gl-step-x{color:var(--gl-ink-2);font-weight:600;margin-inline-end:2px}
 .gl-step-sub{margin-inline-start:auto;min-width:0}
-.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
+.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
 .gl-primary.gl-icon-only{padding:0 12px}
 .gl-timer{display:flex;flex-direction:column;flex:none}
 .gl-timer.end{align-items:flex-end}
-.gl-countdown{font-size:2.125rem;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
-.gl-countdown.sm{font-size:1.375rem}
+.gl-countdown{font-size:calc(2.125 * var(--gl-rem,1rem));font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
+.gl-countdown.sm{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-split{gap:16px;align-items:center}
-.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
+.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
 .gl-chips{display:flex;flex-wrap:nowrap;gap:4px 12px;min-width:0;overflow:hidden}
-.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.gl-heart{color:#ff375f;font-size:.75rem}
+.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl-heart{color:#ff375f;font-size:calc(.75 * var(--gl-rem,1rem))}
 /* The record hint shares the chips' line on the Lock Screen (WidgetViews.swift GlanceChips: one
    line, never two), in their type and colour. It is the part that gives way: the chips keep their
    words, the hint ends in an ellipsis, as the phone cuts it. */
-.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
+.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
 .gl-note .icn{flex:none}
 .gl-note span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The same numbers where they are small: beside a rest's clock, in the island, in a stepper. Each
@@ -5114,13 +5426,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-foot{display:flex;align-items:center;gap:8px;margin-top:auto;min-width:0}
 .gl-bar{flex:1;min-width:24px;height:6px;border-radius:3px;background:var(--gl-btn);overflow:hidden}
 .gl-bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.gl-count{font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.gl-count{font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .gl-fill{flex:1}
 .gl-btns{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .gl-btn:not(.gl-primary){padding:0 8px;min-width:34px}
 .gl-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;min-width:38px;padding:0 10px;border-radius:99px;box-sizing:border-box;
-  font-size:.875rem;font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
-.gl-btn-sub{font-size:.625rem;opacity:.8}
+  font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
+.gl-btn-sub{font-size:calc(.625 * var(--gl-rem,1rem));opacity:.8}
 .gl-primary{background:var(--acc);color:var(--on-acc);padding:0 14px}
 .gl-still{flex:none;border-radius:9px;overflow:hidden;background:#fff;display:block}
 .gl-still img,.gl-and-img img{width:100%;height:100%;object-fit:contain;display:block}
@@ -5132,27 +5444,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-cap+.gl-pill,.gl-cap+.gl-island{margin-top:-6px}
 .gl-island-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;--gl-ink:#fff;--gl-ink-2:rgba(235,235,245,.62);--gl-btn:rgba(255,255,255,.14)}
 .gl-pill{display:flex;align-items:center;gap:8px;width:236px;height:37px;padding:0 12px;border-radius:99px;background:#000;color:#fff;box-sizing:border-box}
-.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
 .gl-pill-side.end{justify-content:flex-end}
 .gl-cam{width:86px;height:24px;border-radius:99px;background:#111;flex:none}
 .gl-island{width:100%;box-sizing:border-box;padding:16px 18px 14px;border-radius:44px;background:#000;color:#fff;display:flex;flex-direction:column;gap:8px}
 .gl-isl-row{display:flex;align-items:flex-start;gap:12px}
-.gl-isl-big{font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.gl-isl-big{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .gl-island .gl-countdown{color:var(--acc)}
 .gl-island .gl-btn{color:var(--acc)}
 .gl-island .gl-primary{color:var(--on-acc)}
 
 /* Android's notification: Material type, actions as words. */
 .gl-android{padding:14px 16px 12px;border-radius:24px;background:var(--surface);color:var(--label);display:flex;flex-direction:column;gap:8px;font-family:Roboto,system-ui,sans-serif;--gl-btn:var(--surface-2)}
-.gl-and-head{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--label-2)}
+.gl-and-head{display:flex;align-items:center;gap:6px;font-size:calc(.75 * var(--gl-rem,1rem));color:var(--label-2)}
 .gl-and-head .icn{color:var(--acc-ink)}
 .gl-and-clock{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--acc-ink);font-weight:600}
 .gl-and-body{display:flex;gap:12px;align-items:center}
 .gl-and-m{flex:1;min-width:0}
-.gl-and-title{font-size:.9375rem;font-weight:600;line-height:1.3}
-.gl-and-text{font-size:.875rem;color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
+.gl-and-title{font-size:calc(.9375 * var(--gl-rem,1rem));font-weight:600;line-height:1.3}
+.gl-and-text{font-size:calc(.875 * var(--gl-rem,1rem));color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
 .gl-and-img{width:44px;height:44px;border-radius:50%;background:#fff;flex:none;display:block;overflow:hidden}
-.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:.875rem;font-weight:600;color:var(--acc-ink)}
+.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;color:var(--acc-ink)}
 
 /* The strip on the workout screen (components/LiveCard.jsx). */
 .gl-card{padding:12px 14px;--gl-ink:var(--label);--gl-ink-2:var(--label-2)}
@@ -5196,14 +5508,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    Same opaque fills, on every translucent surface. */
 @media (prefers-reduced-transparency: reduce){
   .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
-  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,.lib-stick,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
   .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
   .tr-bulk{background:var(--bg-el)}
   #tabbar{background:var(--bg-el)}
   :root[data-theme="light"] #tabbar{background:#f9f9fb}
   #timer{background:var(--surface-raised)}
   #toast{background:var(--surface-2)}
-  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
+  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,.lib-stick,body::before{background:var(--bg)}
   /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
      darker pill so its white text no longer depends on what the picture shows behind it. */
   .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -5213,7 +5525,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
    notch and any connection banner (--conn). The button's own ::before already widens the hit area;
    min-height keeps it at 44 px. Qualified with .btn.sm so it beats `.btn.sm { position: relative }`. */
-.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:max(16px,var(--sal),var(--sar));z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
@@ -5239,3 +5551,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* A starter plan's preview (components/StarterPlans.jsx): the weekdays in one row, seven equal
+   buttons, and each routine under its name with the days it is on. */
+.sp-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sp-days button{min-height:44px;padding:0;border:0;border-radius:12px;background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-subhead);cursor:pointer;touch-action:manipulation;transition:transform 120ms ease-out}
+.sp-days button.on{background:var(--acc);color:var(--on-acc);font-weight:600}
+.sp-days button:active{transform:scale(var(--press-scale))}
+.sec.sp-routine{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px;margin-top:18px}
+.sp-on{margin-inline-start:auto;font-weight:400;color:var(--label-2)}
+/* Start without a plan: three ways on, one under the other. */
+.start-empty{display:grid;gap:10px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.sp-days button:active{transform:none}}

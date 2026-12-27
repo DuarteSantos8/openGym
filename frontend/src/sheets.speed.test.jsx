@@ -40,7 +40,7 @@ describe('cardio settings speed', () => {
     act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
     expect(speed.querySelector('input').value).toBe('5.47')
     act(() => save.click())
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ min: 20, speed: 8.8 }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ min: 20, speed: 8.8 }), expect.anything())
   })
 
   it('is unchanged in km/h', () => {
@@ -49,6 +49,6 @@ describe('cardio settings speed', () => {
     expect(speed.querySelector('input').value).toBe('8')
     act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
     act(() => save.click())
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ speed: 8.5 }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ speed: 8.5 }), expect.anything())
   })
 })

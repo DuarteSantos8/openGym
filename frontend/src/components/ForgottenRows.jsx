@@ -1,4 +1,4 @@
-// Settings → Workout → Forgotten workouts (lib/forgotten-workout.js), this device only.
+// Settings → Workout → Fine-tuning → Forgotten workouts (lib/forgotten-workout.js), this device only.
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { readForgottenPrefs, writeForgottenPrefs, leaveGymOn, ASK_CHOICES, GRACE_CHOICES, gymReminderOn } from '../lib/forgotten-workout.js'

@@ -41,6 +41,26 @@ const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') |
 const LAZY = '__LAZY__'
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
 
+// Fetched by hand rather than with `add`, for the redirect reason in precache below.
+const keep = (c, urls) => Promise.all(urls.map(async u => {
+  try {
+    const r = await fetch(u, { cache: 'no-cache' })
+    if (r.ok && !r.redirected) await c.put(u, r)
+  } catch { /* the next start tries again */ }
+}))
+
+// A connection that dropped during the install left some of them out, and the page does not read
+// the screens ahead any more (lib/screen-prefetch.js): a start fetches what is still missing, so
+// that screen opens offline too. Only into a cache whose install went through.
+let refilled = false
+async function refill() {
+  const c = await caches.open(CACHE)
+  if (!await c.match('index.html')) return
+  const abs = u => new URL(u, location.href).href
+  const have = new Set((await c.keys()).map(r => abs(r.url || r)))
+  await keep(c, lazyAssets().filter(u => !have.has(abs(u))))
+}
+
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
 // references. Read from the served index.html so the list follows the build, not a hand-kept
 // manifest that would go stale the first time a chunk is renamed.
@@ -74,14 +94,9 @@ async function precache() {
     await c.put(u, r)
   }))
   await Promise.all(refs.filter(u => !code.includes(u)).map(u => c.add(u).catch(() => {})))
-  // Best effort, like the icons: a chunk missing here is fetched when it is needed, as before, and
-  // must not keep a working build from installing. Fetched by hand for the same redirect reason.
-  await Promise.all(lazyAssets().filter(u => !code.includes(u)).map(async u => {
-    try {
-      const r = await fetch(u, { cache: 'no-cache' })
-      if (r.ok && !r.redirected) await c.put(u, r)
-    } catch { /* fetched on demand instead */ }
-  }))
+  // Best effort, like the icons: a chunk missing here must not keep a working build from
+  // installing. It is fetched when it is needed, or by the next start (refill below).
+  await keep(c, lazyAssets().filter(u => !code.includes(u)))
   // The shell goes in last, so activate's guard — an index.html in THIS build's cache — means the
   // whole shell is there rather than just its first file.
   await c.put('index.html', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }))
@@ -276,6 +291,10 @@ self.addEventListener('fetch', e => {
   if (isHashedAsset(url.pathname)) {
     e.respondWith(cacheFirst(e))
     return
+  }
+  if (e.request.mode === 'navigate' && !refilled && lazyAssets().length) {
+    refilled = true   // once per worker lifetime
+    e.waitUntil(refill().catch(() => {}))
   }
   // Network first; the copy for the cache is cloned before the response is handed to the page —
   // cloning later, once the page has started reading the body, throws and caches nothing, which

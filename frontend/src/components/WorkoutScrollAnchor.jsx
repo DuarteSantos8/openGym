@@ -4,11 +4,22 @@ import { Component, createRef } from 'react'
 // brackets the collapse itself, including changes made while the Layout sheet locks the body.
 export default class WorkoutScrollAnchor extends Component {
   root = createRef()
+  // The exercise whose animation was just made big or small. That is one setting for all of them,
+  // so every card above it changes height too and pushed it off the screen (#2253).
+  tapped = null
+  onClickCapture = e => {
+    const button = e.target.closest?.('.wthumb:not(.dense), .giftoggle')
+    if (button) this.tapped = button.closest('.ss-ex, .wl-unit')
+  }
 
   getSnapshotBeforeUpdate(prev) {
-    if (prev.collapsed === this.props.collapsed) return null
+    const resized = prev.gifSize !== this.props.gifSize
+    if (prev.collapsed === this.props.collapsed && !resized) return null
     const root = this.root.current
     const top = Math.max(0, root.querySelector('.whdr')?.getBoundingClientRect().bottom || 0)
+    const tapped = resized && this.tapped
+    this.tapped = null
+    if (tapped?.isConnected) return { anchor: tapped, top: Math.max(top, tapped.getBoundingClientRect().top), under: top, settle: true }
     const collapsing = new Set(this.props.collapsed.split(',').filter(k => !prev.collapsed.split(',').includes(k)))
     const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
       const rect = el.getBoundingClientRect()
@@ -18,9 +29,9 @@ export default class WorkoutScrollAnchor extends Component {
     // it started above it), so its summary stays in view and everything after it moves up
     // (#642). Otherwise the first surviving tile holds still; a collapsed summary works too.
     const folding = visible.find(el => collapsing.has(el.dataset.unitKey))
-    if (folding) return { anchor: folding, top: Math.max(top, folding.getBoundingClientRect().top), fold: true }
+    if (folding) return { anchor: folding, top: Math.max(top, folding.getBoundingClientRect().top), settle: true }
     const anchor = visible.find(el => !collapsing.has(el.dataset.unitKey)) || visible[0]
-    return anchor ? { anchor, top: anchor.getBoundingClientRect().top } : null
+    return anchor ? { anchor, top: anchor.getBoundingClientRect().top, settle: resized } : null
   }
 
   componentDidUpdate(prev, state, snapshot) {
@@ -29,7 +40,16 @@ export default class WorkoutScrollAnchor extends Component {
     if (!snapshot.anchor.isConnected) { root.style.paddingBottom = ''; return }
     const body = document.body
     const locked = body.style.position === 'fixed'
-    const delta = snapshot.anchor.getBoundingClientRect().top - snapshot.top
+    const now = snapshot.anchor.getBoundingClientRect()
+    let hold = snapshot.top
+    // The animation you asked for has to be on screen: the card goes up as far as that takes,
+    // never under the header.
+    const media = snapshot.under != null && snapshot.anchor.querySelector('.exmedia')
+    if (media) {
+      const floor = document.getElementById('timer')?.getBoundingClientRect().top || window.innerHeight
+      hold = Math.max(snapshot.under, Math.min(hold, floor - (media.getBoundingClientRect().bottom - now.top)))
+    }
+    const delta = now.top - hold
     const y = locked ? -(parseFloat(body.style.top) || 0) : window.scrollY
     let target = Math.max(0, y + delta)
     // At the page start we cannot scroll to a negative offset: the page simply starts at the
@@ -39,10 +59,10 @@ export default class WorkoutScrollAnchor extends Component {
     const oldSpace = parseFloat(root.style.paddingBottom) || 0
     const height = Math.max(body.scrollHeight, document.documentElement.scrollHeight) - oldSpace
     let space = Math.max(0, target + window.innerHeight - height)
-    // A folding tile near the page end is the exception: holding its top would need a blank
-    // strip under it (Discord, after #642). The page settles at its end instead, and the
-    // summary, being the last of what is left, slides down but stays in view.
-    if (snapshot.fold && space) { target = Math.max(0, height - window.innerHeight); space = 0 }
+    // A folding tile (or a shrinking animation) near the page end is the exception: holding its
+    // top would need a blank strip under it (Discord, after #642). The page settles at its end
+    // instead, and the summary, being the last of what is left, slides down but stays in view.
+    if (snapshot.settle && space) { target = Math.max(0, height - window.innerHeight); space = 0 }
     root.style.paddingBottom = space ? `${space}px` : ''
     if (locked) body.style.top = `${-target}px`
     else if (delta || oldSpace !== space || target !== y) {
@@ -53,6 +73,6 @@ export default class WorkoutScrollAnchor extends Component {
   }
 
   render() {
-    return <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }}>{this.props.children}</div>
+    return <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }} onClickCapture={this.onClickCapture}>{this.props.children}</div>
   }
 }

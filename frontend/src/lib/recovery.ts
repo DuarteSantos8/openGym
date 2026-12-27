@@ -372,17 +372,24 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const bests = ordered.map(item => sessionBests(item.workout, opts))
   const out = new Map<Workout, Map<string, number>>()
-  // `ordered` is sorted by time, so the window's first workout only ever moves forward: each
-  // workout looks back over its own 90 days instead of visiting the whole history to skip it.
-  let lo = 0
+  // Per exercise, the bests of the last 90 days that nothing later has beaten: heaviest first, so
+  // the front is the anchor. A best goes in once and out once, where every workout used to add up
+  // all the bests of its own 90 days. A workout's map holds the exercises it logged: nobody asks
+  // for another one, and a session is scored from its own sets.
+  const standing = new Map<string, { at: number; est: number }[]>()
   ordered.forEach((item, i) => {
+    for (const [exId, est] of bests[i]!) {
+      const list = standing.get(exId) || []
+      while (list.length && list[list.length - 1]!.est <= est) list.pop()
+      list.push({ at: item.timestamp, est })
+      standing.set(exId, list)
+    }
     const anchors = new Map<string, number>()
-    while (lo < i && ordered[lo]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) lo += 1
-    for (let j = lo; j <= i; j += 1) {
-      if (ordered[j]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) continue
-      for (const [exId, est] of bests[j]!) {
-        if (!anchors.has(exId) || est > anchors.get(exId)!) anchors.set(exId, est)
-      }
+    for (const entry of item.workout?.entries || []) {
+      const list = standing.get(entry?.id)
+      if (!list) continue
+      while (list.length && list[0]!.at <= item.timestamp - FATIGUE_RIR_WINDOW_MS) list.shift()
+      if (list.length) anchors.set(entry.id, list[0]!.est)
     }
     out.set(item.workout, anchors)
   })
@@ -413,6 +420,28 @@ export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null
   return estimateSetRir({ w: loadKg, r: row?.r }, anchor, 'kg')
 }
 
+// The slow part of fatigueOf, kept from one caller to the next: Home's hint, the session builder and
+// Stats ask about the same workouts minutes apart. Used again only while the answer cannot differ:
+// the very same workout objects (the store never changes one in place), the same meaning of every
+// exercise in them (your own can be edited), the same unit and body weight. `now` is not part of
+// it: decay and windows are worked out fresh each time.
+interface EffSets { pool: Workout[]; exercises: Map<string, unknown>; unit: unknown[]; sets: MuscleWeights[] }
+let lastEffSets: EffSets | null = null
+
+function effSetsOf(pool: Workout[], opts: FatigueOpts): MuscleWeights[] {
+  const unit = [opts.unit, opts.profileUnit, opts.bodyweightKg, opts.bodyweight, opts.bodyweightUnit].map(v => v ?? null)
+  const last = lastEffSets
+  if (last && last.pool.length === pool.length && last.pool.every((w, i) => w === pool[i])
+    && last.unit.every((v, i) => Object.is(v, unit[i]))
+    && [...last.exercises].every(([id, ex]) => EXIDX[id] === ex)) return last.sets
+  const byWorkout = anchorsByWorkout(pool, opts)
+  const sets = pool.map(workout => sessionEffSets(workout, byWorkout.get(workout), opts))
+  const exercises = new Map<string, unknown>()
+  for (const w of pool) for (const e of w?.entries || []) if (e?.id) exercises.set(e.id, EXIDX[e.id])
+  lastEffSets = { pool, exercises, unit, sets }
+  return sets
+}
+
 // Build normalised stimuli in workout order. Each session is scored from its own
 // quality-weighted sets against the fixed full-session unit, multiplied by the
 // acute:chronic gain left by strictly earlier exposure: a session that doubles the
@@ -435,8 +464,7 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
     .filter(item => Number.isFinite(item.timestamp) && item.timestamp > poolCutoff)
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const scored = pool.filter(item => item.timestamp > scanCutoff)
-  const byWorkout = anchorsByWorkout(pool.map(item => item.workout), opts)
-  const effSets = pool.map(item => sessionEffSets(item.workout, byWorkout.get(item.workout), opts))
+  const effSets = effSetsOf(pool.map(item => item.workout), opts)
   const byMuscle: Record<string, FatigueEvent[]> = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const item of scored) {

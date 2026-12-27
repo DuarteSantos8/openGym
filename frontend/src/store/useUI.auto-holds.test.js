@@ -65,6 +65,15 @@ describe('timed holds that run themselves', () => {
     vi.useRealTimers()
   })
 
+  it('an exercise added above during the count-in: the hold still starts on its own exercise (#2250)', () => {
+    start([hold(30)])
+    useUI.getState().startCountIn({ idx: 0, i: 0, id: 'plank', plan: 30 })
+    useStore.getState().update(s => { s.active.entries.unshift({ id: 'row', target: { mode: 'reps' }, sets: [{ done: false }] }) }, true)
+    useUI.getState().shiftRestOwner(0, 1)
+    vi.advanceTimersByTime(3000)
+    expect(useUI.getState().work.owner).toMatchObject({ idx: 1, i: 0, id: 'plank' })
+  })
+
   it('counts in when the rest ends, holds, logs the planned time, rests, and goes round again', () => {
     start([hold(30, { done: true }), hold(30), hold(30)])
     useUI.getState().startRest(REST, 0, { forSet: 0 })

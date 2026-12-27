@@ -356,6 +356,83 @@ describe('get_week_plan', () => {
 
 /* ---------- get_week_plan — coach week (S.queue) and pins ---------- */
 
+describe('the slot\'s note, blocks, and who owns the week (#1350)', () => {
+  const push = () => S.routines.find(r => r.name === 'Push Day')
+
+  test('get_routine and preview_session carry the note on the routine\'s exercise, only where there is one', () => {
+    const r = push()
+    r.ex.forEach(e => { delete e.note })
+    r.ex[0].note = ' Pause on the chest '
+    r.ex[1].note = '   '
+    for (const tool of ['get_routine', 'preview_session']) {
+      const [a, b] = call(tool, { routine_id: r.id }).exercises
+      expect(a.note).toBe('Pause on the chest')
+      expect('note' in b).toBe(false)
+    }
+  })
+
+  test('a superset is one block with its name and rounds, a lone exercise a block of its own', () => {
+    const r = push()
+    r.ex = r.ex.slice(0, 4).map(({ sg, sgName, sgCircuit, ...e }) => ({ ...e }))
+    Object.assign(r.ex[1], { sg: 'x', sgName: 'Shoulders', sets: 3 })
+    Object.assign(r.ex[2], { sg: 'x', sgName: 'Shoulders', sets: 4 })
+    // A name left behind on an exercise that is in no group any more is not a block's name.
+    r.ex[3].sgName = 'Gone'
+    for (const tool of ['get_routine', 'preview_session']) {
+      const { blocks, exercises } = call(tool, { routine_id: r.id })
+      expect(blocks.map(b => b.exercise_positions)).toEqual([[1], [2, 3], [4]])
+      expect(blocks[1]).toEqual({ exercise_positions: [2, 3], name: 'Shoulders', circuit: null, rounds: 4 })
+      expect(blocks[2].name).toBeNull()
+      expect(blocks.flatMap(b => b.exercise_positions)).toEqual(exercises.map(e => e.position))
+    }
+  })
+
+  test('a circuit says its mode and its own rounds, an AMRAP none', () => {
+    const r = push()
+    const on = c => { r.ex = r.ex.slice(0, 2).map(e => ({ ...e, sets: 2, sg: 'c', sgCircuit: c })); return call('get_routine', { routine_id: r.id }).blocks }
+    expect(on({ mode: 'circuit', rounds: 5 })).toMatchObject([{ circuit: 'circuit', rounds: 5, exercise_positions: [1, 2] }])
+    expect(on({ mode: 'emom', every: 60, count: 10 })).toMatchObject([{ circuit: 'emom', rounds: 5 }])
+    expect(on({ mode: 'amrap', cap: 600 })).toMatchObject([{ circuit: 'amrap', rounds: null }])
+  })
+
+  test('preview_session: a hold per side opens as L and R rows, one round per pair; warm-ups are no rounds', () => {
+    const r = push()
+    r.ex = [{ id: '1001', mode: 'time', sets: 3, sec: 30, side: true }, { ...r.ex[0], sg: undefined, sets: 3, warmupSets: 2 }]
+    const p = call('preview_session', { routine_id: r.id })
+    expect(p.exercises[0].opening_sets.map(s => s.side)).toEqual(['L', 'R', 'L', 'R', 'L', 'R'])
+    expect(p.blocks[0].rounds).toBe(3)
+    expect(p.exercises[1].opening_sets.some(s => s.phase === 'warmup')).toBe(true)
+    expect(p.blocks[1].rounds).toBe(p.exercises[1].opening_sets.filter(s => s.phase === 'work').length)
+    expect(p.exercises[1].opening_sets.some(s => 'side' in s)).toBe(false)
+  })
+
+  test('coach_week.kind: a planner\'s week, or a pass of the user\'s own rotation', () => {
+    const ids = S.routines.slice(0, 2).map(r => r.id)
+    S.week = {}
+    S.queue = { ids, since: Date.parse('2026-07-27T08:00:00'), startsOn: FAKE_TODAY_ISO, label: 'W1' }
+    expect(call('get_week_plan').coach_week.kind).toBe('coach')
+    S.queue.rotationId = 'rot1'
+    S.rotation = { id: 'rot1', ids }
+    expect(call('get_week_plan').coach_week.kind).toBe('rotation')
+  })
+
+  test('list_workouts says which sessions have notes', () => {
+    const w = S.workouts.find(x => x.d === NEWEST_WORKOUT.date)
+    delete w.note
+    w.entries.forEach(e => { delete e.note })
+    const row = () => call('list_workouts', { limit: 1 }).workouts[0]
+    expect('note' in row() || 'exercise_notes' in row()).toBe(false)
+    w.note = ' Slept badly '
+    w.entries[0].note = 'Left knee'
+    expect(row()).toMatchObject({ note: 'Slept badly', exercise_notes: 1 })
+  })
+
+  test('a rest day has no blocks', () => {
+    S.dayPlan = { [FAKE_TODAY_ISO]: 'rest' }
+    expect(call('preview_session')).toMatchObject({ rest_day: true, blocks: [], exercises: [] })
+  })
+})
+
 describe('get_week_plan — coach week and pins', () => {
   // Today is the pinned Monday 2026-07-27. The planner's queue reuses the demo routines as its
   // three sessions; the queue was applied that morning.

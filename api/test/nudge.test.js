@@ -2,7 +2,7 @@
 // in server.js is covered end to end in server-nudge.test.js; the rules themselves are here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.js';
+import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, pausedOn, toneOf, lineIndex } from '../nudge.js';
 import { nudgePush } from '../push-messages.js';
 import { NUDGE_COPY } from '../nudge-copy.js';
 
@@ -31,6 +31,12 @@ test('which: a planned day with nothing logged; not a rest day, not a trained da
   assert.equal(nudgeFor(S({ workouts: [w('2026-09-07')] }), '2026-09-07'), null);     // trained
   assert.equal(nudgeFor(S({ dayPlan: { '2026-09-07': 'rest' }, workouts: [w('2026-09-04')] }), '2026-09-07'), null); // moved to rest
   assert.equal(nudgeFor(S({ dayPlan: { '2026-09-08': 'pull' }, workouts: [w('2026-09-07')] }), '2026-09-08'), 'pull'); // moved onto Tuesday
+});
+
+test('a pause: no nudge about a day before it ends, and none of them counts as missed', () => {
+  const s = S({ workouts: [w('2026-09-04')], reminder: { on: true, nudge: true, time: '08:00', pausedUntil: '2026-09-14' } });
+  assert.deepEqual(['2026-09-07', '2026-09-11', '2026-09-14', '2026-09-18'].map(d => !!nudgeFor(s, d)), [false, false, true, true]);
+  for (const pausedUntil of [null, '', 'soon', 20260914]) assert.equal(pausedOn({ reminder: { pausedUntil } }, '2026-09-07'), false);
 });
 
 test('back-off: quiet after 3 missed days in a row, back after the next workout', () => {
@@ -119,9 +125,11 @@ test('push text: by tone, one line per date, routine name filled in, localized',
 test('nudge: a crafted state costs one pass, not one per day looked back on', () => {
   const today = '2026-10-23';
   const within = state => {
-    const t = Date.now();
+    // computing time, not the clock: a busy machine must not fail this
+    const t = process.cpuUsage();
     nudgeFor(state, today);
-    return Date.now() - t;
+    const { user, system } = process.cpuUsage(t);
+    return (user + system) / 1000;
   };
   const long = [...Array.from({ length: 400000 }, (_, i) => 'x' + i), 'push'];
   // a long queue of ids that name no routine, its one real session due from today and never done,
@@ -146,4 +154,13 @@ test('pinned queue days evaluate as of each checked date, matching the phone', (
   assert.equal(nudgeFor(q, '2026-11-04'), 'push');
   assert.equal(nudgeFor(q, '2026-11-05'), 'push');
   assert.equal(nudgeFor(q, '2026-11-06'), null, 'three pinned misses in the lookback trigger back-off');
+});
+
+test('back-off: the days before a starter plan was loaded are no missed ones (weekFrom)', () => {
+  // A plan for every weekday, loaded on Friday 09-11 with nothing logged yet.
+  const week = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, ['push']]));
+  const weekFrom = Object.fromEntries(Object.keys(week).map(d => [d, '2026-09-11']));
+  assert.equal(nudgeFor(S({ week }), '2026-09-11'), null);
+  assert.equal(nudgeFor(S({ week, weekFrom }), '2026-09-11'), 'push');
+  assert.equal(nudgeFor(S({ week, weekFrom }), '2026-09-10'), null);
 });

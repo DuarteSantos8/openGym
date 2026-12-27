@@ -2,9 +2,9 @@ import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { startFlow, menuSheet } from '../sheets.jsx'
+import { startFlow, menuSheet, starterPlanSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
+import { exCount, todayISO, DAYN, fmtDaysAgo, fmtDur } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
 import { keepRun } from '../lib/bidi.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
@@ -14,6 +14,7 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { plannedMinutes, usualMinutes } from '../lib/session-length.ts'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
@@ -64,7 +65,7 @@ function askLeftovers(left, ids, gymAsked) {
 
 /* ---------- the start picker (#930) ---------- */
 // Which workout to start, straight from the Start button (a long press, or every tap with
-// Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
+// Settings → Workout → Fine-tuning → Start button → "Lets you pick"), and from Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
 // none), and a freestyle session last. One tap starts it, or opens its preview. Under it, a run
 // or a sauna for today (#1545): the day sheet's two rows, here too because a rotation shows no
@@ -82,7 +83,7 @@ function StartPicker({ gymAsked, close }) {
   return <>
     <h3 style={{ marginBottom: 2 }}>{t('What are we training?')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>
-      {sessions.length ? t('Today is {0}. Or pick anything else.', sessions.map(nameOf).join(', ')) : t('Rest day, but no one’s stopping you.')}
+      {sessions.length ? t('Today is {0}. Or pick anything else.', sessions.map(nameOf).join(', ')) : !(st.routines || []).length ? t('No plan yet. Pick one, or just start.') : t('Rest day, but no one’s stopping you.')}
     </div>
     {left && <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="history" iconTint="var(--orange)" title={tn('Start with the {0} exercise you didn’t get to', 'Start with the {0} exercises you didn’t get to', left.ex.length)}
@@ -105,13 +106,17 @@ function StartPicker({ gymAsked, close }) {
       row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
         subtitle={[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')} accessory="chevron" onClick={() => go([r.id])} />} />}
     <div className="list menu-list" style={{ marginBottom: 14 }}>
+      {!(st.routines || []).length && <Row icon="clipboard" iconTint="var(--acc)" title={t('Pick a starter plan')} accessory="chevron" onClick={() => { close(); starterPlanSheet() }} />}
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startWith([], gymAsked) }} />
     </div>
     <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
       <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"
         onClick={() => { close(); activitySheet({ day: today }) }} />
-      <Row icon="sparkles" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
+      <Row icon="recovery" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
         onClick={() => { close(); recoverySheet({ day: today }) }} />
+      {/* The one you never hit start for: only History and the day sheet led there (1.4.9). */}
+      <Row icon="history" title={t('Log a past workout')} subtitle={t('Forgot one?')} accessory="chevron"
+        onClick={() => { close(); logPastWorkoutSheet() }} />
     </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
@@ -145,10 +150,19 @@ function supersetOf(entries, i) {
   return entries[i].target?.sgName || t('Superset')
 }
 
+// How long it takes: your own last sessions of it, or the plan's estimate until there are two.
+function lengthLine(st, built) {
+  const usual = usualMinutes(st, built.routineIds)
+  if (usual) return t('Usually {0}', fmtDur(usual * 60000))
+  const planned = plannedMinutes(built.entries, st.restSec)
+  return planned ? t('About {0}', fmtDur(planned * 60000)) : ''
+}
+
 function Preview({ ids, gymAsked, close }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids, { day: todayISO() }), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
+  const length = lengthLine(st, built)
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
   const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startWith(built.routineIds, gymAsked) }
@@ -161,7 +175,7 @@ function Preview({ ids, gymAsked, close }) {
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ marginBottom: 2 }}>{name}</h3>
-        <div className="muted small">{exCount(built.entries.length)}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
+        <div className="muted small">{exCount(built.entries.length)}{length && <span className="preview-time"> · {length}</span>}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
     </div>

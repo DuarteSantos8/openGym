@@ -5,6 +5,9 @@ import { describe, test, expect, afterEach, afterAll, vi } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+// Loaded here, where no test's 5 s are running: the first import transforms the whole exercise
+// catalogue, and on a slow machine that alone timed the first test out (#2213).
+import '../src/state.js'
 
 const DB = JSON.stringify({
   users: [{ id: 'alex', name: 'Alex', created: '2026-01-01' }],

@@ -66,6 +66,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return Locale(identifier: SessionStore.lproj(for: lang) ?? "en")
     }
 
+    /// The decimal sign the phone prints in the app's language; the watch's own until a phone has said.
+    var decimalMark: String {
+        NumberText.mark(lang: state.settings.lang, sent: state.settings.dec, system: Locale.current.decimalSeparator)
+    }
+    private func num(_ v: Double) -> String { NumberText.string(v, mark: decimalMark) }
+
     /// A string in the app's language, for what is not a view (the rest notification).
     func L(_ key: String) -> String {
         guard let lang = state.settings.lang else { return NSLocalizedString(key, comment: "") }
@@ -410,7 +416,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             guard let sec = s.sec, sec > 0 else { return nil }
             return holdText(sec, weight, e, w)
         }
-        let times: String? = (reps ?? 0) > 0 ? "× \(formatNumber(reps ?? 0))" : nil
+        let times: String? = (reps ?? 0) > 0 ? "× \(num(reps ?? 0))" : nil
         guard let kg = loadText(weight, e, w) else { return times }
         return times.map { "\(kg) \($0)" } ?? kg
     }
@@ -418,11 +424,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; nil without a load.
     private func loadText(_ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String? {
         guard let load = load, load > 0 else { return nil }
-        return "\(e.isBodyweight ? "+" : "")\(formatNumber(load)) \(e.weightUnit(w.unit))"
+        return "\(e.isBodyweight ? "+" : "")\(num(load)) \(e.weightUnit(w.unit))"
     }
 
     private func holdText(_ sec: Double, _ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String {
-        let time = "\(formatNumber(sec)) s"
+        let time = "\(num(sec)) s"
         return loadText(load, e, w).map { "\(time) · \($0)" } ?? time
     }
 
@@ -641,8 +647,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 let added = weight ?? 0
                 let numbers: String = e.isTimed ? holdText(s.sec ?? 0, weight, e, w)
                     : e.isCardio ? ""
-                    : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
-                    : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
+                    : e.isBodyweight ? (added > 0 ? "+\(num(added)) \(e.weightUnit(w.unit)) × \(num(reps ?? 0))" : "× \(num(reps ?? 0))")
+                    : "\(num(weight ?? 0)) \(e.weightUnit(w.unit)) × \(num(reps ?? 0))"
                 let place = SetNav.place(e, si)
                 return WidgetState(mode: "set", title: e.name, detail: numbers, restEndsAt: nil, done: p.done, total: p.total,
                                    setLabel: "\(place.n)/\(place.of)")

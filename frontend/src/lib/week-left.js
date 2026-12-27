@@ -51,13 +51,27 @@ export function workoutsLeft(S, today = todayISO()) {
   return { left, of: tally.planned, done: tally.done }
 }
 
+/**
+ * How many workouts the week had when `w`, trained today, was the last one of it, else 0. A week of
+ * one planned day is no feat, and an extra workout after the plan was done finishes nothing.
+ */
+export function weekDoneBy(S, w, today = todayISO()) {
+  if (!w || w.d !== today) return 0
+  const others = (S?.workouts || []).filter(x => x?.id !== w.id)
+  const now = workoutsLeft({ ...S, workouts: [...others, w] }, today)
+  if (!now || now.of < 2 || now.left > 0) return 0
+  return workoutsLeft({ ...S, workouts: others }, today)?.left > 0 ? now.of : 0
+}
+
 // Whether today has a planned routine that no workout logged today covers. A coach week's session
 // is never covered by another workout (the queue only names one it does not count as done yet).
 function todayOpen(S, today) {
   let ids
   try { ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today) } catch { return false }
   if (!ids.length) return false
-  const queueIds = queueOf(S)?.ids || []
+  // A coach week that starts later has no say today (weekTally): its Monday can repeat today's routine.
+  const q = queueOf(S)
+  const queueIds = q && today >= q.startsOn ? q.ids : []
   const logged = S.workouts.filter(w => w && w.d === today)
   const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)

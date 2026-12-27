@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // P1 (1.4.5 UX round): the first-run question waits for an idle app. It used to open 1.2 s after
-// the first screen whatever was going on, and a tap on "Load starter plan" in that moment put
+// the first screen whatever was going on, and a tap on "Pick a starter plan" in that moment put
 // the sheet underneath it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'

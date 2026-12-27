@@ -165,3 +165,55 @@ describe('Settings — the background check before the nudge (mobile)', () => {
     expect(host.textContent).not.toContain(NOTE)
   })
 })
+
+// On the day or the evening before (#201), and a pause until a date (#2276): the same rows on both.
+describe.each([['self-hosted (web push)', false], ['mobile (native)', true]])('Settings — when to remind, and a pause, %s', (_, mobile) => {
+  beforeEach(() => { mocks.MOBILE = mobile })
+  const time = () => host.querySelector('input[type=time]')
+  const pickWhen = async label => {
+    act(() => { row('Remind me').click() })
+    const box = document.createElement('div'), sheetRoot = createRoot(box)
+    act(() => sheetRoot.render(sheet(() => {})))
+    act(() => { [...box.querySelectorAll('button.lrow')].find(b => b.textContent.includes(label)).click() })
+    act(() => sheetRoot.unmount())
+    await mount()
+  }
+
+  it('the evening before has a time of its own and leaves the other one alone', async () => {
+    await mount()
+    expect(row('Remind me').textContent).toContain('On the day')
+    await pickWhen('Evening before')
+    expect(mocks.S.reminder).toMatchObject({ eve: true, time: '08:00' })
+    expect(time().value).toBe('20:00')
+    expect(host.textContent).toContain('Sent at this time on the evening before a day with a routine planned.')
+    await pickWhen('On the day')
+    expect(time().value).toBe('08:00')
+  })
+
+  it('pauses for a week, shows the day it starts again, and off resumes at once', async () => {
+    await mount()
+    const sw = () => host.querySelector('[role=switch][aria-label="Pause workout reminders"]')
+    expect(row('Remind me again from')).toBeFalsy()
+    await act(async () => { sw().click() }); await mount()
+    const d = new Date(); d.setDate(d.getDate() + 7)
+    expect(mocks.S.reminder.pausedUntil).toBe([d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'))
+    expect(row('Remind me again from').querySelector('[data-datefield]').value).toBe(mocks.S.reminder.pausedUntil)
+    await act(async () => { sw().click() }); await mount()
+    expect(mocks.S.reminder).toMatchObject({ on: true, pausedUntil: null })
+  })
+
+  it('a pause that has run out reads as off', async () => {
+    mocks.S.reminder.pausedUntil = '2026-01-02'
+    await mount()
+    expect(host.querySelector('[role=switch][aria-label="Pause workout reminders"]').getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('the row on the first page shows the time that counts, or that it is paused', () => {
+    const value = r => { mocks.S.reminder = r; act(() => root.render(<Settings key={JSON.stringify(r)} />)); return [...host.querySelectorAll('.sp-root-row')].find(x => x.textContent.startsWith('Reminders')).querySelector('.lrow-v').textContent }
+    const r = { on: true, time: '08:00', eveTime: '19:30' }
+    expect(value(r)).toBe('08:00')
+    expect(value({ ...r, eve: true })).toBe('19:30')
+    expect(value({ ...r, eve: true, pausedUntil: '2999-01-01' })).toBe('Paused')
+    expect(value({ ...r, on: false, pausedUntil: '2999-01-01' })).toBe('Off')
+  })
+})

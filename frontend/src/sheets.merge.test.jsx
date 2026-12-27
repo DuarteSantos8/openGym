@@ -42,6 +42,7 @@ describe('Merge into… (#656)', () => {
   it('moves the history after a preview, and Undo brings it back', () => {
     exerciseDetailSheet(custom)
     const detail = renderTop()
+    act(() => detail.querySelector('[data-optfold] button').click())
     act(() => button(detail, 'Merge into…').click())
     // the picker: find the catalogue bench press and pick it
     const picker = renderTop()
@@ -68,15 +69,19 @@ describe('Merge into… (#656)', () => {
 
   it('is not offered for a catalogue exercise you never used', () => {
     exerciseDetailSheet(EXIDX['0043'])
-    expect(button(renderTop(), 'Merge into…')).toBeUndefined()
+    const detail = renderTop()
+    act(() => detail.querySelector('[data-optfold] button').click())
+    expect(button(detail, 'Merge into…')).toBeUndefined()
   })
 
-  it('sits at the end of the sheet with Delete, Delete last (1.4.5 features pass)', () => {
+  it('ends the setup row, Delete last and apart', () => {
     exerciseDetailSheet(custom)
     const detail = renderTop()
+    act(() => detail.querySelector('[data-optfold] button').click())
     const all = [...detail.querySelectorAll('button')]
     const merge = button(detail, 'Merge into…'), del = button(detail, 'Delete exercise')
-    expect(merge.closest('.ex-del')).not.toBeNull()
+    expect(merge.closest('[data-optfold]')).not.toBeNull()
+    expect(del.closest('[data-optfold]')).toBeNull()
     expect(all.indexOf(merge)).toBeGreaterThan(all.indexOf(button(detail, 'Edit')))
     expect(all.indexOf(del)).toBe(all.length - 1)
     expect(all.indexOf(merge)).toBe(all.length - 2)

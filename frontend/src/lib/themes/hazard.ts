@@ -34,7 +34,7 @@ const hazard: AppStyle = {
   vars: { '--hz-stripe': '#c8f53c' },
   deco: `
 :style :is(.card h2,h4.sec){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-caption);text-transform:uppercase;letter-spacing:.08em}
-:style .hdr h1{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em}
+:style :is(.hdr h1,.sp-title){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em}
 :style #tabbar{border-top:0}
 :style #tabbar::before{content:'';position:absolute;inset-inline:0;top:0;height:3px;pointer-events:none;
   background:repeating-linear-gradient(-45deg,var(--hz-stripe) 0 7px,transparent 7px 14px)}

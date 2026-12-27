@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Settings → Wear OS watch (Android app): whatever the link's state, the page says what is the
 // case and what to do next, lists the watches, and shows when the watch last checked in.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react'
 const native = vi.hoisted(() => ({ asked: 0 }))
@@ -16,11 +16,16 @@ import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible } from './settings-pages.j
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+// the page asks the phone every few seconds: left open, it answers into a torn-down window
+let open = null
+afterEach(() => { act(() => open?.unmount()); open = null })
+
 async function mount (wear, channel = 'sideload') {
   const el = document.createElement('div')
   document.body.replaceChildren(el)
   const api = { status: async () => wear, channel: async () => channel }
-  await act(async () => { createRoot(el).render(<WearSettingsPage api={api} />) })
+  open = createRoot(el)
+  await act(async () => { open.render(<WearSettingsPage api={api} />) })
   await act(async () => {})
   return el
 }

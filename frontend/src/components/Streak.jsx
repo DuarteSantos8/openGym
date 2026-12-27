@@ -27,7 +27,7 @@ import { useUI } from '../store/useUI.js'
  */
 export function StreakFlame ({ className = '', style, lit = true, plain = false }) {
   const id = 'fl' + useId().replace(/[^a-zA-Z0-9]/g, '')
-  // Settings → Icons → Streak flame (lib/streak-icons.js): your own icon or emoji, in the same
+  // Settings → Streak → Streak flame (lib/streak-icons.js): your own icon or emoji, in the same
   // 1em box, tinted by index.css from its own colour. It wins over the openGym/Emoji switch.
   // `plain` is the default flame whatever was picked (the picker's own "default" cell).
   const own = iconChoice({ flameIcon: useStore(s => s.S?.flameIcon) }, 'flame')

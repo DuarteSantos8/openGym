@@ -2,7 +2,7 @@
    Everything here sits on the app's tokens (index.css); nothing is redefined. */
 
 /* ---------- onboarding ---------- */
-.ob{display:flex;flex-direction:column;min-height:calc(100dvh - var(--sat) - 200px)}
+.ob{display:flex;flex-direction:column;min-height:calc(var(--dvh100) - var(--sat) - 200px)}
 .ob-top{display:flex;align-items:center;justify-content:space-between;margin:2px 0 26px;min-height:36px}
 .ob-dots{display:flex;gap:6px;align-items:center}
 .ob-dot{width:6px;height:6px;border-radius:99px;background:var(--label-4);transition:width var(--med) var(--ease),background-color var(--med),opacity var(--med)}
