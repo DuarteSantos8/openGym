@@ -199,6 +199,8 @@ describe('every page back arrow is marked', () => {
         // would render as "true" and point the preview nowhere.
         if (/onClick=\{(\(\) => nav\(|back\}|home\})/.test(line) && !/data-back=/.test(line)) unmarked.push(file + ': ' + line.trim())
       }
+      // The shared bar (components/SubHead.jsx) takes it as `back`.
+      for (const m of src.matchAll(/<SubHead\b(.*)/g)) if (!/ back=\{?|\{\.\.\.head\}/.test(m[1])) unmarked.push(file + ': ' + m[0])
     }
     expect(unmarked).toEqual([])
   })

@@ -40,7 +40,7 @@ const GOALS = [
   ['endurance', () => [t('Endurance'), t('Higher reps, less rest, cardio.')], 'figureRun']
 ]
 const EXPERIENCE = [
-  ['new', () => [t('New to lifting'), t('First months in the gym.')], 'sparkles'],
+  ['new', () => [t('New to lifting'), t('First months in the gym.')], 'stairs'],
   ['returning', () => [t('Coming back after a break'), t('You know the movements; the numbers need rebuilding.')], 'reset'],
   ['regular', () => [t('Training regularly'), t('Consistent for a while now.')], 'trophy']
 ]

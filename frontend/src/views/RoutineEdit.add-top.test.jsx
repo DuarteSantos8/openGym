@@ -50,6 +50,10 @@ describe('RoutineEdit — Add exercise at the top', () => {
     mount([])
     expect(addButton()).toBeTruthy()
     expect(host.textContent).toContain('No exercises yet.')
+    // one button, inside the empty list, and no superset tip before there are two to link
+    expect(addButton().closest('.empty-state')).toBeTruthy()
+    expect([...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Add exercise').length).toBe(1)
+    expect(host.textContent).not.toContain('Tap the link button')
   })
 
   it('adds at the defaults from "+", and through the settings from a tap', () => {

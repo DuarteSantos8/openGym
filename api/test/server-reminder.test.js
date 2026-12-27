@@ -221,3 +221,24 @@ test('a disabled profile gets no reminder', async t => {
   await wait(1500);
   assert.equal(firings(log), 0, log);
 });
+
+// The evening before (#201) and a pause (#2276): the plan has a workout tomorrow and none today.
+test('the evening before: reminds about tomorrow at its own time, once; a pause holds it back until its day', async t => {
+  const late = hhmmMinusMinutes(2);
+  if (!late.sameDay) return t.skip('just after midnight UTC, a same-day window cannot be set up');
+  const h = await startServer(t, [sub]);
+  const file = path.join(h.dataDir, 'state-u_test_1.json');
+  const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const reminder = { on: true, time: '03:33', tz: 'UTC', eve: true, eveTime: late.hhmm };
+  const plan = { week: {}, dayPlan: { [day(1)]: 'r1' } };
+  fs.writeFileSync(file, goodState('', { ...plan, reminder: { ...reminder, pausedUntil: day(2) } }));
+  await wait(1500);
+  assert.equal(firings(h.log), 0, `paused:\n${h.log}`);
+  fs.writeFileSync(file, goodState('', { ...plan, reminder: { ...reminder, pausedUntil: day(1) } }));
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline && !firings(h.log)) await wait(300);
+  await wait(1200);
+  assert.equal(firings(h.log), 1, h.log);
+  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  assert.equal(db.users.find(u => u.id === 'u_test_1').lastReminder, day(1), 'marked for the day it is about');
+});

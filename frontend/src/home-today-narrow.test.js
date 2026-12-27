@@ -13,8 +13,12 @@ describe("Home's Today row on a narrow phone", () => {
       .filter(m => /\.today-row \.bm-mini-wrap\{display:none\}/.test(m[2]))
     expect(narrow).toHaveLength(1)
     expect(+narrow[0][1]).toBe(359)
-    // Nowhere outside that query is the map hidden.
-    const outside = css.replace(narrow[0][0], '')
+    // Large text takes the name's room on any phone: a container query, whose em grows with the text.
+    const large = css.match(/@container \(max-width:14\.5em\)\{([\s\S]*?)\n\}/)?.[0] || ''
+    expect(large).toContain('.today-row .bm-mini-wrap{display:none}')
+    expect(css).toContain('.today-row{container-type:inline-size}')
+    // Nowhere outside those two is the map hidden.
+    const outside = css.replace(narrow[0][0], '').replace(large, '')
     expect(outside).not.toMatch(/\.today-row \.bm-mini-wrap\{[^}]*display:none/)
   })
 

@@ -173,7 +173,7 @@ describe('Admin back button', () => {
     window.history.replaceState({ idx: 2 }, '')
     const page = render(<Admin />)
     await settle()
-    act(() => page.querySelector('[aria-label="Back"]').click())
+    act(() => page.querySelector('.sp-back').click())
     expect(mocks.navs).toEqual([[-1]])
   })
 
@@ -181,7 +181,7 @@ describe('Admin back button', () => {
     window.history.replaceState({ idx: 0 }, '')
     const page = render(<Admin />)
     await settle()
-    act(() => page.querySelector('[aria-label="Back"]').click())
+    act(() => page.querySelector('.sp-back').click())
     expect(mocks.navs).toEqual([['/settings/account', { replace: true }]])
   })
 })

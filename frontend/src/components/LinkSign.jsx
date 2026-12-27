@@ -5,7 +5,8 @@
 // Opens the Devices sheet.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { signFace } from '../lib/device-link-status.js'
+import { signFace, hasDevice } from '../lib/device-link-status.js'
+import { readWatchSeen } from '../lib/watch-settings.js'
 import { useDeviceLink } from './useDeviceLink.js'
 
 // Nothing live to sync in the editor of a saved workout or a backfill, or in the tour's sandbox.
@@ -64,8 +65,10 @@ function Phone() {
 }
 const GLYPH = { watch: Watch, earbuds: Earbuds, bluetooth: Bluetooth, cloud: Cloud, phone: Phone }
 
+// Nothing until a watch or a sensor is set up: a dim phone or the server's cloud is no use mid-set.
 export default function LinkSign() {
-  return <DeviceSign face={signFace(useDeviceLink({ live: true }))} />
+  const link = useDeviceLink({ live: true })
+  return hasDevice(link, readWatchSeen()) ? <DeviceSign face={signFace(link)} /> : null
 }
 
 // The screen wakes only on a real change into Live (from checking, trouble or nothing), never when

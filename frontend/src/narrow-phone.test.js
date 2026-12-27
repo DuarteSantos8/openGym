@@ -19,9 +19,11 @@ it('the calendar legend wraps and is as dark as other small text', () => {
   expect(rule('.cal-legend')).toMatch(/flex-wrap:wrap/)
   expect(rule('.cal-legend')).toContain('color:var(--label-2)')
 })
-it('a page title moves its buttons down before it breaks inside a word', () => {
-  expect(rule('.hdr.hdr-wrap')).toContain('flex-wrap:wrap')
-  expect(rule('.hdr.hdr-wrap>.hdr-main')).toContain('min-width:min-content')
+it('a page bar gives its back button and its actions their width; the title takes a second line', () => {
+  expect(rule('.sp-nav')).toContain('grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr)')
+  expect(rule('.sp-title')).toContain('line-clamp:2')
+  // "Share yours" (Community) next to the back label left "Communi / ty"
+  expect(css).toContain('@media (max-width:479px){.sp-acts:has(.btn){grid-area:3/1/auto/-1')
 })
 it('a long one-word name breaks inside its row', () => {
   expect(rule('.item .tt')).toContain('overflow-wrap:break-word')
@@ -41,4 +43,30 @@ it('the Arabic record badge says the number once', async () => {
   await setLang('ar')
   expect(tn('{0} PR', '{0} PRs', 1)).toBe('1 رقم قياسي')
   for (const n of [2, 4, 17]) expect(tn('{0} PR', '{0} PRs', n).match(new RegExp(String(n), 'g'))).toHaveLength(1)
+})
+
+it('the filled Next has three lines at a smaller size, so a long name keeps the word that tells it apart', () => {
+  expect(rule('.wk-next')).toContain('font-size:var(--fs-subhead)')
+  expect(rule('.wk-next>span')).toContain('-webkit-line-clamp:3')
+})
+it('large text: the filled Next gets a fourth line and smaller letters instead of losing the end of the name', () => {
+  expect(rule('.text-big .wk-next')).toBe('font-size:min(var(--fs-subhead),17px)')
+  expect(rule('.text-big .wk-next>span')).toBe('-webkit-line-clamp:4')
+})
+it('the words of a control in a row stop growing before they touch ("Abgeschlossen", "Im Dunkelmodus")', () => {
+  expect(rule('.text-big .seg-inline button')).toContain('font-size:min(var(--fs-footnote),15px)')
+  expect(css).toMatch(/\.seg-inline\.mus-mode button\{[^}]*font-size:min\(var\(--fs-footnote\),3\.4vw\)/)
+  expect(css).toMatch(/\.text-big \.seg-inline\.seg-full button\{font-size:min\(var\(--fs-caption\),3\.6vw\)\}/)
+})
+it('the picker’s Done gives its place to the results while the keyboard is up', () => {
+  expect(css).toContain('@media (pointer:coarse){.sheet:has(.picker-search input:focus) .picker-foot{position:static}}')
+})
+it('one long word as an exercise’s name breaks instead of pushing the star off the sheet', () => {
+  expect(rule('.sheet h3:has(+.fav-btn)')).toContain('overflow-wrap:anywhere')
+  expect(rule('#toast')).toContain('overflow-wrap:break-word')
+})
+it('the weigh-in’s time field has a set width, an iPhone drew it over the edge of the screen without one', () => {
+  expect(rule('.bw-when>.bw-time')).toContain('flex:0 0 8rem')
+  expect(css).toContain('@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;')
+  expect(rule('.bw-when>.measure-date')).toContain('min-width:0')
 })

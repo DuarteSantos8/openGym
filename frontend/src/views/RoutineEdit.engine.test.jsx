@@ -45,6 +45,7 @@ describe('routine editor and the training-max rules', () => {
     expect(ROUTINE_POLICIES).not.toContain('wendler')
     expect(ROUTINE_POLICIES).not.toContain('accumulation')
     const host = renderRoutine({})
+    act(() => rowTitled(host, 'Routine settings').click())
     act(() => rowTitled(host, 'Progression').click())
     const sheet = useUI.getState().sheets.at(-1)
     const picker = mount(sheet.render(() => useUI.getState().closeSheet(sheet.id)))

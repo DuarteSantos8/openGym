@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCENTS } from './format.ts'
 import {
   cleanHex, sanitizeAccent, accentKey, accentValue, contrast, inkOn, readableIn, adjustedIn,
-  customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, inkOnBoth, mix, GREY_TEXT, GREY_GAP,
+  customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, pressedOf, mix, GREY_TEXT, GREY_GAP,
 } from './accent.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 
@@ -136,9 +136,9 @@ describe('CSS for the own colour', () => {
     expect(v['--on-acc']).toBe(inkOn(v['--acc']))
   })
   it('the button text reads on the pressed shade too, not only at rest', () => {
-    // #eb0037 in dark mode: black reads on it at rest but only 2.9:1 on its pressed shade
+    // #eb0037 in dark mode: black reads on it at rest but only 2.9:1 a quarter darker
     const red = customAccentVars('#eb0037', 'dark')
-    expect(red['--on-acc']).toBe('#ffffff')
+    expect(red['--on-acc']).toBe('#000000')
     expect(contrast(red['--acc-2'], red['--on-acc'])).toBeGreaterThanOrEqual(3)
     let restMin = 99
     for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) {
@@ -149,9 +149,8 @@ describe('CSS for the own colour', () => {
         restMin = Math.min(restMin, contrast(v['--acc'], v['--on-acc']))
       }
     }
-    expect(restMin).toBeGreaterThanOrEqual(4.3)
-    // the ink keeps inkOn's pick whenever that one holds on the pressed shade
-    expect(inkOnBoth('#30d158', mix('#30d158', '#000000', 0.25))).toBe('#000000')
+    expect(restMin).toBeGreaterThanOrEqual(4.5)
+    expect(pressedOf('#30d158')).toBe(mix('#30d158', '#000000', 0.25))
   })
   // P12 (redesign 1.4.5): the accent as words reaches the text bar, as the presets' --acc-ink does
   it('gives the own colour a text shade at 4.5:1 on the page and on a card, in both themes', () => {
@@ -216,7 +215,7 @@ describe('the accent tints without color-mix()', () => {
 
 describe('the native countdown colours', () => {
   it('takes a preset key or the own colour', () => {
-    expect(accentPair('sky')).toEqual({ accent: ACCENTS.sky, ink: '#ffffff' })
+    expect(accentPair('sky')).toEqual({ accent: ACCENTS.sky, ink: '#000000' })
     expect(accentPair('#ffd60a')).toEqual({ accent: '#ffd60a', ink: '#000000' })
     expect(accentPair('nonsense')).toEqual({ accent: ACCENTS.lime, ink: '#000000' })
     expect(accentPair(undefined)).toEqual({ accent: ACCENTS.lime, ink: '#000000' })

@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
+import { ltrRun } from '../lib/bidi.js'
 import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
@@ -98,13 +99,14 @@ export default function RestTimer() {
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI()
+  // The actions never change: reading them by subscribing to all of useUI drew the bar again for
+  // every toast, sheet and flash (@cubetes, #2151).
+  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI.getState()
   const on = countIn || work || timer
-  const active = useStore(s => s.S.active)
-  const holdSide = owner => {
-    const side = owner && active?.entries?.[owner.idx]?.sets?.[owner.i]?.side
-    return side === 'L' ? t('Left') : side === 'R' ? t('Right') : ''
-  }
+  // Which side the hold in the bar is on: only that, or every digit typed in the workout drew it again.
+  const owner = countIn?.owner || work?.owner
+  const side = useStore(s => (owner ? s.S.active?.entries?.[owner.idx]?.sets?.[owner.i]?.side : null))
+  const sideName = side === 'L' ? t('Left') : side === 'R' ? t('Right') : ''
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Close')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
@@ -131,12 +133,12 @@ export default function RestTimer() {
   const say = <span className="vh" role="status" aria-live="polite">{autoSay}</span>
   if (!on) return say
   // Which side a per-side hold is on, in front of its name: the end of a long name is cut.
-  const sided = (owner, name) => (holdSide(owner) ? holdSide(owner) + ' · ' + name : name)
+  const sided = name => (sideName ? sideName + ' · ' + name : name)
   const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
 
   if (countIn) {
     const n = countIn.left ?? countIn.total
-    const name = sided(countIn.owner, countIn.owner?.label || '')
+    const name = sided(countIn.owner?.label || '')
     return <>{say}
       <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
         <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
@@ -159,8 +161,8 @@ export default function RestTimer() {
     <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
-        <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
-        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + sided(work.owner, work.label) : sided(work.owner, work.label)}</span>}
+        <span className="t">{work.left <= 0 && work.overtime ? ltrRun('+' + clock(-work.left)) : clock(work.left)}</span>
+        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + sided(work.label) : sided(work.label)}</span>}
       </div>
       <div className="acts">
         {!work.auto && <Button size="sm" onClick={stopWork}>{t('Cancel')}</Button>}
@@ -190,7 +192,7 @@ export default function RestTimer() {
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
         {countOn
-          ? <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>
+          ? <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? ltrRun('+' + clock(over)) : clock(timer.left)}</span>
           : <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>{timer.ready ? t('Ready') : clock(timer.left)}</span>}
         <span className="lbl" role={timer.ready && countOn ? 'status' : undefined}>{label}<Icon name="chevronDown" /></span>
       </button>

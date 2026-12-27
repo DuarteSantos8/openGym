@@ -24,6 +24,6 @@ body:
       label: Dependencies
       description: >
         openGym is intentionally dependency-light: new packages (front or back) are a hard
-        sell. See [CONTRIBUTING.md](../../CONTRIBUTING.md).
+        sell. See [CONTRIBUTING.md](https://github.com/DuarteSantos8/openGym/blob/main/CONTRIBUTING.md).
       options:
         - label: This doesn't require adding a new dependency

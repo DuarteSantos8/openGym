@@ -85,7 +85,7 @@ describe('Stats More list', () => {
 
   it('removes Lifts when Body is off and its cards and More rows are hidden', () => {
     const s = { modules: { body: false } }
-    for (const id of ['progress', 'muscles', 'strength']) setCardState(s, 'stats', id, 'hidden')
+    for (const id of ['progress', 'records', 'muscles', 'strength']) setCardState(s, 'stats', id, 'hidden')
     for (const row of STATS_LINKS) setLinkShown(s, row.id, false)
     mount(s)
     expect(host.querySelector('#stats-lifts')).toBeNull()

@@ -125,10 +125,10 @@ extension Effort {
     }
 
     /// "4+" and "≤6" for the open ends, the number itself otherwise.
-    static func chipLabel(_ kind: String, _ v: Double) -> String {
+    static func chipLabel(_ kind: String, _ v: Double, mark: String = ".") -> String {
         if kind == "rpe" && v <= 6 { return "≤6" }
         if kind == "rir" && v >= 4 { return "4+" }
-        return v.rounded() == v ? String(SafeNum.int(v)) : String(v)
+        return NumberText.string(v, mark: mark)
     }
 }
 

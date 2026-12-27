@@ -41,6 +41,10 @@ describe('nudgeCheckPlan', () => {
     expect(nudgeCheckPlan([n(1000, '2026-10-13', '08:00'), n(42, '2026-10-14', '09:00'), { id: 2003 }], NOW)).toEqual([])
     expect(nudgeCheckPlan(null, NOW)).toEqual([])
   })
+  it('leaves a reminder about tomorrow alone: training today must not take it back', () => {
+    const eve = { ...n(1001, '2026-10-13', '20:00'), extra: { eve: true } }
+    expect(nudgeCheckPlan([eve, n(2000, '2026-10-13', '20:00')], NOW)).toEqual([today])
+  })
 })
 
 describe('idsToCancel', () => {

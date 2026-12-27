@@ -11,7 +11,7 @@ import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '..
 import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
 
@@ -64,7 +64,7 @@ function Overview({ d }) {
         const pct = l.before ? Math.round((l.e1rm - l.before) / l.before * 100) : null
         return <div key={l.id} className="tr-line">
           <span className="tr-line-t">{exName(l.id, d.customEx)}</span>
-          <span className="tr-line-v">{fmtNum(l.e1rm)} {d.unit}{pct != null && pct !== 0 && <b className={pct > 0 ? 'up' : 'down'}> {pct > 0 ? '+' : ''}{pct}%</b>}</span>
+          <span className="tr-line-v">{fmtNum(l.e1rm)} {d.unit}{pct != null && pct !== 0 && <b className={pct > 0 ? 'up' : 'down'}> {ltrRun((pct > 0 ? '+' : '') + pct + '%')}</b>}</span>
         </div>
       })}
     </div>}
@@ -111,9 +111,9 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {w.entries.map((e, i) => { const b = bestSet(e); return <div key={i} className="tr-line">
         <span className="tr-line-t">{exName(e.id, d.customEx)}{w.prs?.includes(String(e.id)) && <Icon name="trophy" className="tr-pr" />}</span>
         <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{setCount(e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
-        {e.note && <span className="tr-note">{e.note}</span>}
+        {e.note && <span className="tr-note" dir="auto">{e.note}</span>}
       </div> })}
-      {w.note && <p className="tr-note">{w.note}</p>}
+      {w.note && <p className="tr-note" dir="auto">{w.note}</p>}
     </div>}
     {mine.map(c => <div key={c.id} className="tr-comment"><Icon name="chat" /><span>{c.text}</span><span className="tr-tile-s">{c.seen ? t('Seen') : t('Sent')}</span></div>)}
     {w._by && <div className="tr-by">{t('Logged by {0}', w._by.name)}</div>}

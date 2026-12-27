@@ -241,7 +241,7 @@ describe('rest readiness and optional timed-set overtime', () => {
     expect(useUI.getState().work).toMatchObject({ left: -5, overtime: true, alerted: true })
     expect(useUI.getState().timerFlashId).toBe(flash)
     useUI.getState().finishWorkEarly()
-    expect(done).toHaveBeenCalledExactlyOnceWith(7)
+    expect(done).toHaveBeenCalledExactlyOnceWith(7, { at: undefined })
   })
 
   it('caps unattended overtime at 15 minutes and logs it once at the deadline', () => {

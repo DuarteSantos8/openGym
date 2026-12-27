@@ -1,7 +1,7 @@
 // What an entry counts as: its completed work rows for a metric (reps, time, cardio, distance),
 // which metric is the entry's own, and its best load and reps.
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
-import { isAssisted, betterWeight } from '../exercises.ts'
+import { phaseForSet, modeForSet, modeReader, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
+import { isAssisted } from '../exercises.ts'
 import type { Entry, SetRow, Workout } from '../../types/model.ts'
 
 /** An entry as these read it: older records miss most fields. */
@@ -65,41 +65,45 @@ export function completedRepsOf(set: SetRow | null = {}): number {
 
 export function bestWeightForEntry(entry: EntryLike = {}): number {
   const target = entry.target || entry
-  const workRows = Array.isArray(entry.sets)
-    ? entry.sets.filter(s => phaseForSet(s) === 'work')
-    : []
-  const repsRows = metricRowsForEntry(entry, 'reps')
-  // Reps rows are the authoritative load metric for a mixed entry. Otherwise use every
-  // completed work row (timed holds can carry an added load too).
-  const completedRows = repsRows.length
-    ? repsRows
-    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
+  const sets: SetRow[] = Array.isArray(entry.sets) ? entry.sets : []
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
   const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
+  const lighter = !!entry.id && assisted
   let best = 0
   let hasUsableWeight = false
-  completedRows.forEach(set => {
-    const completedSets = isSideSet(set)
-      ? [set.sides.L, set.sides.R].filter(side => side?.done === true)
-      : [set]
-    completedSets.forEach(completedSet => {
-      const weight = Number(completedSet?.w)
-      if (!Number.isFinite(weight)) return
-      // A 0 on an assistance machine is a row with no load entered, not a set done with no help
-      // at all — folding it in as "the least assistance ever" would invent a record nobody did
-      // and then ask for negative help next time. Anyone truly needing none has left the machine
-      // behind and should log the unassisted exercise instead.
-      if (assisted && !(weight > 0)) return
-      best = hasUsableWeight ? betterWeight(entry.id, best, weight) : weight
-      hasUsableWeight = true
-    })
-  })
+  // Reps rows are the authoritative load metric for a mixed entry: the first one drops what other
+  // completed work rows gave. Without any, every completed work row counts (timed holds can carry
+  // an added load too). One walk over the rows, since lists and Stats ask this for every entry.
+  let onReps = false
+  const modeOfRow = modeReader(target)
+  const fold = (row: { w?: unknown } | null | undefined) => {
+    const weight = Number(row?.w)
+    if (!Number.isFinite(weight)) return
+    // A 0 on an assistance machine is a row with no load entered, not a set done with no help
+    // at all — folding it in as "the least assistance ever" would invent a record nobody did
+    // and then ask for negative help next time. Anyone truly needing none has left the machine
+    // behind and should log the unassisted exercise instead.
+    if (assisted && !(weight > 0)) return
+    best = hasUsableWeight ? (lighter ? Math.min(best, weight) : Math.max(best, weight)) : weight
+    hasUsableWeight = true
+  }
+  for (const set of sets) {
+    if (!hasCompletedWork(set) || isWarmupRow(set)) continue
+    const reps = modeOfRow(set) === 'reps'
+    if (onReps && !reps) continue
+    if (reps && !onReps) { onReps = true; best = 0; hasUsableWeight = false }
+    if (isSideSet(set)) {
+      if (set.sides.L.done === true) fold(set.sides.L)
+      if (set.sides.R.done === true) fold(set.sides.R)
+    } else fold(set)
+  }
 
   // A real completed row, including an explicit zero for an unloaded bodyweight set, always
   // wins. A manual topW is only useful for old records whose rows did not carry a usable load.
   if (hasUsableWeight) return best
 
+  const workRows = sets.filter(s => phaseForSet(s) === 'work')
   const parentMode = modeForSet({}, target)
   const hasNonRepsWorkRow = workRows.some(set => modeForSet(set, target) !== 'reps')
   const hasWarmupRow = Array.isArray(entry.sets) && entry.sets.some(isWarmupRow)
