@@ -3,6 +3,7 @@ import { entryDbLoad } from './dumbbells.ts'
 import { exView } from './ex-unit.js'
 import { cascadeWeight } from './history/row-edit.ts'
 import { dropGrid } from './plates.ts'
+import { sessionGymView } from './gym-inventory.ts'
 import type { Entry, SetRow, State } from '../types/model.ts'
 import type { Side } from '../types/training.ts'
 
@@ -18,7 +19,7 @@ export function cascadeEntryWeight(
   const target = entry.target || {}
   const gridBackoff = target.backoff === true && Array.isArray(target.rowWeights)
     && !(Number(target.tm) > 0) && !backoffPctOf(target)
-  const view = exView(S, entry.id)
+  const view = exView(sessionGymView(S), entry.id)
   const backoff = gridBackoff ? {
     step: Number(target.backoffStep) || backoffStepOf(target, view.unit),
     grid: dropGrid(view, { ...target, id: entry.id, dbLoad: entryDbLoad(entry) }),
