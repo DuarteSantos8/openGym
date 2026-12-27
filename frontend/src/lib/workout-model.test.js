@@ -321,8 +321,8 @@ describe('toggleSide', () => {
 })
 
 // Per-side intensifiers: a unilateral set's drop-sets and rest-pause bursts are logged per limb
-// too (issue #60). The structure stays symmetric (both sides carry the same count) while each
-// side's numbers are edited independently; drops/clusters live on the sides, and the aggregate's
+// too (issue #60). Each side's numbers and drop chains are edited independently; drops/clusters
+// live on the sides, and the aggregate's
 // extra volume sums both.
 describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
   it('adds a drop to both sides, each seeded from its own side weight and reps', () => {
@@ -355,6 +355,18 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
     s = setSideDropAt(s, 'L', 0, { w: 12 })
     expect(s.sides.L.drops[0].w).toBe(12)
     expect(s.sides.R.drops[0].w).toBe(16)
+  })
+
+  it('removes a drop only from the selected side when chains differ', () => {
+    const ownedDrop = w => [8, 12, 16].filter(x => x <= w).at(-1) ?? 0
+    let row = makeSideSet({ w: 16, r: 16 })
+    row = setSideField(row, 'L', 'w', 8)
+    row = addSideDrop(row, 20, ownedDrop)
+    row = setSideField(row, 'L', 'w', 16)
+    row = addSideDrop(row, 20, ownedDrop)
+    const out = removeSideDropAt(row, 0, 'L')
+    expect(out.sides.L.drops ?? []).toEqual([])
+    expect(out.sides.R.drops).toEqual([{ w: 12, r: 8 }, { w: 8, r: 8 }])
   })
 
   it('removes a drop from both sides, reverting to straight when the last goes', () => {

@@ -323,10 +323,10 @@ export function toggleSide(row: unknown, side: string): SetRow {
 
 // --- per-side intensifiers (drop-sets / rest-pause) --------------------------------------------
 //
-// On a unilateral set the intensifier is logged per limb too. The structure stays symmetric —
-// both sides always carry the same number of drops/bursts — while each side's weights and reps
-// are edited independently, mirroring how the main set works. These reuse the side-agnostic
-// helpers above (addDrop/dropsOf/setDropAt/…) on each side object, then resync the aggregate.
+// On a unilateral set the intensifier is logged per limb too. Each side's weights, reps and drop
+// chains are edited independently, mirroring how the main set works. A zero sentinel can stop one
+// side's planned chain before the other's. These reuse the side-agnostic helpers above
+// (addDrop/dropsOf/setDropAt/…) on each side object, then resync the aggregate.
 
 // Apply an editing fn to a single side and resync (used to edit one side's drop/burst).
 function patchSide(row: unknown, side: string, fn: (side: SideRow) => MaybeRow): SetRow {
@@ -352,8 +352,9 @@ export function addSideDrop(row: unknown, pct?: unknown, grid?: DropGrid, allowZ
     return w > 0 || (allowZero && w === 0 && Number(base) > 0) ? addDrop(side, { w, r: side.r }) : side
   })
 }
-export function removeSideDropAt(row: unknown, i: number): SetRow {
-  return patchBothSides(row, side => removeDropAt(side, i))
+export function removeSideDropAt(row: unknown, i: number, side?: Side): SetRow {
+  if (side) return patchSide(row, side, sd => removeDropAt(sd, i))
+  return patchBothSides(row, sd => removeDropAt(sd, i))
 }
 export function setSideDropAt(row: unknown, side: string, i: number, patch: Drop): SetRow {
   return patchSide(row, side, sd => setDropAt(sd, i, patch))
