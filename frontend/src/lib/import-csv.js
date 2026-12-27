@@ -257,8 +257,9 @@ const monthOf = w => {
   return MON[k] || MON[k.slice(0, 4)] || MON[k.slice(0, 3)] || null
 }
 
-/** "2020-12-30 18:51:52" · "2024-03-07" · "2024/03/07" · "2024.03.07" · "22 Dec 2025, 08:00" · "21 août 2024, 18:00" · "07/03/2024" · "07/03/24" -> { d, t } */
-export function parseWhen(s) {
+/** "2020-12-30 18:51:52" · "2024-03-07" · "2024/03/07" · "2024.03.07" · "22 Dec 2025, 08:00" · "21 août 2024, 18:00" · "07/03/2024" · "07/03/24" -> { d, t }
+ *  `monthFirst` settles a bare 03/04/24 the way the rest of its file is written (monthFirstIn). */
+export function parseWhen(s, monthFirst = false) {
   const v = String(s || '').trim()
   let m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?[Mm]\.?)?)?/)
   if (m) return calendarDay(m[1], m[2], m[3], m[4], m[5], m[6], m[7])
@@ -275,11 +276,24 @@ export function parseWhen(s) {
   if (m) {
     const [, a, b, rawY] = m
     const y = rawY.length === 2 ? (+rawY >= 70 ? 1900 + +rawY : 2000 + +rawY) : rawY
-    const day = +a > 12 ? a : +b > 12 ? b : a
+    const day = +a > 12 ? a : +b > 12 || monthFirst ? b : a
     const mon = day === a ? b : a
     return calendarDay(y, mon, day, m[4], m[5], m[6], m[7])
   }
   return null
+}
+/**
+ * Whether a date column is month first (#2188): some day in it can only be read that way (12/25/24)
+ * and none only the other way. Read row by row, a US file had 12/25 right and 12/05 on 12 May.
+ */
+export function monthFirstIn(dates) {
+  let us = false
+  for (const v of dates) {
+    const m = String(v ?? '').trim().match(/^(\d{1,2})[/.](\d{1,2})[/.]\d/)
+    if (m && +m[1] > 12) return false
+    if (m && +m[2] > 12) us = true
+  }
+  return us
 }
 /** Whole calendar days from one "YYYY-MM-DD" to another (0 when either is unreadable). */
 export const daysBetween = (a, b) => {
@@ -415,10 +429,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
     : when.d
 
+  const us = monthFirstIn(rows.slice(1).map(r => cell(r, dateCol)))
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
     const name = cell(r, 'exercise')
-    let when = parseWhen(cell(r, dateCol))
+    let when = parseWhen(cell(r, dateCol), us)
     if (!name || !when) { skipped++; continue }
     // Ours writes the day and the start apart, so a session that ran past midnight keeps its day.
     if (own && map.startTime !== undefined) {
@@ -611,7 +626,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!day.note && keepNotes) day.note = workoutNote
     // The end is kept as time since the start day's midnight, so a session that runs past
     // midnight ends on the next day's clock plus 24 h rather than before it began.
-    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) day.end = e.t + daysBetween(when.d, e.d) * 86400000 }
+    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime'), us); if (e && e.t != null) day.end = e.t + daysBetween(when.d, e.d) * 86400000 }
     else if ((map.workoutDuration !== undefined || map.workoutDurationSec !== undefined) && day.end == null) {
       const len = map.workoutDurationSec !== undefined
         ? num(cell(r, 'workoutDurationSec')) / 60
@@ -837,10 +852,11 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     // ("Weight", "Body Fat Percentage", a waist…), the number in "Value" and its own "Unit".
     if (map.measurementType !== undefined && map.value !== undefined && map.date !== undefined) {
       source = 'Strong'
+      const us = monthFirstIn(rows.slice(1).map(r => r[map.date]))
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i]
         if (String(r[map.measurementType] ?? '').trim().toLowerCase() !== 'weight') continue
-        const when = parseWhen(String(r[map.date] ?? ''))
+        const when = parseWhen(String(r[map.date] ?? ''), us)
         const w = num(r[map.value])
         const u = String(r[map.weightUnit] ?? '').trim().toLowerCase()
         const recUnit = u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
@@ -863,8 +879,9 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
     else if (map.weightLb !== undefined) fileUnit = 'lb'
+    const us = monthFirstIn(rows.slice(1).map(r => r[dCol]))
     for (let i = 1; i < rows.length; i++) {
-      const when = parseWhen(String(rows[i][dCol] ?? ''))
+      const when = parseWhen(String(rows[i][dCol] ?? ''), us)
       const w = num(rows[i][wCol])
       if (!when || !w || !bodyOk(w, fileUnit || unit)) continue
       put(when.d, { w, t: new Date(when.d).getTime() + (when.t ?? 0) }, when.t)

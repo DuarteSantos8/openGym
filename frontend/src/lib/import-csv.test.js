@@ -396,3 +396,20 @@ describe('AM/PM time parsing', () => {
     expect(parsed.from).toBe('2025-12-27')
   })
 })
+
+describe('day and month in a numeric date (#2188)', () => {
+  const days = dates => parseWorkoutCSV('Date,Exercise,Weight,Reps\n' + dates.map(d => d + ',Bench Press,80,5\n').join(''), { unit: 'kg' }).workouts.map(w => w.d).sort()
+  it('one date that can only be month first settles the whole file, two digits or four', () => {
+    expect(days(['12/05/24', '12/25/24'])).toEqual(['2024-12-05', '2024-12-25'])
+    expect(days(['12/05/2024', '12/25/2024'])).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('stays day first when the file says so, says nothing, or says both', () => {
+    expect(days(['25/12/24', '05/12/24'])).toEqual(['2024-12-05', '2024-12-25'])
+    expect(days(['03/04/24'])).toEqual(['2024-04-03'])
+    expect(days(['03/04/24', '25/12/24', '12/26/24'])).toEqual(['2024-04-03', '2024-12-25', '2024-12-26'])
+  })
+  it('reads a body-weight file the same way', () => {
+    const b = parseBodyweight('Date,Weight\n12/05/24,80\n12/25/24,79\n', { unit: 'kg' })
+    expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+})
