@@ -258,7 +258,7 @@ function viewBand(insets) {
   const vH = vv ? vv.height : ih
   const keyboard = vv && ih - vH > 120
   return { vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom, left: insets.left, right: insets.right,
-    cardLeft: Math.max(insets.left, insets.cardLeft), cardTop: cardTopOf(Math.max(insets.top, vTop), insets.cardTop, keyboard) }
+    cardLeft: Math.max(insets.left, insets.cardLeft), cardTop: cardTopOf(Math.max(insets.top, vTop), insets.cardTop, keyboard), keyboard: !!keyboard }
 }
 
 // The band as visiblePart reads it: its top and bottom edges.
@@ -558,6 +558,10 @@ function Run({ at, flow = 'tour' }) {
     return { top, left, width: right - left, height: bottom - top }
   })()
   const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.cardTop, bottom: view.bottom, left: view.cardLeft, right: view.right })
+  // With a keyboard up the card keeps to what it leaves, the one in the middle too (pointing at
+  // nothing: its element is off screen). .tour-center's transform does the centring either way.
+  const room = view.keyboard ? { maxHeight: Math.max(120, view.vh - view.cardTop - 32) } : null
+  const middle = view.keyboard ? { top: Math.round((view.cardTop + view.vh) / 2) } : null
   const motion = reduced ? 'none' : undefined
   const open = step.tap || step.open || step.go || step.intercept
   const last = i === steps.length - 1
@@ -599,7 +603,7 @@ function Run({ at, flow = 'tour' }) {
     </> : <div className="tour-block tour-dim" />}
     <div className={'tour-card' + (hole ? '' : ' tour-center') + (step.id === 'done' ? ' tour-wide' : '')} ref={cardRef} tabIndex={-1}
       role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b" data-side={hole ? pos.side : 'center'}
-      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: motion } : null), visibility: settling ? 'hidden' : undefined }}>
+      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: motion } : middle), ...room, visibility: settling ? 'hidden' : undefined }}>
       {hole && pos.arrow != null && <span className={'tour-arrow ' + pos.side} aria-hidden="true" style={{ left: pos.arrow }} />}
       <div className="tour-top">{counter}{skip}</div>
       <h2 id="tour-t">{title}</h2>

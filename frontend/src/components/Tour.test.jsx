@@ -325,6 +325,25 @@ describe('the spotlight follows its element', () => {
     expect(el.scrollIntoView).toHaveBeenCalled()
     bar.remove()
   })
+  it('speaks from the middle of what a keyboard leaves, not from behind it', async () => {
+    const vv = { offsetTop: 0, height: window.innerHeight }
+    vi.stubGlobal('visualViewport', vv)
+    await run('today')
+    const el = anchor('today')
+    el.getBoundingClientRect = () => ({ top: 5000, left: 20, width: 200, height: 50, bottom: 5050, right: 220, x: 20, y: 5000 })
+    el.scrollIntoView = vi.fn()
+    await settle(900)
+    expect(card().classList.contains('tour-center')).toBe(true)
+    expect(card().style.top).toBe('')   // Tour.css puts it past the fold
+    vv.height = 400
+    await settle(100)
+    expect(card().style.top).toBe('200px')
+    expect(card().style.maxHeight).toBe('368px')
+    vv.height = window.innerHeight
+    await settle(100)
+    expect(card().style.top).toBe('')
+    expect(card().style.maxHeight).toBe('')
+  })
   it('waits while the user is still scrolling before bringing it back', async () => {
     let top = 5000
     await run('today')
