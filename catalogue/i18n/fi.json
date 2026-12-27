@@ -12755,9 +12755,9 @@
   },
   "2333": {
     "name": "Riipunta suorin jaloin",
-    "description": "Jalannosto roikkuen suorin jaloin. Vahvistaa vatsalihaksia ja lonkankoukistajia sekä haastaa puristusvoimaa.",
+    "description": "Jalannosto suorin jaloin käsivarret lenkkien varassa. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
-      "Riipu leuanvetotangossa kädet täysin suorina ja jalat suoraan alaspäin.",
+      "Aseta käsivarret kahden riippuvan lenkin alaosaan, ota käsillä kiinni lenkeistä ylempää ja anna jalkojen roikkua suorina.",
       "Jännitä keskivartalo ja nosta suoria jalkoja edessäsi, kunnes ne ovat lattian suuntaiset.",
       "Pidä asento hetki ylhäällä ja laske sitten jalat rauhassa takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
@@ -13001,10 +13001,10 @@
   },
   "2355": {
     "name": "Riipunta koukkupolvin",
-    "description": "Riipunnassa tehtävä polvennosto, jossa polvet viedään kohti kyynärpäitä. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
+    "description": "Polvien nosto käsivarret lenkkien varassa. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
-      "Riipu leuanvetotangossa kädet suorina ja polvet koukussa 90 asteen kulmassa.",
-      "Jännitä keskivartalo ja nosta polvia kohti rintaa tuoden ne mahdollisimman lähelle kyynärpäitä.",
+      "Aseta käsivarret kahden riippuvan lenkin alaosaan, ota käsillä kiinni lenkeistä ylempää ja anna jalkojen roikkua.",
+      "Jännitä keskivartalo, koukista polvet ja nosta ne kohti rintaa.",
       "Laske jalat hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]

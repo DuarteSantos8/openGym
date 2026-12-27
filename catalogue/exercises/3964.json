@@ -21,5 +21,6 @@
     "Lower yourself back to the starting position.",
     "Finish your reps, then switch sides."
   ],
-  "textSource": "opengym"
+  "textSource": "opengym",
+  "side": true
 }
