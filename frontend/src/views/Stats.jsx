@@ -46,6 +46,7 @@ import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES,
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
+import { useGymPlace } from '../components/GymPlaces.jsx'
 import { e1rmSeries, best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
 import { currentDbLoad } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.js'
@@ -228,7 +229,7 @@ function MusclesCard({ S, planFocus = false }) {
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
-  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, exGym: S.exGym, activities: activityStimuli(S, now) }), [workouts, S.exGym, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }), [workouts, now, bodyweightKg, S.unit])
   const muscleExercises = useMemo(() => (sel ? strengthExerciseRowsForMuscle(S, now, sel) : []), [S, now, sel, lang])
   const lastTrained = useMemo(() => latestMuscleTraining(workouts), [workouts])
@@ -434,7 +435,7 @@ function EffortCard({ S }) {
   // logged effort first, Epley-inverse estimate against the 90-day anchor second), so the
   // average always speaks for the whole training, not just the rated subset. Estimates never
   // override a real rating, so a fully rated window still reads exactly its logged numbers.
-  const opts = useMemo(() => ({ unit: S.unit, bodyweightKg: profileBodyweightKg(S) }), [S.unit, S.bodyweight])
+  const opts = useMemo(() => ({ unit: S.unit, bodyweightKg: profileBodyweightKg(S), exGym: S.exGym }), [S.unit, S.bodyweight, S.exGym])
   const anchors = useMemo(
     () => anchorsByWorkout(S.workouts, opts),
     [S.workouts, opts],
@@ -748,7 +749,8 @@ export default function Stats() {
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
   // its history read as it sees it. The tiles and totals above stay in the profile's unit.
-  const XS = exView(S, curEx)
+  // One kept per gym is charted a gym at a time (components/GymPlaces.jsx).
+  const { S: XS, chooser: placeChips } = useGymPlace(exView(S, curEx), curEx)
   const xw = XS.workouts
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the
   // chart and its best compare like with like across a switch between per bell and total.
@@ -764,7 +766,7 @@ export default function Stats() {
       }
     }
     return modeOf({ id: curEx })
-  })() : 'reps', [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+  })() : 'reps', [logS, curEx, xw]) // eslint-disable-line react-hooks/exhaustive-deps
   const curCardio = curMode === 'cardio'
   const curTimed = curMode === 'time'
   // A pull-up or a push-up carries no weight, so its "best weight" is 0 — and dropping every
@@ -773,7 +775,7 @@ export default function Stats() {
   // the rep count, so plot that. Add a weighted set later and it switches back to weight on
   // its own, which is also the honest reading: that is when load became the thing improving.
   const repsOnly = useMemo(() => curEx && curMode === 'reps' && !xw.some(w =>
-    entriesForExercise(w, curEx).some(en => bestWeightForEntry(en) > 0)), [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+    entriesForExercise(w, curEx).some(en => bestWeightForEntry(en) > 0)), [logS, curEx, xw]) // eslint-disable-line react-hooks/exhaustive-deps
   const metric = s => curCardio ? toSpeed(s.speed || 0, speedUnit) : curTimed ? (s.sec || 0) : (s.w || 0)
   const exUnit = curCardio ? speedLabel(speedUnit) : curTimed ? 's' : repsOnly ? t('reps') : XS.unit
   const { exPts, exBest } = useMemo(() => {
@@ -797,7 +799,7 @@ export default function Stats() {
       }
     })
     return { exPts, exBest }
-  }, [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [logS, curEx, xw]) // eslint-disable-line react-hooks/exhaustive-deps
   const exList = exPts.slice(-5).reverse()
   // Estimated 1RM (issue #18) — only reps-mode training produces one, so cardio and timed
   // work simply have no points and the toggle stays hidden.
@@ -1043,6 +1045,7 @@ export default function Stats() {
           {keyLifts.map(id => <button key={id} type="button" className={'chip nocap' + (id === curEx ? ' on' : '')} aria-pressed={id === curEx}
             onClick={() => setExId(id)}>{exLabel(id)}</button>)}
         </div>}
+        {placeChips}
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
           {rangeTooShort

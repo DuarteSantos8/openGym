@@ -14,6 +14,7 @@
  * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
  */
 import { LIB_BY_ID } from './library.js';
+import { placedWorkouts } from './places.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -130,7 +131,7 @@ export function recordsOf(S, now) {
   const t = Number.isFinite(now) ? now : Date.now();
   const recentFrom = iso(t - 28 * DAY), windowFrom = iso(t - 84 * DAY);
   const by = new Map();
-  for (const w of list(S?.workouts)) {
+  for (const w of placedWorkouts(S)) {
     const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';
     if (!d) continue;
     for (const en of list(w.entries)) {

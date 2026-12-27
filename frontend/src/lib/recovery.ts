@@ -4,6 +4,7 @@ import { MUSCLES, musclesOf } from './muscles.ts'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'
 import { rirOf, HARD_RIR } from './effort.ts'
+import { historyKey } from './gym-split.js'
 import type { Entry, Millis, SetRow, Workout } from '../types/model.ts'
 import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
 
@@ -378,7 +379,11 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
   // for another one, and a session is scored from its own sets.
   const standing = new Map<string, { at: number; est: number }[]>()
   ordered.forEach((item, i) => {
-    for (const [exId, est] of bests[i]!) {
+    // An exercise kept per gym has an anchor at each (lib/gym-split.js): 40 kg on the other gym's
+    // light stack is no easy set.
+    const keys = new Map((item.workout?.entries || []).filter(e => e?.id).map(e => [e.id, historyKey(opts, item.workout, e)]))
+    for (const [id, est] of bests[i]!) {
+      const exId = keys.get(id) ?? id
       const list = standing.get(exId) || []
       while (list.length && list[list.length - 1]!.est <= est) list.pop()
       list.push({ at: item.timestamp, est })
@@ -386,7 +391,7 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
     }
     const anchors = new Map<string, number>()
     for (const entry of item.workout?.entries || []) {
-      const list = standing.get(entry?.id)
+      const list = standing.get(keys.get(entry?.id) ?? entry?.id)
       if (!list) continue
       while (list.length && list[0]!.at <= item.timestamp - FATIGUE_RIR_WINDOW_MS) list.shift()
       if (list.length) anchors.set(entry.id, list[0]!.est)
@@ -429,7 +434,7 @@ interface EffSets { pool: Workout[]; exercises: Map<string, unknown>; unit: unkn
 let lastEffSets: EffSets | null = null
 
 function effSetsOf(pool: Workout[], opts: FatigueOpts): MuscleWeights[] {
-  const unit = [opts.unit, opts.profileUnit, opts.bodyweightKg, opts.bodyweight, opts.bodyweightUnit].map(v => v ?? null)
+  const unit = [opts.unit, opts.profileUnit, opts.bodyweightKg, opts.bodyweight, opts.bodyweightUnit, opts.exGym].map(v => v ?? null)
   const last = lastEffSets
   if (last && last.pool.length === pool.length && last.pool.every((w, i) => w === pool[i])
     && last.unit.every((v, i) => Object.is(v, unit[i]))

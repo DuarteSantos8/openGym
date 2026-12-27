@@ -21,6 +21,7 @@ import { metricRowsForEntry, workoutAt, bestWeightFor, bestWeightForEntry, entry
 import { isAssisted, beatsWeight, betterWeight } from './exercises.ts'
 import { estimate1RM, oneRmRepsOf, best1RM, formulaOf, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
 import { historyAs, entryAs, entryDbLoad } from './dumbbells.ts'
+import { gymSplitView, isGymSplit, entryContext, matchesContext } from './gym-split.js'
 import { countedPrs } from './counted-log.js'
 import { t, tn } from './i18n.js'
 
@@ -65,7 +66,8 @@ const cache = new WeakMap()
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+export function recordBaseline(S, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+  const H = gymSplitView(S, exId)
   const ws = H?.workouts
   if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
@@ -180,7 +182,9 @@ export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FO
   if (entryExcluded(w, entry)) return (entry?.sets || []).map(() => [])
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula }), formula)
+  // One kept per gym is held against the sessions of the place this one was done at.
+  const H = gymSplitView(beforeView(S, before), entry.id, entryContext(w, entry))
+  return entryRecords(entry, recordBaseline(H, entry.id, { as, formula }), formula)
 }
 
 // One state object per "before" list would defeat the cache, so it is keyed on the workout list's
@@ -217,6 +221,28 @@ function addEntry(base, entry, formula) {
 
 const keyOf = w => w?.id ?? w
 
+// The baselines of an exercise kept per gym (lib/gym-split.js), one for each place it was done at,
+// read as gymSplitView reads the history: the places that match, else those with no gym at all.
+function placeBases(exId, meanings) {
+  const places = new Map()
+  return {
+    add(ctx, entry, formula) {
+      const key = ctx.gym + '|' + ctx.brand.toLocaleLowerCase()
+      if (!places.has(key)) places.set(key, { ctx, by: new Map(meanings.map(as => [as, emptyBaseline(exId)])) })
+      for (const [as, base] of places.get(key).by) addEntry(base, entryAs(entry, as), formula)
+    },
+    get(ctx, as) {
+      const all = [...places.values()]
+      const here = all.filter(p => matchesContext(p.ctx, ctx))
+      return (here.length ? here : all.filter(p => p.ctx.gym == null && !p.ctx.brand)).map(p => p.by.get(as)).reduce((a, b) => ({
+        ...a, any: a.any || b.any,
+        weight: a.weight > 0 && b.weight > 0 ? betterWeight(exId, a.weight, b.weight) : a.weight || b.weight,
+        e1rm: Math.max(a.e1rm, b.e1rm), volume: Math.max(a.volume, b.volume), points: [...a.points, ...b.points],
+      }), emptyBaseline(exId))
+    },
+  }
+}
+
 /**
  * The exercises with a trophy on a set, for every saved workout: the answer savedEntryRecords
  * gives, read in one pass over the log. A list of workouts asks for all of them, and one scan of
@@ -233,6 +259,8 @@ function trophyExercises(S, formula) {
     const as = entryDbLoad(e)
     if (!bases.get(e.id).has(as)) bases.get(e.id).set(as, emptyBaseline(e.id))
   }
+  const split = new Map([...bases].filter(([id]) => isGymSplit(S, id)).map(([id, by]) => [id, placeBases(id, [...by.keys()])]))
+  const baseOf = (w, e) => split.get(e.id)?.get(entryContext(w, e), entryDbLoad(e)) || bases.get(e.id).get(entryDbLoad(e))
   for (let i = 0; i < dated.length;) {
     // Two workouts with the same start do not count as before one another.
     let end = i + 1
@@ -242,12 +270,13 @@ function trophyExercises(S, formula) {
       const ids = new Set()
       for (const e of w.entries || []) {
         if (!e || e.id == null || entryExcluded(w, e)) continue
-        if (entryRecords(e, bases.get(e.id).get(entryDbLoad(e)), formula).some(k => k.length)) ids.add(e.id)
+        if (entryRecords(e, baseOf(w, e), formula).some(k => k.length)) ids.add(e.id)
       }
       if (ids.size) byKey.set(keyOf(w), ids)
     }
     for (const { w } of group) for (const e of w.entries || []) {
-      if (e && e.id != null) for (const [as, base] of bases.get(e.id)) addEntry(base, entryAs(e, as), formula)
+      if (e && split.has(e.id)) split.get(e.id).add(entryContext(w, e), e, formula)
+      else if (e && e.id != null) for (const [as, base] of bases.get(e.id)) addEntry(base, entryAs(e, as), formula)
     }
     i = end
   }
@@ -267,7 +296,8 @@ export function recordExercises(S, w) {
   if (!liveRecordsOn(S) || !Array.isArray(S?.workouts)) return [...new Set(saved)]
   const formula = formulaOf(S)
   let byFormula = trophyCache.get(S.workouts)
-  if (!byFormula) { byFormula = new Map(); trophyCache.set(S.workouts, byFormula) }
+  // Which exercises are kept per gym decides what a session is held against.
+  if (!byFormula || byFormula.exGym !== S.exGym) { byFormula = new Map(); byFormula.exGym = S.exGym; trophyCache.set(S.workouts, byFormula) }
   if (!byFormula.has(formula)) byFormula.set(formula, trophyExercises(S, formula))
   return [...new Set([...saved, ...(byFormula.get(formula).get(keyOf(w)) || [])])]
 }
@@ -314,7 +344,7 @@ export function repFactor(r, formula = DEFAULT_FORMULA) {
  * nothing is "possible" (it has no 1RM).
  */
 export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, max = REP_CAP } = {}) {
-  const view = historyAs(S, exId, as)
+  const view = historyAs(gymSplitView(S, exId), exId, as)
   const assisted = isAssisted(exId)
   const sets = []
   for (const w of view?.workouts || []) {

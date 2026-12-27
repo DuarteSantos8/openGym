@@ -6,7 +6,7 @@ import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
-import { cleanBrand } from './gym-split.js'
+import { cleanBrand, entryContext, firstHere, gymSplitView } from './gym-split.js'
 import { swapPinsOf } from './swap-pins.ts'
 import { finishedDayMark } from './day-entry.ts'
 import type { Entry, Millis, SetRow, State, Workout } from '../types/model.ts'
@@ -119,12 +119,15 @@ export const isWeightPr = (H: State, exId: string, w: unknown, as: string = 'as'
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
 // set (same weight, more reps), reported apart so it can't be read as a load PR. An entry kept out
 // of progression (`noProg`, #2138) sets no record of either kind: a technique day or a session on
-// a sore shoulder is not a claim about your best.
-export function sessionPrs(H: State, entries: Entry[] | null | undefined, { formula }: { formula?: string } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
+// a sore shoulder is not a claim about your best. An exercise kept per gym is held against where you
+// are now, or with `of` (a saved workout) against where that one was done.
+export function sessionPrs(S: State, entries: Entry[] | null | undefined, { formula, of = null }: { formula?: string; of?: Workout | null } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
   const prs: string[] = []
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
     if (e.noProg === true) return
+    const H = gymSplitView(S, e.id, of ? entryContext(of, e) : null) as State
+    if (firstHere(S, H, e.id)) return
     // A per-side set adds the load of each side that was ticked, even with its partner unticked,
     // as Exercise History and the set's live trophy count it (#2103).
     const loads = (e.sets || []).filter(s => !isWarmupRow(s))

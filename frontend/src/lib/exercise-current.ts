@@ -6,6 +6,7 @@ import { metricEntriesForExercise, bestWeightForEntry, completedRepsOf } from '.
 import { betterWeight } from './exercises.ts'
 import { currentDbLoads, workoutAs } from './dumbbells.ts'
 import { toSpeed } from './speed.js'
+import { gymStandingAll } from './gym-split.js'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
 /** What one workout holds of an exercise: its latest metric, the entries logged in it, their rows and the best load. */
@@ -36,9 +37,11 @@ export function exerciseCurrents(S: Pick<State, 'workouts'> & Partial<State>, sp
   const first = new Map<string, Entry>()
   for (const w of workouts) for (const e of w.entries) if (!first.has(e.id)) first.set(e.id, e)
   const meant = currentDbLoads(S)
+  // One kept per gym stands at what it does where you are, or where it was last done.
+  const read: Workout[] = (gymStandingAll(S) as State).workouts || []
   const current = new Map<string, ExerciseCurrent>()
   for (let i = workouts.length - 1; i >= 0 && current.size < first.size; i--) {
-    const w = workouts[i]!
+    const w = read[i]!
     for (const id of new Set(w.entries.map(e => e.id))) {
       if (current.has(id)) continue
       const { mode, rows, best } = metricDataOf(w, id, meant.get(id))

@@ -208,6 +208,8 @@ export interface State {
   newExDefaults?: { sets?: unknown; reps?: unknown; sec?: unknown; [key: string]: unknown } | null
   /** The standing note per exercise id (exNoteFor). */
   exNotes?: Record<string, string | undefined>
+  /** The exercises kept per gym and their machine brands (lib/gym-split.js). */
+  exGym?: Record<string, { split?: boolean; brands?: Record<string, string>; _ts?: number } | undefined>
   /** The effort scale logged: 'rir', 'rpe' or 'none' (lib/history/effort.ts effortOf). */
   effort?: string
   /** Before `effort`: the RIR column on or off. */

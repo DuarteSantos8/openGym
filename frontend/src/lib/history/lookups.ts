@@ -1,6 +1,6 @@
 // Reading history back: when a workout happened, which routine an entry belongs to, the last
 // counting session of an exercise, pinned and standing notes, and the best weight ever lifted.
-import { gymSplitView } from '../gym-split.js'
+import { gymSplitView, isGymSplit } from '../gym-split.js'
 import { historyAs } from '../dumbbells.ts'
 import { betterWeight } from '../exercises.ts'
 import { isWarmupRow } from '../workout-model.ts'
@@ -217,6 +217,18 @@ let bestKept: { workouts: State['workouts'] | undefined; customEx: State['custom
  * says for each, for the lists that show it on every row. Without a weight an id is not in it.
  */
 export function bestWeights(S: Partial<State> | null | undefined): Map<string, number> {
+  const all = allBestWeights(S)
+  const split = Object.keys(S?.exGym || {}).filter(id => all.has(id) && isGymSplit(S, id))
+  if (!split.length) return all
+  // Kept per gym (lib/gym-split.js): the best where you are, as its own page says.
+  const best = new Map(all)
+  for (const id of split) {
+    const own = bestWeightFor(S as State, id)
+    if (own > 0) best.set(id, own); else best.delete(id)
+  }
+  return best
+}
+function allBestWeights(S: Partial<State> | null | undefined): Map<string, number> {
   // Kept for the next list that asks (the Exercises tab, By muscle, coming back to either): it
   // reads nothing but the log and, for which way is better on an assistance machine, your own exercises.
   if (bestKept && bestKept.workouts === S?.workouts && bestKept.customEx === S?.customEx) return bestKept.best
@@ -236,7 +248,8 @@ export function bestWeightFor(S: State, exId: string, as?: string | null): numbe
   // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.js) — the session's own
   // when a set is judged as a record — so a past "40 total" is the 20 each it was. Without one,
   // every weight counts as logged, as it always did.
-  const H = as ? historyAs(S, exId, as) : S
+  const V = gymSplitView(S, exId) as State
+  const H = as ? historyAs(V, exId, as) : V
   // 0 means "nothing logged with a load yet" and must not win a min() for an assisted machine.
   let best = 0
   // A legacy or hand-edited workout may lack its entries list, or hold an empty slot.

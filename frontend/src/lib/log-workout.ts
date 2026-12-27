@@ -533,11 +533,11 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
   if (built.past || later) {
     stampWorkout(w, now)
     const touched = [...new Set(w.entries.map(e => e.id))]
-    S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w)
+    S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w, (S as Partial<State>).exGym)
   } else {
     // The finish summary's own rule: each ticked side of a per-side set counts (#2103), an entry
     // kept out of progression sets no record (#2138).
-    w.prs = sessionPrs(S as State, w.entries.filter(e => !entryExcluded(w, e))).prs
+    w.prs = sessionPrs(S as State, w.entries.filter(e => !entryExcluded(w, e)), { of: w }).prs
     S.exWeights = S.exWeights && typeof S.exWeights === 'object' ? S.exWeights : {}
     w.entries.forEach(e => {
       const mx = trainedApart(e) ? 0 : bestWeightForEntry(e)

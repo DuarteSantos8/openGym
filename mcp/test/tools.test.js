@@ -843,6 +843,21 @@ describe('get_bodyweight', () => {
 /* ---------- estimate_1rm ---------- */
 
 describe('estimate_1rm', () => {
+  // #2014: an exercise kept per gym has a best at each, and the answer says whose it is.
+  test('an exercise kept per gym answers for the gym the user is at', () => {
+    const CURL = LEG_PRESS_ID
+    const at = (id, d, w, gym) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), name: 'S', gym: { id: gym, name: 'Gym ' + gym },
+      entries: [{ id: CURL, target: { sets: 1, reps: 5 }, sets: [{ w, r: 5, done: true }] }] })
+    S.workouts = [at('a', '2026-07-01', 100, 'A'), at('b', '2026-07-03', 200, 'B')]
+    Object.assign(S, { activeEquipId: 'A', exGym: { [CURL]: { split: true, _ts: 1 } } })
+    try {
+      _seedStateForTests(S)
+      const r = call('estimate_1rm', { exercise_id: CURL })
+      expect([r.best.w, r.exercise.numbers_from_gym, r.trend.length]).toEqual([100, 'Gym A', 1])
+      expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === CURL).w).toBe(100)
+    } finally { delete S.exGym; delete S.activeEquipId }
+  })
+
   // #2138: a session kept out of progression sets no record here, as in the app (Stats, counted-log.js).
   test('a session kept out of progression is no record, in the table, the best or a workout’s PRs', () => {
     const CURL = LEG_PRESS_ID

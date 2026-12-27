@@ -9,7 +9,8 @@ import { t } from './i18n-core.ts'
 import { MOBILE } from './mobile.js'
 import { hasCompletedWork } from './workout-model.ts'
 import { loadGymConfig, gymPermissions, currentPosition, equipAt } from './gym-reminder.js'
-import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.ts'
+import { gymsOf, gymLabel } from './gym-inventory.ts'
+import { switchGymLive } from './gym-live.js'
 
 /**
  * Makes gym `id` active because the phone is there. A running session with a set done already is
@@ -22,10 +23,7 @@ export function applyAutoGym(id, { store = useStore, toast = m => useUI.getState
   if (!g || S.activeEquipId === id) return false
   const a = S.active
   if (a && !a.editingWorkoutId && !a.backfill && (a.entries || []).some(e => (e?.sets || []).some(hasCompletedWork))) return false
-  store.getState().update(s => {
-    switchGym(s, id)
-    if (s.active && !s.active.editingWorkoutId && !s.active.backfill) reRoundOpenSets(s)
-  })
+  store.getState().update(s => { switchGymLive(s, id) })
   toast(t('Using {0} equipment', gymLabel(g)))
   return true
 }

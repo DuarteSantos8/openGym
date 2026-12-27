@@ -72,7 +72,7 @@ import { ownRowsLine } from '../lib/warmup-ramp.js'
 import { weightFollowers } from '../lib/weight-followers.ts'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 import { workoutCoachSheet, loadCoachSheet } from '../components/WorkoutCoachEntry.jsx'
-import { entryContext, splitLabel } from '../lib/gym-split.js'
+import { entryContext, gymSplitView, isGymSplit, splitLabel } from '../lib/gym-split.js'
 import { hasConsent } from '../lib/coach.js'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
 import { glyphOf } from '../lib/glyphs.js'
@@ -92,7 +92,8 @@ import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, isBellEx, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
-import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
+import { sessionGymView, gymsOf, activeGym, gymLabel } from '../lib/gym-inventory.ts'
+import { switchGymLive } from '../lib/gym-live.js'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { longSides } from '../lib/side-words.ts'
@@ -350,7 +351,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const timed = mode === 'time'
   // The history the rows were built from: before the session's day when it is logged into the
   // past (sessionHistory), so "last time", the best set and the Best chip are not from later on.
-  const H = sessionHistory(S)
+  // An exercise kept per gym (lib/gym-split.js) reads its own gym's, a saved workout the one it was at.
+  const H = gymSplitView(sessionHistory(S), entry.id, editing ? entryContext(S.active, entry) : null)
   // The routine's own last session of this exercise (or any, for a routine that has none), the
   // same one the rows and the progression line were built from (#216).
   // A saved workout being corrected keeps the gym it was done at, for an exercise kept per gym (#988).
@@ -396,7 +398,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   </>
   // The kept weight does not say what it meant, so where the history was read in another meaning
   // it is left out: 30 for both together is no best of a session that logs 20 in each hand.
-  const bestKept = meaning !== 'as' && bestHist !== bestWeightFor(H, entry.id) ? 0 : (H.exWeights[entry.id] || {}).w || 0
+  // Kept per gym, the working weight may be the other gym's.
+  const bestKept = isGymSplit(S, entry.id) || meaning !== 'as' && bestHist !== bestWeightFor(H, entry.id) ? 0 : (H.exWeights[entry.id] || {}).w || 0
   const best = cardio ? 0
     : bestHist > 0 && bestKept > 0 ? betterWeight(entry.id, bestHist, bestKept) : Math.max(bestHist, bestKept)
   // What the progression policy decided for this session, and why (issue #17). Computed when
@@ -2249,7 +2252,7 @@ function ActiveWorkout() {
       message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
       confirmText: t('Switch'),
       onConfirm: () => {
-        update(s => { if (switchGym(s, g.id)) reRoundOpenSets(s) })
+        update(s => { switchGymLive(s, g.id) })
         useUI.getState().toast(t('Using {0} equipment', gymLabel(g)))
       },
     })
@@ -2758,7 +2761,7 @@ function ActiveWorkout() {
     const row = side ? e?.sets?.[i]?.sides?.[side] : e?.sets?.[i]
     if (editing || !row || row.done || modeAt(idx) !== 'reps') return toggle(idx, i, side, opts)
     const last = lastEntryFor(st, e.id, e.rid)
-    const odd = oddValues(row, bestsFor(st.workouts, e.id), {
+    const odd = oddValues(row, bestsFor(gymSplitView(st, e.id).workouts, e.id), {
       unit: st.unit, assisted: isAssisted(e.id), last: lastRowFor(last?.workSets || last?.sets, e.sets, i, side),
       planned: plannedLongReps(e.target, e.sets, i, side),
     })

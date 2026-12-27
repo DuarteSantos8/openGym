@@ -50,6 +50,7 @@ import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isB
 import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { joinSessionNoProg } from './session-noprog.js'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
+import { contextOf, isGymSplit } from './gym-split.js'
 import { weightIncrement } from './progression.ts'
 import { sessionHistory } from './backfill.js'
 import { buildCombinedEntries, deriveSessionName } from './session-merge.js'
@@ -327,7 +328,9 @@ let bestCache: { workouts: unknown; map: Map<string, WatchBest | null> } = { wor
 function bestFor (S: WatchProfile, id: string, mode: string): WatchBest | null | undefined {
   if (mode !== 'reps' && mode !== 'time') return null
   if (bestCache.workouts !== S?.workouts) bestCache = { workouts: S?.workouts, map: new Map() }
-  const key = id + '|' + mode
+  // Kept per gym (lib/gym-split.js): the best where you are.
+  const at = isGymSplit(S, id) ? contextOf(S, id) : null
+  const key = id + '|' + mode + (at ? '|' + at.gym + '|' + at.brand : '')
   if (!bestCache.map.has(key)) {
     let b = null
     try { b = bestSetFor(S, id, mode)?.set || null } catch { b = null }
@@ -1400,7 +1403,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The ready sessions only change with the plan, the log or the day: built again only then.
   let readyKey: unknown[] | null = null, ready: WatchReady | null = null
   const readyFor = (S: WatchProfile): WatchReady | null => {
-    const key = [S.routines, S.week, S.dayPlan, S.dayPlanIds, S.dayEdits, S.workouts, S.exWeights, S.unit, todayISO()]
+    const key = [S.routines, S.week, S.dayPlan, S.dayPlanIds, S.dayEdits, S.workouts, S.exWeights, S.exGym, S.activeEquipId, S.unit, todayISO()]
     if (!readyKey || key.some((v, i) => v !== readyKey![i])) {
       readyKey = key
       try { ready = buildReady(S) } catch { ready = null }

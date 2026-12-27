@@ -14,6 +14,7 @@ import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
+import { switchGymLive } from '../lib/gym-live.js'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, isoOf, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.ts'
@@ -2134,7 +2135,8 @@ function EquipmentCard({ S, update }) {
   const pickGym = id => {
     const g = profiles.find(p => p.id === id)
     if (!g || id === S.activeEquipId) return
-    update(s => { switchGym(s, id) })
+    // A workout running meanwhile moves along, as from its own header.
+    update(s => { switchGymLive(s, id) })
     toast(t('Using {0} equipment', gymLabel(g)))
   }
   // Removing the active gym makes the next one active, with its own lists.

@@ -23,8 +23,8 @@ export default function RecoveryHint({ S }) {
     const now = Date.now()
     const bw = lastBW(S)
     const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
-    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }) })
-  }, [S.workouts, S.activities, S.activityRecovery, S.recoveryHint, S.recoveryHintDay, S.active, S.week, S.dayPlan, S.dayPlanIds, S.queue, S.routines, S.unit, today, hour]) // eslint-disable-line react-hooks/exhaustive-deps
+    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, exGym: S.exGym, activities: activityStimuli(S, now) }) })
+  }, [S.workouts, S.exGym, S.activities, S.activityRecovery, S.recoveryHint, S.recoveryHintDay, S.active, S.week, S.dayPlan, S.dayPlanIds, S.queue, S.routines, S.unit, today, hour]) // eslint-disable-line react-hooks/exhaustive-deps
   const text = hintText(hint, today)
   if (!text) return null
   // Put away for today, said so, with a way back: the card returns tomorrow on its own.

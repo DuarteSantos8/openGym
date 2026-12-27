@@ -10,6 +10,7 @@
  * references, photo hashes and notes are stripped from workouts unless their own category is on. */
 import { dayPick, effectiveRoutineId } from '../queue.js';
 import { excusedOn } from '../nudge.js';
+import { placedWorkouts } from '../coach/core/places.js';
 import { streakWalk, weekStartOf } from '../coach/core/streak.js';
 
 const DAY = 86400000;
@@ -180,7 +181,8 @@ function stats(S, levels, today, weeks = 8) {
     // Best estimated 1RM per exercise in the last 120 days against the 120 before.
     const best = new Map();
     const cut = addDays(today, -120), cut2 = addDays(today, -240);
-    for (const w of ws) {
+    // A lift kept per gym is one gym's, or a trip to a stiffer machine reads as lost strength.
+    for (const w of dated({ ...S, workouts: placedWorkouts({ ...S, workouts: records(S?.workouts) }) })) {
       if (w.d < cut2) continue;
       for (const e of entriesOf(w)) {
         for (const s of e.sets) {

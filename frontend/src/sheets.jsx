@@ -78,7 +78,8 @@ import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.js'
 import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.js'
 import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
-import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
+import { useGymPlace } from './components/GymPlaces.jsx'
+import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX } from './lib/gym-split.js'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.ts'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, weighInSource, readingAt, DEFAULT_TIME } from './lib/weigh-ins.js'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
@@ -1118,7 +1119,7 @@ export const barDefaultsSheet = () => ui().openSheet(close => <BarDefaultsSheet 
 function OneRM({ ex }) {
   const st = exView(useStore(s => s.S), ex.id)
   const best = best1RM(st, ex.id)
-  const [w, setW] = useState(best ? best.w : (st.exWeights[ex.id] || {}).w || 20)
+  const [w, setW] = useState(best ? best.w : (isGymSplit(st, ex.id) ? 0 : (st.exWeights[ex.id] || {}).w) || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r, formulaOf(st))
   return <>
@@ -1382,11 +1383,8 @@ function ExerciseHistory({ exId }) {
   // The exercise's sets, chart, best and 1RM in its own weight unit (#657); the volume line of a
   // session is this exercise's own, so it follows the same unit.
   const full = exView(useStore(s => s.S), exId)
-  // An exercise kept per gym (#988) can show one gym or brand at a time, or all of them.
-  const places = useMemo(() => (isGymSplit(full, exId) ? placesOf(full, exId) : []), [full.workouts, full.exGym, exId])
-  const [place, setPlace] = useState('')
-  const placeOn = places.some(p => p.key === place) ? place : ''
-  const st = useMemo(() => onlyPlace(full, exId, placeOn), [full, exId, placeOn])
+  // An exercise kept per gym (#988) shows one gym or brand at a time, or all of them.
+  const { S: st, chooser: placeChips } = useGymPlace(full, exId)
   const ex = exOr(exId)
   const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId, st.volumeWarmups, st.oneRmFormula])
   const [curve, setCurve] = useState('top')
@@ -1432,7 +1430,7 @@ function ExerciseHistory({ exId }) {
     // The session's rows merge every entry of the exercise; kept out of progression when all of them were (#2138).
     const own = (wk?.entries || []).filter(e => e && e.id === exId)
     const noProg = own.length > 0 && own.every(e => entryExcluded(wk, e))
-    return wk && s.mode === 'reps' ? savedEntryRecords(st, wk, { id: exId, sets: s.sets, ...(noProg ? { noProg } : {}) }, { as: currentDbLoad(st, exId), formula }) : []
+    return wk && s.mode === 'reps' ? savedEntryRecords(st, wk, { id: exId, sets: s.sets, ...(own[0]?.brand ? { brand: own[0].brand } : {}), ...(noProg ? { noProg } : {}) }, { as: currentDbLoad(st, exId), formula }) : []
   }
   const tail = s => [
     s.volume > 0 && t('Volume') + ' ' + fmtVol(s.volume, st.unit),
@@ -1442,11 +1440,7 @@ function ExerciseHistory({ exId }) {
     <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Exercise history')} · {tn('{0} session', '{0} sessions', h.total)}</div>
     {/* Only reps work with a load produces an estimate, so the toggle is absent for the rest. */}
-    {places.length > 1 && <div className="chips" style={{ marginBottom: 8 }}>
-      <button type="button" className={'chip nocap' + (!placeOn ? ' on' : '')} aria-pressed={!placeOn} onClick={() => setPlace('')}>{t('All gyms')}</button>
-      {places.map(p => <button key={p.key} type="button" className={'chip nocap' + (placeOn === p.key ? ' on' : '')} aria-pressed={placeOn === p.key} onClick={() => setPlace(p.key)}>
-        <Icon name="mapPin" />{p.label || t('My gym')}</button>)}
-    </div>}
+    {placeChips}
     {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
     <div className="chart" style={{ marginTop: 8 }}>
       <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
@@ -3716,7 +3710,7 @@ function WorkoutDateEdit({ w, onDone, close }) {
     // It keeps its length, so the end it would have is what has to be in the past.
     if (endsInFuture(date, time, durationMinOf(w))) { toast(t('That’s still in the future. Try an earlier start.')); return }
     update(s => {
-      const next = moveWorkout(s.workouts, w, date, time)
+      const next = moveWorkout(s.workouts, w, date, time, undefined, undefined, s.exGym)
       if (next) s.workouts = next
     })
     close()
@@ -5202,7 +5196,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
       stampWorkout(w)
       const replaced = A.backfill.replaceId ? s.workouts.find(x => x.id === A.backfill.replaceId) : null
       const touched = [...new Set([...(replaced?.entries || []), ...w.entries].map(e => e?.id).filter(id => id != null))]
-      s.workouts = rebuildPrHistory(completeBackfill(s.workouts, A, w), touched, w)
+      s.workouts = rebuildPrHistory(completeBackfill(s.workouts, A, w), touched, w, s.exGym)
       shown = s.workouts.find(x => x === w || (w.id != null && x.id === w.id)) || w
       prs.push(...[...(shown.prs || [])])
     } else {

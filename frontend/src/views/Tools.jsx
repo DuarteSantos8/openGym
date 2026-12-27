@@ -17,6 +17,7 @@ import { sexOf } from '../lib/strength-level.js'
 import { lengthUnitOf } from '../lib/measurements.js'
 import { distUnitOf, distLabel } from '../lib/distance.js'
 import { isoRun } from '../lib/bidi.js'
+import { gymStandingAll } from '../lib/gym-split.js'
 import {
   LB_PER_KG, CM_PER_IN, percentTable, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat,
   pace, timeAt, RACES, fmtClock, parseClock,
@@ -35,7 +36,8 @@ const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overwe
 
 export default function Tools() {
   const nav = useNavigate()
-  const S = countedS(useStore(s => s.S))
+  // A lift kept per gym counts where you are, or where it was last done (lib/gym-split.js).
+  const S = gymStandingAll(countedS(useStore(s => s.S)))
   const update = useStore(s => s.update)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const toKg = v => (unit === 'lb' ? v / LB_PER_KG : v)

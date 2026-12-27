@@ -12,7 +12,7 @@ import {
 import {
   modeOf, workoutVolume, setsDone, setUnitsTotal, supersetUnits, effectiveRoutine, effectiveRoutineIds, lastEntryFor, pinnedNoteFor, exNoteFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.ts'
-import { isGymSplit } from '../../frontend/src/lib/gym-split.js'
+import { gymStandingAll, isGymSplit, lastPlaceKey, placesOf } from '../../frontend/src/lib/gym-split.js'
 import { activeGym, gymsOf } from '../../frontend/src/lib/gym-inventory.ts'
 import { gymNoteText } from '../../frontend/src/lib/journal.js'
 import { circuitOf, roundsPerStation } from '../../frontend/src/lib/circuit.js'
@@ -188,7 +188,9 @@ function rangeOf(best, formula) {
 
 // The log records are read from (#2138): every entry kept out of progression left out, a deload
 // routine's too. Stats still counts a deload as training (counted-log.js countedS); a record it is not.
-const recordsView = S => ({ ...S, workouts: countedWorkouts(S.workouts) })
+// An exercise kept per gym (lib/gym-split.js) has a best at each: the one of the gym the user is at,
+// or while it was never done there, of the last one.
+const recordsView = S => gymStandingAll({ ...S, workouts: countedWorkouts(S.workouts) })
 
 function prTable(S, formula) {
   const byId = new Map()
@@ -749,6 +751,8 @@ export const estimate1rm = {
         // progression sets none, here as in the app.
         const C = recordsView(S)
         const best = best1RM(C, exercise_id, f)
+        const key = isGymSplit(S, exercise_id) ? lastPlaceKey(C, exercise_id) : null
+        const at = key && placesOf(S, exercise_id).find(p => p.key === key)?.label
         const series = e1rmSeries(C, exercise_id, f)
         // A null best has two very different causes: never trained, or trained only above the
         // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
@@ -764,7 +768,7 @@ export const estimate1rm = {
           (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(hasCompletedWork)))
         // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.
         return {
-          exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },
+          exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(at ? { numbers_from_gym: at } : {}), ...(unknown ? { unknown: true } : {}) },
           formula: f,
           formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
           best: best ? { est: best.est, ...rangeOf(best, f), w: best.w, r: best.r, date: best.d } : null,

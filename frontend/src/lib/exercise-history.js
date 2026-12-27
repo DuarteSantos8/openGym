@@ -3,6 +3,7 @@ import { completedVolumeOf, isWarmupRow, isSideSet } from './workout-model.ts'
 import { bestSetOf, formulaOf } from './onerm.ts'
 import { beatsWeight, betterWeight, isAssisted } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
+import { gymSplitView } from './gym-split.js'
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
 // last few sessions, derived in a single pass over the log so the sheet can memoise the
@@ -31,7 +32,7 @@ const entryVolume = (rows, en) => rows.reduce((v, s) => v + completedVolumeOf(s)
 export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
-  const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
+  const workouts = historyAs(gymSplitView(S, exId), exId, currentDbLoad(S, exId))?.workouts || []
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
   const logged = []
@@ -104,7 +105,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * (pull-ups) comes down to its reps that way.
  *
  * Unlike "Last time" this looks across every routine: a record belongs to the exercise, not to
- * the slot it was set in. Only sets logged in `mode` count, so a hold is never measured against
+ * the slot it was set in. One kept per gym (lib/gym-split.js) has its best at each. Only sets logged in `mode` count, so a hold is never measured against
  * a rep set. A tie keeps the first time it was reached, as the PR marker does.
  * `as` reads dumbbell weights in that meaning (lib/dumbbells.js): the session's own, so a past
  * "40 total" is held against today's sets as the "20 each" it was.
@@ -143,7 +144,7 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
   // until it is filed again), so a tie is settled by the start time, not by which came first
   // in the array; within one session the set logged first keeps it.
   let best = null
-  for (const stored of S?.workouts || []) {
+  for (const stored of gymSplitView(S, exId)?.workouts || []) {
     const w = as ? workoutAs(stored, exId, as) : stored
     let t = null
     for (const en of w.entries || []) {

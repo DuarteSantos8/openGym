@@ -201,6 +201,8 @@ export interface FatigueOpts {
   /** Or in a display unit, with that unit. */
   bodyweight?: unknown
   bodyweightUnit?: string
+  /** Which exercises are kept per gym (S.exGym, lib/gym-split.js). */
+  exGym?: unknown
   /** Sport outside the gym (lib/activities.js activityStimuli): hard-set equivalents per muscle. */
   activities?: ({ timestamp?: unknown; sets?: Record<string, number> } | null | undefined)[]
   [key: string]: unknown

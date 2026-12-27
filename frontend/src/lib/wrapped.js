@@ -16,6 +16,7 @@
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.ts'
+import { entryContext, samePlace } from './gym-split.js'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
@@ -299,7 +300,7 @@ export function biggestPr(S, year, ws = workoutsOfYear(S, year)) {
     for (const id of Array.isArray(w.prs) ? w.prs : []) {
       if (typeof id !== 'string' || isAssisted(id)) continue
       const top = Math.max(0, ...(w.entries || []).filter(e => e?.id === id).flatMap(e => workSets(e).map(setWeight)))
-      if (top > 0 && top >= (recorded.get(id)?.w || 0)) recorded.set(id, { w: top, d: workoutDay(w) })
+      if (top > 0 && top >= (recorded.get(id)?.w || 0)) recorded.set(id, { w: top, d: workoutDay(w), at: entryContext(w, (w.entries || []).find(e => e?.id === id)) })
     }
   }
   if (!recorded.size) return null
@@ -309,7 +310,8 @@ export function biggestPr(S, year, ws = workoutsOfYear(S, year)) {
     const day = w && workoutDay(w)
     if (!day || day >= start) continue
     for (const e of w.entries || []) {
-      if (!recorded.has(e?.id)) continue
+      // Grown past the best at its own gym, for a lift kept per gym (lib/gym-split.js).
+      if (!recorded.has(e?.id) || !samePlace(S, e.id, entryContext(w, e), recorded.get(e.id).at)) continue
       const top = Math.max(0, ...workSets(e).map(setWeight))
       if (top > (before.get(e.id) || 0)) before.set(e.id, top)
     }

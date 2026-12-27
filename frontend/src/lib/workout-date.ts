@@ -8,12 +8,13 @@
 // Kept pure and separate from backfill.js (which is about logging a session that never
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
 import { insertChronological, backfillStart } from './backfill.js'
-import { bestWeightForEntry, entryExcluded } from './history.ts'
+import { bestWeightFor, bestWeightForEntry, entryExcluded } from './history.ts'
+import { entryContext, firstHere, gymSplitView, isGymSplit } from './gym-split.js'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
-import type { ISODate, Millis, Workout } from '../types/model.ts'
+import type { ISODate, Millis, State, Workout } from '../types/model.ts'
 import type { DbLoad } from '../types/library.ts'
 
 const MEANINGS: DbLoad[] = ['as', 'each', 'total']
@@ -69,11 +70,15 @@ export function retimeWorkout(w: Workout, iso: ISODate, time?: string): Workout 
 // (lib/dumbbells.ts): 22 in each hand beats last week's 40 for both together, and stays the record
 // when one of the two is corrected later.
 //
+// An exercise kept per gym (`exGym`, lib/gym-split.js) leads what came before it at its own place.
+//
 // Only `exerciseIds` are reconsidered — every other badge in history is left exactly as it was.
-export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<string> | null | undefined, moved: object | null = null): Workout[] {
+export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<string> | null | undefined, moved: object | null = null, exGym: State['exGym'] = undefined): Workout[] {
   const ids = new Set(exerciseIds || [])
   if (!ids.size) return workouts
   const best = new Map<string, Partial<Record<DbLoad, number>>>()   // the bar to beat, per meaning
+  // The entries so far of each exercise kept per gym: which of them count differs from place to place.
+  const placed = new Map<string, Workout[]>()
   return workouts.map(w => {
     const had = w.prs || []
     const kept = []
@@ -88,7 +93,16 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
       // is the finish sheet's own test (beatsWeight): on an assistance machine the record is the
       // least help, so there a lighter load leads (issue #232).
       const bar = best.get(e.id) || {}
-      const leads = beatsWeight(e.id, top, bar[as] || 0)
+      let toBeat = bar[as] || 0, first = false
+      if (isGymSplit({ exGym }, e.id)) {
+        const past = placed.get(e.id) || []
+        const all = { exGym, workouts: past } as unknown as State
+        const here = gymSplitView(all, e.id, entryContext(w, e)) as State
+        toBeat = bestWeightFor(here, e.id, as)
+        first = firstHere(all, here, e.id)
+        placed.set(e.id, [...past, { ...w, entries: [e] }])
+      }
+      const leads = !first && beatsWeight(e.id, top, toBeat)
       for (const to of MEANINGS) {
         const w = as === to ? top : bestWeightForEntry(entryAs(e, to))
         if (beatsWeight(e.id, w, bar[to] || 0)) bar[to] = w
@@ -111,7 +125,7 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
 // The moved workout carries the time of the move (stampWorkout): a conflict with a copy that
 // still holds it where it was keeps the version edited last, not whichever copy is newer as a
 // whole — a phone that logged a weigh-in since would otherwise put it back.
-export function moveWorkout(workouts: Workout[] | null | undefined, ref: WorkoutKeyed, iso: ISODate, time?: string, now: Millis = Date.now(), zone: string | null = deviceZone()): Workout[] | null {
+export function moveWorkout(workouts: Workout[] | null | undefined, ref: WorkoutKeyed, iso: ISODate, time?: string, now: Millis = Date.now(), zone: string | null = deviceZone(), exGym: State['exGym'] = undefined): Workout[] | null {
   const list = Array.isArray(workouts) ? workouts : []
   const current = list.find(w => sameWorkout(w, ref))
   if (!current) return null
@@ -120,7 +134,7 @@ export function moveWorkout(workouts: Workout[] | null | undefined, ref: Workout
   const { tz: _old, ...retimed } = retimeWorkout(current, iso, time)
   const moved = stampWorkout({ ...retimed, ...(zone ? { tz: zone } : {}) }, now)
   const filed = insertChronological(list.filter(w => w !== current), moved)
-  return rebuildPrHistory(filed, (current.entries || []).map(e => e.id), moved)
+  return rebuildPrHistory(filed, (current.entries || []).map(e => e.id), moved, exGym)
 }
 
 // The longest a session can be said to have run: a day. Past that it is a typo (99999 read as

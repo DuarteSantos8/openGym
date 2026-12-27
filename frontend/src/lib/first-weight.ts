@@ -7,6 +7,7 @@ import { usesBands } from './bands.js'
 import { baseWeightFor } from './plates.ts'
 import { usesBar } from './bar.ts'
 import { isSideSet, isWarmupRow } from './workout-model.ts'
+import { gymSplitView, isGymSplit } from './gym-split.js'
 import type { State } from '../types/model.ts'
 
 // Kit that is not loaded with a weight, though it is no body weight exercise in the catalogue.
@@ -31,8 +32,9 @@ export function needsFirstWeight(S: State, entry: FirstEntry | null | undefined)
   // A programme, a deload week or a training max has worked its own numbers out.
   if (entry.plan?.kind && entry.plan.kind !== 'first' && entry.plan.kind !== 'off') return false
   if (isAssisted(entry.id) || NO_LOAD.has(String(exerciseOf(entry.id)?.eq || '')) || usesBands(S, entry.id, cfg as never)) return false
-  if (Number(S.exWeights?.[entry.id]?.w) > 0) return false
-  return !((S.workouts || []) as Logged[]).some(w => (w.entries || []).some(e => e?.id === entry.id && (e.sets || []).some(ticked)))
+  // Kept per gym (lib/gym-split.js): a first time at this gym, and the kept weight is another's.
+  if (!isGymSplit(S, entry.id) && Number(S.exWeights?.[entry.id]?.w) > 0) return false
+  return !((gymSplitView(S, entry.id).workouts || []) as Logged[]).some(w => (w.entries || []).some(e => e?.id === entry.id && (e.sets || []).some(ticked)))
 }
 
 /** The empty bar this exercise starts from, in the person's own unit; 0 without a bar. */

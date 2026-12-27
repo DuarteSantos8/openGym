@@ -14,6 +14,7 @@ import { onLifter } from './structuralBalance.js'
 import { isSideSet } from './workout-model.ts'
 import { estimate1RM, oneRmRepsOf, formulaOf } from './onerm.ts'
 import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.ts'
+import { gymSplitView } from './gym-split.js'
 import { bodyweightAt as bwAt } from './bodyweight.js'
 
 const DAY = 86400000
@@ -45,7 +46,7 @@ export function relativeSeries(S, exId, { basis = 'e1rm', formula = formulaOf(S)
   // for its own display: body weight is one number, so the load it is divided into must be the
   // whole load, not the weight of one bell. One-arm work has one bell and so no conversion.
   const as = isBellEx(exId) ? 'total' : currentDbLoad(S, exId)
-  for (const workout of S.workouts || []) {
+  for (const workout of gymSplitView(S, exId).workouts || []) {
     const t = workoutAt(workout)
     // The weigh-in the workout was logged at wins; the log fills in for older workouts.
     const logged = Number(workout.bw)

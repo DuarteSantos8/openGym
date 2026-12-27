@@ -31,6 +31,7 @@ import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { oneRmRepsOf, REP_CAP, FORMULAS } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
+import { historyKey } from './gym-split.js'
 
 export const EVERY_CHOICES = [0, 4, 5, 6, 8]
 export const EVERY_MIN = 3
@@ -227,8 +228,9 @@ export function performanceTrend (S, today = todayISO()) {
       if (!e?.id || e.noProg === true) continue
       const v = bestSetsOf(e)
       if (!v) continue
-      const got = into.get(e.id)
-      into.set(e.id, got ? { all: best(got.all, v.all), low: best(got.low, v.low) } : v)
+      // A lighter stack at the other gym is no drop in strength (lib/gym-split.js).
+      const key = historyKey(S, w, e), got = into.get(key)
+      into.set(key, got ? { all: best(got.all, v.all), low: best(got.low, v.low) } : v)
     }
   }
   let down = 0, up = 0, compared = 0

@@ -12,6 +12,7 @@ import { best1RM, oneRmRepsOf } from './onerm.ts'
 import { currentDbLoad, entryAs } from './dumbbells.ts'
 import { exView } from './ex-unit.js'
 import { isSideSet } from './workout-model.ts'
+import { gymStandingAll } from './gym-split.js'
 import type { ISODate, SetRow, State, Workout } from '../types/model.ts'
 import type { Best1RM } from '../types/training.ts'
 
@@ -64,7 +65,9 @@ function recordOf(S: State, id: string, workouts: Workout[]): LiftRecord | null 
 }
 
 /** Every lift with a record, the ones you do most first. */
-export function liftRecords(S: State): LiftRecord[] {
+export function liftRecords(full: State): LiftRecord[] {
+  // An exercise kept per gym has a best at each: the one of the gym you are at, or of the last one.
+  const S = gymStandingAll(full) as State
   const by = new Map<string, Workout[]>()
   for (const w of S?.workouts || []) {
     for (const id of new Set((w?.entries || []).map(e => e?.id).filter(Boolean))) {

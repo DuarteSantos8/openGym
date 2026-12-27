@@ -26,6 +26,7 @@
 // The next level's weight is for today: its ratio times the latest weigh-in.
 // No weigh-in at all, no level: the screens hide it.
 import { e1rmSeries, formulaOf } from './onerm.ts'
+import { gymStandingView } from './gym-split.js'
 import { bodyweightAt } from './bodyweight.js'
 import { currentDbLoad } from './dumbbells.ts'
 
@@ -110,7 +111,7 @@ export function strengthLevel(S, exId, { formula = formulaOf(S), now = Date.now(
   if (!lift) return null
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
   const st = STANDARDS[lift]
-  const pts = e1rmSeries(S || {}, exId, formula, st.perBell ? 'each' : currentDbLoad(S || {}, exId)).filter(p => p.y > 0)
+  const pts = e1rmSeries(gymStandingView(S || {}, exId), exId, formula, st.perBell ? 'each' : currentDbLoad(S || {}, exId)).filter(p => p.y > 0)
   if (!pts.length) return null
   let best = null
   for (const p of pts) {
