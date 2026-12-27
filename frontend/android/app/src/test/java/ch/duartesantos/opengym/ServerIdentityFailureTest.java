@@ -5,7 +5,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
 import java.security.cert.CertPathValidatorException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.security.cert.CertificateException;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLHandshakeException;
@@ -16,6 +23,29 @@ import javax.security.auth.x500.X500Principal;
 import org.junit.Test;
 
 public class ServerIdentityFailureTest {
+    @Test public void slowHandshakeCannotKeepThePickerWaitingForHints() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            server.setSoTimeout(5000);
+            URL url = new URL("https://127.0.0.1:" + server.getLocalPort());
+            CompletableFuture<CertificateProbe> result = CompletableFuture.supplyAsync(() -> CertificateProbe.inspect(url));
+            try (Socket peer = server.accept()) {
+                // Trickle a TLS record header so no individual read hits the socket timeout.
+                for (int b : new int[]{22, 3, 3, 0}) {
+                    peer.getOutputStream().write(b);
+                    try {
+                        result.get(1100, TimeUnit.MILLISECONDS);
+                        break;
+                    } catch (TimeoutException waiting) {
+                        // Send the next byte.
+                    }
+                }
+                CertificateProbe hints = result.get(100, TimeUnit.MILLISECONDS);
+                assertNull(hints.keyTypes);
+                assertNull(hints.issuers);
+            }
+        }
+    }
+
     @Test public void capturesPickerHintsWithoutOfferingAnIdentity() {
         CertificateProbe probe = new CertificateProbe();
         X500Principal issuer = new X500Principal("CN=Gym CA");
