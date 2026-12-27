@@ -126,9 +126,11 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
         : hasClip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
-          // still below stands in while the clip loads, so nothing is lost without it).
-          // No autoPlay either: the browser would start clips autoplayClip holds back.
+          // still below stands in while the clip is read, so nothing is lost without it).
+          // No autoPlay either: the browser would start clips autoplayClip holds back. An iPhone
+          // draws nothing of a clip that never played, so the still is its background till then.
           ? <video ref={videoRef} className="catvid" src={clipSrc} muted loop playsInline disablePictureInPicture
+              style={ex.img ? { backgroundImage: `url(${JSON.stringify(imgSrc(ex, body))})` } : undefined}
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place

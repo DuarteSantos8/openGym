@@ -46,6 +46,13 @@ const hint = () => host.querySelector('.gifhint').textContent
 const tap = () => act(() => { inTap = true; host.querySelector('.exmedia').click(); inTap = false })
 
 describe('a built-in clip', () => {
+  it('shows its still until it has played once, and leaves the start to autoplayClip (#2258)', () => {
+    act(() => root.render(<Media ex={EX} />))
+    const video = host.querySelector('video')
+    expect(video.style.backgroundImage).toContain('bench.webp')
+    expect(video.hasAttribute('autoplay')).toBe(false)
+  })
+
   it('reads "tap to play" when autoplay is refused, and the tap plays it inside the gesture', async () => {
     act(() => root.render(<Media ex={EX} />))
     await settle()
