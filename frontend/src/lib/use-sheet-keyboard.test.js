@@ -58,6 +58,22 @@ describe('revealChip', () => {
     expect(back.scrollLeft).toBe(100 - 16)            // padding at the left edge
   })
 
+  it('works from right to left, where the strip scrolls into the minus', () => {
+    vi.stubGlobal('document', { documentElement: { dir: 'rtl' } })
+    try {
+      // the strip's right edge is its start; a chip 700 px further left, seen while scrolled there
+      const s = strip(-600)
+      const chip = { getBoundingClientRect: () => ({ left: 220 - 700 - s.scrollLeft, width: 80 }) }
+      expect(revealChip(s, chip)).toBe(false)   // at 120 to 200, in view: it stays put
+      const from0 = strip(0)
+      expect(revealChip(from0, { getBoundingClientRect: () => ({ left: 220 - 700 - from0.scrollLeft, width: 80 }) })).toBe(true)
+      expect(from0.scrollLeft).toBe(-480 - 16 - 20)   // the strip starts at 20
+      const first = strip(-600)
+      expect(revealChip(first, { getBoundingClientRect: () => ({ left: 240 - first.scrollLeft, width: 80 }) })).toBe(true)
+      expect(first.scrollLeft).toBe(0)
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('leaves a visible chip where it is', () => {
     const s = strip(100)
     expect(revealChip(s, chipAt(200, s))).toBe(false)

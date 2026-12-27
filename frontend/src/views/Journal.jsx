@@ -15,6 +15,7 @@ import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
@@ -31,7 +32,7 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = id => exerciseNameFor(exOr(id))
 const monthLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
-const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'sparkles' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
+const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'recovery' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n) {
   if (n.exId) return exName(n.exId)
@@ -100,7 +101,7 @@ function NoteView({ n, close }) {
     <div className="jn-view-kind small muted"><Icon name={noteIcon(n)} />{t(NOTE_KIND_LABEL[n.kind])}</div>
     <h3 className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined} style={{ marginBottom: 2 }}>{noteHead(n)}</h3>
     {noteSub(n) && <div className="muted small" style={{ marginBottom: 12 }}>{noteSub(n)}</div>}
-    <div className="jn-view-text">{n.text}</div>
+    <div className="jn-view-text" dir="auto">{n.text}</div>
     <div className="list menu-list" style={{ marginTop: 16 }}>
       {actions.map((a, i) => <div key={i} className="item menu-item" {...tappable(a.onClick)}>
         <span className="lrow-i"><Icon name={a.icon} /></span>
@@ -204,12 +205,10 @@ export default function Journal() {
   }
 
   return <div className="narrow journal">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Journal')}</h1>
-        <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div></div>
-    </div>
+    <SubHead back="/stats" onBack={() => nav('/stats')} label={t('Stats')} title={t('Journal')} sub={tn('{0} note', '{0} notes', all.length)} />
 
+    {/* Nothing to search or filter yet: just the empty page and what lands on it. */}
+    {(all.length > 0 || folders.length > 0) && <>
     <SearchField value={f.q || ''} placeholder={t('Search your notes')} aria-label={t('Search your notes')}
       onChange={e => setFilter({ ...f, q: e.target.value })} onClear={() => setFilter({ ...f, q: '' })} />
 
@@ -234,6 +233,7 @@ export default function Journal() {
         className={'chip nocap ichip' + (kinds.has(k) ? ' on' : '')} onClick={() => toggleKind(k)}>
         <Icon name={NOTE_KIND_ICON[k]} />{t(NOTE_KIND_LABEL[k])}<span className="dim">{counts[k] || 0}</span></button>)}
     </div>
+    </>}
 
     {!all.length
       ? <EmptyState icon="note" text={t('Nothing written down yet. A note on a set, a workout or a check-in lands here, all in one place.')} />
@@ -246,7 +246,7 @@ export default function Journal() {
             <span className="lrow-i jn-i" aria-hidden="true"><Icon name={noteIcon(n)} /></span>
             <div className="grow">
               <div className="tt"><span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span></div>
-              <div className="jn-text">{n.text}</div>
+              <div className="jn-text" dir="auto">{n.text}</div>
               {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
             </div>
             {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}

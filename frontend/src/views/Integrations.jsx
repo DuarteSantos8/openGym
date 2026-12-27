@@ -127,6 +127,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const S = useStore(s => s.S)
   const webdav = useWebdavConfig()
   const nutrition = useNutritionLink()
+  // What the server offers may have changed since the app was started (#2038).
+  useEffect(() => { if (user && !DEMO) useStore.getState().refreshConfig?.() }, [user])
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   // The calendar feed's state, asked once per visit where the server has tokens.
   const [calendar, setCalendarState] = useState(null)

@@ -17,13 +17,14 @@ import { viewEntry, exUnitOf } from './ex-unit.js'
  * profile: an exercise in a weight unit of its own (#657) is then written in that one.
  */
 export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state = null }) {
+  // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
+  const vol = warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w))
   const facts = [
     ...durPart((w.end || 0) - (w.start || 0)),
-    // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
-    fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit),
+    ...(vol > 0 ? [fmtVol(vol, unit)] : []),
     ...(w.bw ? [t('Body weight') + ' ' + fmtNum(w.bw) + ' ' + unit] : []),
   ]
-  const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].join('\n')]
+  const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].filter(Boolean).join('\n')]
   // Work sets only: the text is what you trained, the work the volume above counts. Warm-ups are
   // left out of volume, records and progression everywhere else, and listed here with nothing to
   // tell them apart they would read as sets of their own.

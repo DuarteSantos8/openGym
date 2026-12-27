@@ -35,7 +35,7 @@ Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose plu
 git clone https://github.com/DuarteSantos8/openGym   # or https://gitlab.com/DuarteSantos8/opengym — same repo
 cd openGym
 cp .env.example .env
-docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64; the same images are on GitLab's registry) — or skip and build from source
+docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64), or skip and build from source
 docker compose up -d
 ```
 
@@ -52,6 +52,33 @@ curl http://localhost:8080/api/health      # {"ok":true,...}
 ```
 
 Logs: `docker compose logs -f`. Stop: `docker compose down`.
+
+### Without Docker, to try it out
+
+With [Node.js](https://nodejs.org) 22.12 or newer you can look at openGym without installing Docker. This
+runs the frontend's development server, which is fine for trying things on your own computer. For
+an install you keep, use Docker as above.
+
+```bash
+git clone https://github.com/DuarteSantos8/openGym
+cd openGym
+npm --prefix api ci
+npm --prefix frontend ci
+mkdir -p data
+DATA_DIR="$PWD/data" npm --prefix api start
+```
+
+`DATA_DIR` has to be a full path: npm starts the API inside `api/`, so `./data` would end up there.
+Leave that terminal open. In a second one, go to the same `openGym` folder and start the frontend:
+
+```bash
+cd openGym      # the folder you cloned, wherever it is
+npm --prefix frontend run dev -- --port 8080 --strictPort
+```
+
+Open **http://localhost:8080** and create a profile with a passkey. Ctrl+C in both terminals stops
+it, and your data stays in `data/`. On another port, give the API `ORIGIN=http://localhost:<port>`
+and the frontend `API_ORIGIN` with the same value, or sign-in is refused.
 
 ## 2. Understand the passkey requirement (important)
 
@@ -1085,7 +1112,8 @@ HTTPS — see section 3).
 No setup needed server-side, and nothing to configure per timezone: VAPID keys are generated on
 first run and saved to `./data/vapid.json`, and each user's browser reports its own timezone
 automatically when they turn the reminder on — it fires at their local time, and follows them if
-they travel, regardless of what timezone the server itself runs in.
+they travel, regardless of what timezone the server itself runs in. It goes out on the day itself
+or on the evening before, and "Pause workout reminders" keeps it and the nudge quiet until a date.
 
 Under the reminder there is an opt-in **missed-workout nudge** ("Nudge me when I skip a planned
 workout", with a tone: Friendly, Guilt trip or Drill sergeant). It is one push on the evening of a

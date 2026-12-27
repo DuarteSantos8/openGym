@@ -56,7 +56,7 @@ export default function TabBar({ onStart, onPick }) {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
     if (!S.active) {
-      // Settings → Workout → Start button (#930): every tap asks which workout.
+      // Settings → Workout → Fine-tuning → Start button (#930): every tap asks which workout.
       if (S.startPick === 'ask' && onPick) { onPick(); return }
       // A day trained separately (#908) starts its next session not done yet.
       if (dayApart(S, todayISO())) {

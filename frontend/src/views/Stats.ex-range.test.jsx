@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
+  weighInsSheet: vi.fn(),
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
   WorkoutRow: () => null, bwDeltaColor: () => 'inherit',
 }))
@@ -34,8 +35,8 @@ const session = (ago, w) => {
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = []; useStatsPick.getState().reset() })
 
-function mount(workouts) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts }
+function mount(workouts, bodyweight = []) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -87,7 +88,7 @@ describe('Stats: exercise progress date range', () => {
   })
 
   it('leaves the body weight range alone', () => {
-    mount([session(400, 100), session(200, 90), session(5, 80)])
+    mount([session(400, 100), session(200, 90), session(5, 80)], [{ d: new Date().toISOString().slice(0, 10), w: 80 }])
     const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
     press(exCard(), '1M')
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])

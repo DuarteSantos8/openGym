@@ -1,5 +1,5 @@
 // "Still training?" and "Looks like you left the gym" (lib/forgotten-phone.js, which opens and
-// closes this card): the in-app side of Settings → Workout → Forgotten workouts.
+// closes this card): the in-app side of Settings → Workout → Fine-tuning → Forgotten workouts.
 import { t } from '../lib/i18n.js'
 import { keepGoing, finishFromPrompt, discardFromPrompt } from '../lib/forgotten-phone.js'
 import Icon from './Icon.jsx'

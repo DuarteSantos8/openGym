@@ -32,6 +32,9 @@
 .focus-progress{padding-inline:12px;background:var(--acc);color:var(--on-acc);font-weight:600}
 .focus-badge.plan{background:var(--acc-soft);color:var(--acc-ink);white-space:normal}
 .focus-badge.plate{white-space:normal}
+button.focus-badge.plate{position:relative;border:0;font-family:inherit;text-align:start;cursor:pointer}
+button.focus-badge.plate::before{content:'';position:absolute;inset:-7px 0}
+button.focus-badge.plate:active{background:var(--surface-3)}
 .focus-badge.warning{background:rgba(255,159,10,0.14);background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange);white-space:normal}
 .focus-badge .short{color:var(--orange)}
 .focus-badge-action{margin-inline-start:2px;color:inherit;font-size:var(--fs-footnote);font-weight:700;text-decoration:underline;text-underline-offset:2px}

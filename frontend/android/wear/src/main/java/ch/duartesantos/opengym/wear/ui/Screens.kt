@@ -58,7 +58,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -71,7 +70,6 @@ import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.material3.VerticalPageIndicator
 import androidx.wear.compose.material3.VerticalPagerScaffold
 import ch.duartesantos.opengym.wear.Metrics
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.draw.clip
@@ -85,6 +83,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -145,6 +144,7 @@ import ch.duartesantos.opengym.wear.DailyForm
 import ch.duartesantos.opengym.wear.RoundEdge
 import ch.duartesantos.opengym.wear.TitleFit
 import ch.duartesantos.opengym.wear.WorkoutSummary
+import ch.duartesantos.opengym.wear.NumberText
 import ch.duartesantos.opengym.wear.nextSetNumbers
 import ch.duartesantos.opengym.wear.nudge
 
@@ -485,6 +485,11 @@ fun CheckinScreen() {
     }
 }
 
+/** Digits run left to right in Arabic, Persian and Hebrew too: mirrored, 81.4 read "4.81" and the keypad 3 2 1. */
+@Composable
+private fun LeftToRight(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
 /* ---------- the weigh-in ---------- */
 
 @Composable
@@ -516,18 +521,18 @@ fun WeighInScreen() {
             val adjust = adjustActions { d ->
                 WearStore.bodyWeight.value = WeighIn.stepTenths(WearStore.bodyWeight.value, d, unit)   // the crown's range (WeighIn.max)
             }
-            Row(
+            LeftToRight { Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(Og.Radius))
                     .background(if (dim) Color.Transparent else Og.Surface)
                     .border(if (dim) 1.dp else 0.dp, Og.Surface2, RoundedCornerShape(Og.Radius))
-                    .semantics { contentDescription = said; stateDescription = "${"%.1f".format(bw)} $unit"; if (adjust != null) customActions = adjust },
+                    .semantics { contentDescription = said; stateDescription = "${NumberText.tenths(bw, WearStore.decimalMark)} $unit"; if (adjust != null) customActions = adjust },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom,
             ) {
                 Digits("$whole", !tenthOn, 36) { tenthOn = false }
-                Text(".", style = Og.Number, fontSize = 36.sp, color = Og.Label2)
+                Text(WearStore.decimalMark, style = Og.Number, fontSize = 36.sp, color = Og.Label2)
                 Digits("$tenth", tenthOn, 29) { tenthOn = true }
                 Text(" $unit", color = Og.Label2, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
-            }
+            } }
         }
         item { PrimaryButton(stringResource(R.string.save_and_start), Modifier.fillMaxWidth()) { WearStore.finishWeighIn(true) } }
         item { RowButton(stringResource(R.string.start_without_weighin), Modifier.fillMaxWidth()) { WearStore.finishWeighIn(false) } }
@@ -576,7 +581,7 @@ fun SessionScreen() {
                 when (Page.entries[i]) {
                     Page.OVERVIEW -> OverviewPage(pager.currentPage == i)
                     Page.SET -> LivePage(pager.currentPage == i)
-                    Page.METRICS -> MetricsStack(pager.currentPage == i)
+                    Page.METRICS -> MetricsStack()
                     Page.MEDIA -> MediaPage()
                 }
             }
@@ -860,7 +865,7 @@ private fun FixEffort(kind: String, fix: Fix?) {
             }.padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("${Effort.name(kind)} ${v?.let { Effort.chipLabel(kind, it) } ?: "–"}", color = color, fontSize = 12.sp,
+        Text("${Effort.name(kind)} ${v?.let { Effort.chipLabel(kind, it, WearStore.decimalMark) } ?: "–"}", color = color, fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold, style = Og.Number)
     }
 }
@@ -941,7 +946,7 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
             Row(Modifier.height(30.dp).fillMaxWidth().padding(horizontal = rowIn.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 EdgeButton(stringResource(R.string.cancel), glyph = G.LEFT, size = 30.dp, onClick = onClose)
                 BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    val text = if (typed) pad.text else fmt(start)
+                    val text = if (typed) NumberText.shown(pad.text, WearStore.decimalMark) else fmt(start)
                     // 26 sp, smaller when "1500.25 lb" would not fit: digits ~0.62 of the size wide, the unit ~6 dp a letter.
                     val room = maxWidth.value - (unit?.let { (it.length + 1) * 6f } ?: 0f)
                     val size = minOf(26f, room / (text.length.coerceAtLeast(1) * 0.62f) / LocalDensity.current.fontScale).coerceAtLeast(12f)
@@ -953,7 +958,7 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
                 }
             }
             for (keys in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "⌫"))) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                LeftToRight { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     for (k in keys) {
                         val off = k == "." && decimals == 0
                         Box(
@@ -965,10 +970,10 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
                             contentAlignment = Alignment.Center,
                         ) {
                             if (k == "⌫") Glyph(G.BACK, Og.Text, 18.dp)
-                            else if (!off) Text(k, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Og.Text)
+                            else if (!off) Text(NumberText.shown(k, WearStore.decimalMark), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Og.Text)
                         }
                     }
-                }
+                } }
             }
             // Save, a wide bar under the keys: outlined until the number is one it takes, then filled (and only then a tap saves).
             // With nothing typed it closes, keeping the number shown (it was dead there, and read as broken).
@@ -1096,7 +1101,7 @@ private fun UpNext(roomy: Boolean) {
     val tail = stringResource(R.string.up_next_set, "", n, of) +
         (side?.let { " · " + stringResource(if (it == "L") R.string.left else R.string.right) } ?: "")
     val set = e.name + tail
-    val numbers = nextSetNumbers(e, si, w.unit)
+    val numbers = nextSetNumbers(e, si, w.unit, WearStore.decimalMark)
     // The workout's time (#1100), standing still while the phone has the workout paused.
     val time: @Composable () -> Unit = {
         WearStore.workoutStart()?.let { start ->
@@ -1150,7 +1155,7 @@ private fun EffortChips(roomy: Boolean) {
                 .combinedClickable(role = Role.Button) { again = true }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${Effort.name(kind)} ${Effort.chipLabel(kind, r)}", color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = Og.Number)
+            Text("${Effort.name(kind)} ${Effort.chipLabel(kind, r, WearStore.decimalMark)}", color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = Og.Number)
             Spacer(Modifier.width(4.dp)); Glyph(G.CHECK, c, 10.dp)
         }
     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1162,9 +1167,9 @@ private fun EffortChips(roomy: Boolean) {
                 Box(
                     Modifier.weight(1f).height(28.dp).clip(CircleShape).background(c.copy(alpha = 0.18f))
                         .combinedClickable(role = Role.Button) { WearStore.rateLast(v); again = false }
-                        .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
+                        .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v, WearStore.decimalMark)}" },
                     contentAlignment = Alignment.Center,
-                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1, softWrap = false) }
+                ) { Text(Effort.chipLabel(kind, v, WearStore.decimalMark), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1, softWrap = false) }
             }
         }
     }
@@ -1389,7 +1394,7 @@ private fun Confirm(question: String, yes: String, danger: Boolean, onYes: () ->
  * swipe up and down moves it; sideways still goes to the next pages. Always On: back to the numbers.
  */
 @Composable
-fun MetricsStack(onScreen: Boolean) {
+fun MetricsStack() {
     val s by WearStore.state.collectAsState()
     // Only whether there is a heart rate, not each reading: the stack is not drawn again every second.
     // Read only through derivedStateOf: the page recomposes when a heart rate comes or goes, not at every reading.
@@ -1401,18 +1406,16 @@ fun MetricsStack(onScreen: Boolean) {
     val hasZones = hasPulse && s.settings.show?.showZones != false
     val parts = (if (!hasPulse) 2 else if (hasZones) 4 else 3) + 1   // Muscles is always there during a workout
     val pager = rememberPagerState { parts }
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(onScreen, ambient) { if (onScreen && !ambient) try { focus.requestFocus() } catch (_: Exception) {} }
     LaunchedEffect(ambient) { if (ambient) pager.scrollToPage(0) }
     // Pulse comes or goes under you: back to the numbers, as on the Apple Watch, not onto another page.
     LaunchedEffect(hasPulse, hasZones) { if (pager.currentPage != 0) pager.scrollToPage(0) }
     VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pagerState = pager) }) {
         // A quarter of the screen turns the page, as on the Apple Watch: at the default half, an
         // unhurried swipe on a small watch sprang back to the numbers every time.
-        VerticalPager(state = pager, userScrollEnabled = !ambient, rotaryScrollableBehavior = null,
+        // The crown is the pager's own (its default): without it the library takes the focus away on
+        // every page it shows, and a crown handler of ours went dead with it (#2268).
+        VerticalPager(state = pager, userScrollEnabled = !ambient,
             flingBehavior = PagerDefaults.snapFlingBehavior(state = pager, snapPositionalThreshold = 0.25f),
-            modifier = Modifier.crown(focus) { d -> scope.launch { pager.animateScrollToPage((pager.targetPage + d).coerceIn(0, parts - 1)) } },
         ) { i ->
             when {
                 i == 0 -> MetricsPage()
@@ -1502,7 +1505,7 @@ private fun EffortPage() {
             if (kind == null || rows.isEmpty()) Text(stringResource(R.string.no_effort_yet), color = Og.Label2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             else for (r in rows.takeLast(shown)) {
                 val c = Og.effortColor(Effort.band(kind, r.value), a.accent)
-                val v = "%.1f".format(java.util.Locale.ROOT, r.value)
+                val v = NumberText.tenths(r.value, WearStore.decimalMark)
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (dim) Color.Transparent else Og.Surface)
                         .border(if (dim) 1.dp else 0.dp, Og.Surface2, RoundedCornerShape(16.dp))
@@ -1533,7 +1536,7 @@ private fun MusclesPage() {
     val a = LocalAccent.current
     val dim = LocalAmbient.current
     val round = LocalRound.current
-    val locale = LocalConfiguration.current.locales[0]
+    val mark = WearStore.decimalMark
     val all = Metrics.muscles(s.workout)
     val total = all.sumOf { it.sets }
     val measurer = rememberTextMeasurer()
@@ -1549,7 +1552,7 @@ private fun MusclesPage() {
         val numStyle = Og.Number.merge(TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold))
         // The widest number as drawn (15 sp Bold), never narrower than 2.1 digits' room.
         val numW = maxOf(2.1f * 15f * f, all.take(5).maxOfOrNull {
-            measurer.measure(Metrics.setsText(it.sets, locale), numStyle, density = capped, maxLines = 1).size.width / capped.density
+            measurer.measure(Metrics.setsText(it.sets, mark), numStyle, density = capped, maxLines = 1).size.width / capped.density
         } ?: 0f)
         val lineH = 13f * 1.12f * f
         val nameStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 13.sp * 1.12f,
@@ -1609,7 +1612,7 @@ private fun MusclesPage() {
             var y = y0 + 2f
             rows.forEachIndexed { i, (m, lr, h) ->
                 val c = a.accent.copy(alpha = shade(i, dim))
-                val num = Metrics.setsText(m.sets, locale)
+                val num = Metrics.setsText(m.sets, mark)
                 val said = "${m.name}, ${stringResource(R.string.n_sets, num)}"
                 val txt = Og.Text.copy(alpha = if (dim) 0.75f else 1f)
                 Row(Modifier.offset(lr.first.dp, y.dp).width((lr.second - lr.first).dp).height(h.dp).padding(vertical = 2.dp)

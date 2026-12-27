@@ -39,6 +39,15 @@ describe('Journal', () => {
     expect(rows()).toEqual(['Knees happy', 'After the holidays', 'Slept badly', 'shoulder pinch'])
     expect(container.querySelectorAll('.jn-group')).toHaveLength(2)
   })
+  it('has no search or filters before the first note, and keeps them while a folder is there', () => {
+    mount({ workouts: [], measurements: [], journalFolders: {} })
+    expect(container.querySelector('input')).toBeNull()
+    expect(container.querySelector('.chips')).toBeNull()
+    expect(container.textContent).toContain('Nothing written down yet.')
+    act(() => root.unmount()); container.remove()
+    mount({ workouts: [], measurements: [] })
+    expect(container.querySelector('input')).toBeTruthy()
+  })
   it('a kind chip narrows the feed, a folder applies its saved filter', () => {
     mount()
     act(() => chip('Set notes').click())

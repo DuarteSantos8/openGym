@@ -461,3 +461,14 @@ test('highestStamp reads bodyweight and measurements entry timestamps', () => {
   assert.equal(highestStamp({ bodyweight: [{ d: '2026-10-01', w: 80, t: 15 }] }), 15);
   assert.equal(highestStamp({ measurements: [{ d: '2026-10-02', waist: 80, t: 22 }] }), 22);
 });
+
+test('weekFrom is stamped per weekday, as week is (frontend lib/week-from.ts)', () => {
+  const cur = stored();
+  const next = clone(cur);
+  next.week = { 1: 'r1', 3: ['r2'] }; next.weekFrom = { 3: '2026-10-07' };
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  const ed = next.edited;
+  assert.equal(ed['weekFrom.3'], ed['week.3']);
+  assert.ok(ed['weekFrom.3'] > 0);
+  assert.equal(ed.weekFrom, undefined);
+});

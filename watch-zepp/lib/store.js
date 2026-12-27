@@ -54,7 +54,9 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
     store.setLink({ away: true })
     return 'away'
   }
-  if (!r || r.unpaired) { store.setLink({ paired: false, away: false }); return 'unpaired' }
+  // No answer at all is a phone that did not get to it, not a pairing that ended.
+  if (!r) { store.setLink({ away: true }); return 'away' }
+  if (r.unpaired) { store.setLink({ paired: false, away: false }); return 'unpaired' }
   if (r.error) { store.setLink({ away: true }); return 'away' }
   store.settle(r.accepted)
   const snap = r.json ? C.parseSnapshot(r.json) : null

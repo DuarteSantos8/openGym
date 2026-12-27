@@ -2,11 +2,11 @@
 // Home's card in December and January, the row in Stats for any year with workouts (Stats.jsx, its
 // list of pages), the December
 // notification on the phones, and #/stats?wrapped=2026. The stories themselves load on first open.
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useWrappedUI, openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
-import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn } from '../lib/wrapped.js'
+import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn, yearReady } from '../lib/wrapped.js'
 import { syncWrappedNotification, onWrappedNotificationOpen } from '../lib/wrapped-notify.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
@@ -22,10 +22,11 @@ export function WrappedHomeCard({ S }) {
   const year = homeCardYear(S, wrappedNow())
   if (!year) return null
   return <div className="card wr-home" data-wrapped-home>
-    <CardHead icon="sparkles" eyebrow={t('Your year in openGym')} title={<EmojiText text={t('Your {0} in openGym is ready 🎉', String(year))} />}
+    <CardHead icon="party" eyebrow={t('Your year in openGym')} title={<EmojiText text={t('Your {0} in openGym is ready 🎉', String(year))} />}
       sub={t('Workouts, records and one very honest personality test. Tap to see your year.')}
       action={<button type="button" className="iconbtn wr-x" aria-label={t('Not now')} onClick={() => update(s => { s.wrapped = withYear(s, 'dismissed', year) })}><Icon name="xmark" /></button>} />
-    <Button variant="primary" icon="sparkles" onClick={() => openWrapped(year)}>{t('Show me my year')}</Button>
+    {/* Tinted: the one filled button on Home is today's Start. */}
+    <Button variant="tinted" icon="play" onClick={() => openWrapped(year)}>{t('Show me my year')}</Button>
   </div>
 }
 
@@ -41,10 +42,13 @@ export function WrappedLayer({ ready }) {
   const loc = useLocation()
   const nav = useNavigate()
   const wants = notifyOn(S)
+  // The workout that makes the year worth telling plans it too, not only the next start of the app.
+  const count = S.workouts?.length || 0
+  const enough = useMemo(() => yearReady(useStore.getState().S, wrappedNow().getFullYear()), [count]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return
     syncWrappedNotification(useStore.getState().S, update).catch(() => {})
-  }, [ready, wants]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, wants, enough]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onWrappedNotificationOpen(y => openWrapped(y || homeCardYear(useStore.getState().S, wrappedNow()) || wrappedYears(useStore.getState().S)[0])), [])
   useEffect(() => {
     if (!ready) return

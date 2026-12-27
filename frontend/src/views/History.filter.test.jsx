@@ -42,7 +42,7 @@ it('narrows to an exercise and to dates, counts what is left, and clears again',
   const picker = sheet()
   act(() => button(picker, 'bench press').click())
   expect(rows(host)).toBe(2)
-  expect(host.querySelector('.hdr .sub').textContent).toBe('2 workouts')
+  expect(host.querySelector('.sp-sub').textContent).toBe('2 workouts')
   act(() => button(host, 'Any day').click())
   const dates = sheet()
   act(() => button(dates, 'Last 30 days').click())           // the workouts are from January 2025
@@ -52,4 +52,41 @@ it('narrows to an exercise and to dates, counts what is left, and clears again',
   act(() => button(host.querySelector('.empty-state'), 'Clear filters').click())
   expect(rows(host)).toBe(before)
   expect(button(host, 'Clear filters')).toBeUndefined()
+})
+
+it('finds a workout by its name and by its notes, after the exercises, one pick at a time', () => {
+  const st = useStore.getState().S
+  useStore.setState({ S: { ...st, workouts: st.workouts.map((w, i) => (i === 1 ? { ...w, name: 'Bench focus', note: 'bench felt light' } : w)) } })
+  const host = mount(<History />)
+  const search = q => {
+    const picker = sheet()
+    const input = picker.querySelector('input')
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, q); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    return picker
+  }
+  act(() => button(host, 'Any exercise').click())
+  let picker = search('bench')
+  expect([...picker.querySelectorAll('.lrow-t')].map(x => x.textContent.toLowerCase())).toEqual(['barbell bench press', 'bench focus', 'notes with “bench”'])
+  act(() => button(picker, 'Bench focus').click())
+  expect(rows(host)).toBe(1)
+  act(() => button(host.querySelector('.jn-filters'), 'Bench focus').click())
+  picker = search('knee')
+  act(() => button(picker, 'Notes with').click())
+  expect(rows(host)).toBe(1)                                  // the day note, no workout
+  expect(host.querySelector('.sp-sub').textContent).toBe('0 workouts')
+  act(() => button(host.querySelector('.jn-filters'), 'Notes with “knee”').click())
+  picker = sheet()
+  act(() => button(picker, 'Any exercise').click())
+  expect(rows(host)).toBe(4)
+})
+
+it('has one menu with words in the header: recovery and the report', () => {
+  const host = mount(<History />)
+  const icons = [...host.querySelectorAll('.sp-acts .iconbtn')]
+  expect(icons.map(b => b.getAttribute('aria-label'))).toEqual(['More options'])
+  act(() => icons[0].click())
+  const items = [...sheet().querySelectorAll('.menu-item')]
+  expect(items.map(i => i.querySelector('.tt').textContent)).toEqual(['Log recovery', 'Performance report'])
+  act(() => items[0].click())
+  expect(sheet().querySelector('h3').textContent).toBe('Log recovery')
 })

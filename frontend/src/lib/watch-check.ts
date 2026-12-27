@@ -18,7 +18,7 @@ export interface CheckLink {
   /** Garmin only: its SDK said the watch took the message, and how the last one ended. */
   deliveredAt?: number; lastSend?: string
   heardAt?: number
-  state?: string; picker?: boolean; devices?: GarminDevice[]
+  state?: string; picker?: boolean; bluetooth?: string; devices?: GarminDevice[]
 }
 export interface CheckInput {
   kind: WatchKind
@@ -122,7 +122,7 @@ export function watchDetails (input: CheckInput, { version, environment, channel
     'Send workouts to the watch: ' + (enabled ? 'on' : 'off'),
     ...(link ? steps.map(line) : ['The phone has not answered yet']),
     ...(link?.activated === false ? ['The link to the watch is still starting'] : []),
-    ...(kind === 'garmin' && link ? ['Garmin link: ' + (link.state || 'unknown') + ', watches: ' + (link.devices?.length || 0) + ', last send: ' + (link.lastSend || 'none since the app started')] : []),
+    ...(kind === 'garmin' && link ? ['Garmin link: ' + (link.state || 'unknown') + ', watches: ' + (link.devices?.length || 0) + ', last send: ' + (link.lastSend || 'none since the app started') + (link.bluetooth ? ', Bluetooth: ' + link.bluetooth : '')] : []),
     ...(routines && routines !== 'off' ? ['Routines on the watch: ' + routines] : []),
   ].join('\n')
 }

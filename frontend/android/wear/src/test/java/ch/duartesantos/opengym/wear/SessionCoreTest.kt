@@ -320,9 +320,9 @@ class SessionCoreTest {
     }
 
     @Test fun metricsSetsTextHasAtMostOneDecimalInTheLanguage() {
-        assertEquals("5,2", Metrics.setsText(5.2, java.util.Locale.GERMAN))
-        assertEquals("8", Metrics.setsText(8.0, java.util.Locale.ENGLISH))
-        assertEquals("1.2", Metrics.setsText(0.4 + 0.4 + 0.4, java.util.Locale.ENGLISH))
+        assertEquals("5,2", Metrics.setsText(5.2, ","))
+        assertEquals("8", Metrics.setsText(8.0, ","))
+        assertEquals("1.2", Metrics.setsText(0.4 + 0.4 + 0.4, "."))
     }
 
     @Test fun summaryCountsWorkSetsVolumeAndRecords() {

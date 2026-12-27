@@ -44,7 +44,7 @@ describe('jumping-jack exercise settings', () => {
     expect(labels).toContain('Minutes')
     expect(labels).not.toContain('Reps')
     save()
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sets: 2, min: 5, speed: 8 }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sets: 2, min: 5, speed: 8 }), expect.anything())
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('reps')
   })
 })

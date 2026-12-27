@@ -178,6 +178,9 @@ object WearStore {
 
     val lang: String? get() = _state.value.settings.lang
 
+    /** The decimal sign the phone prints in the app's language; the watch's own until a phone has said (NumberText). */
+    val decimalMark: String get() = NumberText.mark(lang, _state.value.settings.dec, java.text.DecimalFormatSymbols.getInstance().decimalSeparator)
+
     /**
      * The watch says it is there (CheckIn): the phone's Settings then show when it last heard from
      * the watch, the one sign that the two really talk. From the app coming to the front.
@@ -863,7 +866,7 @@ object WearStore {
         val w = _state.value.workout ?: return null
         val at = holdFor?.placeIn(_state.value) ?: return null
         val e = w.entries[at.first]
-        return if ((e.sets[at.second].w ?: 0.0) > 0) loadText(e, holdFor?.w, w.unit) else null
+        return if ((e.sets[at.second].w ?: 0.0) > 0) loadText(e, holdFor?.w, w.unit, decimalMark) else null
     }
 
     fun stopHold() { holdJob?.cancel(); _hold.value = null; holdFor = null; if (::app.isInitialized) Awake.release(HOLD) }

@@ -4,7 +4,170 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
-## v1.4.8 (unreleased)
+## v1.4.10 (unreleased)
+
+**Weights and today's plan**
+- Loadable dumbbells: a lift with two of them now counts your plates for both. A weight on your dumbbell list that there are plates for only once is no longer suggested or stepped to, and the plate line says what is short. A one-arm row still gets it. Works on exercises with Plate loading set to "Per side" and the handle as the base weight (#2304, thanks @Adventurousdonut).
+- A programme's %1RM shows the weight you will really get when you listed your dumbbells or the machine's stack.
+- "Edit for today": changing only the rest, the sets or a note no longer makes the day count as another plan, so the session moves your progression on. A rep ceiling from the Coach also survives any edit of the exercise (#2287, thanks @kurktchiev).
+
+**Coach**
+- When the Coach finds nothing to change, a plan or suggestion that still waits for your answer stays where it is, and the reply shows up next to it (#2288, thanks @Amantux and @S0CloseYetS0Far).
+- "Remember" only says saved when the note really was saved. When the notes are full, it tells you and opens your answers instead of quietly dropping the oldest ones (#2289, thanks @Amantux and @bettercallcaleb).
+
+**Watches**
+- Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
+- Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
+- Amazfit and other Zepp OS watches: on a rest day every routine is in the list by its name, also the one Quick start would start (#2299, thanks @or1is1).
+- Wear OS: the crown turns the Metrics pages (#2268).
+
+**Workout**
+- "Reorder exercises" in the workout's menu: the whole workout as a short list, from any layout. Hold a row or grab its handle and drag it as far as you like (#1957).
+- Add an exercise above the one you are holding, and the seconds still land on the right one. They used to go to the exercise that had moved into its place. The 3-2-1 before a hold that starts by itself also follows a move, a swap or a copied set (#2250, thanks @kurktchiev).
+- A YouTube link that says where to start or stop plays from there: `?t=1m30s`, `start=` and `end=` all work, and one note can hold several parts of the same video. The iPhone app opens YouTube at the start; YouTube itself does not stop at the end (#1430, thanks @kozobrod).
+- The list view starts an animation only once the page has stopped scrolling. Jumping from the first exercise to the last used to wake up every clip in between, which cost battery for nothing (#2258, thanks @dpatrongomez).
+- List view with small animations: tap one to see it big and that exercise stays on the screen. All the others grow too, and that used to push it out of sight. Jumping to an exercise from the row at the top no longer lights up everything on the way (#2253, thanks @dpatrongomez).
+
+**Fixes**
+- Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
+- Pairing the phone with a server profile you just made: "Add them" now brings your rotation or running programme, units, birth year and other settings along, not only the routines and workouts (discussion 1336, thanks @machinemuddles).
+- Plan, the Today widget and the printed plan show the weight Start opens at, not the one the exercise began with. Open an exercise in Plan and it says "Next time" when that isn't the weight you typed (#1985, thanks @triplebrocode).
+- AI Coach on the phone: plain http:// is also accepted for names ending in .internal and .home.arpa, which only exist on home networks. iPhones may still refuse these two; the server's IP address or a .local name works there (#2079, thanks @dmasiero).
+- Share with a friend: the web app on your own server makes an opengym.ch/r link again, like the phone apps. Anyone can open it without an account, and the routine still stays inside the link (#1978, thanks @rodrigobrancaglion).
+- A phone that started without a connection learns what your server offers once it is reachable. API tokens, the shared library and the Coach used to stay missing until the next start (#2038, thanks @TheJotra).
+- Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
+- "All done this week" no longer waits for a day you already did when a Coach week starts next week with the same routine (thanks @himanshujain112 in #2241).
+- CSV import: one date like 12/25/24 now settles day and month for the whole file, so 12/05/24 in it is 5 December and not 12 May. A file that never says stays day first (#2188, #2199, thanks @tuandinh0801).
+- Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
+
+**Look and feel**
+- Home: Start is a real button now, and so is Resume. It is the one thing on the page that shouts; "Show me my year" uses its indoor voice.
+- Home: a finished or running workout keeps its plain name. The tag beside it already says Done or Resume.
+- Never logged a workout? The starter plans open with Full Body on top, marked "Good first plan".
+- "Full Body loaded · Undo" goes away when you start training, instead of lying over your first set.
+- Your first workout comes without the swipe tip. It shows up in the second one, when you know what a tick does.
+- Hit Finish too early? "Keep going" is right there, between saving and discarding.
+- A run or a plank session no longer brags about its 0 kg: not in the lists, on the finish screen, on the share picture or in the copied text.
+- A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
+- The Journal shows its search and filters once there is a note to find.
+- Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
+- Stats on a new profile is one friendly card instead of a column of empty ones: what will be there, when it comes, and the button to get going. The real cards move in after your first workout, and your body weight as soon as you log it. If you already have workouts, or arranged the page yourself, nothing changes.
+- No weigh-in yet? The body weight card is one line with its Log button now, not a range to pick for an empty chart.
+- Progress photos: with large text, Add photos and Take photo stand under each other instead of spilling over their edges.
+- Arabic: the gym check-in no longer calls itself "Sign in".
+- History, Journal, Tools, Programmes and every other page behind a tab have the same bar as Settings now: back says where it goes, the title sits in the middle, the actions at the end.
+- Finish the last planned workout of the week and its dots fill up one by one, with one dry line. On a day with a record, the record gets the stage.
+- Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
+- Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
+
+**Languages**
+- Catalan: toe and foot touches, tiptoe squats, seated ankle work and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
+
+**Self-hosting**
+- The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
+- MCP server: an assistant now reads the note on a routine's exercise, sees a superset or circuit as one block with its name and rounds, and knows whether the week is a planner's or your own rotation. Recent workouts say which have notes (#1350, thanks @kurktchiev).
+
+**Health**
+- Health Connect: treadmill runs and stationary bike rides come in as activities, like on the iPhone. One that lies inside a workout you log here is left out, and the same session from two apps counts once (#1846, thanks @cbao97).
+
+**Reminders**
+- The workout reminder can come on the evening before instead of on the day, with a time of its own (#201, thanks @Exzellius).
+- "Pause workout reminders" keeps the reminder and the nudge quiet until a date you pick, and those days do not count as missed. On your own server this needs the server on this version (#2276, thanks @Skoot99).
+
+## v1.4.9 (2026-12-26)
+
+**From an empty app to your first workout**
+- Tap a starter plan and you see its days and exercises first. One button, "Use this plan", loads it.
+- Pick the weekdays you train right there. The plan begins today or tomorrow with its first routine, instead of somewhere in the middle.
+- Say what you have (gym, dumbbells, bands, nothing or one of your equipment profiles) and the plans that fit come first.
+- Changed your mind? Undo takes the plan back, and days before you loaded it no longer count as missed.
+- No plan yet? Home and Start say so and offer a starter plan, an open workout or building your own.
+- The weigh-in before a workout is asked once a day: with a weight for today, Start goes straight to the workout (first step for #1299).
+
+**A calmer start**
+- The first screen of the phone app says what openGym does and has one clear button to get started. Your own server is one quiet link below.
+- The first start asks one thing at a time: take the tour or skip it.
+- A new profile on a phone without a server starts in the phone's language. Existing profiles keep theirs.
+- A new profile starts with your week and your plan. The other cards come once you have trained, and how strict your streak should be is asked after your third workout. Existing profiles keep every card.
+- The gym check-in card shows on a new Home once you saved a code. Until then it is in Settings under Look & Home.
+- With a rotation, Home shows today's workout first and then one line with what comes next; tap it for the whole round (#1975, thanks @andrew-manger).
+- Your year in openGym comes up once the year has at least ten workouts.
+
+**Exercises and routines**
+- The exercise page starts with your last time, your best and the first steps. Everything you set up once is in one row, "Set up this exercise".
+- The routine editor shows the name and the exercises first; folder, progression, type and note are in "Routine settings". Long names wrap to a second line.
+- Adding an exercise has the same single filter row as the Exercises tab, so the list starts much higher up.
+- Building a routine: add as many exercises as you like, the Done button counts them.
+- Can't find an exercise? Create it right from the search, the name you typed is already filled in.
+- The list says when you last did an exercise, or which routine it is in.
+
+**How long, how heavy, how it went**
+- The start preview says how long this workout usually takes you, or about how long if it is new.
+- Log a past workout starts with your usual time and length, has the full routine list with folders and search, and is on the Start sheet too.
+- Stats, Lifts has a Records list: the heaviest set and best estimated 1RM of every lift, one tap from its history.
+- Recent workouts sit right under the numbers in Stats.
+- Dumbbells logged as each when you meant both? Edit the saved workout and correct it with "Weight means" in the exercise's menu. The numbers you typed stay.
+
+**Tidier settings and menus**
+- Settings, Workout keeps the eight things you change most. Rest, Set rows and Fine-tuning have their own pages, and the search finds every row in its new place.
+- Everything about your streak is on one page, under Look & Home.
+- Plan and History have one menu with words instead of bare icons. Programmes and starter plans are a row under your routines.
+- RIR and RPE are explained where you rate a set.
+- Customize shows one row per card, and the grip to move it is there on phones too (#1980, thanks @andrew-manger).
+
+**Small phones, large text, phone held sideways**
+- Long words, values and names no longer run out of their buttons and rows.
+- Held sideways, the tab bar is lower and nothing hides behind the notch.
+- Filter chips and the Stats tabs are easier to hit.
+
+**Watches**
+- Apple Watch, Wear OS and Zepp write weights the way your language does (62,5 kg in German).
+- Apple Watch: a long exercise name shows in full on "All sets done", and with the largest text the buttons keep their place.
+- In Arabic and Persian the weigh-in number and the keypad on Apple Watch and Wear OS are no longer mirrored.
+
+**Search**
+- On Exercises, the search and the filters stay at the top while you scroll, and the tab bar is out of the way while you type (#2272 by @cubetes, first version in #2273).
+- Exercise cards: the plus sits in the corner of the picture, and the smallest phones show two cards side by side (#2272).
+- Exercise search understands gym words in your language, like KH Bankdrücken, supino reto or rowing barre, and plurals too.
+- Routine search knows short forms like rdl and db.
+- The History filter also finds workouts by name and by your notes.
+- Settings search finds plurals and words typed together, and shows the closest settings when nothing matches exactly.
+
+**During the workout**
+- An exercise you have never done tells you in plain words how to pick a first weight.
+- Ticked a set without a weight? A small line lets you add it with one tap. The set is logged either way.
+- When an exercise is done, Next lights up and says what comes next. After the last one it says Finish workout.
+- A planned backup shows as a Swap button on the exercise until you tick the first set, with Undo (asked for on Discord).
+- The tick and the set numbers are bigger and easier to hit.
+- The device button in the workout header only shows once a watch or a sensor is set up.
+- Enter a weight by tapping plates: tap the plate line under a set and put on what is on the bar. Typing works as before (asked for on Discord).
+- The finish screen names your next workout, and your very first one shows starting numbers instead of records.
+
+**Faster**
+- With years of workouts: the Exercises tab opens in about half the time, a new time range on Stats responds right away, and History scrolls smoother (ideas from #2149 and #2151).
+- Ticking a set no longer makes the phone set up all your reminders again.
+- The app loads less when it starts, and muscle recovery is worked out once instead of on every screen (ideas from #2149 and #2165).
+- A paused circuit rests too, and the Christmas snow hangs still while you train. Both save a little battery.
+- Your own server behind another proxy now sends compressed files (idea from #2152).
+- On a slow connection the app switches to your language sooner.
+
+**Fixed**
+- A hold that comes back after the phone closed the app keeps its alert: Cancel takes it back, and a paused one still rings after Resume (thanks @SanzarRehman in #2270).
+- A workout note from the watch no longer gets lost while that workout is open for editing on the phone.
+- The exercise history estimates your 1RM with the formula you chose, like the exercise page.
+- Editing a saved workout no longer takes away a record badge when dumbbell weights were logged both ways.
+- A screen that cannot be loaded says so instead of staying empty.
+- A routine named with one very long word no longer pushes the list past the edge.
+- iPhone: the time field in "Log body weight" no longer runs off the screen.
+- Undoing a Coach change that removed a routine puts it back in its place in the rotation, and names the planned dates it clears before you confirm.
+- The tour: back goes back a step or closes the card, and a quick double tap no longer skips one.
+- Garmin on iPhone: when openGym may not use Bluetooth, the Garmin page says so and takes you to the settings.
+- English notes and descriptions read correctly when the app is in Arabic, Hebrew or Persian, and the words for left and right no longer touch the minus button of a set.
+- The "First time" badge on the finish screen stays on one line.
+- Back on the check-in screen returns to where you opened it.
+- In Arabic, Hebrew and Persian plus and minus stand in front of the number, and a chosen filter chip stays in view.
+
+### Also new since 1.4.7 (tested as 1.4.8)
 
 **Security: if you run your own server, update it**
 - The server now runs on Node 26.15.1 or newer. Older Node 26 versions have a critical security hole (CVE-2026-143945) that a request can use without signing in. Building the image yourself? A cached older Node now stops the build and tells you to use `--pull` (thanks @Drawmonster for #2265).

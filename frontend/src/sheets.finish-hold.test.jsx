@@ -110,6 +110,23 @@ describe('the Finish sheet', () => {
     expect(S().workouts).toHaveLength(1)
   })
 
+  it('sets still open: Keep going stands between the two and changes nothing', () => {
+    install([{ w: 40, r: 5, done: true }, { w: 40, r: 5, done: false }])
+    act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
+    const host = sheetText()
+    expect([...host.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toEqual(['Finish and save', 'Keep going', 'Discard workout'])
+    const before = S().active
+    tapItem(host, 'Keep going')
+    expect(S().active).toBe(before)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('an empty workout has the way back too', () => {
+    install([])
+    act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
+    expect([...sheetText().querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toContain('Keep going')
+  })
+
   it('keeps the early-finish wording as its message, and Discard calls the screen\'s own discard', () => {
     install([{ w: 40, r: 5, done: true }, { w: 40, r: 5 }, { w: 40, r: 5 }])
     const onDiscard = vi.fn()
