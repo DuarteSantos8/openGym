@@ -32,6 +32,7 @@
     <string name="checkin_title">오늘 컨디션 어때요?</string>
     <string name="complication_desc">지금까지 한 세트, 또는 연속 기록.</string>
     <string name="continue_workout">운동 계속하기</string>
+    <string name="could_not_save">저장할 수 없음</string>
     <string name="crown_hint">바꾸려면 크라운을 돌리세요.</string>
     <string name="discard_workout">운동 버리기</string>
     <string name="discard_workout_q">운동을 버릴까요?</string>

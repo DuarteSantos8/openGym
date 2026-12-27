@@ -32,6 +32,7 @@
     <string name="checkin_title">Hur mår du i dag?</string>
     <string name="complication_desc">Dina set hittills, eller din svit.</string>
     <string name="continue_workout">Fortsätt passet</string>
+    <string name="could_not_save">Kunde inte spara</string>
     <string name="crown_hint">Vrid på kronan för att ändra.</string>
     <string name="discard_workout">Släng passet</string>
     <string name="discard_workout_q">Släng passet?</string>

@@ -72,6 +72,7 @@ object WearStore {
     val keypadOpen = MutableStateFlow(false)
     private val _summary = MutableStateFlow<WorkoutSummary?>(null)
     val summary: StateFlow<WorkoutSummary?> = _summary
+    val finishFailed = MutableStateFlow(false)
     private val _heartRate = MutableStateFlow<Int?>(null)
     val heartRate: StateFlow<Int?> = _heartRate
     // heartRate skips equal values; this counts every reading so the Pulse page redraws on each
@@ -674,6 +675,7 @@ object WearStore {
 
     /** Finish (a 1 s hold on the Overview): saved on the phone, as its Finish and save. */
     fun finish(at: Long = now(), idle: Boolean = false, left: Boolean = false) {
+        finishFailed.value = false
         // Finished mid-hold: the seconds held so far are that set, not lost.
         if (!idle && _hold.value != null) endHold(early = true)
         val before = _state.value
@@ -686,7 +688,10 @@ object WearStore {
         // An idle end is saved at the last set plus rest, but the count runs to now: none sent, the phone estimates.
         val kcal = if (idle) null else _calories.value
         val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
-        if (!PhoneLink.sendBatch(app, listOfNotNull(restHrEvent, hrEvent, event))) return
+        if (!PhoneLink.sendBatch(app, listOfNotNull(restHrEvent, hrEvent, event))) {
+            finishFailed.value = true
+            return
+        }
         if (hadRest) {
             restAfter = null
             setFrom = end
@@ -1097,7 +1102,10 @@ object WearStore {
             activityAt = now(); sensorsResting = false
         }
         _state.value = s
-        if (wasId != s.workout?.id) dropStaleStills(s.workout?.id)
+        if (wasId != s.workout?.id) {
+            dropStaleStills(s.workout?.id)
+            finishFailed.value = false
+        }
         prefs.edit().putString("state", WireJson.encodeToString(SessionState.serializer(), s)).apply()
         if (had != (s.workout != null) || s.workout != null) WorkoutService.sync(app)
         refreshSurfacesSoon()

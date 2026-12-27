@@ -32,6 +32,7 @@
     <string name="checkin_title">Bagaimana kabarmu hari ini?</string>
     <string name="complication_desc">Set kamu sejauh ini, atau streak-mu.</string>
     <string name="continue_workout">Lanjutkan latihan</string>
+    <string name="could_not_save">Tidak dapat menyimpan</string>
     <string name="crown_hint">Putar tombol crown untuk mengubahnya.</string>
     <string name="discard_workout">Buang latihan</string>
     <string name="discard_workout_q">Buang sesi latihan?</string>

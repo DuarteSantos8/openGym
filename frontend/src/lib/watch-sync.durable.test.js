@@ -643,4 +643,145 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(workoutHr).toHaveBeenCalledTimes(1)
     expect(ack).toHaveBeenCalledWith({ ids: ['whr-reopen'] })
   })
+
+  it('keeps non-finish saved workoutHr pending across reopen with Watch sync disabled', async () => {
+    const T = 1_700_000_000_000
+    let S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-saved-reopen', start: T, end: T + 60e3, entries: [] }],
+      modules: { watch: false },
+    }
+    let queue = [
+      { id: 'whr-saved-reopen', type: 'workoutHr', _src: 'wear', wid: 'w-saved-reopen', at: T + 60e3, hr: { avg: 143, max: 163, n: 1 }, samples: [[T + 15e3, 143]] },
+    ]
+    const ack = vi.fn(async ({ ids }) => {
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const workoutHr = vi.fn()
+    let reopenOnce = true
+    writeWatchPrefs({ enabled: false })
+    _setWatchPluginForTest(plugin, () => ({
+      S,
+      ready: true,
+      saveNow: async () => {
+        if (reopenOnce) {
+          reopenOnce = false
+          S = {
+            unit: 'kg',
+            active: { id: 'w-saved-reopen', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+            workouts: [],
+            modules: { watch: false },
+          }
+        }
+        return true
+      },
+    }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+
+    await drainWatchEvents()
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain('whr-saved-reopen')
+
+    await drainWatchEvents()
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain('whr-saved-reopen')
+
+    S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-saved-reopen', start: T, end: T + 90e3, entries: [] }],
+      modules: { watch: false },
+    }
+    await drainWatchEvents()
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledWith({ ids: ['whr-saved-reopen'] })
+  })
+
+  it('keeps batched finish workoutHr pending when its workout reopens during decision persistence', async () => {
+    const T = 1_700_000_000_000
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-batch-reopen', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    let queue = [
+      { id: 'whr-batch-reopen', type: 'workoutHr', _src: 'wear', wid: 'w-batch-reopen', finishId: 'fin-batch-reopen', at: T + 60e3, hr: { avg: 144, max: 164, n: 1 }, samples: [[T + 15e3, 144]] },
+      { id: 'fin-batch-reopen', type: 'finish', wid: 'w-batch-reopen', at: T + 60e3 },
+    ]
+    const ack = vi.fn(async ({ ids }) => {
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const workoutHr = vi.fn()
+    const finish = vi.fn(() => {
+      S = { unit: 'kg', active: null, workouts: [{ id: 'w-batch-reopen', start: T, end: T + 60e3, entries: [] }] }
+      return true
+    })
+    const edit = fn => {
+      const next = JSON.parse(JSON.stringify(S))
+      const ok = !!fn(next)
+      if (ok) S = next
+      return ok
+    }
+    let reopenOnce = true
+    mocks.onWrite = async name => {
+      if (name === 'opengym-watch-finishes.json' && reopenOnce) {
+        reopenOnce = false
+        S = {
+          unit: 'kg',
+          active: { id: 'w-batch-reopen', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+          workouts: [],
+          modules: { watch: false },
+        }
+        writeWatchPrefs({ enabled: false })
+      }
+    }
+    _setWatchPluginForTest(plugin, () => ({ S, ready: true, saveNow: async () => true }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, edit })
+    bindWatchActions({ setDone: vi.fn(), finish })
+
+    await drainWatchEvents()
+    expect(finish).toHaveBeenCalledTimes(1)
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledWith({ ids: ['fin-batch-reopen'] })
+    expect(ackedIds()).not.toContain('whr-batch-reopen')
+
+    await drainWatchEvents()
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).toHaveBeenCalledTimes(1)
+    expect(ackedIds()).not.toContain('whr-batch-reopen')
+
+    S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-batch-reopen', start: T, end: T + 90e3, entries: [] }],
+      modules: { watch: false },
+    }
+    await drainWatchEvents()
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledTimes(2)
+    expect(ack).toHaveBeenLastCalledWith({ ids: ['whr-batch-reopen'] })
+  })
 })

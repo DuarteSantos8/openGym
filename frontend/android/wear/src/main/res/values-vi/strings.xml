@@ -32,6 +32,7 @@
     <string name="checkin_title">Hôm nay bạn thế nào?</string>
     <string name="complication_desc">Số hiệp đến giờ, hoặc chuỗi tuần của bạn.</string>
     <string name="continue_workout">Tiếp tục buổi tập</string>
+    <string name="could_not_save">Không thể lưu</string>
     <string name="crown_hint">Xoay núm để thay đổi.</string>
     <string name="discard_workout">Hủy buổi tập</string>
     <string name="discard_workout_q">Hủy buổi tập?</string>

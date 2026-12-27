@@ -32,6 +32,7 @@
     <string name="checkin_title">Kaip šiandien jautiesi?</string>
     <string name="complication_desc">Tavo atlikti priėjimai arba serija.</string>
     <string name="continue_workout">Tęsti treniruotę</string>
+    <string name="could_not_save">Nepavyko išsaugoti</string>
     <string name="crown_hint">Pasuk karūnėlę, kad pakeistum.</string>
     <string name="discard_workout">Atšaukti treniruotę</string>
     <string name="discard_workout_q">Atsisakyti treniruotės?</string>

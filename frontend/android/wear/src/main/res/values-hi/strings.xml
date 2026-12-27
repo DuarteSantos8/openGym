@@ -32,6 +32,7 @@
     <string name="checkin_title">आज कैसे हो?</string>
     <string name="complication_desc">अब तक के सेट, या आपकी स्ट्रीक।</string>
     <string name="continue_workout">वर्कआउट जारी रखें</string>
+    <string name="could_not_save">सहेज नहीं सका</string>
     <string name="crown_hint">बदलने के लिए क्राउन घुमाएँ।</string>
     <string name="discard_workout">वर्कआउट छोड़ें</string>
     <string name="discard_workout_q">वर्कआउट छोड़ें?</string>

@@ -32,6 +32,7 @@
     <string name="checkin_title">วันนี้เป็นยังไงบ้าง?</string>
     <string name="complication_desc">เซ็ตที่ทำแล้ว หรือสถิติต่อเนื่องของคุณ</string>
     <string name="continue_workout">ออกกำลังกายต่อ</string>
+    <string name="could_not_save">บันทึกไม่ได้</string>
     <string name="crown_hint">หมุนเม็ดมะยมเพื่อเปลี่ยน</string>
     <string name="discard_workout">ทิ้งการออกกำลังกายนี้</string>
     <string name="discard_workout_q">ทิ้งการออกกำลังกายนี้?</string>

@@ -32,6 +32,7 @@
     <string name="checkin_title">Jak se dnes máš?</string>
     <string name="complication_desc">Dosavadní série, nebo tvoje řada týdnů.</string>
     <string name="continue_workout">Pokračovat v tréninku</string>
+    <string name="could_not_save">Nepodařilo se uložit</string>
     <string name="crown_hint">Otoč korunkou a změníš to.</string>
     <string name="discard_workout">Zahodit trénink</string>
     <string name="discard_workout_q">Zahodit trénink?</string>

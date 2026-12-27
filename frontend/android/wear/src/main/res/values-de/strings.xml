@@ -32,6 +32,7 @@
     <string name="checkin_title">Wie geht\'s dir heute?</string>
     <string name="complication_desc">Deine Sätze bisher oder deine Serie.</string>
     <string name="continue_workout">Weitertrainieren</string>
+    <string name="could_not_save">Konnte nicht gespeichert werden</string>
     <string name="crown_hint">Dreh an der Krone, um es zu ändern.</string>
     <string name="discard_workout">Training verwerfen</string>
     <string name="discard_workout_q">Training verwerfen?</string>

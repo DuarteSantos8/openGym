@@ -32,6 +32,7 @@
     <string name="checkin_title">Miten voit tänään?</string>
     <string name="complication_desc">Tähänastiset sarjasi tai putkesi.</string>
     <string name="continue_workout">Jatka treeniä</string>
+    <string name="could_not_save">Ei voitu tallentaa</string>
     <string name="crown_hint">Muuta kääntämällä kruunua.</string>
     <string name="discard_workout">Hylkää treeni</string>
     <string name="discard_workout_q">Hylätäänkö treeni?</string>

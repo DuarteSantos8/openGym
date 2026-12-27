@@ -1213,6 +1213,7 @@ fun HoldView(start: Long, end: Long) {
 fun OverviewPage(onScreen: Boolean) {
     val s by WearStore.state.collectAsState()
     val hold by WearStore.hold.collectAsState()
+    val finishFailed by WearStore.finishFailed.collectAsState()
     val w = s.workout ?: return
     val sync = rememberSync()
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -1248,6 +1249,9 @@ fun OverviewPage(onScreen: Boolean) {
         }
         item { SyncLine(sync, heard = s.synced, modifier = Modifier.padding(top = 6.dp)) }
         item { HoldToFinish(Modifier.padding(top = 4.dp)) { WearStore.finish() } }
+        if (finishFailed) item {
+            Text(stringResource(R.string.could_not_save), color = Og.Red, fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
         if (SessionCore.canNote(s) && !ambient) item { NoteButton(SessionCore.shownNote(s)) }
         item { RowButton(stringResource(R.string.discard_workout), Modifier.fillMaxWidth(), tint = Og.Red) { confirmDiscard = true } }
     }

@@ -33,6 +33,7 @@
     <string name="checkin_title">How are you today?</string>
     <string name="complication_desc">Your sets so far, or your streak.</string>
     <string name="continue_workout">Continue workout</string>
+    <string name="could_not_save">Could not save</string>
     <string name="crown_hint">Turn the crown to change it.</string>
     <string name="discard_workout">Discard workout</string>
     <string name="discard_workout_q">Discard workout?</string>

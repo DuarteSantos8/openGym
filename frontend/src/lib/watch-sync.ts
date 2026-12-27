@@ -884,25 +884,30 @@ const persistRejectedFinishAsync = async (finishId: string | null | undefined): 
   return false
 }
 const PENDING_HR_FINISHES_KEY = 'gym_watch_pending_hr_finishes'
-const pendingHrFinishesMem = new Map<string, [string, string]>()
-const readPendingHrFinishes = (): Record<string, [string, string]> => {
+const pendingHrFinishesMem = new Map<string, [string | null, string]>()
+const readPendingHrFinishes = (): Record<string, [string | null, string]> => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(PENDING_HR_FINISHES_KEY) as string)
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
-    const out: Record<string, [string, string]> = {}
+    const out: Record<string, [string | null, string]> = {}
     for (const [k, entry] of Object.entries(v)) {
-      if (Array.isArray(entry) && typeof entry[0] === 'string' && entry[0] && typeof entry[1] === 'string' && entry[1]) {
-        out[k] = [entry[0], entry[1]]
+      if (Array.isArray(entry) && (entry[0] === null || (typeof entry[0] === 'string' && entry[0])) && typeof entry[1] === 'string' && entry[1]) {
+        out[k] = [entry[0] === null ? null : entry[0], entry[1]]
       }
     }
     return out
   } catch { return {} }
 }
-const notePendingHrFinish = (hrId: string | null | undefined, finishId: string | null | undefined, wid: string | null | undefined): void => {
-  if (!hrId || !finishId || !wid) return
-  pendingHrFinishesMem.set(hrId, [finishId, wid])
-  const next = { ...readPendingHrFinishes(), [hrId]: [finishId, wid] as [string, string] }
+const notePendingSavedHr = (hrId: string | null | undefined, finishId: string | null | undefined, wid: string | null | undefined): void => {
+  if (!hrId || !wid) return
+  const pending: [string | null, string] = [finishId || null, wid]
+  pendingHrFinishesMem.set(hrId, pending)
+  const next = { ...readPendingHrFinishes(), [hrId]: pending }
   try { localStorage.setItem(PENDING_HR_FINISHES_KEY, JSON.stringify(next)) } catch { /* in-memory pin still holds */ }
+}
+const notePendingHrFinish = (hrId: string | null | undefined, finishId: string | null | undefined, wid: string | null | undefined): void => {
+  if (!finishId) return
+  notePendingSavedHr(hrId, finishId, wid)
 }
 const hasPendingHrFinish = (hrId: string | null | undefined, finishId: string | null | undefined, wid: string | null | undefined): boolean => {
   if (!hrId || !finishId || !wid) return false
@@ -910,6 +915,12 @@ const hasPendingHrFinish = (hrId: string | null | undefined, finishId: string | 
   if (mem && mem[0] === finishId && mem[1] === wid) return true
   const stored = readPendingHrFinishes()[hrId]
   return Boolean(stored && stored[0] === finishId && stored[1] === wid)
+}
+const hasPendingSavedHr = (hrId: string | null | undefined, wid: string | null | undefined): boolean => {
+  if (!hrId || !wid) return false
+  const mem = pendingHrFinishesMem.get(hrId)
+  if (mem && mem[1] === wid) return true
+  return readPendingHrFinishes()[hrId]?.[1] === wid
 }
 const clearPendingHrFinish = (hrId: string | null | undefined): void => {
   if (!hrId) return
@@ -1089,7 +1100,7 @@ type RunOutcome =
   | { kind: 'done'; ev: WatchEvent; alsoDone?: WatchEvent[] }
   | { kind: 'pending'; ev: WatchEvent; promise: Promise<unknown> }
   | { kind: 'storageRetry'; ev: WatchEvent }
-  | { kind: 'workoutHr'; ev: WatchEvent; target: LiveWorkout }
+  | { kind: 'workoutHr'; ev: WatchEvent; target: LiveWorkout; savedTarget: boolean }
   | { kind: 'rejectFinish'; ev: WatchEvent; alsoDone?: WatchEvent[]; targetWid: string | null; notifyIdleKept?: boolean }
   | { kind: 'finishWithHr'; ev: WatchEvent; hrEvents: WatchEvent[]; finishArgs: FinishArgs; targetWid: string | null; saveWorkout: boolean }
   | { kind: 'error'; ev: WatchEvent }
@@ -1129,13 +1140,15 @@ function holdEventForRetry (ev: WatchEvent, now: number): void {
   rerunDelayMs = rerunDelayMs == null ? delay : Math.min(rerunDelayMs, delay)
 }
 
+function savedWorkoutForHr (S: WatchProfile | null | undefined, wid: string | null | undefined): LiveWorkout | null {
+  if (!S || !wid || !Array.isArray(S.workouts)) return null
+  return S.workouts.find(x => x && x.id === wid) ?? null
+}
+
 function targetWorkoutForHr (S: WatchProfile | null | undefined, wid: string | null | undefined): LiveWorkout | null {
-  if (!S || !wid) return null
-  if (Array.isArray(S.workouts)) {
-    const w = S.workouts.find(x => x && x.id === wid)
-    if (w) return w
-  }
-  if (S.active && S.active.editingWorkoutId == null && S.active.id === wid) return S.active
+  const saved = savedWorkoutForHr(S, wid)
+  if (saved) return saved
+  if (S?.active && S.active.editingWorkoutId == null && S.active.id === wid) return S.active
   return null
 }
 
@@ -1223,6 +1236,8 @@ function runEvent (
   // A workout finished on the phone while the watch was away: its later ticks still count.
   const saved = !ours && ev.wid && Array.isArray(S?.workouts) ? S.workouts.find(w => w && w.id === ev.wid) : null
   const wid = typeof ev.wid === 'string' && ev.wid ? ev.wid : null
+  const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
+  const retainSavedHr = ev.type === 'workoutHr' && (hasPendingSavedHr(ev.id, wid) || Boolean(finishId && isAcceptedFinish(finishId, wid)))
   if (ours && wid) noteSeen(seen, wid)
   // A workout the watch started whose start has not got here yet (it overtook it, or the start is
   // still on its way): the event waits in the queue, unacknowledged, until it has. Not forever:
@@ -1239,7 +1254,7 @@ function runEvent (
   // However long that takes: a workout left open on the phone for days (forgotten workouts
   // switched off) used to cost every workout done at the wrist meanwhile once two days had passed.
   if (ev.type === 'start' && !had && A && wid && A.id !== wid) return { kind: 'skip' }
-  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || (isAllowedWorkoutHrSource(ev) && (saved || watchSyncEnabled(S)))))) claim(ev)
+  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || (isAllowedWorkoutHrSource(ev) && (saved || watchSyncEnabled(S) || retainSavedHr))))) claim(ev)
   // An action that throws (a screen caught between two workouts, a state nobody foresaw) must
   // not stop the queue for good: the event is tried again on the next drains, and after
   // POISON_TRIES it is let go of, so the sets behind it still get through.
@@ -1349,9 +1364,9 @@ function runEvent (
       const savedWorkout = !liveOurs && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
       const target = liveOurs ? A : savedWorkout
       if (!target) return { kind: 'done', ev }
-      if (!savedWorkout && !watchSyncEnabled(S)) return { kind: 'done', ev }
+      if (!savedWorkout && !watchSyncEnabled(S) && !retainSavedHr) return { kind: 'done', ev }
+      if (liveOurs && retainSavedHr && !finishId) return { kind: 'skip' }
       if (hrSrc === 'unverified') return { kind: 'skip' }
-      const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
       if (finishId) {
         const pendingDecision = pendingFinishDecisions.get(finishId)
         if (pendingDecision) {
@@ -1366,7 +1381,9 @@ function runEvent (
         }
         if (isRejectedFinish(finishId)) return { kind: 'done', ev }
         if (savedWorkout && (isAcceptedFinish(finishId, wid, savedWorkout) || hasPendingHrFinish(ev.id, finishId, wid))) {
-          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : { kind: 'workoutHr', ev, target: savedWorkout }
+          if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
+          notePendingSavedHr(ev.id, finishId, wid)
+          return { kind: 'workoutHr', ev, target: savedWorkout, savedTarget: true }
         }
         if (isAcceptedFinishForOtherWorkout(finishId, wid)) return { kind: 'done', ev }
         const sameIdFinish = batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))
@@ -1388,7 +1405,8 @@ function runEvent (
         return { kind: 'skip' }
       }
       if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
-      return { kind: 'workoutHr', ev, target }
+      if (savedWorkout) notePendingSavedHr(ev.id, finishId, wid)
+      return { kind: 'workoutHr', ev, target, savedTarget: Boolean(savedWorkout) }
     } else if (ev.type === 'finish') {
       if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
       const deferred = pendingFinishHr.get(ev.id)
@@ -1525,12 +1543,22 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
         }
         if (!stopped && !deferFinishHr && canPublishHr) {
           applyingWatch = true
-          const target = targetWorkoutForHr(getState()?.S, res.targetWid)
           for (const hrEv of res.hrEvents) {
             if (!res.targetWid || hrEv.wid !== res.targetWid) { finishEvent(hrEv, applied, done, now); continue }
             if (isStorageBackedOff(hrEv, now)) continue
+            const curS = getState()?.S
+            const target = savedWorkoutForHr(curS, res.targetWid)
+            if (!target) {
+              if (curS?.active && !curS.active.editingWorkoutId && curS.active.id === res.targetWid) {
+                notePendingHrFinish(hrEv.id, pendingFinishIdOf(hrEv, res.ev.id), res.targetWid)
+                stopped = true
+                break
+              }
+              finishEvent(hrEv, applied, done, now)
+              continue
+            }
             let hrRes: RunOutcome
-            try { hrRes = target ? applyWorkoutHrEvent(hrEv, target) : { kind: 'done', ev: hrEv } } catch { hrRes = { kind: 'error', ev: hrEv } }
+            try { hrRes = applyWorkoutHrEvent(hrEv, target) } catch { hrRes = { kind: 'error', ev: hrEv } }
             if (hrRes.kind === 'break') { stopped = true; break }
             if (hrRes.kind === 'pending') { notePendingHrFinish(hrEv.id, pendingFinishIdOf(hrEv, res.ev.id), res.targetWid); void hrRes.promise.catch(() => {}); rerunSoon = true; stopped = true; break }
             if (hrRes.kind === 'error') {
@@ -1592,6 +1620,7 @@ async function applyEventsAsyncInner (
       const finishId = typeof res.ev.finishId === 'string' && res.ev.finishId ? res.ev.finishId : null
       const curLive = Boolean(evWid && curS?.active && !curS.active.editingWorkoutId && curS.active.id === evWid)
       const curSaved = evWid && !curLive && Array.isArray(curS?.workouts) ? curS!.workouts.find(w => w && w.id === evWid) ?? null : null
+      if (res.savedTarget && curLive) continue
       if (finishId) {
         if (!curSaved) {
           // Workout was reopened as active while waiting on saveStoreNow: keep HR pending.
@@ -1707,12 +1736,22 @@ async function applyEventsAsyncInner (
             continue
           }
           applyingWatch = true
-          const target = targetWorkoutForHr(getState()?.S, res.targetWid)
           for (const hrEv of res.hrEvents) {
             if (!res.targetWid || hrEv.wid !== res.targetWid) { finishEvent(hrEv, applied, done, now); continue }
             if (isStorageBackedOff(hrEv, now)) continue
+            const curS = getState()?.S
+            const target = savedWorkoutForHr(curS, res.targetWid)
+            if (!target) {
+              if (curS?.active && !curS.active.editingWorkoutId && curS.active.id === res.targetWid) {
+                notePendingHrFinish(hrEv.id, pendingFinishIdOf(hrEv, res.ev.id), res.targetWid)
+                stopped = true
+                break
+              }
+              finishEvent(hrEv, applied, done, now)
+              continue
+            }
             let hrRes: RunOutcome
-            try { hrRes = target ? applyWorkoutHrEvent(hrEv, target) : { kind: 'done', ev: hrEv } } catch { hrRes = { kind: 'error', ev: hrEv } }
+            try { hrRes = applyWorkoutHrEvent(hrEv, target) } catch { hrRes = { kind: 'error', ev: hrEv } }
             if (hrRes.kind === 'break') { stopped = true; break }
             if (hrRes.kind === 'error') {
               applyingWatch = false
