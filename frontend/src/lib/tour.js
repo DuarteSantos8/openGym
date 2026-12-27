@@ -215,10 +215,16 @@ export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0, left: sideL
   const minLeft = sideL + EDGE
   const left = Math.round(Math.min(Math.max(minLeft, vw - sideR - EDGE - card.w), Math.max(minLeft, hole ? hole.left + hole.width / 2 - card.w / 2 : (vw + sideL - sideR - card.w) / 2)))
   if (!hole) return { top: Math.round(clampTop((vh - card.h) / 2)), left, side: 'center', arrow: null }
-  const arrow = Math.round(Math.min(card.w - 22, Math.max(22, hole.left + hole.width / 2 - left)))
+  // Past the fold of a half-open iPhone Duo the card can stand well beside the hole, or below a gap:
+  // no arrow then, it would point at something else.
+  const to = hole.left + hole.width / 2 - left
+  const arrow = to < -22 || to > card.w + 22 ? null : Math.round(Math.min(card.w - 22, Math.max(22, to)))
   const below = vh - bottom - EDGE - (hole.top + hole.height + GAP)
   const above = hole.top - GAP - minTop
-  if (below >= card.h) return { top: Math.round(hole.top + hole.height + GAP), left, side: 'below', arrow }
+  if (below >= card.h) {
+    const y = hole.top + hole.height + GAP
+    if (vh - bottom - EDGE - Math.max(y, minTop) >= card.h) return { top: Math.round(Math.max(y, minTop)), left, side: 'below', arrow: y < minTop ? null : arrow }
+  }
   if (above >= card.h) return { top: Math.round(hole.top - GAP - card.h), left, side: 'above', arrow }
   return below >= above
     ? { top: Math.round(clampTop(hole.top + hole.height + GAP)), left, side: 'below', arrow: null }

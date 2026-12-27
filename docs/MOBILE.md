@@ -721,7 +721,7 @@ it after every web-code change before building natively.
 camera sit beside the page there, so anything `position:fixed` in the stylesheet has to add the side
 insets (`--sal`, `--sar`; `--ctl-l` for something you tap). Held half open, `FoldObserver.swift`
 tells the page where the fold is and the rest timer, sheets and dialogs move past it. The tab bar
-stands in the status column at the side (`lib/tabbar-side.js`). To try
+stands in the status column at the side (`lib/tabbar-side.ts`). To try
 it, pick the iPhone Duo simulator in Xcode and use the open, close, rotate and fold buttons in Device
 Hub.
 

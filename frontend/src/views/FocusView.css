@@ -122,7 +122,9 @@
   :root[data-fold="x"] :is(.workout-swipe-card,.workout-swipe-preview,.focus-view):has(>.workout-demo:not(:empty)){
     grid-template-columns:calc(var(--native-fold-x) - var(--native-fold-w,0px) - var(--sal) - var(--pad)) minmax(0,1fr);
     column-gap:var(--native-fold-w,0px);
+    direction:ltr;   /* the fold is a place on the screen, whichever way the language runs */
   }
+  :root[data-fold="x"][dir="rtl"] :is(.workout-swipe-card,.workout-swipe-preview,.focus-view):has(>.workout-demo:not(:empty))>*{direction:rtl}
 }
 /* Pair the two primary fields on the wide display. Extra rows, bands and
    effort still get a full line, and large text can wrap the pair. */

@@ -13,7 +13,8 @@ import { accentValue, applyAccent } from './lib/accent.js'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
-import { statusColumn, tabsOnSide, useRightInset, useWideScreen } from './lib/tabbar-side.js'
+import { statusColumn, tabsOnSide } from './lib/tabbar-side.ts'
+import { useRightInset, useWideScreen } from './lib/use-tabbar-side.js'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
@@ -376,7 +377,7 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps
 
   const authed = user || isGuest
-  // The tab bar in a column on the right edge of a wide screen (lib/tabbar-side.js): a class on the
+  // The tab bar in a column on the right edge of a wide screen (lib/tabbar-side.ts): a class on the
   // body, so the page, the rest bar and the toast make room for it there instead of at the bottom.
   // iPhone Duo closed is taller than wide, but its right edge is the system's column all the same.
   const wide = useWideScreen()

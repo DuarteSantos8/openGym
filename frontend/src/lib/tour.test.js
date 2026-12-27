@@ -205,6 +205,13 @@ describe('placeCard', () => {
     expect(placeCard({ top: 100, left: 380, width: 16, height: 40 }, { w: 300, h: 150 }, v).left).toBeLessThanOrEqual(466 - 70 - 300)
     expect(placeCard(null, { w: 300, h: 150 }, v).left).toBe(48)
   })
+  it('stays past the fold of a half-open iPhone Duo, without an arrow at nothing', () => {
+    const book = { vw: 951, vh: 669, left: 496, right: 84 }
+    const beside = placeCard({ top: 100, left: 40, width: 200, height: 50 }, { w: 339, h: 160 }, book)
+    expect(beside).toMatchObject({ left: 512, arrow: null })
+    const table = placeCard({ top: 100, left: 200, width: 200, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 951, top: 496, bottom: 30 })
+    expect(table).toMatchObject({ top: 512, side: 'below', arrow: null })
+  })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {

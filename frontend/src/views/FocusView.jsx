@@ -1,7 +1,7 @@
 import { TempoTag, tempoGuideSheet, RepHoldTag, repHoldGuideSheet } from '../components/Tempo.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, guideReps } from '../lib/tempo.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
@@ -142,13 +142,20 @@ export default function FocusView({
   // Avoid loading an invisible clip on phones. Keep this slot mounted across
   // folds so the set editor never changes position in React's child list.
   const [wide, setWide] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia?.('(min-width: 550px)')
-    if (!query) return
-    const sync = () => setWide(query.matches)
+  const root = useRef(null)
+  useLayoutEffect(() => {
+    // The width FocusView.css splits at (its @container), not the window's: the side insets count.
+    const el = root.current?.closest('.workout-swipe-stack') || root.current
+    if (!el) return
+    const sync = () => setWide(el.getBoundingClientRect().width >= 520)
     sync()
-    query.addEventListener?.('change', sync)
-    return () => query.removeEventListener?.('change', sync)
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', sync)
+      return () => window.removeEventListener('resize', sync)
+    }
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [])
   const live = useStore(state => state.S)
   const S = exView(sessionGymView(live), live.active.entries[entryIdx]?.id)
@@ -330,7 +337,7 @@ export default function FocusView({
   })
   }
 
-  return <div className="focus-view" data-testid="focus-view">
+  return <div className="focus-view" data-testid="focus-view" ref={root}>
     <div className="workout-demo">{wide && <Media key={entry.id} ex={ex} notes={entry.target?.notes} minimizable />}</div>
     <div className="focus-card">
       {unit.length > 1 && <div className="focus-superset-inline">

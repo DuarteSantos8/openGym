@@ -10,12 +10,10 @@ dir = File.expand_path('../App', __dir__)
 podfile = File.join(dir, 'Podfile')
 lines = File.readlines(podfile)
 kept = lines.reject { |l| l.include?("pod '#{POD}'") }
-if kept.length == lines.length
-  puts "#{POD} is not in the Podfile"
-else
-  File.write(podfile, kept.join)
-  # GitHub drops a clone now and then (ios.yml, "pod install retried").
-  ok = 3.times.any? { |i| sleep 20 if i > 0; system('pod', 'install', chdir: dir) }
-  abort 'pod install failed' unless ok
-  puts "left out #{POD}: simulator only"
-end
+puts "#{POD} is not in the Podfile" if kept.length == lines.length
+File.write(podfile, kept.join) if kept.length != lines.length
+# Every time, also when the line is gone already: an earlier run may have failed right here.
+# GitHub drops a clone now and then (ios.yml, "pod install retried").
+ok = 3.times.any? { |i| sleep 20 if i > 0; system('pod', 'install', chdir: dir) }
+abort 'pod install failed' unless ok
+puts "left out #{POD}: simulator only"

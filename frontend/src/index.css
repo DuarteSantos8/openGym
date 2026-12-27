@@ -115,8 +115,8 @@
   --sas:var(--sal);--sae:var(--sar);
   /* iPhone Duo held half open (ios FoldObserver.swift): where the part past the fold starts.
      --native-fold-x for a fold running top to bottom (like a book), --native-fold-y for one
-     running side to side (stood on a table), --native-fold-w how wide the first one is. Both are unset while it is flat or closed, and on
-     every other device. What you tap moves past the fold, the page itself stays where it is:
+     running side to side (stood on a table), --native-fold-w how wide the first one is. All are
+     unset while it is flat or closed, and on every other device. What you tap moves past the fold, the page itself stays where it is:
      --ctl-l is the left edge the bars, sheets and dialogs keep clear of. */
   --fold-y:var(--native-fold-y,0px);
   --ctl-l:max(var(--sal),var(--native-fold-x,0px));
@@ -2463,7 +2463,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
      under the notch, hence the inset here too */
-  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
+  /* The fold caps it too, unless a keyboard is up: that takes the half below the fold, and the
+     sheet stands above it (min(1px,…)*9999 lifts the cap then). */
+  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px),calc(100dvh - var(--fold-y) - 8px + min(1px,var(--picker-keyboard-bottom,0px))*9999));
 }
 /* Android 15: the window is not resized for the soft keyboard, the app passes the height it
    covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.js). Every
@@ -4997,7 +4999,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .e1-range { white-space: nowrap; }
 
 /* ------------------------------------------------ tab bar on the right -- */
-/* A screen wider than it is tall (a phone on its side, a foldable opened; lib/tabbar-side.js,
+/* A screen wider than it is tall (a phone on its side, a foldable opened; lib/tabbar-side.ts,
    body.tabbar-side from App.jsx): the tabs stand in a column on the right edge, and the page keeps
    its whole height. The right edge whatever the language's direction: it is where the thumb
    holding the phone is. Last in the file, so it wins over the bottom bar. */

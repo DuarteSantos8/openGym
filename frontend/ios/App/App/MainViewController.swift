@@ -119,7 +119,11 @@ class MainViewController: CAPBridgeViewController {
         let tall = recording || calls.calls.contains { !$0.hasEnded }
         guard tall != islandTall, let web = webView else { return }
         web.evaluateJavaScript("document.documentElement.classList.toggle('island-tall',\(tall))") { [weak self] _, error in
-            if error == nil { self?.islandTall = tall }
+            guard error == nil else { return }
+            self?.islandTall = tall
+            // It may have changed again while the script ran, and that report was compared with the
+            // state before this one: look once more (nothing happens when it is still the same).
+            self?.reportIsland()
         }
     }
 

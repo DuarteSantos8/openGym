@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { statusColumn, tabsOnSide } from './tabbar-side.js'
+import { statusColumn, tabsOnSide } from './tabbar-side.ts'
 
 describe("a right edge that is the system's status column", () => {
   it('is told from a camera cutout by its width', () => {

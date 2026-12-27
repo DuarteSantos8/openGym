@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { WIDE_QUERY, useWideScreen } from './tabbar-side.js'
+import { WIDE_QUERY } from './tabbar-side.ts'
+import { useWideScreen } from './use-tabbar-side.js'
 
 // A screen that turns: matchMedia answers for WIDE_QUERY and tells its listeners when it changes.
 function screen(wide) {

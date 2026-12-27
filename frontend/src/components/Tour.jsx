@@ -235,15 +235,18 @@ export function commitPlan(id) {
 
 /* ---------------- the frame ---------------- */
 
-// The insets the phone keeps for itself (index.css --sat/--sab, --sal/--sar), read once through a probe.
-function safeInsets() {
+// What the phone keeps for itself (index.css --sat/--sab, --sal/--sar) and where the cards may start
+// on a half-open iPhone Duo (--ctl-l, --fold-y). The probe stays on the page while the tour runs:
+// a phone turned or folded meanwhile changes them.
+function insetProbe() {
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px);padding-left:var(--sal,0px);padding-right:var(--sar,0px)'
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px);padding-left:var(--sal,0px);padding-right:var(--sar,0px);margin-left:var(--ctl-l,0px);margin-top:var(--fold-y,0px)'
   document.body.appendChild(probe)
-  const cs = getComputedStyle(probe)
-  const out = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0 }
-  probe.remove()
-  return out
+  return probe
+}
+function readInsets(probe) {
+  const cs = getComputedStyle(probe), px = v => parseFloat(v) || 0
+  return { top: px(cs.paddingTop), bottom: px(cs.paddingBottom), left: px(cs.paddingLeft), right: px(cs.paddingRight), cardLeft: px(cs.marginLeft), cardTop: px(cs.marginTop) }
 }
 
 // The band of the screen a spotlight can be in: between the phone's insets, above the keyboard
@@ -254,7 +257,8 @@ function viewBand(insets) {
   const vTop = vv ? vv.offsetTop || 0 : 0
   const vH = vv ? vv.height : ih
   const keyboard = vv && ih - vH > 120
-  return { vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom, left: insets.left, right: insets.right }
+  return { vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom, left: insets.left, right: insets.right,
+    cardLeft: Math.max(insets.left, insets.cardLeft), cardTop: Math.max(insets.top, vTop, insets.cardTop) }
 }
 
 // The band as visiblePart reads it: its top and bottom edges.
@@ -349,7 +353,9 @@ function Run({ at, flow = 'tour' }) {
   const shownAt = useRef(0)
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
-  const insets = useMemo(() => safeInsets(), [])
+  const probeRef = useRef(null)
+  const insetsNow = () => readInsets(probeRef.current?.isConnected ? probeRef.current : (probeRef.current = insetProbe()))
+  useEffect(() => () => probeRef.current?.remove(), [])
   const reduced = useMemo(reducedMotion, [])
   const step = steps[i]
   const [title, body] = (COPY[step.id] || (() => [step.id, '']))()
@@ -412,7 +418,7 @@ function Run({ at, flow = 'tour' }) {
       // Not there after all: an optional stop is passed over, any other one speaks from the middle.
       if (!el && step.anchor && step.optional) { go(dirRef.current); return }
       anchorRef.current = el
-      if (el && !visiblePart(el.getBoundingClientRect(), bandFor(el, viewBand(insets)), 40)) el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+      if (el && !visiblePart(el.getBoundingClientRect(), bandFor(el, viewBand(insetsNow())), 40)) el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
       shownAt.current = Date.now()
       setReadyAt(i)
     }
@@ -431,7 +437,7 @@ function Run({ at, flow = 'tour' }) {
       let el = anchorRef.current
       if (el && !el.isConnected) el = anchorRef.current = findAnchor(step.anchor)   // re-rendered under us
       else if (!el && step.anchor) el = anchorRef.current = findAnchor(step.anchor)
-      const view = viewBand(insets)
+      const view = viewBand(insetsNow())
       const r = el ? el.getBoundingClientRect() : null
       const vis = r ? visiblePart(r, bandFor(el, view)) : null
       const now = Date.now()
@@ -440,7 +446,7 @@ function Run({ at, flow = 'tour' }) {
         el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
       }
       const sh = step.free ? document.querySelector('.sheet')?.getBoundingClientRect().top ?? null : null
-      const key = [vis?.top, vis?.left, vis?.width, vis?.height, view.vw, view.vh, view.top, view.bottom, sh].map(v => (v == null ? '-' : Math.round(v))).join(',')
+      const key = [vis?.top, vis?.left, vis?.width, vis?.height, view.vw, view.vh, view.top, view.bottom, view.left, view.right, view.cardLeft, view.cardTop, sh].map(v => (v == null ? '-' : Math.round(v))).join(',')
       if (key !== last) {
         last = key
         setRect(vis ? { ...vis } : null)
@@ -544,14 +550,14 @@ function Run({ at, flow = 'tour' }) {
   }
   const save = () => { if (commitPlan(madeRef.current)) go(1) }
 
-  const view = band || viewBand(insets)
+  const view = band || viewBand(insetsNow())
   const pad = 6
   const hole = rect && (() => {
     const top = Math.max(view.top - 2, rect.top - pad), left = Math.max(0, rect.left - pad)
     const bottom = Math.min(view.vh - view.bottom + 2, rect.top + rect.height + pad), right = Math.min(view.vw, rect.left + rect.width + pad)
     return { top, left, width: right - left, height: bottom - top }
   })()
-  const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.top, bottom: view.bottom, left: view.left, right: view.right })
+  const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.cardTop, bottom: view.bottom, left: view.cardLeft, right: view.right })
   const motion = reduced ? 'none' : undefined
   const open = step.tap || step.open || step.go || step.intercept
   const last = i === steps.length - 1
