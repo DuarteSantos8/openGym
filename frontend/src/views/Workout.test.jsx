@@ -1457,6 +1457,16 @@ describe('ask how hard every set was: the effort cell ticks the set', () => {
     expect(container.querySelector('.sethead .ck-sp')).toBeNull()
   })
 
+  it('a rating in the new scale replaces the one from before the switch', async () => {
+    await mount([exercise('plain-bench', [false], { sets: [{ w: 60, r: 5, done: false, rir: 2 }] })], 0, { effort: 'rpe', effortAsk: true, active: { workoutView: 'list' } })
+    await act(async () => { container.querySelector('.setrow .effcell').click() })
+    const [, , onPick] = mocks.effortPickerSheet.mock.calls.at(-1)
+    await act(async () => { onPick(9) })
+    const set = mocks.S.active.entries[0].sets[0]
+    expect(set).toMatchObject({ rpe: 9, done: true })
+    expect(set.rir).toBeUndefined()
+  })
+
   it('picking the effort ticks the work set', async () => {
     await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, effortAsk: true, active: { workoutView: 'list' } })
     const cell = container.querySelectorAll('.setrow')[1].querySelector('.effcell')
@@ -4114,6 +4124,22 @@ describe('the Lock Screen\'s Done (Live Activity)', () => {
     expect(set.at).toBe(at)
     expect(mocks.startRest).toHaveBeenCalledTimes(1)
     // 30 s of it already went by on the Lock Screen
+    expect(mocks.addRest).toHaveBeenCalledTimes(1)
+    expect(mocks.addRest.mock.calls[0][0]).toBeLessThanOrEqual(-29)
+    mocks.startRest.mockReset()
+  })
+
+  it('a set to be rated first keeps the tap\'s time and rest, once it is rated', async () => {
+    mocks.startRest.mockImplementation(sec => { mocks.timer = { left: sec, total: sec, endsAt: Date.now() + sec * 1000 } })
+    mocks.addRest.mockClear()
+    await mount([exercise('live-bench', [false, false])], 0, { effort: 'rir', effortAsk: true })
+    const at = Date.now() - 30000
+    await act(async () => { mocks.live.setDone(0, 0, { at }) })
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(false)
+    expect(mocks.addRest).not.toHaveBeenCalled()
+    const [, , onPick] = mocks.effortPickerSheet.mock.calls.at(-1)
+    await act(async () => { onPick(2) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ done: true, rir: 2, at })
     expect(mocks.addRest).toHaveBeenCalledTimes(1)
     expect(mocks.addRest.mock.calls[0][0]).toBeLessThanOrEqual(-29)
     mocks.startRest.mockReset()

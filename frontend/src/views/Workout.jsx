@@ -828,6 +828,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Rate warm-ups too off (#1374): a warm-up row keeps an empty, hidden slot so its weight and
   // reps stay in line with the work sets. A rating it already has stays stored, just not drawn.
   const effortGap = s => (isWarmupRow(s) && !warmupEffortOn(S) ? <span className="effcell effgap" aria-hidden="true" /> : null)
+  const otherScale = f => (f === 'rir' ? 'rpe' : 'rir')
   const effortCell = (s, i, col) => {
     const gap = effortGap(s)
     if (gap) return rateTicks ? <span className="effcell effck"><Check checked={s.done} label={doneSay(s, i)} onChange={() => onToggle(i)} /></span> : gap
@@ -842,6 +843,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const pickEffort = nv => {
       onField(i, col.f, nv)
       if (nv == null) return
+      // One rating per set: the new one replaces one logged before the scale was switched.
+      onField(i, otherScale(col.f), null)
       const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
       if (fresh && !fresh.done) onToggle(i)
     }
@@ -888,6 +891,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const color = effortColor(rir)
     const open = () => effortPickerSheet(col.eff, v, nv => {
       setSide(i, side, col.f, nv)
+      if (nv != null) setSide(i, side, otherScale(col.f), null)
       const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]?.sides?.[side]
       if (nv != null && fresh && !fresh.done) onToggleSide(i, side)
     })
@@ -2408,7 +2412,7 @@ function ActiveWorkout() {
     // Spoken cues (Settings → Timer alerts → Voice): the style's line for a record, or a clip.
     cues.record()
   }
-  const toggle = (idx, i, side, { quiet = false, onFocusProgress, fromWatch = false } = {}) => {
+  const toggle = (idx, i, side, { quiet = false, onFocusProgress, fromWatch = false, onRated } = {}) => {
     // Ticking a set ends the typing in that row: drop the keyboard before the rest timer, the
     // effort sheet or the next exercise moves in. WebKit keeps the input focused across the
     // button tap, and a focused input with its keyboard gone is what leaves the tab bar
@@ -2434,7 +2438,11 @@ function ActiveWorkout() {
           // The watch may have ticked this set while the sheet was open: ticking again would undo it.
           const row = useStore.getState().S.active?.entries?.[idx]?.sets?.[i]
           const now = side ? row?.sides?.[side] : row
-          if (now && !now.done) toggle(idx, i, side, { quiet, onFocusProgress })
+          if (!now || now.done) return
+          const restBefore = useUI.getState().timer
+          toggle(idx, i, side, { quiet, onFocusProgress })
+          // A tick asked for off this screen (Lock Screen, widget) puts its tap's time in now.
+          onRated?.(restBefore)
         })
         return
       }
@@ -2721,8 +2729,10 @@ function ActiveWorkout() {
     setDone: (idx, i, { at }) => {
       const A = useStore.getState().S.active
       if (!A || A.editingWorkoutId || A.entries?.[idx]?.sets?.[i]?.done) return
-      tickRowRef.current(idx, i, { quiet: true })
-      if (at) mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
+      // The tap's time, also when the set waits for its rating first (askEffortFirst).
+      const stamp = () => { if (at) mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at }) }
+      tickRowRef.current(idx, i, { quiet: true, onRated: stamp })
+      stamp()
     },
   }), [])
   useEffect(() => bindLiveActions({
@@ -2733,14 +2743,18 @@ function ActiveWorkout() {
       // Log set on a hold that is running: the hold ends there, with what was held up to the tap.
       const wk = useUI.getState().work
       if (wk?.owner && wk.owner.idx === idx && wk.owner.i === i && useUI.getState().finishWorkEarly) { useUI.getState().finishWorkEarly(at || Date.now()); return }
-      tickRowRef.current(idx, i)
-      if (!at) return
-      mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
-      // The rest this tick started began at the tap, which the Lock Screen has been counting
-      // down since: heard of late, it is shortened by that much, or over already.
-      const rest = useUI.getState().timer
-      const late = Math.floor((Date.now() - at) / 1000)
-      if (late > 1 && rest && rest !== restBefore && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
+      const fromTap = before => {
+        if (!at) return
+        mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
+        // The rest this tick started began at the tap, which the Lock Screen has been counting
+        // down since: heard of late, it is shortened by that much, or over already.
+        const rest = useUI.getState().timer
+        const late = Math.floor((Date.now() - at) / 1000)
+        if (late > 1 && rest && rest !== before && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
+      }
+      // A set to be rated first is not ticked yet: its time and rest follow once it is.
+      tickRowRef.current(idx, i, { onRated: fromTap })
+      fromTap(restBefore)
     },
     // Next exercise and Skip rest: what this screen's own Next and the rest bar's Skip do.
     next: idx => update(s => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),

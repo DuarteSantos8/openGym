@@ -22,6 +22,13 @@ describe('askEffortFirst', () => {
     expect(askEffortFirst(S, set(), null, 'time')).toBe(null)
     expect(askEffortFirst(S, set(), null, 'cardio')).toBe(null)
   })
+  it('takes a rating in the other scale as a rating: the scale was switched after it', () => {
+    expect(askEffortFirst({ ...S, effort: 'rpe' }, set({ rir: 2 }))).toBe(null)
+    expect(askEffortFirst(S, set({ rpe: 8 }))).toBe(null)
+    const row = set({ sides: { L: { r: 8, done: false, rpe: 8 }, R: { r: 8, done: false } } })
+    expect(askEffortFirst(S, row, 'L')).toBe(null)
+    expect(askEffortFirst(S, row, 'R')).toBe('rir')
+  })
   it('asks per side, for the side being ticked', () => {
     const row = set({ sides: { L: { r: 8, done: true, rir: 2 }, R: { r: 8, done: false } } })
     expect(askEffortFirst(S, row, 'R')).toBe('rir')

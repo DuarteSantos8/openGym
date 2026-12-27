@@ -9,8 +9,8 @@ import { isWarmupRow } from './workout-model.ts'
  * The effort scale to ask in before this tick counts ('rir' or 'rpe'), or null to tick at once.
  * `row` is the set as it is before the tick, `side` 'L'/'R' for one side of a per-side set, `mode`
  * the exercise's ('reps', 'time', 'cardio'). Only a tick that marks a working reps set done asks,
- * and only while it has no rating: an untick, a warm-up, a hold, cardio or a set already rated
- * never does.
+ * and only while it has no rating: an untick, a warm-up, a hold, cardio or a set already rated, in
+ * either scale, never does.
  */
 export function askEffortFirst(S, row, side = null, mode = 'reps') {
   if (!S || S.effortAsk !== true || mode !== 'reps' || !row) return null
@@ -19,5 +19,5 @@ export function askEffortFirst(S, row, side = null, mode = 'reps') {
   if (isWarmupRow(row)) return null
   const part = side ? row.sides?.[side] : row
   if (!part || part.done) return null
-  return part[EFFORT[kind].f] == null ? kind : null
+  return part.rir == null && part.rpe == null ? kind : null
 }
