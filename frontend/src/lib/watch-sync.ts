@@ -1397,6 +1397,9 @@ function runEvent (
         if (!finishesLoadedOk) return isStorageBackedOff(ev, now) ? { kind: 'skip' } : { kind: 'storageRetry', ev }
         return { kind: 'skip' }
       }
+      const reopenedAt = liveOurs ? num(A!.reopenedAt) : null
+      const hrAt = num(ev.at)
+      if (liveOurs && reopenedAt != null && (hrAt == null || reopenedAt >= hrAt)) return { kind: 'skip' }
       const pairedFinish = batchFinishes.find(f => f.wid === wid && !applied.includes(f.id))
       if (pairedFinish) {
         const list = pendingFinishHr.get(pairedFinish.id)

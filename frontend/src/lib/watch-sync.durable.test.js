@@ -784,4 +784,29 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(ack).toHaveBeenCalledTimes(2)
     expect(ack).toHaveBeenLastCalledWith({ ids: ['whr-batch-reopen'] })
   })
+
+  it('holds snapshot workoutHr when its workout reopened before the drain', async () => {
+    const T = 1_700_000_000_000
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-snapshot-reopen', start: T, reopenedAt: T + 120e3, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    const ev = { id: 'whr-snapshot-reopen', type: 'workoutHr', _src: 'wear', wid: 'w-snapshot-reopen', at: T + 60e3, hr: { avg: 142, max: 162, n: 1 }, samples: [[T + 15e3, 142]] }
+
+    expect(await applyEventsAsync([ev], () => ({ S }), T + 120e3)).toEqual([])
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain(ev.id)
+
+    S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-snapshot-reopen', start: T, end: T + 90e3, entries: [] }],
+    }
+    expect(await applyEventsAsync([ev], () => ({ S }), T + 125e3)).toEqual([ev.id])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: ev.wid }))
+  })
 })
