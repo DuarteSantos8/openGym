@@ -9,14 +9,17 @@
     "rhomboids"
   ],
   "category": "strength",
-  "description": "Bent forward, you open your arms wide with dumbbells. It targets the rear shoulders and upper back.",
+  "description": "With your chest on an incline bench, you raise dumbbells from in front of you out to the sides. It targets the rear shoulders and upper back.",
   "instructions": [
-    "Stand with your feet shoulder-width apart and hold a dumbbell in each hand.",
-    "Bend your knees slightly and hinge forward at the hips, keeping your back straight.",
-    "Extend your arms straight down in front of you, palms facing each other.",
-    "Keeping a slight bend in your elbows, raise your arms out to the sides until they are parallel to the ground.",
-    "Pause for a moment at the top, then slowly lower your arms back down to the starting position.",
+    "Lie with your chest on an incline bench.",
+    "Hold a dumbbell in each hand, palms facing each other.",
+    "Reach your arms down and forward in front of you.",
+    "Keep your arms nearly straight and raise them out to the sides to shoulder height.",
+    "Pause for a moment, then slowly return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "textSource": "exercisedb"
+  "textSource": "exercisedb",
+  "needs": [
+    "bench"
+  ]
 }

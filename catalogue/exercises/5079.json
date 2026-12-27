@@ -2,20 +2,20 @@
   "id": "5079",
   "name": "lying floor fly",
   "bodyPart": "chest",
-  "equipment": "dumbbell",
+  "equipment": "body weight",
   "target": "pectorals",
   "secondaryMuscles": [
     "front delts",
     "upper chest"
   ],
   "category": "strength",
-  "description": "Lie on the floor and sweep dumbbells out and together in an arc. The floor limits the range, which is gentle on the shoulders.",
+  "description": "Lying on the floor, you sweep your empty hands out and together in an arc. It teaches chest engagement and works as a warm-up.",
   "instructions": [
-    "Lie on your back holding dumbbells above your chest, palms facing in.",
-    "Keep a slight bend in your elbows.",
-    "Open your arms out until your upper arms touch the floor.",
-    "Squeeze your chest to bring the weights back together.",
-    "Keep your wrists straight and the motion slow."
+    "Lie on your back with your legs straight and your arms extended over your chest, palms facing each other.",
+    "Keep your arms nearly straight.",
+    "Open your arms out to the sides until your hands reach the floor.",
+    "Squeeze your chest to bring your hands back together.",
+    "Keep the motion slow and controlled."
   ],
   "textSource": "opengym"
 }
