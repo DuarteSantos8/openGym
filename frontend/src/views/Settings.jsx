@@ -13,7 +13,7 @@ import { speedUnitOf } from '../lib/speed.js'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
-import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
+import { activeGym, gymLabel } from '../lib/gym-inventory.ts'
 import { switchGymLive } from '../lib/gym-live.js'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, isoOf, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
@@ -2135,9 +2135,17 @@ function EquipmentCard({ S, update }) {
   const pickGym = id => {
     const g = profiles.find(p => p.id === id)
     if (!g || id === S.activeEquipId) return
-    // A workout running meanwhile moves along, as from its own header.
-    update(s => { switchGymLive(s, id) })
-    toast(t('Using {0} equipment', gymLabel(g)))
+    const go = () => {
+      update(s => { switchGymLive(s, id) })
+      toast(t('Using {0} equipment', gymLabel(g)))
+    }
+    // A workout running meanwhile moves along: asked first, as from its own header.
+    if (!S.active || S.active.editingWorkoutId || S.active.backfill) return go()
+    confirmSheet({
+      title: t('Switch to {0}?', gymLabel(g)),
+      message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
+      confirmText: t('Switch'), onConfirm: go,
+    })
   }
   // Removing the active gym makes the next one active, with its own lists.
   const remove = p => confirmSheet({
@@ -2145,7 +2153,7 @@ function EquipmentCard({ S, update }) {
     confirmText: t('Delete'), danger: true,
     onConfirm: () => update(s => {
       const rest = (s.equipProfiles || []).filter(x => x.id !== p.id)
-      if (s.activeEquipId === p.id && rest[0]) switchGym(s, rest[0].id)
+      if (s.activeEquipId === p.id && rest[0]) switchGymLive(s, rest[0].id)
       s.equipProfiles = (s.equipProfiles || []).filter(x => x.id !== p.id)
       if (s.activeEquipId === p.id) s.activeEquipId = null
       if (s.invGym === p.id) delete s.invGym

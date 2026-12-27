@@ -46,6 +46,7 @@ import Settings from './Settings.jsx'
 import { FLOWS } from '../lib/tour.js'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
+import { confirmSheet } from '../sheets.jsx'
 
 globalThis.__APP_VERSION__ ??= 'test'
 
@@ -654,6 +655,23 @@ describe('the rest wheels', () => {
     act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restPauseSec).toBe(5)
+    act(() => r.unmount()); h.remove()
+  })
+  it('with a workout running it asks first, as the workout’s own gym menu does', () => {
+    bindUI(useUI)
+    mocks.S = { ...mocks.S, equipProfiles: [{ id: 'p1', name: 'Home', equipment: [] }, { id: 'p2', name: 'Big gym', equipment: [] }], active: { id: 'w', start: 1, entries: [] } }
+    mount('equipment')
+    act(() => rowTitled('Active gym').click())
+    const h = document.createElement('div'); document.body.appendChild(h)
+    const r = createRoot(h)
+    act(() => r.render(mocks.sheets.at(-1)(vi.fn())))
+    confirmSheet.mockClear()
+    act(() => [...h.querySelectorAll('button, [role="button"], .lrow')].find(e => e.textContent.startsWith('Big gym')).click())
+    expect(mocks.S.activeEquipId).toBe('p1')
+    expect(confirmSheet.mock.lastCall[0].title).toBe('Switch to Big gym?')
+    act(() => confirmSheet.mock.lastCall[0].onConfirm())
+    expect(mocks.S.activeEquipId).toBe('p2')
+    expect(mocks.S.active.gym).toEqual({ id: 'p2', name: 'Big gym' })
     act(() => r.unmount()); h.remove()
   })
 })

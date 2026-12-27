@@ -9,7 +9,9 @@ function live() {
   const routine = { id: 'r', name: 'Pull', prog: 'linear', ex: [{ id: EX, sets: 2, reps: 10, weight: 20 }, { id: OTHER, sets: 2, reps: 10, weight: 20 }] }
   const S = { unit: 'kg', activeEquipId: 'a', invGym: 'a', equipProfiles: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
     exGym: { [EX]: { split: true, _ts: 1 } }, exWeights: {}, routines: [routine], workouts: [wk('2026-10-01', 'b', 80), wk('2026-10-03', 'a', 50)] }
-  S.active = { id: 'w', d: '2026-10-05', start: 1, gym: { id: 'a', name: 'A' }, entries: buildSessionEntries(S, routine).map(e => ({ ...e, rid: 'r', note: 'mine' })) }
+  S.active = { id: 'w', d: '2026-10-05', start: 1, gym: { id: 'a', name: 'A' }, entries: buildSessionEntries(S, routine).map((e, i) => ({ ...e, rid: 'r', note: 'mine',
+    // as the store keeps a running session: every row with an id of its own
+    sets: e.sets.map((s, j) => ({ ...s, sid: `s${i}${j}` })) })) }
   return S
 }
 const weights = (S, i) => S.active.entries[i].sets.map(s => s.w)
@@ -30,6 +32,18 @@ describe('switching gym in a running workout', () => {
     const ticked = live(); ticked.active.entries[0].sets[0].done = true
     const typed = live(); typed.active.entries[0].sets[1].w = 47.5
     for (const S of [ticked, typed]) { const was = weights(S, 0); switchGymLive(S, 'b'); expect(weights(S, 0)).toEqual(was) }
+  })
+  it('takes along the rest you picked for today, and leaves an exercise whose target you changed', () => {
+    const S = live(); S.active.entries[0].target.restSec = 200
+    switchGymLive(S, 'b')
+    expect(weights(S, 0)[0]).toBeGreaterThan(80)
+    expect(S.active.entries[0].target.restSec).toBe(200)
+    const off = live(); off.routines[0].ex[0].restSec = 60; off.active.entries[0].target = { ...off.active.entries[0].target, restOff: true }
+    switchGymLive(off, 'b')
+    expect(off.active.entries[0].target).toMatchObject({ restOff: true }); expect(off.active.entries[0].target.restSec).toBeUndefined()
+    const range = live(); range.active.entries[0].target.repsMin = 6; const was = weights(range, 0)
+    switchGymLive(range, 'b')
+    expect(weights(range, 0)).toEqual(was); expect(range.active.entries[0].target.repsMin).toBe(6)
   })
   it('without a workout, or with a saved one open, it only switches', () => {
     const S = live(); S.active = null
