@@ -6,25 +6,29 @@ to keep it that way: easy to read, easy to self-host.
 ## Project layout
 
 ```
-frontend/  React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
-           android/ and ios/ are the Capacitor shells for the phone apps, ios/ with the Apple
-           Watch app and the widgets (docs/MOBILE.md).
-api/       Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
-           web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
-web/       Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
-mcp/       Optional read-only MCP server for LLM clients (Claude Desktop, Cursor, ...). Not in the
-           Docker build; it only runs when a client spawns it. See mcp/README.md.
-website/   The static project site at opengym.ch.
-kubernetes/ Example manifests (docs/SELF_HOSTING_KUBERNETES.md).
-docs/      User and operator guides (index: docs/README.md); docs/dev/ has feature design notes.
-scripts/   Build and release helpers (scripts/README.md).
-catalogue/ The exercise catalogue: one JSON file per exercise, translations in i18n/, and the
-           licensed 180 px stills and animations in media/ (catalogue/README.md).
+frontend/   React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
+            android/ and ios/ are the Capacitor shells for the phone apps, with the Wear OS app in
+            android/wear and the Apple Watch app and widgets in ios/. garmin/ is the Garmin app.
+watch-zepp/ The Zepp OS (Amazfit) watch app.
+api/        Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
+            web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
+web/        Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
+mcp/        Optional MCP server for AI clients (Claude, ChatGPT, Cursor, ...): a local process, or
+            the opt-in `mcp` container behind /mcp. See mcp/README.md.
+catalogue/  The exercise catalogue: one JSON file per exercise, translations in i18n/, and the
+            licensed 180 px stills and animations in media/ (catalogue/README.md).
+routines/   Routines the AI coach can suggest and import (docs/ROUTINES_LIBRARY.md).
+website/    The static project site at opengym.ch.
+helm/, kubernetes/, contrib/nix/   Other ways to deploy.
+docs/       User and operator guides (index: docs/README.md); docs/dev/ has feature design notes.
+scripts/    Build and release helpers (scripts/README.md).
 ```
 
 The [architecture overview](docs/ARCHITECTURE.md) explains how the pieces talk to each other.
 
 ## Running for development
+
+CI runs Node 26, the version in the web and api images.
 
 ```bash
 cp .env.example .env
@@ -50,7 +54,8 @@ clone again.
   side is a hard sell.
 - **Match the style.** Small components, clear names, comments only where the *why* isn't obvious.
   State lives in the Zustand store (`src/store`), pure helpers in `src/lib`. There is no linter or
-  formatter config, so follow the surrounding code.
+  formatter config, so follow the surrounding code. New frontend files are TypeScript
+  ([how that works](docs/dev/TYPESCRIPT.md)).
 - **Don't commit** `data/`; it is gitignored. Don't add or replace anything in
   `catalogue/media/`: the stills and animations are licensed from Gym visual, 180 px at most, and
   not open to contributions (see [NOTICE.md](NOTICE.md)).
@@ -85,20 +90,17 @@ it in review.
 
 ## What CI does with your pull request
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/ci-dark.png">
-  <img src="docs/diagrams/ci.png" alt="CI path: pull request on GitHub, GitHub Actions tests and image builds, review and merge into main, mirror workflow pushes to GitLab, GitLab CI builds the signed APK, images and SBOMs, GHCR images on release." width="280">
-</picture>
-</p>
+GitHub Actions looks at what you changed and runs only that: the frontend, API and MCP tests, the
+exercise catalogue and routine checks, the Docker images (built and started), or the Android build.
+A docs-only change skips them all. The iPhone and Apple Watch build (`frontend/ios`) runs on a Mac;
+ask in the pull request if it should be started.
 
-A pull request runs the three test suites and builds and boots both api image targets. Changes to
-the iPhone or Apple Watch app (`frontend/ios`) can run the `iOS` workflow too (build, UI tests and the
-WatchCore tests on a macOS runner); ask in the pull request if a maintainer should start it. Signed
-APKs, TestFlight and App Store builds are made by the maintainer at release time, so if your change
-needs a phone build to be judged, say so and we'll put it on TestFlight or send you an APK.
-A first-time contributor's workflows wait for a maintainer to approve them, so "no checks yet"
-just means nobody has pressed the button.
+Signed apps are made at release time. If your change needs a phone build to be judged, say so and
+you'll get an APK or a TestFlight build. On your first pull request the workflows wait until I approve
+them, so "no checks yet" just means nobody has pressed the button.
+
+What happens after the merge is in the
+[architecture overview](docs/ARCHITECTURE.md#ci-and-releases).
 
 Merge requests still open on the GitLab mirror are reviewed too and land on `main` here. New work
 should come as a GitHub pull request.
@@ -108,8 +110,6 @@ should come as a GitHub pull request.
 - More starter plans
 - Exercise translations: any language in `catalogue/i18n/` with gaps, or a new one
   (see [catalogue/README.md](catalogue/README.md#translating))
-- Percentage or training-max programming (5/3/1 style) on top of the progression engine in
-  `src/lib/progression.js`; the policy interface is already there
 - Accessibility passes on the workout and chart screens
 
 ## Where to ask what

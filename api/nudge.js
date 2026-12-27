@@ -45,8 +45,18 @@ export function excusedOn(S, iso) {
   return DAY_NOTE_TAGS.includes(e.tag) || (typeof e.text === 'string' && e.text.trim() !== '');
 }
 
+// Two optional choices on S.reminder (frontend lib/nudge.js): `pausedUntil`, the first day that
+// counts again, and `eve` with `eveTime`, the reminder on the evening before.
+export const EVE_TIME = '20:00';
+export const pausedOn = (S, iso) => {
+  const until = S?.reminder?.pausedUntil;
+  return typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until) && iso < until;
+};
+export const reminderTimeOf = r => (r?.eve === true ? r.eveTime || EVE_TIME : r?.time);
+export const dayAfter = iso => new Date(Date.parse(iso + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+
 function missed(S, iso) {
-  if (logged(S, iso) || excusedOn(S, iso)) return null;
+  if (logged(S, iso) || excusedOn(S, iso) || pausedOn(S, iso)) return null;
   const rid = effectiveRoutineId(S, iso, iso);
   if (!rid) return null;
   if (queueLiveOn(S, iso) && logged(S, dayBefore(iso))) return null;

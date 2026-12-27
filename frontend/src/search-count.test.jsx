@@ -32,9 +32,8 @@ function type(el, value) {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 const chip = (host, text) => [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
-// Every body part again: the picker's "All" chip, or in the Library (one filter row since 1.4.5,
-// P7) a second tap on the chosen body part.
-const allParts = host => chip(host, 'All') || host.querySelector('.lib-filters .chip.on[aria-pressed="true"]')
+// Every body part again: a second tap on the chosen one (one filter row, P7).
+const allParts = host => host.querySelector('.lib-filters .chip.on[aria-pressed="true"]')
 const count = host => host.querySelector('.search .search-count')
 
 beforeEach(() => {

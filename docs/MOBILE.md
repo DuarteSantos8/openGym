@@ -1,7 +1,7 @@
 # The phone app (Android and iOS)
 
 **Just want the app?** See [getting the app](#getting-the-app): the App Store (and the public
-TestFlight beta) on an iPhone, the APK on Android. Then read
+TestFlight beta) on an iPhone, Google Play or the APK on Android. Then read
 [how the phone app works](#how-the-phone-app-works) and
 [connecting it to your server](#connecting-the-app-to-your-own-server). Everything from
 [Prerequisites](#prerequisites) on is for building the app yourself.
@@ -13,7 +13,7 @@ TestFlight beta) on an iPhone, the APK on Android. Then read
 | **iPhone and iPad** | The [App Store](https://apps.apple.com/app/id6822275400). To test the next version early: the [public TestFlight beta](https://testflight.apple.com/join/RKATb61k) | the App Store or TestFlight |
 | **Apple Watch** | Comes with the iPhone app | with the iPhone app |
 | **Android, APK** | [GitHub release](https://github.com/DuarteSantos8/openGym/releases/latest) or [opengym.ch](https://opengym.ch). From v1.4.2 in three sizes: Standard (animations at 180 px), Plus (240 px) and HD (360 px, the biggest download) | the app itself, each size to its own kind |
-| **Android, Google Play** | Coming: the account has to run a closed test first | Google Play, sharper animations as downloads |
+| **Android, Google Play** | [openGym on Google Play](https://play.google.com/store/apps/details?id=ch.duartesantos.opengym) | Google Play, sharper animations as downloads |
 
 The APK and the Google Play app are signed with the same key, so a phone can move from one to
 the other, or between Standard, Plus and HD, without losing its data. How the store builds are made and
@@ -39,8 +39,8 @@ through the OS share sheet instead of a browser download.
 
 ### Connecting the app to your own server
 
-On first launch the app asks how you want to use it. Alongside the fully local mode above,
-you can instead **connect it to a self-hosted openGym server**: your data then lives there,
+On first launch **Get started** opens the fully local mode above. With **I have an openGym server**
+you instead **connect it to a self-hosted openGym server**: your data then lives there,
 synced the same way the browser PWA does, instead of only on the phone. This is a mode of the
 same app, not a different build or download.
 
@@ -95,8 +95,8 @@ If your server sits behind [Cloudflare Access](https://developers.cloudflare.com
    app runs on its own origin, so every request is preceded by a CORS preflight, and a
    preflight never carries the token. Without the bypass, Access refuses it and nothing
    gets through. The openGym API answers the preflight itself and allows both headers.
-4. In the app, before connecting: first-launch screen → **Connection settings** (or the
-   **Cloudflare Access** button in the Connect sheet), enter your server's address and the two
+4. In the app, before connecting: the **Cloudflare Access** button in the Connect sheet
+   (first-launch screen → **I have an openGym server**), enter your server's address and the two
    values, then pair as usual. They can be changed later under Settings → **Server & sync** →
    **Cloudflare Access**.
 
@@ -392,7 +392,7 @@ workout in Apple Health, the watch's).
 
 ### Animation quality and the animation packs (store apps)
 
-Settings → Workout → **Animation quality**, in the store apps only (the web and a self-hosted
+Settings → Workout → Fine-tuning → **Animation quality**, in the store apps only (the web and a self-hosted
 server show nothing new): **Auto** (360 px on a phone, 720 px on a tablet), **Still only** (no
 animation, just the still), **Built in** (the files inside the app), or 240, 360, 480, 720 or
 1080 px. Plus **Download over Wi-Fi only** (on by default) and, per pack on the device, its size
@@ -600,7 +600,7 @@ created like a plan file's. A newer link format than the app reads asks for an u
 | Website | `https://opengym.ch/r#P` | `website/r/index.html` (served at /r/): the routine by name and sets, Open in openGym, Get the app, Open in the web app (your server or the demo) |
 | Android | same link | VIEW filter on `MainActivity` (https, opengym.ch, path `/r` and `/r/`, `autoVerify`), so it opens the app directly once opengym.ch serves `/.well-known/assetlinks.json` with the app's signing certificates (Play and sideload). Until then Android may show the page or ask |
 | App | `opengym://r#P` | the website's Open in openGym; the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
-| Web app | `<server>/#/r/P` | read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
+| Web app | `<server>/#/r/P` | the page's Open in the web app, and what the web app itself shared from 1.4.6 to 1.4.9; read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
 
 iPhone: without associated domains the https link opens the page in Safari, one more tap to the
 app. Adding `applinks:opengym.ch` (see the NFC notes below) would cover `/r*` too.
@@ -861,7 +861,8 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
   the app syncs, so a paired phone also runs a **background check** before them
   (`lib/nudge-check.js`, the native `NudgeCheck` plugin): it asks the server
   `GET /api/nudge-check?date=…` (a few bytes: was the day trained or excused, would the server
-  still nudge it) and takes back that day's reminder and nudge when the answer says so. Offline,
+  still nudge it) and takes back that day's reminder and nudge when the answer says so (a reminder
+  set to the evening before is about the next day, so it is not checked). Offline,
   an error or no answer leaves everything as it was, and the app resyncs in full whenever it is
   opened. On Android a `JobScheduler` job runs in the half hour before the notification, with a
   network if there is one. On iOS it is a `BGAppRefreshTask` asked for an hour before, and

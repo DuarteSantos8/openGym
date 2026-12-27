@@ -49,7 +49,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
 import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.jsx'
 import '../coach.css'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 export default function CoachChat() {
   const nav = useNavigate()
@@ -111,7 +111,8 @@ export default function CoachChat() {
         // failure it sorts by cause says which cause, even in a build that has no translated
         // line for that class yet.
         appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
-      } else if (!pending && !settled) {
+      } else if (last?.outcome === 'nochange' || (!pending && !settled)) {
+        // Also beside a card still waiting: "nothing to change" leaves that one alone (#2288).
         appendChat(s, {
           role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading
@@ -243,9 +244,11 @@ export default function CoachChat() {
     })
     // Changed again since, so it stays (#2262): said before and after, by name.
     const stays = undo.kept.length ? ' ' + t('Changed again since, so this stays: {0}.', undo.kept.map(k => (k.kind === 'day' ? t(DAYN[k.day]) : k.kind === 'rotation' ? t('Rotation') : k.name)).join(', ')) : ''
+    // A date given by hand to a routine that goes is free again: said, not just done.
+    const freed = undo.dates ? ' ' + t('The Coach’s routines also come off the dates you gave them: {0}.', undo.dates.map(d => fmtDate(d)).join(', ')) : ''
     confirmSheet({
       title: t('Undo the last Coach changes?'),
-      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays,
+      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays + freed,
       confirmText: t('Undo'),
       onConfirm: () => {
         let ok = false
@@ -577,7 +580,7 @@ function Insights({ S, window: win, compact }) {
       <div className="ins-h">
         <span>{t('Body weight')}</span>
         <span className={'ins-delta' + (bw.delta > 0 ? ' up' : bw.delta < 0 ? ' down' : '')}>
-          {bw.delta > 0 ? '+' : ''}{fmtNum(bw.delta)} {S.unit}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
+          {ltrRun((bw.delta > 0 ? '+' : '') + fmtNum(bw.delta) + ' ' + S.unit)}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
         </span>
       </div>
       <div className="chart"><LineChart points={bw.points} h={compact ? 96 : 120} unit={S.unit} goal={bw.goal} axes={!compact} ariaLabel={t('Body weight')} /></div>
@@ -642,7 +645,7 @@ function DebriefBody({ p, S }) {
     <DebriefList icon="arrowUp" tint="var(--acc)" title={t('Next time')} items={p.nextTime} />
   </>
 }
-const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{v > 0 ? '+' : ''}{fmtNum(v)} {unit} {label}</span>
+const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{ltrRun((v > 0 ? '+' : '') + fmtNum(v) + ' ' + unit)} {label}</span>
 const DebriefList = ({ icon, tint, title, items }) => !!items?.length && <div className="deb-list">
   <div className="deb-list-h" style={{ color: tint }}><Icon name={icon} />{title}</div>
   {items.map((x, i) => <div key={i} className="deb-item">{x}</div>)}

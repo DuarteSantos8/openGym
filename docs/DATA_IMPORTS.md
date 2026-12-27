@@ -10,7 +10,7 @@ Everything here lives in the app under **Settings → Data & backup**, except pl
 | Pull workouts, routines and weigh-ins from Hevy Pro | **Import from Hevy** (API key) |
 | Bring body weight over from an iPhone | **Import from another app** with the Apple Health export |
 | Bring your runs and rides over from Strava | **Import from another app** with `activities.csv` from your Strava archive |
-| Give someone your routines | **Plan → share button (top right) → Export plan file** |
+| Give someone your routines | **Plan → ⋯ (top right) → Export plan file** |
 | Back up or move everything | **Export backup** / **Import backup** |
 
 ## Workout history from another app
@@ -168,7 +168,7 @@ types in the account's language.
 
 ## Sharing a plan
 
-On the **Plan** screen, tap the share icon:
+On the **Plan** screen, tap **⋯** at the top right:
 
 - **Export plan file** writes your routines and weekly schedule to a small JSON file. It contains
   no workouts and no weigh-ins.
@@ -242,7 +242,7 @@ The CSV parser is `frontend/src/lib/import-csv.js`. The apps whose export isn't 
 CSV (Liftosaur, Liftoff, StrongLifts, Fitbod, JEFIT) are read in `frontend/src/lib/import-apps.js`,
 which turns each file into the same rows and hands them to the CSV parser; each reader names the
 public source its format was taken from. Exercise names are matched through the curated alias
-table in `import-csv.js` (`ALIAS_EX`, plus `NO_MATCH` for names that must stay custom), then by
+table in `exercise-match.js` (`ALIAS_EX`, plus `NO_MATCH` for names that must stay custom), then by
 words. The Hevy API import and a detected Hevy CSV
 resolve exercises through the same generated lookup, `frontend/src/lib/hevy-id-map.js` (template id
 for the API, English title for the CSV). To regenerate it, set `HEVY_API_KEY` in the environment or

@@ -30,7 +30,7 @@ import path from 'node:path';
 export function boundPort(child, tail = () => '') {
   return new Promise((resolve, reject) => {
     let seen = '';
-    const give = setTimeout(() => reject(new Error(`server never announced a port:\n${tail() || seen}`)), 20000);
+    const give = setTimeout(() => reject(new Error(`server never announced a port:\n${tail() || seen}`)), 60000);
     const look = d => {
       seen += d;
       const m = /gym-api on :(\d+)/.exec(seen);

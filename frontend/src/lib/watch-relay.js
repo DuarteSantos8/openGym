@@ -8,6 +8,7 @@
 // Signed in to a server only (the web app, or a phone paired with one). Without a paired Zepp
 // watch it asks the server once at start and when the app comes back, and sends nothing.
 import { api } from './api.js'
+import { deviceId } from './push.js'
 import { startLinkSync } from './watch-sync.ts'
 
 // How often the page looks for the watch's events while it is open. The phone's page sleeps in a
@@ -41,6 +42,10 @@ export async function relayUnlink (id = null, call = api) {
   return Array.isArray(r?.links) ? r.links : []
 }
 
+// Which device asks: a workout runs on one device only, and the server keeps the others' "no workout
+// here" and their hands off its events (api/watch-relay.js runningElsewhere). An older server ignores it.
+const eventsUrl = () => { const id = deviceId(); return '/api/watch/events' + (id ? '?from=' + id : '') }
+
 /**
  * The WatchBridge over the server. `call` is lib/api.js api() (a test's stand-in), `doc` the
  * document whose visibility pauses the polling.
@@ -52,22 +57,25 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
       try {
         // Nobody signed in: no server to ask (a guest, the phone on its own).
         if (!signedIn()) throw new Error('signed out')
-        const r = await call('/api/watch/events')
+        const r = await call(eventsUrl())
         paired = Number(r?.paired) > 0
         return { supported: true, paired, installed: paired, activated: true, reachable: paired && now() - (Number(r?.seen) || 0) < REACHABLE_MS }
       } catch {
-        paired = false
+        // Only out of reach: a watch known before is still paired, so the next snapshot and the
+        // next look go out again by themselves instead of waiting for the app to be reopened.
+        if (!signedIn()) paired = false
         return { supported: true, paired: false, installed: false, activated: true, reachable: false }
       }
     },
     async sendSnapshot ({ json }) {
       if (!paired) return { sent: false }
-      await call('/api/watch/snapshot', { method: 'PUT', body: JSON.stringify({ json }) })
-      return { sent: true }
+      const r = await call('/api/watch/snapshot', { method: 'PUT', body: JSON.stringify({ json, from: deviceId() }) })
+      // Kept: another device runs a workout. Not sent, so the next change here tries again.
+      return { sent: r?.kept !== true }
     },
     async drain () {
       if (!paired) return { events: [] }
-      const r = await call('/api/watch/events')
+      const r = await call(eventsUrl())
       return { events: Array.isArray(r?.events) ? r.events : [] }
     },
     async ack ({ ids }) {

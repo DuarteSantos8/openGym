@@ -12,7 +12,7 @@ import { t } from './i18n-core.ts'
 import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.js'
 import {
-  decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,
+  decideForgotten, honestEnd, idleSince, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,
 } from './forgotten-workout.js'
 
 export const ASK_NOTIFICATION_ID = 3100
@@ -20,8 +20,12 @@ export const LEFT_NOTIFICATION_ID = 3001   // posted by the native gym reminder 
 export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
 const CHECK_MS = 30 * 1000
+// How long the end waits for the word on the watch's sets (deps.waiting).
+const WAITING_MS = 10 * 1000
 
-let deps = null          // { useStore, useUI, finish, discard, openPrompt, closePrompt, gymOn, sessionDeadline }
+let deps = null          // { useStore, useUI, finish, discard, openPrompt, closePrompt, gymOn, sessionDeadline, waiting }
+let asking = ''          // the end the watches are being asked about ("wid|idle since")
+let heard = ''           // the end they were asked about last
 let timer = null
 let shown = null         // the card on screen: { wid, state }
 let planned = null       // the notification planned last ("wid|at", '' for none, null: not known, as at launch)
@@ -129,6 +133,29 @@ function askedAtOf(st, now) {
   return st.notifyAt && st.notifyAt <= now ? st.notifyAt : 0
 }
 
+/**
+ * Before a workout ends by itself: did a watch log something the page slept through? Its sets wait in
+ * a queue until the app is in front, and that same moment used to end the workout under the lifter,
+ * whose watch then said "Ended on your phone". → true when the end has to wait for the answer.
+ */
+function askWatches(A, since) {
+  const key = A.id + '|' + since
+  if (!deps.waiting || heard === key) return false
+  if (asking === key) return true
+  asking = key
+  const late = new Promise(resolve => setTimeout(() => resolve(0), WAITING_MS))
+  Promise.race([Promise.resolve().then(() => deps?.waiting(A.id)).catch(() => 0), late]).then(at => {
+    if (asking !== key) return
+    asking = ''
+    heard = key
+    if (deps?.useStore.getState().S?.active?.id !== A.id) return
+    // Trained until then: idle counts from there, and the queue brings the sets themselves.
+    if (at > since) writeForgottenState(A.id, keepGoingPatch(at))
+    checkForgotten()
+  })
+  return true
+}
+
 /** One look at the running workout. Exported for the tests. */
 export function checkForgotten(now = Date.now()) {
   if (!deps) return null
@@ -148,6 +175,7 @@ export function checkForgotten(now = Date.now()) {
     restSec: Number(S.restSec) || 0,
   })
   if (d.state === 'end') {
+    if (askWatches(A, idleSince(A, { snoozeAt: st.snoozeAt }))) return d
     hide()
     planNotification(null, 0)
     writeForgottenState(null)
@@ -220,6 +248,7 @@ export function noteLeftGym(at, answer = '') {
 /**
  * Starts looking after forgotten workouts. `opts`: finish(opts?), discard(), openPrompt(props)
  * returning { close }, gymOn() (the gym reminder set up here), noteUse(wid) for the watches,
+ * waiting(wid) → when a watch last did something in it that is not applied here yet (0: nothing),
  * readLeft() → the native side's last gym leave { at } or null, onLeft(cb) → stop.
  */
 export function startForgotten({ useStore, useUI, ...rest }) {
@@ -277,4 +306,4 @@ export function startForgotten({ useStore, useUI, ...rest }) {
 }
 
 /** For the tests. */
-export function _resetForgottenPhone() { deps = null; shown = null; planned = null; planning = Promise.resolve(); actionsRegistered = false; clearTimeout(timer) }
+export function _resetForgottenPhone() { deps = null; shown = null; planned = null; asking = ''; heard = ''; planning = Promise.resolve(); actionsRegistered = false; clearTimeout(timer) }

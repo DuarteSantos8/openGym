@@ -194,3 +194,25 @@ describe('the effort picker for cardio', () => {
     expect(p.host.textContent).toContain('Two more reps')
   })
 })
+
+// People met "RIR" for the first time right here, with the explanation three screens away.
+describe('the (i) in the rating sheet', () => {
+  it('opens the explanation over the picker and rates nothing', () => {
+    const onPick = vi.fn()
+    const p = openPicker('rir', null, onPick)
+    const info = p.host.querySelector('.effpick-h .helpbtn')
+    expect(info.getAttribute('aria-label')).toBe('What are RIR and RPE?')
+    tap(info)
+    expect(useUI.getState().sheets).toHaveLength(2)
+    expect(p.closed()).toBe(false)
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it('leaves it out for a run, which has no reps in reserve', () => {
+    effortPickerSheet('rpe', null, vi.fn(), { cardio: true })
+    const host = document.createElement('div'); document.body.appendChild(host)
+    const root = createRoot(host); mounted.push(root)
+    act(() => root.render(useUI.getState().sheets.at(-1).render(() => {})))
+    expect(host.querySelector('.helpbtn')).toBe(null)
+  })
+})

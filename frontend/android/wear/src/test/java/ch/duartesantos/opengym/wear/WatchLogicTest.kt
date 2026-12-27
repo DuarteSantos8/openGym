@@ -589,6 +589,39 @@ class WatchLogicTest {
         assertEquals("60", formatNumber(60.0))
     }
 
+    @Test fun numbersWearTheDecimalSignOfTheAppsLanguage() {
+        assertEquals(",", NumberText.mark("de", null, '.'))
+        assertEquals("an English app on a German watch", ".", NumberText.mark("en", null, ','))
+        assertEquals("as the phone: Latin digits and a point", ".", NumberText.mark("ar", null, '٫'))
+        assertEquals("Swiss German", ".", NumberText.mark("de", ".", ','))
+        assertEquals("junk is no sign", ",", NumberText.mark("de", "x", '.'))
+        assertEquals("no phone yet: the watch's own", ",", NumberText.mark(null, null, ','))
+        assertEquals("62,5", formatNumber(62.5, ","))
+        assertEquals("62,25", formatNumber(62.25, ","))
+        assertEquals("60", formatNumber(60.0, ","))
+        assertEquals("1200", formatNumber(1200.0, ","))
+        assertEquals("81,0", NumberText.tenths(81.0, ","))
+        assertEquals("8,5", Effort.chipLabel("rpe", 8.5, ","))
+    }
+
+    @Test fun theKeypadShowsACommaAndReadsAPoint() {
+        var k = Keypad(2)
+        for (key in listOf("6", "2", ".", "2", "5")) k = k.press(key)
+        assertEquals("62,25", NumberText.shown(k.text, ","))
+        assertEquals("62.25", k.text)
+        assertEquals(62.25, k.value!!, 0.0)
+        assertEquals("the key", ",", NumberText.shown(".", ","))
+        assertEquals("62,", NumberText.shown(k.back().back().text, ","))
+    }
+
+    /** What goes to the phone is JSON numbers with a point, whatever sign the screen wears. */
+    @Test fun aSwissSignIsReadAndAGermanSetGoesOutAsANumber() {
+        assertEquals(".", Snapshot.parse("""{"v":1,"settings":{"lang":"de","dec":"."}}""")!!.settings!!.dec)
+        val e = entry("b", listOf(row(60.0, 8.0)))
+        val event = SessionCore.tick(state(e), 0, 0, null, 62.5, 8.0, null, 5.0, "x").second!!
+        assertTrue(event.toString(), event.toString().contains("62.5"))
+    }
+
     @Test fun aStillIsSavedOnlyUnderPlainNames() {
         assertTrue(Stills.safe("0025"))
         assertTrue(Stills.safe("w-1730987_ab"))

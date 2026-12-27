@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
-import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen } from './viewport-guard.js'
+import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen, markKeyboard } from './viewport-guard.js'
 
 function fakeWindow({ innerHeight = 800, vvHeight = 800, offsetTop = 0, pageTop = 0, scrollY = 0, active = null, bodyStyle = {}, scale = 1 } = {}) {
   const listeners = {}
@@ -20,6 +20,28 @@ function fakeWindow({ innerHeight = 800, vvHeight = 800, offsetTop = 0, pageTop 
   }
   return win
 }
+
+describe('what the page knows of the keyboard (#2272)', () => {
+  const root = () => {
+    const vars = {}
+    return { vars, attrs: new Set(), toggleAttribute(n, on) { on ? this.attrs.add(n) : this.attrs.delete(n) },
+      style: { setProperty(k, v) { vars[k] = v }, removeProperty(k) { delete vars[k] } } }
+  }
+  const input = { tagName: 'INPUT' }
+  const run = opts => { const win = fakeWindow(opts); win.document.documentElement = root(); markKeyboard(win); return win.document.documentElement }
+  it('typing: the tab bar goes, and what is pinned knows where the visible part begins', () => {
+    const el = run({ vvHeight: 480, offsetTop: 120, active: input })
+    expect(el.attrs.has('data-kb')).toBe(true)
+    expect(el.vars['--vv-top']).toBe('120px')
+  })
+  it('no keyboard, no text field or a pinched-in page: nothing changes', () => {
+    for (const o of [{ active: input }, { vvHeight: 480, offsetTop: 120 }, { vvHeight: 480, offsetTop: 120, scale: 2, active: input }]) {
+      const el = run(o)
+      expect(el.attrs.size).toBe(0)
+      expect(el.vars).toEqual({})
+    }
+  })
+})
 
 describe('viewport guard', () => {
   it('leaves a pinched-in page alone (the web build zooms since 1.4.5)', () => {

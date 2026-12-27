@@ -1,5 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, getLang, t, tn, tnf, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { dateLocale, getLang, t, tn, tnf, exerciseNameFor, exerciseShortName, exerciseNameClass } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 import type { ISODate, Millis, State } from '../types/model.ts'
 import type { ExerciseLike } from '../types/training.ts'
@@ -102,6 +102,8 @@ export const capFirst = (s: unknown): string => {
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.
 export const exerciseNameText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseNameFor(ex)) : exerciseNameFor(ex))
+/** The same without the English name in brackets (i18n-core exerciseShortName). */
+export const exerciseShortText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseShortName(ex)) : exerciseShortName(ex))
 /* How many decimals a weight is shown with. One is enough for plate-loadable numbers, but a
  * per-side figure from kg plates lands on .25 and .75 and reading those as .3 and .8 is the
  * complaint in issue #139 — as is microplate work. The setting is read here rather than passed
@@ -151,8 +153,9 @@ export const exCount = (n: number): string => tn('{0} exercise', '{0} exercises'
 export const setCount = (n: number, shown: unknown = fmtNum(n)): string => tnf('{0} set', '{0} sets', n, shown)
 export const routineCount = (n: number): string => tn('{0} routine', '{0} routines', n)
 export const changeCount = (n: number): string => tn('{0} change', '{0} changes', n)
-// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets.
-export const setsWorkCount = (n: number, work: number): string => tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
+// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets,
+// said only when some were not: "9 sets", "12 sets · 9 work".
+export const setsWorkCount = (n: number, work: number): string => n === work ? setCount(n) : tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
 
 // "5 minutes ago", "yesterday", "now" — in the UI language, from the platform's own rules
 // (Intl.RelativeTimeFormat), so no pack has to carry a word for every unit and plural. Used for
@@ -241,8 +244,6 @@ export const uid = (): string => Date.now().toString(36) + Math.random().toStrin
 // and still what a profile that never picked one draws (DEFAULT_ACCENT).
 export const ACCENT_NAMES = { brand: 'openGym green', lime: 'Classic green', sky: 'Blue', orange: 'Orange', violet: 'Purple', pink: 'Pink', red: 'Red', teal: 'Teal', gold: 'Yellow' }
 export const ACCENTS = { brand: '#a3e635', lime: '#30d158', sky: '#0a84ff', orange: '#ff9f0a', violet: '#bf5af2', pink: '#ff375f', red: '#ff453a', teal: '#40c8e0', gold: '#ffd60a' }
-// Text drawn on top of that swatch. Matches the --on-acc values in index.css.
-export const ACCENT_INK = { brand: '#0c0e12', lime: '#000000', sky: '#ffffff', orange: '#000000', violet: '#ffffff', pink: '#ffffff', red: '#ffffff', teal: '#000000', gold: '#000000' }
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 export const argb = (hex: string): number => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0
 

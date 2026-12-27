@@ -736,7 +736,8 @@ const OWN_MERGE = new Set<string>([
 // writes in the same change, so both carry one stamp and the same copy wins both.
 // dayEdits (lib/day-edit.ts): a routine edited for one date only, per date like dayPlan, so a day
 // edited on each of two devices both hold.
-const PER_KEY = new Set<string>(['week', 'dayPlan', 'dayPlanIds', 'dayEdits', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
+// weekFrom (lib/week-from.ts): since when a weekday's plan counts, written with that weekday.
+const PER_KEY = new Set<string>(['week', 'weekFrom', 'dayPlan', 'dayPlanIds', 'dayEdits', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
 // The order of the routines, as the list shows them, is a choice of its own (`edited.routineOrder`):
 // a reorder on one device was lost to the other's whole copy whenever that one was newer.
 export const ORDER_KEY = 'routineOrder'

@@ -18,6 +18,20 @@ const DAY_MS = 24 * 3600 * 1000
 /** The top changes of a version, as { icon, text } rows. Functions, so t() reads the language
  *  the sheet is drawn in: call them while drawing (components/WhatsNew.jsx), the pack may load later. */
 export const NOTES = {
+  '1.4.10': () => [
+    { icon: 'chevronsUpDown', text: t('Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.') },
+    { icon: 'bell', text: t('Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.') },
+    { icon: 'play', text: t('Start on Home is a proper button now. Easy to spot, even before coffee.') },
+    { icon: 'party', text: t('Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.') },
+    { icon: 'phoneScreen', text: t('Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.') },
+  ],
+  '1.4.9': () => [
+    { icon: 'plate', text: t('Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.') },
+    { icon: 'hourglass', text: t('The start preview says how long a workout usually takes you. So you know if it fits before dinner.') },
+    { icon: 'trophy', text: t('Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.') },
+    { icon: 'magnifier', text: t('Exercise search speaks gym now: short forms, slang and plurals, in your language too.') },
+    { icon: 'gear', text: t('Settings got a good tidy. Can’t find something? The search at the top knows where it went.') },
+  ],
   '1.4.8': () => [
     { icon: 'palette', text: t('Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.') },
     { icon: 'pencil', text: t('Shoulder acting up? Edit just today’s workout. Your routine never hears about it.') },

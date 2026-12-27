@@ -368,10 +368,10 @@ object Effort {
     }
 
     /** "4+" and "≤6" for the open ends, the number itself otherwise. */
-    fun chipLabel(kind: String, v: Double): String {
+    fun chipLabel(kind: String, v: Double, mark: String = "."): String {
         if (kind == "rpe" && v <= 6) return "≤6"
         if (kind == "rir" && v >= 4) return "4+"
-        return if (v == floor(v)) v.toLong().toString() else v.toString()
+        return formatNumber(v, mark)
     }
 
     /** The phone's colour band (lib/effort.js EFFORT_BANDS), by RIR: 0 nothing left … 5 easy. */
@@ -473,9 +473,8 @@ object Metrics {
         return 1
     }
 
-    /** A set count with at most one decimal, in the language (Apple's .fractionLength(0...1)). */
-    fun setsText(v: Double, locale: java.util.Locale): String =
-        java.text.NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = 0; maximumFractionDigits = 1 }.format(v)
+    /** A set count with at most one decimal and the language's decimal sign (NumberText). */
+    fun setsText(v: Double, mark: String): String = formatNumber(Math.round(v * 10) / 10.0, mark)
 }
 
 /* ---------- the sync status ---------- */
@@ -887,11 +886,36 @@ object TopLine {
     fun leadFits(lead: String, widthDp: Int) = lead.length <= (if (widthDp < 210) 6 else 16)
 }
 
-/** 62.25 → "62.25", 62.5 → "62.5", 60.0 → "60". */
-fun formatNumber(v: Double): String {
+/**
+ * The decimal sign the phone prints in the app's language (lib/format.ts dateLocale, lib/number-input.js),
+ * not the watch's: "62,5" in German, Latin digits and a point in Arabic. For the screen only: what is
+ * stored or sent stays a number, and the keypad types and reads a point.
+ */
+object NumberText {
+    /** The app's languages with a comma. frontend/src/lib/watch-numbers.test.js holds the list against the phone's Intl locales. */
+    val COMMA_LANGS = setOf(
+        "de", "es", "fr", "it", "pt", "pt-BR", "ca", "pl", "tr", "ru", "uk", "hu", "sv", "cs", "lt", "id", "vi", "da", "fi",
+    )
+
+    /** `sent`: the phone's own word on it (Swiss German is "de" here, but writes a point); `system`: the watch's sign, until a phone has said its language. */
+    fun mark(lang: String?, sent: String?, system: Char): String = when {
+        sent == "," || sent == "." -> sent
+        lang.isNullOrEmpty() -> if (system == ',') "," else "."
+        else -> if (lang in COMMA_LANGS) "," else "."
+    }
+
+    /** A number written with a point (the keypad's text, "62.") with the language's sign in it. */
+    fun shown(text: String, mark: String): String = text.replace(".", mark)
+
+    /** Always one decimal: "81,0" (the weigh-in, the mean effort). */
+    fun tenths(v: Double, mark: String): String = shown("%.1f".format(java.util.Locale.ROOT, v), mark)
+}
+
+/** 62.25 → "62.25", 62.5 → "62.5", 60.0 → "60", with `mark` as the decimal sign ("62,5"). */
+fun formatNumber(v: Double, mark: String = "."): String {
     val r = Math.round(v * 100) / 100.0
     if (r == floor(r)) return r.toLong().toString()
-    return r.toString().let { if (it.contains('.')) it.trimEnd('0').trimEnd('.') else it }
+    return NumberText.shown(r.toString().let { if (it.contains('.')) it.trimEnd('0').trimEnd('.') else it }, mark)
 }
 
 /** A weight or rep count moved by the crown, on the field's grid and inside its range. */

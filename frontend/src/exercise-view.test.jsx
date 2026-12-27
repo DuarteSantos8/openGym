@@ -67,10 +67,17 @@ describe('exercise list or cards', () => {
     expect(isCards(render(<Library />))).toBe(false)
   })
 
-  it('keeps "Create your own exercise" a full-width row above the cards', () => {
+  it('keeps "Create your own exercise" a full-width row at the end of the cards', () => {
     setView('cards')
-    const first = render(<Library />).querySelector('.list.ex-grid > .item')
-    expect(first.classList.contains('ex-new')).toBe(true)
+    const host = render(<Library />)
+    const input = host.querySelector('.search input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'zercher squat')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const own = host.querySelector('.list.ex-grid > .item.ex-new')
+    expect(own.previousElementSibling.classList.contains('item')).toBe(true)
+    expect(host.querySelector('.list.ex-grid > .item')).not.toBe(own)
   })
 
   it('picker: follows the same setting and switches it beside its own search, by muscle too', async () => {
@@ -109,4 +116,11 @@ describe('exercise list or cards', () => {
     expect(rule[1]).toContain('#modal-root .list.ex-grid')
     expect(rule[2]).toContain('display:grid')
   })
+})
+
+it('a card has its + in the picture\'s corner, "Not at my gym" clear below it, and the smallest phones get two cards (#2272)', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+  expect(css).toMatch(/\.ex-grid \.item>\.lib-add\{position:absolute;top:14px;inset-inline-end:14px;width:32px/)
+  expect(css).toMatch(/\.ex-grid \.item>\.mk-not\{position:absolute;top:58px/)
+  expect(css).toMatch(/@media \(max-width:359px\)\{[^}]*\.list\.ex-grid\{grid-template-columns:repeat\(auto-fill,minmax\(130px,1fr\)\)/)
 })

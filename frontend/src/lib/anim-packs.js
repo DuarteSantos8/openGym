@@ -230,7 +230,7 @@ export function ensureWanted(figure, device = deviceInfo()) {
 //
 // The app asks once: at the first start on Wi-Fi with room to spare, a sheet offers the quality
 // Auto picks for this screen, with its size, and Later. The iPhone downloaded it unasked until
-// 1.4.8, and people wondered why the app took 1 GB (#2203). Settings → Workout → Animation quality is
+// 1.4.8, and people wondered why the app took 1 GB (#2203). Settings → Workout → Fine-tuning → Animation quality is
 // always there afterwards. The sideloaded and F-Droid APKs have no packs, so never ask.
 
 /** Whether downloads on this build wait for a yes. */

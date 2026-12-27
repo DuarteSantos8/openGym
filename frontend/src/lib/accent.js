@@ -14,7 +14,7 @@
 // so for each theme it is checked against that theme's backgrounds and, when it would vanish into
 // them (navy on black, pale yellow on white), made lighter or darker just far enough to be read.
 // A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.js).
-import { ACCENTS, ACCENT_INK } from './format.ts'
+import { ACCENTS } from './format.ts'
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
@@ -27,6 +27,8 @@ import { ACCENTS, ACCENT_INK } from './format.ts'
 export const NEW_ACCENT = 'brand'
 export const DEFAULT_ACCENT = 'lime'
 export const CUSTOM = 'custom'
+// The brand's own near-black on its green, 12.8:1 (index.css). Every other accent takes inkOn.
+const BRAND_INK = '#0c0e12'
 
 const HEX = /^#[0-9a-f]{6}$/i
 // What a stored `accent` may be at all: a short lowercase word. One this version does not know
@@ -197,17 +199,13 @@ export function inkOver(ink, theme, on) {
 export const adjustedIn = (hex, theme) => readableIn(hex, theme) !== hex
 
 /**
- * The text colour for a button that is `acc` at rest and `acc2` while pressed: the one that reads
- * better on `acc` (inkOn), unless it drops under 3:1 (large text) on the pressed shade and the
- * other one holds up better across both. Over the whole sRGB cube that keeps at least 3:1 pressed
- * and about 4.35:1 at rest (accent.test.js).
+ * The pressed shade of a button filled with `acc`: a quarter darker, or only an eighth where its text
+ * (inkOn, picked for the button at rest) would drop under 3:1 on it. Over the whole sRGB cube that
+ * leaves at least 4.5:1 at rest and 3:1 pressed (accent.test.js).
  */
-export function inkOnBoth(acc, acc2) {
-  const ink = inkOn(acc)
-  if (contrast(acc2, ink) >= 3) return ink
-  const other = ink === '#000000' ? '#ffffff' : '#000000'
-  const score = k => Math.min(contrast(acc, k), contrast(acc2, k))
-  return score(other) > score(ink) ? other : ink
+export function pressedOf(acc) {
+  const deep = mix(acc, '#000000', 0.25)
+  return contrast(deep, inkOn(acc)) >= 3 ? deep : mix(acc, '#000000', 0.125)
 }
 
 // A switch knob is white. On an accent nearly as light (white, pale yellow in dark mode) it would
@@ -227,9 +225,8 @@ export function customAccentVars(hex, theme, fills = null) {
   if (!c) return null
   const acc = readableIn(c, theme)
   const ink = inkIn(acc, theme)
-  const acc2 = mix(acc, '#000000', 0.25)
   return {
-    '--acc': acc, '--acc-2': acc2, '--on-acc': inkOnBoth(acc, acc2), '--acc-ink': fills ? inkOver(ink, theme, { ...fills, fill: acc }) : ink,
+    '--acc': acc, '--acc-2': pressedOf(acc), '--on-acc': inkOn(acc), '--acc-ink': fills ? inkOver(ink, theme, { ...fills, fill: acc }) : ink,
     '--knob-ring': contrast('#ffffff', acc) < 1.5 ? KNOB_RING : 'transparent',
   }
 }
@@ -239,7 +236,7 @@ export function accentPair(v) {
   const hex = cleanHex(v)
   if (hex) return { accent: hex, ink: inkOn(hex) }
   const k = typeof v === 'string' && Object.hasOwn(ACCENTS, v) ? v : DEFAULT_ACCENT
-  return { accent: ACCENTS[k], ink: ACCENT_INK[k] }
+  return { accent: ACCENTS[k], ink: k === NEW_ACCENT ? BRAND_INK : inkOn(ACCENTS[k]) }
 }
 
 const CUSTOM_VARS = ['--acc', '--acc-2', '--on-acc', '--acc-ink', '--knob-ring']

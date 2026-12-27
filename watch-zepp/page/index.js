@@ -137,7 +137,8 @@ Page(
     onInit () {
       this.store = createStore(new LocalStorage())
       const own = getText('lang')
-      setLang((this.store.state.settings && this.store.state.settings.lang) || (own !== 'lang' ? own : 'en'))
+      const st = this.store.state.settings || {}
+      setLang(st.lang || (own !== 'lang' ? own : 'en'), st.dec)
       // Back to openGym when the wrist comes up, not the watch face, while a workout runs.
       try { setWakeUpRelaunch({ relaunch: true }) } catch (e) { /* older firmware */ }
       this.hrSamples = []
@@ -175,7 +176,7 @@ Page(
       this.syncing = false
       if (this.again) setTimeout(() => this.syncNow(), 0)
       const s = this.store.state
-      if (s.settings && s.settings.lang) setLang(s.settings.lang)
+      if (s.settings && s.settings.lang) setLang(s.settings.lang, s.settings.dec)
       // What changed on the phone decides whether the screen does.
       if (this.state.screen === 'start') return this.go('start')
       if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {
@@ -340,14 +341,14 @@ Page(
       if (!ready.today && !others.length) { caption(false); label(t('start_on_phone'), y, { h: u(90), wrap: true }); return }
       // The others as quiet tiles, as many as fit the round screen. When there are more, they
       // come in pages with ‹ 1/3 › at the bottom, so every routine can be started here (#1479).
-      const rest = ready.today ? others : others.slice(1)
+      // Quick start does not say which routine it starts, so that one is in the list as well (#2299).
       const fits = bottom => Math.max(1, Math.floor((bottom - y + u(12)) / u(76)))
       const all = fits(H - u(30))
-      const per = rest.length > all ? fits(H - u(104)) : all
-      const pages = Math.max(1, Math.ceil(rest.length / per))
+      const per = others.length > all ? fits(H - u(104)) : all
+      const pages = Math.max(1, Math.ceil(others.length / per))
       const page = Math.min(Math.max(0, this.startPage || 0), pages - 1)
       this.startPage = page
-      for (const r of rest.slice(page * per, page * per + per)) {
+      for (const r of others.slice(page * per, page * per + per)) {
         button(r.name, y, () => this.startSession(r), { h: u(64), size: T.label })
         y += u(76)
       }

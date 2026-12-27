@@ -10,6 +10,7 @@ vi.mock('../sheets.jsx', () => sheets)
 const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
 const { ActionCards, Sources, runAction } = await import('./CoachActions.jsx')
+const { setNav } = await import('../lib/nav.js')
 const { CoachSeesSection } = await import('./CoachSees.jsx')
 
 let host, root
@@ -40,6 +41,41 @@ describe('what the Coach offers to do', () => {
     expect(useStore.getState().S.coach.profile.notes).toBe('likes squats')
     sheets.confirmSheet.mock.calls[0][0].onConfirm()
     expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nLeft knee is sensitive.')
+  })
+
+  it('says a note was not saved when there are no answers to add it to (#2289)', () => {
+    runAction({ type: 'note', text: 'Left knee is sensitive.' })
+    useStore.setState(s => ({ S: { ...s.S, coach: { profile: null, share: {} } } }))   // gone while the question was open
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    const { toast } = useUI.getState()
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(toast.mock.calls[0][0]).toMatch(/^Nothing saved yet/)
+    expect(useStore.getState().S.coach.profile).toBeNull()
+  })
+
+  it('never cuts older notes: a note that does not fit is refused, with the way to the answers (#2289)', () => {
+    const notes = 'Left knee is sensitive.' + 'x'.repeat(570)   // 593
+    const setNotes = v => useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, profile: { notes: v } } } }))
+    setNotes(notes)
+    runAction({ type: 'note', text: '1234567' })   // 601 with its line break
+    const opts = sheets.confirmSheet.mock.calls[0][0]
+    expect(opts.title).toBe('The Coach’s notes are full')
+    const go = vi.fn(); setNav(go)
+    opts.onConfirm()
+    expect(go).toHaveBeenCalledWith('/coach/intake?edit=1')
+    expect(useStore.getState().S.coach.profile.notes).toBe(notes)
+    expect(useUI.getState().toast).not.toHaveBeenCalled()
+
+    runAction({ type: 'note', text: '123456' })    // exactly 600
+    const fits = sheets.confirmSheet.mock.calls[1][0]
+    setNotes(notes + 'y')                          // longer meanwhile, on another device
+    fits.onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe(notes + 'y')
+    expect(sheets.confirmSheet.mock.calls[2][0].title).toBe('The Coach’s notes are full')
+    setNotes(notes)
+    fits.onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe(notes + '\n123456')
+    expect(useUI.getState().toast).toHaveBeenCalledWith('Saved to what the Coach knows about you')
   })
 
   it('start, own exercise and exercise card open the app’s own screens', () => {

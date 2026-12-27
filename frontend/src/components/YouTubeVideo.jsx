@@ -11,17 +11,17 @@ import { platformNow } from '../lib/platform-now.js'
 //
 // The iPhone app opens the video in YouTube instead: its page origin is capacitor://localhost,
 // which can't send a referrer at all.
-export default function YouTubeVideo({ videoId, compact, mini }) {
+export default function YouTubeVideo({ videoId, start, end, compact, mini }) {
   const [playing, setPlaying] = useState(false)
   const inline = platformNow() !== 'ios'
   const open = e => {
     e.stopPropagation()
-    window.open('https://www.youtube.com/watch?v=' + videoId, '_blank', 'noopener,noreferrer')
+    window.open('https://www.youtube.com/watch?v=' + videoId + (start ? '&t=' + start + 's' : ''), '_blank', 'noopener,noreferrer')
   }
   return <div className={'youtube-video' + (compact ? ' compact' : '')} data-swipe-ignore>
     {playing ? <>
       <iframe title={t('Watch video') + ' · YouTube'}
-        src={'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&playsinline=1'}
+        src={'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&playsinline=1' + (start ? '&start=' + start : '') + (end ? '&end=' + end : '')}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin" />
       <div className="youtube-actions">

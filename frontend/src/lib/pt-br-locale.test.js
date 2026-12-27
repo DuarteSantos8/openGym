@@ -17,7 +17,10 @@ describe('Brazilian Portuguese locale', () => {
   test('matches the source key set and preserves interpolation placeholders', () => {
     expect(Object.keys(ptBR).sort()).toEqual(Object.keys(pt).sort())
     for (const [source, translated] of Object.entries(ptBR)) {
-      expect(placeholders(translated), source).toEqual(placeholders(source))
+      // A plural entry (tn, tnf) is an object of forms, each held to the same rule.
+      for (const form of typeof translated === 'object' ? Object.values(translated) : [translated]) {
+        expect(placeholders(form), source).toEqual(placeholders(source))
+      }
     }
   })
 
@@ -41,7 +44,7 @@ describe('Brazilian Portuguese locale', () => {
     // has to be taught is a number nobody reads. What the numbers stood for is asserted above.
     // If the hash fails, review the changed keys and wording before accepting a new one. From
     // frontend/: node scripts/pt-br-inheritance-fingerprint.mjs --list
-    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('ca249609f7a68620f4a776b3866d5b5322581640bb0dd406d995ddfb247bef64')
+    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('ab72a740038ea0cbd88d28399ceadf94b09bb48eb6b74bb4aa5683d79fd61adf')
   })
 
   // pt-PT labelled Unpair 'Desfazer': Undo, in Portuguese (it is pt-BR's Undo), on the button that

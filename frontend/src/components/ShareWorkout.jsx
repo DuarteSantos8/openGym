@@ -302,7 +302,7 @@ export default function ShareWorkout({ w, close }) {
   const notOnFull = new Set(['exercises', 'map', 'streak'])
   const elements = [
     ['title', t('Title'), !!model.title], ['date', t('Date'), !!model.date],
-    ['duration', t('Duration'), model.stats.some(s => s.id === 'duration')], ['volume', t('Volume'), true], ['sets', t('Sets'), true],
+    ['duration', t('Duration'), model.stats.some(s => s.id === 'duration')], ['volume', t('Volume'), model.stats.some(s => s.id === 'volume')], ['sets', t('Sets'), true],
     ['prs', t('PRs'), true], ['exercises', t('Exercises'), model.lifts.length > 0], ['map', t('Muscle map'), !!model.levels],
     ['streak', t('Streak'), model.streak > 0], ['hr', t('Heart rate'), !!model.hr], ['logo', t('Logo'), true],
   ].filter(e => e[2] && !(isFull && notOnFull.has(e[0])))
@@ -320,7 +320,7 @@ export default function ShareWorkout({ w, close }) {
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
     </div>
 
-    <Segmented className="sharew-tpl" value={pref.template} onChange={template => set({ template })}
+    <Segmented className="sharew-tpl seg-scroll" value={pref.template} onChange={template => set({ template })}
       options={[
         { value: 'classic', label: t('Classic') }, { value: 'photo', label: t('Photo') },
         { value: 'lifts', label: t('Lifts') }, { value: 'sticker', label: t('Sticker') }, { value: 'full', label: t('All sets') },
