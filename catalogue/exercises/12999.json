@@ -1,0 +1,20 @@
+{
+  "id": "12999",
+  "name": "lever hip thrust",
+  "bodyPart": "upper legs",
+  "equipment": "leverage machine",
+  "machineKind": "hip-thrust",
+  "target": "glutes",
+  "secondaryMuscles": [
+    "hamstrings"
+  ],
+  "category": "strength",
+  "description": "The hip thrust on a dedicated lever machine. Trains the loaded hip extension that builds the glutes and hamstrings.",
+  "instructions": [
+    "Sit with your upper back against the pad and place your feet flat on the floor, about hip-width apart.",
+    "Drive your hips up by pushing through your heels until your body forms a straight line from shoulders to knees.",
+    "Squeeze your glutes at the top for a moment.",
+    "Lower the weight slowly and with control.",
+    "Keep your ribs down and your chin tucked so your lower back does not arch."
+  ]
+}
