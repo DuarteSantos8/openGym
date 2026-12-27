@@ -115,7 +115,7 @@
   --sas:var(--sal);--sae:var(--sar);
   /* iPhone Duo held half open (ios FoldObserver.swift): where the part past the fold starts.
      --native-fold-x for a fold running top to bottom (like a book), --native-fold-y for one
-     running side to side (stood on a table). Both are unset while it is flat or closed, and on
+     running side to side (stood on a table), --native-fold-w how wide the first one is. Both are unset while it is flat or closed, and on
      every other device. What you tap moves past the fold, the page itself stays where it is:
      --ctl-l is the left edge the bars, sheets and dialogs keep clear of. */
   --fold-y:var(--native-fold-y,0px);
@@ -5038,7 +5038,8 @@ body.tabbar-side #totop,body.tabbar-side.resting #totop{left:auto;right:max(calc
 body.tabbar-side.tabbar-status{--rail:max(84px,var(--sar))}
 body.tabbar-side.tabbar-status #tabbar{
   justify-content:flex-start;
-  padding:max(calc(var(--sat) + 8px),160px) 4px calc(var(--sab) + 8px) 4px;
+  /* iOS centres the clock and the camera 48px from the edge, not in the middle of the 84px column */
+  padding:max(calc(var(--sat) + 8px),160px) 12px calc(var(--sab) + 8px) 0;
   transition:padding-top .3s ease;
 }
 /* While the screen records or a call goes on, the island is taller and the time and the battery

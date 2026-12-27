@@ -116,6 +116,14 @@
   .focus-extra{grid-template-columns:repeat(2,minmax(0,1fr))}
   .focus-extra>span:first-child{grid-column:1/-1}
 }
+/* iPhone Duo held half open like a book (index.css --native-fold-x): the animation on one side of
+   the fold, what you tap on the other, and the gap between them is the fold itself. */
+@container (min-width:520px){
+  :root[data-fold="x"] :is(.workout-swipe-card,.workout-swipe-preview,.focus-view):has(>.workout-demo:not(:empty)){
+    grid-template-columns:calc(var(--native-fold-x) - var(--native-fold-w,0px) - var(--sal) - var(--pad)) minmax(0,1fr);
+    column-gap:var(--native-fold-w,0px);
+  }
+}
 /* Pair the two primary fields on the wide display. Extra rows, bands and
    effort still get a full line, and large text can wrap the pair. */
 @container (min-width:650px){

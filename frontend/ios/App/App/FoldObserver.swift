@@ -3,10 +3,11 @@ import WebKit
 
 /**
  * iPhone Duo held half open: the page is told where the fold is. WebKit keeps the web's own way to
- * ask (Viewport Segments) behind a feature flag, so UIKit's answer goes to the page as two custom
+ * ask (Viewport Segments) behind a feature flag, so UIKit's answer goes to the page as custom
  * properties, which index.css reads: --native-fold-x, the right edge of a fold running top to
- * bottom, and --native-fold-y, the bottom edge of one running side to side. Flat, closed, or on any
- * other device there is no active division, and neither is set.
+ * bottom (--native-fold-w is its width, and data-fold="x" on the root says it is there), and
+ * --native-fold-y, the bottom edge of one running side to side. Flat, closed, or on any
+ * other device there is no active division, and none is set.
  *
  * A clear view over the web view that takes no touches: UIKit tracks the regions read in
  * updateConstraints() and runs it again when they change, so the reading has to live in a view.
@@ -58,16 +59,21 @@ final class FoldObserverView: UIView {
     }
 
     private func send(_ fold: CGRect?) {
-        var x = "", y = ""
+        var x = "", y = "", w = ""
         if let fold = fold, bounds.width > 0, bounds.height > 0 {
             // A fold at the very edge (the app beside another one in Split View) splits nothing.
             if fold.height >= fold.width {
-                if fold.minX > 1 && fold.maxX < bounds.width - 1 { x = "\(Int(fold.maxX.rounded(.up)))px" }
+                if fold.minX > 1 && fold.maxX < bounds.width - 1 {
+                    x = "\(Int(fold.maxX.rounded(.up)))px"
+                    w = "\(Int(fold.width.rounded(.up)))px"
+                }
             } else if fold.minY > 1 && fold.maxY < bounds.height - 1 {
                 y = "\(Int(fold.maxY.rounded(.up)))px"
             }
         }
-        let script = "(function(s){s.setProperty('--native-fold-x','\(x)');s.setProperty('--native-fold-y','\(y)')})(document.documentElement.style);"
+        let script = "(function(s){s.setProperty('--native-fold-x','\(x)');s.setProperty('--native-fold-y','\(y)');s.setProperty('--native-fold-w','\(w)')})(document.documentElement.style);"
+            + "document.documentElement.toggleAttribute('data-fold',\(!x.isEmpty));"
+            + (x.isEmpty ? "" : "document.documentElement.setAttribute('data-fold','x');")
         guard script != sent else { return }
         sent = script
         web?.evaluateJavaScript(script, completionHandler: nil)
