@@ -209,10 +209,11 @@ const GAP = 12, EDGE = 16
  * `arrow`: how far in from the card's left edge it points at the hole's middle (null: the card
  * had to sit on the hole and points at nothing).
  */
-export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0 }) {
+export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0, left: sideL = 0, right: sideR = 0 }) {
   const minTop = top + EDGE, maxTop = Math.max(minTop, vh - bottom - EDGE - card.h)
   const clampTop = y => Math.min(maxTop, Math.max(minTop, y))
-  const left = Math.round(Math.min(Math.max(EDGE, vw - EDGE - card.w), Math.max(EDGE, hole ? hole.left + hole.width / 2 - card.w / 2 : (vw - card.w) / 2)))
+  const minLeft = sideL + EDGE
+  const left = Math.round(Math.min(Math.max(minLeft, vw - sideR - EDGE - card.w), Math.max(minLeft, hole ? hole.left + hole.width / 2 - card.w / 2 : (vw + sideL - sideR - card.w) / 2)))
   if (!hole) return { top: Math.round(clampTop((vh - card.h) / 2)), left, side: 'center', arrow: null }
   const arrow = Math.round(Math.min(card.w - 22, Math.max(22, hole.left + hole.width / 2 - left)))
   const below = vh - bottom - EDGE - (hole.top + hole.height + GAP)

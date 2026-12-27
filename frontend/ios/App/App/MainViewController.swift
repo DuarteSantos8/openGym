@@ -11,6 +11,8 @@ import WebKit
 class MainViewController: CAPBridgeViewController {
     /// The downloaded animation packs, read through Background Assets (AnimationPacksPlugin.swift).
     private let packFiles = AnimationPackSchemeHandler()
+    /// Tells the page where iPhone Duo's fold is while it is half open (FoldObserver.swift).
+    private var foldObserver: UIView?
 
     override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let config = super.webViewConfiguration(for: instanceConfiguration)
@@ -59,6 +61,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NfcTagsPlugin())
         bridge?.registerPluginInstance(VoiceBridgePlugin())
         WidgetPreview.runIfAsked()
+        if #available(iOS 27.1, *), let web = webView { foldObserver = FoldObserverView.attach(to: web) }
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         // After loadView has finished: the view is the web view only once it has.

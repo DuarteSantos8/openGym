@@ -3,7 +3,7 @@
 .wrapped{
   position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;overflow:hidden;
   background:var(--bg);color:var(--label);
-  padding:calc(var(--sat, env(safe-area-inset-top)) + 10px) 0 calc(var(--sab, env(safe-area-inset-bottom)) + 12px);
+  padding:calc(var(--sat, env(safe-area-inset-top)) + 10px) var(--sar,0px) calc(var(--sab, env(safe-area-inset-bottom)) + 12px) var(--sal,0px);
   touch-action:pan-y;user-select:none;-webkit-user-select:none;
   animation:wr-in .35s var(--ease, ease) both;
 }

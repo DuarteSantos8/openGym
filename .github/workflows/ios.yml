@@ -24,6 +24,12 @@ on:
 permissions:
   contents: read
 
+# The iOS 27.1 SDK is the first that gives the app all of iPhone Duo's screens, and
+# FoldObserver.swift needs it to compile. Named here, so a new default on the runner image does
+# not change what the App Store build is made with.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
@@ -78,7 +84,7 @@ jobs:
   simulator:
     needs: gate
     if: needs.gate.outputs.run == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     # Room for the two picture steps' own limits (45 + 30 min) after setup and build (~15 min, up
     # to ~40 with every retry): they may end their step, never the job (a slow runner needs ~15 min
     # per watch size for the shots).
@@ -144,11 +150,7 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.watch_only) }}
         working-directory: frontend/ios/App
         run: |
-          UDID=$(xcrun simctl list devices available -j | node -e '
-            const d = JSON.parse(require("fs").readFileSync(0)).devices
-            const all = Object.entries(d).filter(([k]) => k.includes("iOS")).flatMap(([, v]) => v)
-            const phone = all.filter(x => /^iPhone/.test(x.name)).pop()
-            process.stdout.write(phone.udid)')
+          UDID=$(node ../ci/pick-simulator.mjs phone)
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/App.app
@@ -198,6 +200,31 @@ jobs:
           test -f "$DATA/Documents/widget-preview/done.txt" || { echo "::error::the widget pictures were never drawn"; exit 1; }
           # The extension really is in the app, with its own Info.plist.
           test -f build/dd/Build/Products/Debug-iphonesimulator/App.app/PlugIns/OpenGymWidgets.appex/Info.plist || { echo "::error::no widget extension in the app"; exit 1; }
+      # The same build on iPhone Duo: its page must load there too, and a picture of it is kept.
+      # Opening and folding it is done by hand in Xcode's Device Hub (docs/MOBILE.md).
+      - name: Start it on iPhone Duo
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.watch_only) }}
+        timeout-minutes: 15
+        working-directory: frontend/ios/App
+        run: |
+          DUO=$(node ../ci/pick-simulator.mjs duo)
+          xcrun simctl boot "$DUO"
+          xcrun simctl bootstatus "$DUO" -b
+          xcrun simctl install "$DUO" build/dd/Build/Products/Debug-iphonesimulator/App.app
+          reached=""
+          for attempt in 1 2; do
+            xcrun simctl terminate "$DUO" ch.opengym.app 2>/dev/null || true
+            xcrun simctl launch --console-pty "$DUO" ch.opengym.app > build/console-duo.log 2>&1 &
+            LPID=$!
+            for i in $(seq 48); do grep -q "RestAlert" build/console-duo.log && break; sleep 5; done
+            if grep -q "RestAlert" build/console-duo.log; then reached=$attempt; break; fi
+            kill "$LPID" 2>/dev/null || true
+          done
+          sleep 5
+          xcrun simctl io "$DUO" screenshot build/first-screen-duo.png || true
+          kill "$LPID" 2>/dev/null || true
+          xcrun simctl shutdown "$DUO" || true
+          [ -n "$reached" ] || { echo "::error::the page never loaded on iPhone Duo"; exit 1; }
       # Taps on the watch app (ios/App/OpenGymWatchUITests): every new control is tapped on the demo
       # session in a 42 mm simulator, not only photographed (a control can look right and take no tap).
       # A failing test gets two more tries, as in the iPhone's ui-tests job.
@@ -389,6 +416,7 @@ jobs:
             frontend/ios/App/build/xcodebuild.log
             frontend/ios/App/build/console*.log
             frontend/ios/App/build/first-screen.png
+            frontend/ios/App/build/first-screen-duo.png
             frontend/ios/App/build/watch
             frontend/ios/App/build/watch-promo
             frontend/ios/App/build/widgets
@@ -402,7 +430,7 @@ jobs:
   ui-tests:
     needs: gate
     if: needs.gate.outputs.run == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.watch_only)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -436,10 +464,7 @@ jobs:
       - name: Run the UI tests
         working-directory: frontend/ios/App
         run: |
-          UDID=$(xcrun simctl list devices available -j | node -e '
-            const d = JSON.parse(require("fs").readFileSync(0)).devices
-            const all = Object.entries(d).filter(([k]) => k.includes("iOS")).flatMap(([, v]) => v)
-            process.stdout.write(all.filter(x => /^iPhone/.test(x.name)).pop().udid)')
+          UDID=$(node ../ci/pick-simulator.mjs phone)
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           mkdir -p build
           set -o pipefail
@@ -479,7 +504,7 @@ jobs:
   device-archive:
     needs: gate
     if: needs.gate.outputs.run == 'true' && github.event_name != 'pull_request'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

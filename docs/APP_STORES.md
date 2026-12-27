@@ -30,7 +30,7 @@ ever sees the repo's 180 px media.
   Delivery), one per quality and figure like the iPhone's, each under Play's 1.5 GB per pack (a bigger one is split into parts),
   far under the 30 GB for all on-demand packs together. Google Play delivers them; the sideloaded
   APKs have none and keep what they have built in (Standard 180 px, Plus 240 px, HD 360 px).
-- **App Store:** built with Xcode 26 (the `macos-26` runner). Privacy manifest
+- **App Store:** built with Xcode 27.1 and the iOS 27.1 SDK (the `xcode-27` runner). Privacy manifest
   (`ios/App/App/PrivacyInfo.xcprivacy`): no tracking, no data collected. No non-exempt
   encryption (`ITSAppUsesNonExemptEncryption = NO`, HTTPS only). The Coach asks before anything
   is sent to an AI provider and names it (App Review Guideline 5.1.2(i), November 2025).

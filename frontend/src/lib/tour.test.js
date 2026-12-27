@@ -200,6 +200,11 @@ describe('visiblePart', () => {
 })
 
 describe('placeCard', () => {
+  it('stays between side insets that differ (iPhone Duo)', () => {
+    const v = { vw: 466, vh: 678, left: 0, right: 70 }
+    expect(placeCard({ top: 100, left: 380, width: 16, height: 40 }, { w: 300, h: 150 }, v).left).toBeLessThanOrEqual(466 - 70 - 300)
+    expect(placeCard(null, { w: 300, h: 150 }, v).left).toBe(48)
+  })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {
