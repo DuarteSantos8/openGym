@@ -3,6 +3,9 @@
   "name": "barbell one leg squat",
   "bodyPart": "upper legs",
   "equipment": "barbell",
+  "needs": [
+    "bench"
+  ],
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
@@ -10,12 +13,12 @@
     "calves"
   ],
   "category": "strength",
-  "description": "A single-leg squat with the bar on your back. Challenges the quads, glutes and balance.",
+  "description": "A single-leg squat with the bar on your back and your rear foot on a bench. Challenges the quads, glutes and balance.",
   "instructions": [
-    "Stand with your feet shoulder-width apart and hold a barbell across your upper back.",
-    "Lift one foot off the ground and extend it forward, keeping it parallel to the ground.",
-    "Bend your standing leg and lower your body down as if sitting back into a chair, keeping your chest up and your back straight.",
-    "Lower yourself until your thigh is parallel to the ground, then push through your heel to return to the starting position.",
+    "Stand in front of a bench with a barbell across your upper back.",
+    "Reach one leg back and rest the top of that foot on the bench.",
+    "Bend your front leg and lower your body straight down, keeping your chest up and your back straight.",
+    "Lower yourself until your front thigh is about parallel to the ground, then push through your heel to return to the starting position.",
     "Repeat for the desired number of repetitions, then switch legs and repeat."
   ],
   "muscleMap": {
