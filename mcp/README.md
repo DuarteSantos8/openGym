@@ -72,7 +72,7 @@ The Cloudflare Worker serves Streamable HTTP MCP at `/mcp` on
 a dedicated hostname that routes to the **same Worker** as the app. It serves the same tools
 as this server (`buildServer()` in `src/server.js`), reads and writes the existing Profile
 Durable Object and uses no local files or separate data store. The write tools
-(`create_routine`, `update_routine`, `delete_routine`, `update_gyms`, `assign_workouts_gym`, `log_workout`) save to the owner's
+(`create_routine`, `update_routine`, `delete_routine`, `update_gyms`, `assign_workouts_gym`, `log_workout`, `update_workout`) save to the owner's
 profile in-process with the same `baseRev` / 409 rules as a device (`dry_run`,
 `expected_revision` and `confirm` behave as described below). Requests are scoped with
 `AsyncLocalStorage`. The Portal enforces user OAuth; this route additionally requires a
@@ -105,6 +105,7 @@ Thirteen read-only tools, and six that write:
 | `list_gyms` | Your gyms (equipment profiles): which is active, the workouts logged at each, how many have no gym yet, and the exercises kept per gym with the machine brand at each. |
 | `update_gyms` | *Writes.* Create a gym (it starts with the equipment of the active one, or `copy_equipment_from`), rename it, switch the active gym, or keep an exercise per gym with its brand there. `dry_run` previews; `expected_revision` makes it all-or-nothing. |
 | `assign_workouts_gym` | *Writes.* File past workouts to a gym by date (`from`, `to`); a workout that already has a gym is kept unless `only_unlabelled: false`. Then the trophies of the records period are recomputed, each workout at its own gym (`recompute_trophies`, on by default). `dry_run` previews the trophies added or removed. |
+| `update_workout` | *Writes.* "The first set was 6 kg, not 6.5" → corrects the weight, reps or seconds of sets in a workout already logged, by `workout_id`, exercise and `set_number`. Volume is worked out again, and so are the trophies of the corrected exercises, in this workout and every later one. It does not add or remove sets, or change per-side, drop, rest-pause, cardio or distance sets. `dry_run` previews; `expected_revision` makes it all-or-nothing. Needs Workouts: Change directly. |
 | `log_bodyweight` | *Writes.* "I weighed 78.4 this morning" → a weigh-in on that day at its time (several a day, as in the app; the same time again corrects it), in the unit you said it in. A weight more than 15% off the last one is asked about first (`confirmed: true`). Needs Body weight: Change directly. |
 | `create_exercise` | *Writes.* "Add Tindeq half crimp pull to my exercises" → one of your own exercises (name up to 80 characters, body part, optional equipment, description and muscles), with no session logged and no routine. A name the library already has, or one that means several, is refused with the ids to use. `create_routine` and `update_routine` can also make one on the spot with `create_custom` (not for cardio), listed under `new_custom_exercises`. Needs Plans: Change directly. |
 

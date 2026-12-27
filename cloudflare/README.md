@@ -227,8 +227,8 @@ One Worker, `opengym`, serves two hostnames. workers.dev and preview URLs are of
 
 The MCP endpoint serves exactly what `buildServer()` in `mcp/src/server.js` serves: the
 same tools, annotations and instructions as the stdio and HTTP servers, including the write
-tools `create_routine`, `update_routine`, `delete_routine`, `update_gyms`, `assign_workouts_gym`
-and `log_workout`. The Worker holds no per-tool list of its own, so new shared tools reach the Portal after a deploy.
+tools `create_routine`, `update_routine`, `delete_routine`, `update_gyms`, `assign_workouts_gym`,
+`log_workout` and `update_workout`. The Worker holds no per-tool list of its own, so new shared tools reach the Portal after a deploy.
 The bearer means "the owner", so every tool is offered (no scoped tokens here).
 
 Writes save to the owner's ProfileDO in-process, with no network hop: the shared write

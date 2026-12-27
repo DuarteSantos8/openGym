@@ -31,4 +31,6 @@ export const addedFiles = [
   'api/test/coach-record-phase.test.js',
   'frontend/src/lib/set-record-text.js',
   'frontend/src/lib/trophy-kinds.test.js',
+  'mcp/src/workout-edit-tools.js',
+  'mcp/test/workout-edit-tools.test.js',
 ]

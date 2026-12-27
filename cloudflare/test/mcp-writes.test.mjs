@@ -68,7 +68,7 @@ test('tools/list and instructions match buildServer()', async () => {
   const {env} = makeEnv()
   const got = (await rpc(env, 'tools/list')).tools.map(t => ({name:t.name, annotations:t.annotations, description:t.description}))
   assert.deepEqual(got, expected)
-  for (const n of ['create_routine', 'update_routine', 'delete_routine', 'log_workout', 'update_gyms', 'assign_workouts_gym'])
+  for (const n of ['create_routine', 'update_routine', 'delete_routine', 'log_workout', 'update_workout', 'update_gyms', 'assign_workouts_gym'])
     assert.ok(got.some(t => t.name === n && t.annotations.readOnlyHint === false), n)
   assert.equal(got.find(t => t.name === 'delete_routine').annotations.destructiveHint, true)
   const init = await rpc(env, 'initialize', {protocolVersion:'2025-06-18', capabilities:{}, clientInfo:{name:'t', version:'1'}})

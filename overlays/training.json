@@ -1740,5 +1740,75 @@
       "before": "c0e4955a426a4f1c2b2f5fd9",
       "after": "fdc59b975334f6f94615d238"
     }
+  ],
+  "mcp/src/server.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\nimport { WORKOUT_EDIT_TOOLS } from './workout-edit-tools.js'\n",
+      "leading": true,
+      "trailing": true,
+      "before": "25ce92680844e890596cfddf",
+      "after": "c00497729d8b0b855de7042e"
+    },
+    {
+      "scope": "export_statement:ALL_TOOLS",
+      "parent": "array",
+      "old": [],
+      "text": " ...WORKOUT_EDIT_TOOLS, ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "55c64e31f75a652e4a88f0f7"
+    },
+    {
+      "scope": "export_statement:TOOL_NEEDS",
+      "parent": "object",
+      "old": [],
+      "text": " update_workout: ['workouts', 'apply'],\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "adcdb65a46f314dd69850b8b"
+    },
+    {
+      "scope": "lexical_declaration:WRITES",
+      "parent": "array",
+      "old": [],
+      "text": " 'update_workout', ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "4ef11a9a11d2dee4cd90a41e"
+    },
+    {
+      "scope": "export_statement:INSTRUCTIONS",
+      "parent": "string",
+      "old": [
+        "c7677ecf361a8f70f03946cc"
+      ],
+      "text": "To log a session the user describes, use log_workout (dry_run first if you had to guess anything); a weigh-in, log_bodyweight. To correct a set of a workout already logged, use update_workout with dry_run: true first, and save only after the user agrees."
+    }
+  ],
+  "cloudflare/test/mcp-writes.test.mjs": [
+    {
+      "scope": "expression_statement:'tools/list and instructions match buildServer()'",
+      "parent": "array",
+      "old": [],
+      "text": " 'update_workout', ",
+      "leading": true,
+      "trailing": true,
+      "before": "50df340836e9e6a98eaec9f3",
+      "after": "ef9ac29883d1803468bed7ac"
+    },
+    {
+      "scope": "expression_statement:'auth and owner failures are unchanged for write tools'",
+      "parent": "string",
+      "old": [
+        "c54d05b1d10978b32a146089"
+      ],
+      "text": "https://gym.example/mcp"
+    }
   ]
 }
