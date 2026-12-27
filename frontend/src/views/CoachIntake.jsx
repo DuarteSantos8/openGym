@@ -16,7 +16,7 @@ import { t } from '../lib/i18n.js'
 import { DAYN, DAYS, capFirst } from '../lib/format.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { emptyCoach, coachAvailable, hasConsent, CONSENT_VERSION, CATEGORY_TEXT, appendChat, defaultTrainingDays } from '../lib/coach.js'
-import { requestPlan, disclosure, JOB_ERRORS, isDeclined, coachVia } from '../lib/coach-api.js'
+import { requestPlan, disclosure, JOB_ERRORS, isDeclined, coachVia, appendSessionUiMessage, coachSessionMessages } from '../lib/coach-api.js'
 import { consentTarget, allowAi } from '../lib/coach-consent.js'
 import { OptionalRows } from '../components/CoachSees.jsx'
 import { DEMO } from '../lib/demo.js'
@@ -64,7 +64,6 @@ export default function CoachIntake() {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
-  const coachMode = useStore(s => s.coachLocal?.mode)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const [needConsent] = useState(() => !editing && !hasConsent(S))
@@ -111,15 +110,22 @@ export default function CoachIntake() {
     // `??`, not `||`: only a missing answer takes the default. Nought is an answer, and the clamp
     // turns it into one day like every other count below the floor.
     const profile = { ...p, daysPerWeek: Math.min(7, Math.max(1, p.daysPerWeek ?? 3)) }
-    update(s => {
-      const c = (s.coach = s.coach || emptyCoach())
-      c.profile = profile
-      // The conversation opens with the answers — rendered from the profile, so an edit later
-      // is reflected rather than duplicated. One intake line whoever is writing it: a first-timer
-      // whose plan request failed presses the button again, and must not open the thread with
-      // the questionnaire twice.
-      if (!(c.chat || []).some(m => m.kind === 'intake')) appendChat(s, { role: 'user', kind: 'intake' })
-    })
+    update(s => { const c = (s.coach = s.coach || emptyCoach()); c.profile = profile })
+    // The conversation opens with the answers — rendered from the profile, so an edit later is
+    // reflected rather than duplicated. One intake line per conversation: a first-timer whose
+    // plan request failed presses the button again and must not open the thread twice. In a
+    // session mode (server or phone BYOK) the line is a ui_message in the session; the demo
+    // build keeps its state chat.
+    if (DEMO) {
+      update(s => { const c = s.coach || emptyCoach(); if (!(c.chat || []).some(m => m.kind === 'intake')) appendChat(s, { role: 'user', kind: 'intake' }) })
+    } else {
+      try {
+        const msgs = await coachSessionMessages()
+        if (!Array.isArray(msgs) || !msgs.some(m => m.kind === 'intake')) {
+          await appendSessionUiMessage({ role: 'user', kind: 'intake', text: '' })
+        }
+      } catch { /* the questionnaire line is a courtesy */ }
+    }
     if (editing) { toast(t('Saved')); nav('/coach'); return }
     setBusy(true)
     try {

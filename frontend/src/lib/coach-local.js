@@ -32,6 +32,7 @@ import { modelSubstitute, compatProfile, rememberCompatProfile } from '../../../
 import { nativeFetch } from './capacitor-fetch.js'
 import { getApiKey } from './coach-secrets.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'
+import * as localSession from './coach-local-session.js'
 import { planHash } from './coach.js'
 import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
@@ -180,6 +181,7 @@ export async function localForget() {
   last = null
   foregroundWaiters.splice(0).forEach(f => f())
   await saveCoachDevice({ pending: null, daily: null, reviewedAt: null })
+  try { localSession.localSessionReset() } catch { /* nothing kept */ }
   return { ok: true }
 }
 
@@ -274,6 +276,17 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   // simpler request is asked that way first instead of paying for the same 400s every launch.
   const base = baseUrlFor(d.provider, cfgOf(d))
   if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  // The phone's own session file (localStorage, same JSONL as the server's): write this turn's
+  // context and the user line, then hand the loop its history from there.
+  const loopKind = kind === 'ask' || kind === 'adapt'
+  const turnId = myJob.id
+  if (loopKind) {
+    try { localSession.localSessionTurnStart({ turnId, kind, model, lang: getLang(), payload }) } catch { /* quota */ }
+  }
+  const sessionHistory = loopKind ? localSession.localSessionModel() : null
+  const priorSummary = loopKind ? (localSession.localSessionCompacted()?.summary || null) : null
+  const onTranscript = loopKind ? (item => { try { localSession.localSessionTranscript(item, turnId) } catch { /* quota */ } }) : null
+  const onCompacted = loopKind ? ({ upTo, summary }) => { try { localSession.localSessionCompactedRecord(upTo, summary) } catch { /* quota */ } } : null
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
@@ -281,7 +294,10 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     // history for its messages; the other kinds ignore both.
     state: S,
     stateAt: typeof opts.stateAt === 'function' ? opts.stateAt : null,
-    history: kind === 'ask' || kind === 'adapt' ? (S.coach?.chat || []) : null,
+    history: loopKind ? (sessionHistory.length ? sessionHistory : (S.coach?.chat || [])) : null,
+    priorSummary,
+    onTranscript,
+    onCompacted,
     invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()

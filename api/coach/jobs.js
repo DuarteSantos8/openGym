@@ -23,7 +23,9 @@ import { runPipeline } from './core/pipeline.js';
 import { extractJSON } from './core/parse.js';
 import { userMessageFor } from './core/failure.js';
 import { hashPlan } from './core/plan-hash.js';
-import { buildPrompt } from './core/prompt.js';
+import { buildPrompt, taskOf, agentSystemPrompt } from './core/prompt.js';
+import { modelEntries, latestCompacted, transcriptRow } from './core/session.js';
+import * as sessions from './sessions.js';
 import { waitingProposal } from './core/pending.js';
 import { handleFor } from './handle.js';
 import { fetchFor } from './node-fetch.js';
@@ -78,10 +80,11 @@ export function clearUser(uid) {
   const { daily } = readUser(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing to clear */ }
   if (daily?.date === todayISO()) writeUser(uid, { ...EMPTY, daily });
-  const queued = queue.findIndex(j => j.uid === uid);
-  if (queued >= 0) { queue.splice(queued, 1); inflight.delete(uid); }
-  aborts.get(uid)?.abort();
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].uid === uid) { inflight.delete(queue[i].flightKey || queue[i].uid); queue.splice(i, 1); }
+  for (const k of [...inflight]) if (k === uid || k.startsWith(uid + ':')) inflight.delete(k);
+  for (const [k, ctl] of [...aborts]) if (k === uid || k.startsWith(uid + ':')) { ctl.abort(); aborts.delete(k); }
   forgetSeq.set(uid, (forgetSeq.get(uid) || 0) + 1);
+  sessions.forget(uid);            // the session files go with the profile (no server-side residue)
   invalidateCohort();
 }
 
@@ -179,7 +182,7 @@ const queue = [];
 let running = 0;
 const inflight = new Set();     // uids with a job queued or running (FR-07 single-flight)
 const forgetSeq = new Map();    // uid → bumped by every clearUser; a job carries the value it saw at enqueue
-const aborts = new Map();       // uid → AbortController of the provider call in flight, for clearUser to pull
+const aborts = new Map();       // flight key (uid or uid:sessionId) → AbortController of the call in flight
 
 class CoachError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -205,7 +208,6 @@ export function clampMessage(text) {
  */
 export function enqueue(uid, opts) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
-  if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
   const S = readState(uid);
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
@@ -238,10 +240,26 @@ export function enqueue(uid, opts) {
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
   cfgStore.bindInstanceCredential(uid);
 
+  // The loop jobs (ask/adapt) belong to the coach session: resolve (or create) it now — after
+  // every check that spends nothing — and claim the single-flight for that session only. Two
+  // different sessions may run at once; one session never does.
+  let sessionId = opts.sessionId || null;
+  if (!sessionId && (opts.kind === 'ask' || opts.kind === 'adapt')) {
+    sessions.importCoachChat(uid, S?.coach?.chat);   // one-time import of the 1.4.7 chat
+    sessionId = sessions.getOrCreateCoach(uid);
+  }
+  const flightKey = sessionId ? `${uid}:${sessionId}` : uid;
+  if (inflight.has(flightKey)) throw new CoachError('busy', 'the Coach is already thinking about your training');
+
   const job = {
     id: crypto.randomBytes(8).toString('hex'),
     uid,
     forgetSeq: forgetSeq.get(uid) || 0,
+    // The Coach session this job writes into (ask/adapt only), its turn id and the single-flight
+    // key the queue releases on finish.
+    sessionId,
+    turnId: crypto.randomBytes(8).toString('hex'),
+    flightKey,
     kind: opts.kind,                                  // 'create' | 'review' | 'debrief' | 'ask' | 'adapt'
     trigger: opts.trigger || 'manual',                // 'manual' | 'scheduled'
     workoutId: opts.workoutId ? String(opts.workoutId).slice(0, 40) : null,
@@ -266,7 +284,7 @@ export function enqueue(uid, opts) {
   };
   // The write comes first: if it throws, nothing is left held for a job that was never queued.
   patchUser(uid, { current: { id: job.id, kind: job.kind, state: 'queued', startedAt: job.startedAt } });
-  inflight.add(uid);
+  inflight.add(flightKey);
   // Counted at enqueue, not at completion: the cap exists to bound what one profile can spend
   // of the owner's provider account, and queueing twenty jobs spends it whether or not the
   // twentieth ever finishes.
@@ -284,7 +302,7 @@ function pump() {
     execute(job)
       .catch(e => { console.error('coach job crashed', job.id, e); finish(job, { outcome: 'failed', errorClass: 'internal' }); })
       .catch(e => console.error('coach finish failed', job.id, e)) // a failed bookkeeping write must not become an unhandled rejection
-      .finally(() => { running--; inflight.delete(job.uid); pump(); });
+      .finally(() => { running--; inflight.delete(job.flightKey || job.uid); pump(); });
   }
 }
 
@@ -334,6 +352,7 @@ function finish(job, result) {
     pending: result.pending !== undefined ? result.pending : rec.pending,
     history
   });
+  try { sessions.cleanup(job.uid); } catch (e) { console.error('coach sessions cleanup failed', e.message); }
   if (result.outcome === 'ready' && onProposal) {
     try { onProposal(job.uid, result.pending, job); } catch (e) { console.error('coach notify failed', e); }
   }
@@ -401,11 +420,62 @@ async function execute(job) {
     return finish(job, { outcome: 'failed', errorClass: 'toolarge', detail: `payload of ${Math.round(size / 1000)}k characters` });
   }
 
+  // The session transcript for the loop jobs (ask/adapt): this turn's context, the world it
+  // was shown, and the user's line go down before the loop runs. Best effort — a session
+  // write must never fail the answer.
+  const sid = job.sessionId || null;
+  const sessionGen = sessions.generationOf(job.uid);
+  let sessionLines = null;
+  if (sid) {
+    try {
+      const task = taskOf(job.kind, payload);
+      const model = cfgStore.modelFor(cfg);
+      const system = agentSystemPrompt(task);
+      const rows = [{
+        type: 'turn_context',
+        payload: {
+          turn_id: job.turnId, task, model: model || null,
+          lang: (payload.meta && payload.meta.lang) || null,
+          prompt_hash: crypto.createHash('sha256').update(system).digest('hex').slice(0, 16)
+        }
+      }];
+      const s0 = sessions.readSession(job.uid, sid);
+      const prev = s0 ? sessions.worldStateOf(s0.lines) : null;
+      if (!prev) rows.push({ type: 'world_state', payload: { full: true, state: payload } });
+      else {
+        const patch = sessions.worldStateDiff(prev, payload);
+        if (patch) rows.push({ type: 'world_state', payload: { full: false, patch } });
+      }
+      const userText = job.kind === 'ask' ? (payload.question || '') : (payload.userNote || '');
+      if (userText) rows.push({
+        type: 'response_item',
+        payload: { id: 'u-' + job.turnId, turn_id: job.turnId, type: 'message', role: 'user', content: [{ type: 'input_text', text: userText }], at: Date.now(), kind: 'text' }
+      });
+      sessions.append(job.uid, sid, rows);
+      sessionLines = sessions.readSession(job.uid, sid)?.lines || null;
+    } catch (e) { console.error('coach session write failed', e.message); }
+  }
+  const transcript = sid ? (item) => {
+    if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
+    if (sessions.generationOf(job.uid) !== sessionGen) return;
+    try {
+      const row = transcriptRow(item, job.turnId);
+      if (row) sessions.append(job.uid, sid, [row]);
+    } catch (e) { console.error('coach transcript write failed', e.message); }
+  } : null;
+  const onCompacted = sid ? ({ upTo, summary }) => {
+    if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
+    if (sessions.generationOf(job.uid) !== sessionGen) return;
+    try { sessions.appendCompacted(job.uid, sid, upTo, summary); }
+    catch (e) { console.error('coach compaction write failed', e.message); }
+  } : null;
+  const priorSummary = sid && sessionLines ? (latestCompacted(sessionLines)?.summary || null) : null;
+
   // An HTTPS provider has no child process, so no directory for one to live in either.
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
   const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
   const ctl = new AbortController();
-  aborts.set(job.uid, ctl);
+  aborts.set(job.flightKey || job.uid, ctl);
   try {
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
@@ -419,7 +489,14 @@ async function execute(job) {
       // round so a "What the Coach sees" switch turned off while the Coach is thinking is
       // honoured by the next read (and never lets a tool read past it).
       stateAt: job.kind === 'ask' || job.kind === 'adapt' ? () => readState(job.uid) : null,
-      history: job.kind === 'ask' || job.kind === 'adapt' ? (S.coach?.chat || []) : null,
+      // The loop's conversation history comes from the session file now (modelEntries keeps the
+      // ordinals the compaction boundary needs); the other kinds never get a history here.
+      history: job.kind === 'ask' || job.kind === 'adapt'
+        ? (sessionLines ? modelEntries(sessionLines) : (S.coach?.chat || []))
+        : null,
+      priorSummary,
+      onTranscript: transcript,
+      onCompacted,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
       invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
@@ -453,7 +530,7 @@ async function execute(job) {
     };
     return finish(job, { outcome: 'ready', pending });
   } finally {
-    aborts.delete(job.uid);
+    aborts.delete(job.flightKey || job.uid);
     if (jobDir) removeJobDir(jobDir, unprivilegedIds());
   }
 }

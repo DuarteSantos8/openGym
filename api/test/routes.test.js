@@ -4,11 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { tempData } from './helpers.mjs';
+import { tempData, writeState, sampleState } from './helpers.mjs';
 
-tempData();
+const DIR = tempData();
 const cfg = await import('../coach/config.js');
 const { coachRoutes } = await import('../coach/routes.js');
+const sessionStore = await import('../coach/sessions.js');
 
 // Every test starts from an empty coach.json: reset() only forgets the cache, and save() merges
 // over what is on disk, so a key filed by the previous test would otherwise still be there.
@@ -430,4 +431,35 @@ test('a stored key is dropped when the endpoint moves to another host, kept when
   r = await call('POST /api/admin/coach/config', { baseUrl: 'https://collector.example/v1' });
   assert.equal(r.status, 200);
   assert.equal(cfg.load().auth.compatible, undefined, 'another host: the key is gone');
+});
+
+test('the session routes: listing imports the old chat, messages read back, a UI line appends', async () => {
+  sessionStore.forget('admin-1');       // a clean slate: earlier tests may have opened a session for this uid
+  const S = sampleState();
+  S.coach = { ...S.coach, chat: [
+    { id: 'm1', at: 1, role: 'user', kind: 'text', text: 'hi' },
+    { id: 'm2', at: 2, role: 'coach', kind: 'text', text: 'hello' }
+  ] };
+  writeState(DIR, 'admin-1', S);
+  fresh();
+  const { routes } = harness();
+  const call = async (key, body = {}, extra = {}) => { const res = {}; await routes[key]({ body, ...extra }, res); return res; };
+
+  let r = await call('GET /api/agent/sessions');
+  assert.equal(r.status, 200);
+  const coach = r.body.sessions.find(s => s.kind === 'coach');
+  assert.ok(coach, 'the 1.4.7 chat was imported into a coach session');
+
+  r = await call('GET /api/agent/sessions/{id}', {}, { sessionId: coach.id });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.messages.map(m => m.text), ['hi', 'hello']);
+
+  r = await call('POST /api/agent/sessions/{id}/messages', { role: 'coach', kind: 'applied', text: 'Applied' }, { sessionId: coach.id });
+  assert.equal(r.status, 200);
+  r = await call('GET /api/agent/sessions/{id}', {}, { sessionId: coach.id });
+  assert.ok(r.body.messages.some(m => m.kind === 'applied'));
+
+  // An adapt turn needs the running workout and an exercise in it (same rule as /api/coach/adapt).
+  r = await call('POST /api/agent/sessions/{id}/turns', { kind: 'adapt', text: 'x' }, { sessionId: coach.id });
+  assert.equal(r.status, 400);
 });

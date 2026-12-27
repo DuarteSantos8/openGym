@@ -72,9 +72,9 @@ export function chatHistory(chat, current = []) {
     const text = textOf(m.text);
     if (!text) continue;
     if (m.role === 'user' && m.kind === 'text') {
-      out.push({ role: 'user', content: text });
+      out.push({ role: 'user', content: text, ...(Number.isFinite(m.ordinal) ? { ordinal: m.ordinal } : {}) });
     } else if (m.role === 'coach' && (m.kind === 'text' || m.kind === 'nochange')) {
-      out.push({ role: 'assistant', content: text });
+      out.push({ role: 'assistant', content: text, ...(Number.isFinite(m.ordinal) ? { ordinal: m.ordinal } : {}) });
     }
   }
   return out;

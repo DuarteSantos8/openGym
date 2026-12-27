@@ -5,6 +5,7 @@
  * of a cycle (and trivially testable against fakes).
  */
 import { candidatesFor, discoverLocal } from './core/local-discovery.js';
+import crypto from 'node:crypto';
 import * as cfgStore from './config.js';
 import * as jobs from './jobs.js';
 import { computeCohort } from './cohort.js';
@@ -16,6 +17,7 @@ import { DATA_CATEGORIES } from './core/payload.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
 import { refreshModelsCatalog } from './models-catalog.js';
 import { filterToolCallModels } from './core/context-window.js';
+import * as sessionStore from './sessions.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
 // them — it goes to the admin card, which is where someone can act on it (FR-47).
@@ -193,6 +195,108 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       jobs.clearUser(user.id);
+      json(res, 200, { ok: true });
+    },
+
+    /* The Coach sessions: the server owns the conversation (session JSONL files); the client
+       is a UI that reads them and posts turns through the existing /api/coach/ask. */
+    'GET /api/agent/sessions': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      // A 1.4.7 profile with chat history but no session yet: import it on first touch.
+      try { sessionStore.importCoachChat(user.id, jobs.readState(user.id)?.coach?.chat); } catch { /* optional */ }
+      const archived = /[?&]archived=1\b/.test(String(req.url || ''));
+      json(res, 200, { sessions: sessionStore.list(user.id, { archived }) });
+    },
+
+    'POST /api/agent/sessions': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'coach';
+      const id = sessionStore.create(user.id, { kind });
+      json(res, 201, { session: { id, kind } });
+    },
+
+    // A UI-only chat line (applied, dismissed, reverted, error, intake, …): not model-visible,
+    // so it is a ui_message row and the loop never reads it. The client posts these after the
+    // local action it describes (applying a proposal, dismissing one).
+    'POST /api/agent/sessions/{id}/messages': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'text';
+      const role = body.role === 'user' ? 'user' : 'coach';
+      const text = typeof body.text === 'string' ? body.text.slice(0, 4000) : '';
+      const payload = { id: 'ui_' + crypto.randomBytes(8).toString('hex'), role, kind, text, at: Date.now() };
+      if (body.ref != null) payload.ref = body.ref;
+      if (Array.isArray(body.actions) && body.actions.length) payload.actions = body.actions.slice(0, 6);
+      if (Array.isArray(body.sources) && body.sources.length) payload.sources = body.sources.slice(0, 8);
+      sessionStore.append(user.id, req.sessionId, [{ type: 'ui_message', payload }]);
+      json(res, 200, { ok: true, id: payload.id });
+    },
+
+    // A turn in an existing session: the general entry. Today it is an `ask` (the coach chat
+    // question); the question text and the running workout ride along exactly as /api/coach/ask.
+    'POST /api/agent/sessions/{id}/turns': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      try {
+        if (body.kind === 'adapt') {
+          // The same body as POST /api/coach/adapt: the running workout and one exercise in it.
+          const today = body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null;
+          const entry = Number.isInteger(body.entry) ? body.entry : -1;
+          if (!today || !Array.isArray(today.entries) || entry < 0 || entry >= today.entries.length) {
+            return json(res, 400, { error: 'a running workout and one of its exercises are required', code: 'invalid' });
+          }
+          const job = jobs.enqueue(user.id, {
+            kind: 'adapt', sessionId: req.sessionId, lang: body.lang,
+            note: typeof body.text === 'string' && body.text.trim() ? body.text.trim().slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
+            today,
+            focus: { entry, reason: typeof body.reason === 'string' ? body.reason.slice(0, 16) : 'other' },
+            activeId: typeof body.activeId === 'string' ? body.activeId.slice(0, 64) : null
+          });
+          return json(res, 202, { job });
+        }
+        const text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (!text) return json(res, 400, { error: 'a question is required', code: 'invalid' });
+        const job = jobs.enqueue(user.id, {
+          kind: 'ask',
+          sessionId: req.sessionId,
+          lang: body.lang,
+          note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
+          today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
+          vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null,
+          routines: Array.isArray(body.routines) ? body.routines.slice(0, 8) : null
+        });
+        json(res, 202, { job });
+      } catch (e) { failEnqueue(res, e); }
+    },
+
+    'GET /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const sid = req.sessionId;
+      const s = sessionStore.readSession(user.id, sid);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      json(res, 200, {
+        session: { id: sid, kind: s.meta.kind || null, title: s.title, createdAt: s.meta.created_at || null },
+        messages: sessionStore.uiHistory(user.id, sid)
+      });
+    },
+
+    'PATCH /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      sessionStore.appendTitle(user.id, req.sessionId, String(body.title || '').slice(0, 120));
+      json(res, 200, { ok: true });
+    },
+
+    'DELETE /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      sessionStore.remove(user.id, req.sessionId);
       json(res, 200, { ok: true });
     },
 

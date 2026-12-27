@@ -169,6 +169,51 @@ const _requestAdapt = async ({ entry, reason, text } = {}) => {
   return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body, S) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
 }
 export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
+
+/* ---------- the Coach session (server owns the conversation; the client is a UI) ----------
+ * The server keeps one JSONL file per session (api/coach/sessions.js). The client reads the
+ * chat thread from it (`readForUI` on the server, sent here as messages) and posts the UI-only
+ * lines it produces (applied, dismissed, reverted, error, …) back as ui_message rows. DEMO and
+ * the phone's BYOK mode keep their old state chat for now. */
+async function coachSession() {
+  try {
+    const r = await api('/api/agent/sessions')
+    return (r?.sessions || []).find(s => s.kind === 'coach') || null
+  } catch { return null }
+}
+
+/** The thread to render: the Coach session's UI messages (server) or the phone's own session
+ *  (BYOK, localStorage), or null in the demo build. */
+export async function coachSessionMessages() {
+  if (DEMO) return null
+  if (LOCAL()) {
+    try { return (await import('./coach-local-session.js')).localSessionUi() } catch { return [] }
+  }
+  const s = await coachSession()
+  if (!s) return []
+  try {
+    const r = await api(`/api/agent/sessions/${encodeURIComponent(s.id)}`)
+    return Array.isArray(r?.messages) ? r.messages : []
+  } catch { return [] }
+}
+
+/** Append a UI-only line (applied / dismissed / reverted / error / intake …) to the session. */
+export async function appendSessionUiMessage(entry) {
+  if (DEMO) return null
+  if (LOCAL()) {
+    try { const m = await import('./coach-local-session.js'); m.localSessionUiMessage(entry); return { ok: true } } catch { return null }
+  }
+  try {
+    let s = await coachSession()
+    if (!s) {
+      const made = await api('/api/agent/sessions', { method: 'POST', body: JSON.stringify({ kind: 'coach' }) })
+      s = made?.session || null
+    }
+    if (!s?.id) return null
+    return await api(`/api/agent/sessions/${encodeURIComponent(s.id)}/messages`, { method: 'POST', body: JSON.stringify(entry) })
+  } catch { return null }
+}
+
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
 // phone with its own key runs them here; a server runs its own on its tick. The data-sharing
 // question was asked when they were switched on, and nobody is there to ask it now: a "yes"

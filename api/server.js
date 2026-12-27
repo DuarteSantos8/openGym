@@ -14,6 +14,7 @@ import {
 import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
+import * as coachSessions from './coach/sessions.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
@@ -3686,6 +3687,9 @@ const routes = {
 // A job that was running when the process died is not coming back; say so rather than leaving
 // a spinner that never resolves.
 coachJobs.recoverOnBoot();
+// The lazy session cleanup a write would do (50-session cap, 20-day archive TTL, 5 MB trim)
+// also runs once at boot.
+try { coachSessions.sweep(); } catch (e) { console.warn('coach sessions sweep failed', e.message); }
 // A ready proposal is the one Coach event worth a notification. Failures and "nothing to
 // change" stay silent on purpose (FR-38/E4).
 coachJobs.setProposalHook((uid, pending) => {
@@ -3781,6 +3785,10 @@ const server = http.createServer(async (req, res) => {
   if (lc) { key = req.method + ' /api/calendar/{token}.ics'; req.calToken = lc[1]; }
   const lu = /^\/api\/admin\/users\/([A-Za-z0-9_-]{1,64})\/sharing$/.exec(url.pathname);
   if (lu) { key = req.method + ' /api/admin/users/{uid}/sharing'; req.targetUid = lu[1]; }
+  const lsm = /^\/api\/agent\/sessions\/(ses_[a-z0-9]{1,40})\/(messages|turns)$/.exec(url.pathname);
+  if (lsm) { key = `${req.method} /api/agent/sessions/{id}/${lsm[2]}`; req.sessionId = lsm[1]; }
+  const lse = /^\/api\/agent\/sessions\/(ses_[a-z0-9]{1,40})$/.exec(url.pathname);
+  if (lse) { key = req.method + ' /api/agent/sessions/{id}'; req.sessionId = lse[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return;

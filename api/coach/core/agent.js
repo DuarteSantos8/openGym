@@ -48,18 +48,37 @@ const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 
 const categoriesRevoked = (allowed, latest) => Object.keys(allowed).some(k => allowed[k] === true && latest[k] !== true);
 
+/** The text that goes into the transcript as the assistant reply of this turn. */
+function assistantTextOf(kind, judged) {
+  if (kind === 'ask') return typeof judged?.result?.answer === 'string' ? judged.result.answer : '';
+  if (judged?.nochange) return typeof judged.reading === 'string' ? judged.reading : '';
+  return typeof judged?.result?.summary === 'string' ? judged.result.summary : '';
+}
+
+/** The transcript message for a judged answer: its text plus the actions / sources the chat
+ *  screen shows beside it (ask-actions.js, web research). */
+function assistantItemOf(kind, judged) {
+  const r = judged?.result || {};
+  return {
+    type: 'message', role: 'assistant', text: assistantTextOf(kind, judged),
+    ...(Array.isArray(r.actions) && r.actions.length ? { actions: r.actions.slice(0, 6) } : {}),
+    ...(Array.isArray(r.sources) && r.sources.length ? { sources: r.sources.slice(0, 8) } : {})
+  };
+}
+
 /**
  * The oldest stretch of a long conversation, compressed by the model itself (prompts/summary.md):
  * one call on the same adapter, model and job budget as the loop. Returns the summary text, or
  * null when the call failed — the caller then falls back to the plain digest, so an auxiliary
  * compression step never fails the answer the lifter asked for.
  */
-export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS }) {
+export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS, priorSummary = null }) {
   let r;
+  const prior = priorSummary ? '## Previous summary (fold it into the new one)\n\n' + priorSummary + '\n\n' : '';
   try {
     r = await adapter.invoke({
       cfg, system: PROMPTS.summary,
-      messages: [{ role: 'user', content: '## Conversation to compress\n\n' + summaryInput(older) }],
+      messages: [{ role: 'user', content: '## Conversation to compress\n\n' + prior + summaryInput(older) }],
       tools: null, schema: SUMMARY_SCHEMA, model: model || null, timeoutMs, ...invokeOpts
     });
   } catch { return null; }
@@ -112,6 +131,9 @@ function transportFailure(r, timeoutMs) {
  */
 export async function runAgent(opts) {
   const { adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, state } = opts;
+  const priorSummary = typeof opts.priorSummary === 'string' && opts.priorSummary ? opts.priorSummary : null;
+  const onTranscript = typeof opts.onTranscript === 'function' ? opts.onTranscript : null;
+  const onCompacted = typeof opts.onCompacted === 'function' ? opts.onCompacted : null;
   const history = Array.isArray(opts.history)
     ? opts.history
     : (state && state.coach && Array.isArray(state.coach.chat) ? state.coach.chat : []);
@@ -189,15 +211,19 @@ export async function runAgent(opts) {
       const summaryTimer = setTimeout(() => summaryCtl.abort(), summaryTimeout);
       try {
         summary = await summarizeOlder({
-          adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout,
+          adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, priorSummary,
           invokeOpts: { ...loopInvokeOpts, signal: summaryCtl.signal }, maxTokens: summaryBudget
         });
       } finally {
         clearTimeout(summaryTimer);
         deadlineCtl.signal.removeEventListener('abort', onDeadline);
       }
+      // The compacted record only lands when the model actually wrote the summary; the digest
+      // fallback is a prompt-only courtesy and is not persisted (retry next turn).
+      const upTo = plan.older.length ? plan.older[plan.older.length - 1].ordinal : null;
+      if (summary && onCompacted && Number.isFinite(upTo)) onCompacted({ upTo, summary });
     }
-    const turn = buildAgentPrompt({ kind, payload, history, summary, plan });
+    const turn = buildAgentPrompt({ kind, payload, history, summary, priorSummary, plan });
     let messages = turn.messages;
 
     const systemTokens = estimateTokens(system);
@@ -264,6 +290,9 @@ export async function runAgent(opts) {
         const assistantText = r.text || '';
         const keptText = estimateTokens(assistantText) > allowedText ? clipToTokens(assistantText, allowedText) : assistantText;
         messages = [...messages, { role: 'assistant', content: keptText, toolCalls: calls }];
+        if (onTranscript) for (const c of calls) {
+          onTranscript({ type: 'function_call', call_id: c.id, name: c.name, arguments: JSON.stringify(c.args ?? {}) });
+        }
         for (let i = 0; i < calls.length; i++) {
           const c = calls[i];
           const toolGate = await checkAllowed();
@@ -288,6 +317,7 @@ export async function runAgent(opts) {
             else { exhausted = true; content = fitted; }
           }
           messages = [...messages, { role: 'tool', callId: c.id, name: c.name, content }];
+          if (onTranscript) onTranscript({ type: 'function_call_output', call_id: c.id, output: content });
           toolChars += content.length;
         }
         if (steps >= MAX_TOOL_STEPS || exhausted) messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
@@ -304,7 +334,10 @@ export async function runAgent(opts) {
       // The final answer: no tool calls, or the tool budget is spent. The same validator as the
       // one-shot path, then the same single repair round (with no tools, so it has to answer).
       const judged = judgeAnswer(kind, payload, r.text, sources, currentState);
-      if (judged.ok) return judged;
+      if (judged.ok) {
+        if (onTranscript) onTranscript(assistantItemOf(kind, judged));
+        return judged;
+      }
       const repairGate = await checkAllowed();
       if (repairGate) return repairGate;
       const leftForRepair = remaining();
@@ -317,6 +350,7 @@ export async function runAgent(opts) {
       if (rf) return rf;
       const final = judgeAnswer(kind, payload, repaired.text, sources, currentState);
       if (!final.ok) return { ...final, repairable: false };
+      if (onTranscript) onTranscript(assistantItemOf(kind, final));
       return final;
     }
   } finally {

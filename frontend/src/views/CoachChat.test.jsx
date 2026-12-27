@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
-import { resolvePending } from '../lib/coach-api.js'
+import { resolvePending, coachSessionMessages, appendSessionUiMessage } from '../lib/coach-api.js'
 import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
 import { effectiveRoutine } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
@@ -51,6 +51,8 @@ vi.mock('../lib/coach-api.js', () => ({
   isDeclined: e => e?.code === 'declined',
   awaitedJob: () => null,
   settleAwaited: vi.fn(),
+  coachSessionMessages: vi.fn(() => Promise.resolve(null)),
+  appendSessionUiMessage: vi.fn(() => Promise.resolve(null)),
 }))
 vi.mock('../sheets.jsx', () => ({ startFlow: vi.fn(), confirmSheet: vi.fn() }))
 vi.mock('../lib/api.js', () => ({
@@ -117,6 +119,18 @@ afterEach(async () => {
 })
 
 describe('the Coach chat', () => {
+  it('server mode: the thread comes from the session, and UI lines are posted to it', async () => {
+    coachSessionMessages.mockResolvedValue([{ id: 'sm1', role: 'user', kind: 'text', text: 'from the session', at: 1 }])
+    try {
+      await mount(null)
+      expect(container.textContent).toContain('from the session')
+      await click(byText(/Review my training/))
+      expect(appendSessionUiMessage).toHaveBeenCalledWith(expect.objectContaining({ role: 'user', kind: 'text' }))
+    } finally {
+      coachSessionMessages.mockResolvedValue(null)
+    }
+  })
+
   it('opens with the questionnaire summary and pitches the plan as a card with routine tabs', async () => {
     await mount({ id: 'p1', kind: 'create', bundle: bundle(everyDay) })
     expect(container.textContent).toContain('Build muscle')

@@ -91,10 +91,12 @@ export const agentPayloadText = payload => '## Payload\n\n```json\n' + JSON.stri
  * `repair` appends the one repair request as the next user message, the same text the
  * single-shot pipeline appends to its prompt.
  */
-export function buildAgentPrompt({ kind, payload, history, repair, summary = null, plan = null }) {
+export function buildAgentPrompt({ kind, payload, history, repair, summary = null, priorSummary = null, plan = null }) {
   const { task, system, older, kept, summaryBudget } = plan || planAgentPrompt({ kind, payload, history });
-  // The model-written summary (core/agent.js) when there is one; the plain digest otherwise.
-  const compressed = summary || (older.length ? digestConversation(older, summaryBudget) : '');
+  // The model-written summary (core/agent.js) when there is one; otherwise the previous
+  // compacted summary (session file) plus, if this turn still overflowed, the plain digest.
+  const digest = older.length ? digestConversation(older, summaryBudget) : '';
+  const compressed = summary || [priorSummary, digest].filter(Boolean).join('\n\n');
   const out = [];
   if (compressed) out.push({ role: 'user', content: CONVERSATION_SUMMARY_HEADING + compressed });
   for (const m of kept) out.push({ role: m.role, content: m.content });

@@ -14,7 +14,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachIntake from './CoachIntake.jsx'
-import { requestPlan, disclosure } from '../lib/coach-api.js'
+import { requestPlan, disclosure, appendSessionUiMessage, coachSessionMessages } from '../lib/coach-api.js'
 import { CONSENT_VERSION, CATEGORY_TEXT } from '../lib/coach.js'
 import { setLang } from '../lib/i18n.js'
 import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.js'
@@ -56,6 +56,8 @@ vi.mock('../lib/coach-api.js', () => ({
   ensureAiConsent: vi.fn(() => Promise.resolve(true)),
   coachVia: () => 'server',
   isDeclined: e => e?.code === 'declined',
+  appendSessionUiMessage: vi.fn(() => Promise.resolve(null)),
+  coachSessionMessages: vi.fn(() => Promise.resolve([])),
 }))
 vi.mock('../coach.css', () => ({}))
 
@@ -506,14 +508,14 @@ describe('CoachIntake — building the plan', () => {
     mount(); walkTo('Almost there')
     let resolve
     vi.mocked(requestPlan).mockReturnValue(new Promise(r => { resolve = r }))
-    cont()
+    cont(); await settle()
 
     expect(requestPlan).toHaveBeenCalledTimes(1)
     const sent = vi.mocked(requestPlan).mock.calls[0][0]
     expect(sent).toMatchObject({ goal: 'muscle', experience: 'regular', daysPerWeek: 3, sessionMin: 60 })
     expect(mocks.S.coach.profile).toEqual(sent)
-    expect(mocks.S.coach.chat).toHaveLength(1)
-    expect(mocks.S.coach.chat[0]).toMatchObject({ role: 'user', kind: 'intake' })
+    // The questionnaire line is a ui_message in the Coach session (the server owns the thread).
+    expect(appendSessionUiMessage).toHaveBeenCalledWith({ role: 'user', kind: 'intake', text: '' })
     expect(footBtn().disabled).toBe(true)                 // no second request while one is in flight
     expect(mocks.nav).not.toHaveBeenCalled()
 
@@ -523,6 +525,10 @@ describe('CoachIntake — building the plan', () => {
 
   it('a failed request keeps the answers, says why, and lets you press it again without a second intake line', async () => {
     vi.mocked(requestPlan).mockRejectedValueOnce(new Error('The Coach is already thinking about your training.'))
+    const stored = []
+    vi.mocked(coachSessionMessages).mockImplementation(async () => stored)
+    vi.mocked(appendSessionUiMessage).mockImplementation(async e => { stored.push(e); return { ok: true } })
+    try {
     mount(); walkTo('Almost there')
     cont(); await settle()
 
@@ -535,8 +541,11 @@ describe('CoachIntake — building the plan', () => {
     expect(requestPlan).toHaveBeenCalledTimes(2)
     // One intake line however many times the button is pressed. The rule in finish() used to
     // be guarded by `editing`, so a first-time retry opened the thread with the questionnaire twice.
-    expect(mocks.S.coach.chat).toHaveLength(1)
-    expect(mocks.S.coach.chat[0]).toMatchObject({ role: 'user', kind: 'intake' })
+    expect(stored.filter(m => m.kind === 'intake')).toHaveLength(1)
+    } finally {
+      vi.mocked(coachSessionMessages).mockImplementation(async () => [])
+      vi.mocked(appendSessionUiMessage).mockImplementation(async () => ({ ok: true }))
+    }
   })
 
   // The server's refusal is English; the class beside it picks the app's own, translated line.
@@ -611,23 +620,22 @@ describe('CoachIntake — the editor behind ?edit=1', () => {
     expect(eyebrow()).toBe('Your goal')
   })
 
-  it('saves without asking for a plan, and never opens a second conversation', () => {
+  it('saves without asking for a plan, and never opens a second conversation', async () => {
     editing(PROFILE)
     mount(); walkTo('Your goal')
     tap('.ob-choice', 'Endurance')
-    walkTo('Almost there'); cont()
+    walkTo('Almost there'); cont(); await settle()
 
     expect(requestPlan).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith('Saved')
     expect(mocks.nav).toHaveBeenCalledWith('/coach')
     expect(mocks.nav).not.toHaveBeenCalledWith('/coach', { replace: true })
     expect(mocks.S.coach.profile.goal).toBe('endurance')
-    expect(mocks.S.coach.chat).toHaveLength(1)
   })
 
-  it('still opens the thread when an edit is the first thing that ever happened', () => {
+  it('still opens the thread when an edit is the first thing that ever happened', async () => {
     editing(PROFILE, [{ id: 'c9', role: 'coach', kind: 'text', text: 'hi', at: 1 }])
-    mount(); walkTo('Almost there'); cont()
-    expect(mocks.S.coach.chat.map(m => m.kind)).toEqual(['text', 'intake'])
+    mount(); walkTo('Almost there'); cont(); await settle()
+    expect(appendSessionUiMessage).toHaveBeenCalledWith({ role: 'user', kind: 'intake', text: '' })
   })
 })

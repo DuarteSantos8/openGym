@@ -4429,6 +4429,173 @@ paths:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/agent/sessions:
+    get:
+      tags: [coach]
+      operationId: listCoachSessions
+      summary: List the Coach's chat sessions
+      description: |
+        The sessions in the server's session directory (newest first). There is no index file:
+        the list is read from each session file's first line (session_meta) and its last line's
+        timestamp. The coach conversation is one session of `kind: coach`.
+      parameters:
+        - name: archived
+          in: query
+          required: false
+          schema: { type: string, enum: ['1'] }
+          description: List the archived sessions instead of the active ones.
+      responses:
+        '200':
+          description: The sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [coach]
+      operationId: createCoachSession
+      summary: Create a Coach session
+      description: Writes a new session file with its session_meta line. `kind` defaults to `coach`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/agent/sessions/{id}/messages:
+    post:
+      tags: [coach]
+      operationId: postCoachSessionMessage
+      summary: Append a UI-only chat line to a session
+      description: |
+        A line the chat screen shows but the model never sees (`ui_message`): applied, dismissed,
+        reverted, error, intake, … Bodies follow the chat entry shape: role (user|coach), kind,
+        text, optional ref.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: ['user', 'coach'] }
+                kind: { type: string }
+                text: { type: string }
+                ref: {}
+      responses:
+        '200':
+          description: Appended.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+
+  /api/agent/sessions/{id}/turns:
+    post:
+      tags: [coach]
+      operationId: postCoachSessionTurn
+      summary: Ask a question (or a mid-workout adapt) in an existing session
+      description: |
+        The general turn entry. `kind: "ask"` (the default) queues an ask job, same body as
+        POST /api/coach/ask; `kind: "adapt"` queues an adapt job, same body as POST /api/coach/adapt
+        (`today`, `entry`, `reason`, `text`, `activeId`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                kind: { type: string, enum: [ask, adapt], default: ask }
+                text: { type: string }
+                today: { type: object }
+                entry: { type: integer, description: 'adapt: the index of the exercise in today.entries' }
+                reason: { type: string, description: 'adapt: pain | busy | short | great | tired | other' }
+                activeId: { type: string, description: 'adapt: the running workout id' }
+                lang: { type: string }
+      responses:
+        '202': { $ref: '#/components/responses/CoachJobQueued' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+
+  /api/agent/sessions/{id}:
+    get:
+      tags: [coach]
+      operationId: getCoachSession
+      summary: One Coach session and its messages
+      description: |
+        The session's messages as the chat screen renders them (`readForUI`): the visible
+        user/assistant turns, the UI-only lines (applied, dismissed, error, …) and a compacted
+        marker where the summary boundary is. The summary text itself is never returned.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 'The session id (ses_…).' }
+      responses:
+        '200':
+          description: The session and its messages.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+    patch:
+      tags: [coach]
+      operationId: renameCoachSession
+      summary: Rename a Coach session
+      description: Appends a title record to the session file (the last one wins).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+      responses:
+        '200':
+          description: Renamed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+    delete:
+      tags: [coach]
+      operationId: deleteCoachSession
+      summary: Delete a Coach session
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/admin/oidc:
     get:
       tags: [admin]

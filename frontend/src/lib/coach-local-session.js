@@ -1,0 +1,74 @@
+/* The phone's own Coach session (BYOK, no server): the same JSONL as api/coach/core/session.js,
+ * kept in localStorage. api/coach/sessions.js is its server counterpart; this is the phone-sized
+ * one — a single `kind: "coach"` session, no archive, no trim. */
+import {
+  SESSION_VERSION, SESSION_TYPES as T, parseSession, latestCompacted, modelEntries, uiEntries,
+  worldStateOf, worldStateDiff, transcriptRow
+} from '../../../api/coach/core/session.js'
+
+const KEY = 'gym_coach_session'
+const read = () => { try { return localStorage.getItem(KEY) || '' } catch { return '' } }
+const write = text => { try { localStorage.setItem(KEY, text) } catch { /* quota */ } }
+
+export function localSessionLines() { return parseSession(read()) }
+export function localSessionModel() { return modelEntries(localSessionLines()) }
+export function localSessionUi() { return uiEntries(localSessionLines()) }
+export function localSessionCompacted() {
+  const c = latestCompacted(localSessionLines())
+  return c && c.summary ? { upTo: c.upTo, summary: c.summary } : null
+}
+export function localSessionReset() { try { localStorage.removeItem(KEY) } catch { /* nothing */ } }
+
+/** Append rows `{type, payload}`; writes the session_meta line on first use. */
+export function localSessionAppend(rows) {
+  let text = read()
+  if (!text) {
+    const now = new Date().toISOString()
+    text = JSON.stringify({
+      timestamp: now, ordinal: 0, type: T.META,
+      payload: { session_id: 'local', kind: 'coach', created_at: now, v: SESSION_VERSION }
+    }) + '\n'
+  }
+  let ord = 0
+  for (const l of parseSession(text)) if (Number.isFinite(l.ordinal)) ord = Math.max(ord, l.ordinal)
+  let out = ''
+  for (const r of rows) {
+    ord += 1
+    out += JSON.stringify({ timestamp: new Date().toISOString(), ordinal: ord, type: r.type, payload: r.payload }) + '\n'
+  }
+  write(text + (text.endsWith('\n') ? '' : '\n') + out)
+}
+
+/** The turn's context, world state and user line — written before the loop runs (as the server's
+ *  execute() does). `turnId` names the turn; nothing is written when the text is empty. */
+export function localSessionTurnStart({ turnId, kind, model, lang, payload }) {
+  const prev = worldStateOf(localSessionLines())
+  const rows = [{ type: T.TURN, payload: { turn_id: turnId, task: kind, model: model || null, lang: lang || null } }]
+  if (!prev) rows.push({ type: T.WORLD, payload: { full: true, state: payload } })
+  else {
+    const patch = worldStateDiff(prev, payload)
+    if (patch) rows.push({ type: T.WORLD, payload: { full: false, patch } })
+  }
+  const userText = kind === 'ask' ? (payload.question || '') : (payload.userNote || '')
+  if (userText) rows.push({
+    type: T.ITEM,
+    payload: { id: 'u-' + turnId, turn_id: turnId, type: 'message', role: 'user', content: [{ type: 'input_text', text: userText }], at: Date.now(), kind: 'text' }
+  })
+  localSessionAppend(rows)
+}
+
+export function localSessionTranscript(item, turnId) {
+  const row = transcriptRow(item, turnId)
+  if (row) localSessionAppend([row])
+}
+
+export function localSessionCompactedRecord(upTo, summary) {
+  localSessionAppend([{ type: T.COMPACTED, payload: { up_to: upTo, summary } }])
+}
+
+export function localSessionUiMessage(entry) {
+  localSessionAppend([{
+    type: T.UI,
+    payload: { id: 'ui_' + Math.random().toString(36).slice(2, 12), role: entry.role === 'user' ? 'user' : 'coach', kind: entry.kind || 'text', text: String(entry.text || ''), at: Date.now(), ...(entry.ref != null ? { ref: entry.ref } : {}) }
+  }])
+}

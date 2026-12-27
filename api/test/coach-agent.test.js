@@ -193,6 +193,43 @@ test('ask: a hung summary is aborted at its own timeout, not only when the job d
     'the digest fallback carries the context into the answer');
 });
 
+test('ask: the loop reports its tool round trips and final text to the transcript', async () => {
+  const S = state();
+  const seen = [];
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'list_workouts', args: { limit: 1 } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { onTranscript: it => seen.push(it) });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.deepEqual(seen.map(x => x.type), ['function_call', 'function_call_output', 'message']);
+  assert.equal(seen[0].name, 'list_workouts');
+  assert.equal(seen[0].call_id, 'tu_1');
+  assert.ok(JSON.parse(seen[1].output).workouts.length >= 1);
+  assert.equal(seen[2].role, 'assistant');
+  assert.equal(seen[2].text, 'Three sets, all hit the target.');
+});
+
+test('ask: an over-budget session history reports one compacted boundary at the last compressed ordinal', async () => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900), ordinal: 100 + i
+  })) };
+  const compacted = [];
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: JSON.stringify({ summary: 'They talked about squats.' }), stderr: '' }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { onCompacted: x => compacted.push(x), priorSummary: 'PRIOR-SUMMARY' });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(compacted.length, 1);
+  assert.equal(compacted[0].summary, 'They talked about squats.');
+  // The summary prompt carried the prior summary and every compressed turn; upTo is the last one.
+  const sumText = adapter.calls[0].messages[0].content;
+  assert.match(sumText, /## Previous summary/);
+  assert.match(sumText, /PRIOR-SUMMARY/);
+  const idxs = [...sumText.matchAll(/(?:Lifter|Coach): (\d+):/g)].map(m => Number(m[1]));
+  assert.equal(compacted[0].upTo, 100 + Math.max(...idxs));
+});
+
 test('ask: the total tool output is capped — once spent, the model is asked to answer', async () => {
   const S = state();
   // 40 sessions so each 30-row list_workouts result is about 5 KB.
