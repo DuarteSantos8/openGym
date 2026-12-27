@@ -1,7 +1,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkoutScrollAnchor from './WorkoutScrollAnchor.jsx'
 
 let root, container, dom, scrollY, pageHeight
@@ -130,4 +130,60 @@ it('leaves no blank strip when a tile at the page end folds while scrolled to th
   expect(window.scrollY).toBe(1000)
   expect(tileTop('2')).toBe(500)
   expect(tileTop('2') + 100).toBeLessThanOrEqual(window.innerHeight)
+})
+
+// Animation size is one setting for every exercise: a tap on one grows or shrinks all of them.
+describe('a tap that resizes every animation (#2253)', () => {
+  // [key, top, height, height of its big animation or 0]
+  async function show(gifSize, tiles, nextHeight) {
+    await act(async () => {
+      root.render(<WorkoutScrollAnchor collapsed="" gifSize={gifSize}>
+        <div className="whdr" />
+        <div ref={el => { if (el) pageHeight = nextHeight }}>
+          {tiles.map(([key, top, height, big]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height}>
+            {big ? <div className="exmedia" data-top={top} data-height={big}><button className="giftoggle" /></div> : <button className="wthumb" />}
+          </section>)}
+        </div>
+      </WorkoutScrollAnchor>)
+    })
+  }
+  const tap = key => act(async () => { container.querySelector(`[data-unit-key="${key}"] button`).dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const small = [['0', 100, 700, 0], ['1', 800, 700, 0], ['2', 1500, 700, 0]]
+  const big = [['0', 100, 1000, 300], ['1', 1100, 1000, 300], ['2', 2100, 1000, 300]]
+
+  it('leaves the tapped exercise where it is, big and small again', async () => {
+    scrollY = 1350
+    await show('mini', small, 2400)
+    await tap('2')
+    await show('full', big, 3300)
+    expect(tileTop('2')).toBe(150)
+    await tap('2')
+    await show('mini', small, 2400)
+    expect(tileTop('2')).toBe(150)
+  })
+
+  it('lifts a card low on the screen just enough to show its animation', async () => {
+    scrollY = 1050
+    await show('mini', small, 2400)
+    expect(tileTop('2')).toBe(450)
+    await tap('2')
+    await show('full', big, 3300)
+    expect(tileTop('2')).toBe(300)   // 600 high, 300 of animation
+  })
+
+  it('brings a card half under the header out from under it', async () => {
+    scrollY = 1480
+    await show('mini', small, 2400)
+    await tap('2')
+    await show('full', big, 3300)
+    expect(tileTop('2')).toBe(80)
+  })
+
+  it('changed in the settings instead, the first exercise on screen holds still', async () => {
+    scrollY = 1000
+    await show('mini', small, 2400)
+    const top = tileTop('1')
+    await show('full', big, 3300)
+    expect(tileTop('1')).toBe(top)
+  })
 })

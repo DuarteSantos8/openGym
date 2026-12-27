@@ -8,6 +8,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **Workout**
 - The list view starts an animation only once the page has stopped scrolling. Jumping from the first exercise to the last used to wake up every clip in between, which cost battery for nothing (#2258, thanks @dpatrongomez).
+- List view with small animations: tap one to see it big and that exercise stays on the screen. All the others grow too, and that used to push it out of sight. Jumping to an exercise from the row at the top no longer lights up everything on the way (#2253, thanks @dpatrongomez).
 
 ## v1.4.10 (unreleased)
 
