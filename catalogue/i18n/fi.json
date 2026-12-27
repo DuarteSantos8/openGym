@@ -456,7 +456,7 @@
     ]
   },
   "1044": {
-    "name": "Levypainon puristus",
+    "name": "Levypainojen puristuspito sormilla",
     "description": "Sormien ja peukalon puristusvoimaa kehittävä liike, jossa levypainoa pidetään puristettuna sormien ja peukalon välissä.",
     "instructions": [
       "Ota kaksi sileää levypainoa ja aseta ne vastakkain niin, että sileät puolet ovat ulospäin.",
@@ -671,7 +671,7 @@
   },
   "1065": {
     "name": "Lantionnosto maaten jumppapallolla",
-    "description": "Pakarasilta kantapäät tai yläselkä jumppapallon päällä. Epävakaa alusta haastaa tasapainon.",
+    "description": "Lantionnosto kantapäät tai yläselkä jumppapallon päällä. Epävakaa alusta haastaa tasapainon.",
     "instructions": [
       "Asetu selinmakuulle ja aseta kantapäät jumppapallon päälle.",
       "Paina käsivarsia lattiaan tueksi.",
@@ -781,7 +781,7 @@
     ]
   },
   "1076": {
-    "name": "Takareisijuoksija harjoitushihnoilla",
+    "name": "Vuorottainen reiden koukistus harjoitushihnoilla",
     "description": "Takareisien koukistus kantapäät lenkeissä, jalkoja vuorotellen kuin juostessa. Liike kehittää takareisiä ja keskivartalon hallintaa.",
     "instructions": [
       "Asetu selinmakuulle kantapäät molemmissa lenkeissä ja nosta lantio ylös.",
@@ -806,7 +806,7 @@
   },
   "1078": {
     "name": "Lantionnosto harjoitushihnoilla",
-    "description": "Pakarasilta kantapäät lenkeissä, mikä tuo mukaan epävakautta. Liike vahvistaa pakaroita ja takareisiä.",
+    "description": "Lantionnosto kantapäät lenkeissä, mikä tuo mukaan epävakautta. Liike vahvistaa pakaroita ja takareisiä.",
     "instructions": [
       "Asetu selinmakuulle kantapäät lenkeissä ja polvet koukussa.",
       "Aseta käsivarret vartalon viereen.",
@@ -1681,7 +1681,7 @@
     ]
   },
   "1157": {
-    "name": "Lonkkasarana harjoitushihnoilla",
+    "name": "Lantiosarana harjoitushihnoilla",
     "description": "Hihnoista kiinni pitäen tehdään lantiosaranaa edestakaisin, mikä treenaa pakaroita ja takareisiä.",
     "instructions": [
       "Tartu kahvoihin kädet suorina ja jalat lantion leveydellä.",
@@ -1885,7 +1885,7 @@
     ]
   },
   "1175": {
-    "name": "Askelkyykky etunojalla käsipainoilla",
+    "name": "Askelkyykky ylävartalo eteen kallistettuna käsipainoilla",
     "description": "Askelkyykky eteenpäin vartaloa nojaten, mikä siirtää enemmän kuormaa pakaroille ja takareisille.",
     "instructions": [
       "Pidä käsipainoa kummassakin kädessä ja seiso suorana jalat lantion leveydellä.",
@@ -1930,7 +1930,7 @@
   },
   "1179": {
     "name": "Saksipotkut v. 2",
-    "description": "Pienet vuorottaiset jalkapotkut, jotka polttavat alavatsaa.",
+    "description": "Pienet vuorottaiset jalkapotkut, jotka kuormittavat alavatsaa.",
     "instructions": [
       "Asetu selinmakuulle kädet lantion alle.",
       "Nosta molempia jalkoja muutama sentti irti lattiasta.",
@@ -2438,7 +2438,7 @@
     ]
   },
   "1230": {
-    "name": "Vuorottainen etunosto pystysuoraan seisten käsipainoilla",
+    "name": "Vuorottainen etunosto kämmenet vastakkain seisten käsipainoilla",
     "description": "Käsipainojen nosto eteen yksi kerrallaan neutraalilla otteella. Liike kuormittaa olkapäiden etuosaa.",
     "instructions": [
       "Seiso käsipainot reisien vierellä kämmenet vastakkain.",
@@ -2493,7 +2493,7 @@
     ]
   },
   "1235": {
-    "name": "Yhden käden istumasoutu soutulaitteessa",
+    "name": "Yhden käden istumasoutu vipuvarsilaitteessa rintatuella",
     "description": "Yhden käden soutu istuen laitteessa. Sillä voit kuormittaa selän puolia yksi kerrallaan.",
     "instructions": [
       "Istu laitteeseen rinta tyynyä vasten ja tartu yhteen kahvaan.",
@@ -3360,7 +3360,7 @@
       "Säädä istuimen korkeus ja istu laitteeseen kasvot sitä kohti.",
       "Tartu kahvoihin myötäotteella ja pidä selkä suorana.",
       "Vedä kahvoja kohti kehoasi ja purista lapoja yhteen liikkeen lopussa.",
-      "Pysähdy hetkeksi liikkeen huipulla ja ojenna sitten kädet hitaasti aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja ojenna sitten kädet hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -3443,7 +3443,7 @@
       "Tartu köyteen myötäotteella kämmenet vastakkain.",
       "Nojaa hieman taaksepäin pitäen selän suorana ja keskivartalon tiukkana.",
       "Vedä köyttä kohti rintaa ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla, vapauta sitten jännitys hitaasti ja palaa aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa, vapauta sitten jännitys hitaasti ja palaa aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -3481,7 +3481,7 @@
       "Tartu köyteen myötäotteella kämmenet vastakkain.",
       "Pidä selkä suorana ja nojaa hieman eteenpäin pitäen kyynärpäät kevyesti koukussa.",
       "Vedä köyttä kohti vartaloa ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla, vapauta sitten jännitys hitaasti ja palaa aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa, vapauta sitten jännitys hitaasti ja palaa aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -3517,7 +3517,7 @@
       "Ripustaudu leuanvetotankoon kämmenet itseesi päin ja kädet hartioiden leveydellä.",
       "Jännitä keskivartalo ja vedä kehoasi ylöspäin kohti tankoa rinta edellä.",
       "Jatka vetämistä, kunnes leukasi on tangon yläpuolella.",
-      "Pysäytä liike hetkeksi huipulla ja laske sitten keho hallitusti takaisin aloitusasentoon.",
+      "Pysäytä liike hetkeksi ylhäällä ja laske sitten keho hallitusti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -3779,7 +3779,7 @@
     ]
   },
   "1349": {
-    "name": "T-bar-soutu vastaotteella vipuvarsilaitteessa",
+    "name": "T-tankosoutu rintatuella ja vastaotteella vipuvarsilaitteessa",
     "description": "T-bar-tyyppinen soutu vipuvarsilaitteessa rintatuella ja vastaotteella. Se vahvistaa yläselkää ja leveitä selkälihaksia puhtaalla liikeradalla.",
     "instructions": [
       "Säädä vipuvarsilaitteen istuimen korkeus ja jalkalevy sopiviksi.",
@@ -3800,13 +3800,13 @@
       "Tartu kahvoihin myötäotteella hartioiden leveydeltä.",
       "Pidä selkä suorana ja keskivartalo tiukkana.",
       "Vedä kahvoja kohti kehoa ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla.",
+      "Pysähdy hetkeksi loppuasennossa.",
       "Vapauta kahvat hitaasti ja palaa aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
   "1351": {
-    "name": "T-bar-soutu seisten vastaotteella vipuvarsilaitteessa",
+    "name": "T-tankosoutu seisten vastaotteella vipuvarsilaitteessa",
     "description": "T-bar-tyyppinen soutu seisten ja eteen taivutettuna vastaotteella. Se vahvistaa yläselkää, leveitä selkälihaksia ja hauiksia.",
     "instructions": [
       "Asetu lavalle jalat lantion leveydellä ja polvet kevyesti koukussa.",
@@ -3834,7 +3834,7 @@
       "Koukista polvia kevyesti ja jännitä keskivartalo.",
       "Laskeudu kyykkyyn pitäen selän suorana ja rinta ylhäällä.",
       "Ojenna lantio ja polvet räjähtävästi ja heitä, samalla kuntopallo pään yli.",
-      "Päästä pallosta irti liikkeen huipulla ja ota se kiinni alas tullessa.",
+      "Päästä pallosta irti ylimmässä kohdassa ja ota se kiinni alas tullessa.",
       "Laskeudu takaisin kyykkyyn ja tee haluamasi määrä toistoja."
     ]
   },
@@ -4470,7 +4470,7 @@
     ]
   },
   "1408": {
-    "name": "Pakarasilta kuminauhalla",
+    "name": "Lantionnosto lattialla kuminauhalla",
     "description": "Selinmakuulla kuminauha reisien ympärillä lantio nostetaan ylös. Se vahvistaa pakaroita ja lonkan ulkosyrjän lihaksia.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattialla.",
@@ -4482,7 +4482,7 @@
     ]
   },
   "1409": {
-    "name": "Pakarasilta levytangolla",
+    "name": "Lantionnosto lattialla levytangolla",
     "description": "Selinmakuulla levytanko lantiolla lantio nostetaan korkealle. Se kasvattaa pakaroita ja takareisiä.",
     "instructions": [
       "Aloita makaamalla selälläsi lattialla polvet koukussa ja jalkapohjat lattiassa.",
@@ -5508,10 +5508,10 @@
     ]
   },
   "1501": {
-    "name": "Soutu sivulankussa kuminauhalla parin kanssa",
-    "description": "Sivulankku soutuliikkeellä parin pitelemää kuminauhaa vastaan. Se kehittää leveitä selkälihaksia ja keskivartalon vakautta.",
+    "name": "Soutu kylkilankussa kuminauhalla parin kanssa",
+    "description": "Kylkilankku soutuliikkeellä parin pitelemää kuminauhaa vastaan. Se kehittää leveitä selkälihaksia ja keskivartalon vakautta.",
     "instructions": [
-      "Asetu sivulankkuun kyynärvarren varaan parin pitäessä kuminauhaa edessäsi.",
+      "Asetu kylkilankkuun kyynärvarren varaan parin pitäessä kuminauhaa edessäsi.",
       "Tartu kuminauhaan päällimmäisellä kädellä ja pidä lantio ylhäällä.",
       "Vedä kättä taakse kohti kylkeä ja purista lapaluu taakse.",
       "Palaa hitaasti aloitusasentoon antamatta lantion pudota.",
@@ -5651,7 +5651,7 @@
     ]
   },
   "1514": {
-    "name": "Osakyykky levytangolla",
+    "name": "Neljänneskyykky levytangolla",
     "description": "Lyhyen liikeradan kyykky, jossa laskeudutaan vain neljäsosa täydestä syvyydestä. Sen avulla voit käsitellä isompia kuormia ja kasvattaa jalkojen voimaa.",
     "instructions": [
       "Aseta tanko yläselän päälle ja seiso jalat hartioiden leveydellä.",
@@ -5871,7 +5871,7 @@
     ]
   },
   "1534": {
-    "name": "Tempauksen tasapaino levytangolla",
+    "name": "Snatch balance levytangolla",
     "description": "Harjoitusliike, jossa pudottaudutaan niskan takana olevan tangon alle tempauskyykkyyn. Se kehittää vakautta pään yläpuolella ja nopeutta.",
     "instructions": [
       "Aseta tanko yläselälle ja ota leveä tempausote.",
@@ -5949,7 +5949,7 @@
   },
   "1541": {
     "name": "Kyykky ja pystysoutu levytangolla (reidet)",
-    "description": "Kyykky tanko edessä roikkuen, minkä jälkeen noustaan ylös ja tanko vedetään rinnan korkeudelle. Työstää reisiä, pakaroita ja yläselkää yhdellä liikkeellä.",
+    "description": "Kyykky tanko edessä roikkuen, minkä jälkeen noustaan ylös ja tanko vedetään rinnan korkeudelle. Kuormittaa reisiä, pakaroita ja yläselkää yhdellä liikkeellä.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä pitäen levytankoa reisien edessä myötäotteella.",
       "Työnnä lantiota taakse ja kyykisty alas antaen tangon liukua polviin saakka.",
@@ -6739,7 +6739,7 @@
     ]
   },
   "1612": {
-    "name": "Uimarin lantio",
+    "name": "Vastakkaisen käden ja jalan nosto päinmakuulla (uimari)",
     "description": "Päinmakuulla tehtävä lattialiike, jossa vastakkainen käsi ja jalka nousevat vuorotellen harjoittaen selkää ja pakaroita.",
     "instructions": [
       "Mene päinmakuulle kädet ojennettuina pään yläpuolelle ja jalat suorina.",
@@ -7731,7 +7731,7 @@
   },
   "1697": {
     "name": "Käänteinen puunhakkuukyykky kuntopallolla",
-    "description": "Kyykky yhdistettynä vinottaiseen puunhakkuuliikkeeseen ylhäältä alas. Liike työstää jalkoja ja keskivartaloa yhdessä.",
+    "description": "Kyykky yhdistettynä vinottaiseen puunhakkuuliikkeeseen ylhäältä alas. Liike kuormittaa jalkoja ja keskivartaloa yhdessä.",
     "instructions": [
       "Pidä kuntopalloa ylhäällä toisella sivulla ja seiso jalat hartioiden leveydellä.",
       "Kyykisty ja vie samalla palloa vinosti alas vartalon yli.",
@@ -7875,8 +7875,8 @@
     ]
   },
   "1710": {
-    "name": "Avustettu pakaroiden ja päärynälihaksen venytys maaten",
-    "description": "Pariapuna selinmakuulla tehtävä pakaran ja päärynälihaksen venytys. Se vähentää lonkan syvää kireyttä.",
+    "name": "Avustettu pakaroiden ja piriformiksen venytys maaten",
+    "description": "Pariapuna selinmakuulla tehtävä pakaran ja piriformiksen venytys. Se vähentää lonkan syvää kireyttä.",
     "instructions": [
       "Asetu selinmakuulle jalat ojennettuina.",
       "Koukista oikea polvi ja aseta oikea nilkka vasemmalle reidelle juuri polven yläpuolelle.",
@@ -8493,7 +8493,7 @@
     ]
   },
   "1763": {
-    "name": "Leuanveto hartioiden levyisellä otteella",
+    "name": "Leuanveto hartianlevyisellä otteella",
     "description": "Leuanveto, jossa kädet ovat noin hartioiden levyisellä otteella. Vahvistaa leveitä selkälihaksia, yläselkää ja hauiksia.",
     "instructions": [
       "Tartu leuanvetotankoon hartioiden levyisellä otteella kämmenet poispäin sinusta.",
@@ -8527,7 +8527,7 @@
   },
   "1766": {
     "name": "Itseavusteinen käänteinen reiden koukistus",
-    "description": "Kehonpainolla tehtävä reiden koukistus maaten tehtävässä laitteessa. Työstää takareisiä hallitulla koukistuksella ja hitaalla laskulla.",
+    "description": "Kehonpainolla tehtävä reiden koukistus maaten tehtävässä laitteessa. Kuormittaa takareisiä hallitulla koukistuksella ja hitaalla laskulla.",
     "instructions": [
       "Asetu päinmakuulle reiden koukistuslaitteeseen jalat ojennettuina ja nilkat pehmustetun vivun alla.",
       "Ota tukea käsillä laitteen sivukahvoista.",
@@ -10437,8 +10437,8 @@
     ]
   },
   "1942": {
-    "name": "Suoliluu-sääriluukaistaleen venytys seisten",
-    "description": "Seisten tehtävä sivutaivutus, joka venyttää reiden ulkosyrjällä kulkevaa suoliluu-sääriluukaistaletta.",
+    "name": "Suoliluu-säärisiteen (IT-band) venytys seisten",
+    "description": "Seisten tehtävä sivutaivutus, joka venyttää reiden ulkosyrjällä kulkevaa suoliluu-säärisidettä.",
     "instructions": [
       "Seiso seinän tai tuen vieressä ja vie ulompi jalka toisen taakse.",
       "Työnnä lantiota kohti seinää ja kurota ulommalla kädellä pään yli, kunnes tunnet venytyksen lonkan ja reiden ulkosyrjällä.",
@@ -10799,7 +10799,7 @@
     ]
   },
   "1977": {
-    "name": "Hartian venytys selän takana",
+    "name": "Olkapään venytys käsi selän takana",
     "description": "Toinen käsi viedään selän taakse ja vedetään toisella kädellä vartalon poikki, mikä venyttää olkapäätä.",
     "instructions": [
       "Seiso tai istu ryhdikkäästi.",
@@ -11342,7 +11342,7 @@
     ]
   },
   "2117": {
-    "name": "Kylkivenytys seisten kädet sivuilla",
+    "name": "Kylkivenytys seisten toinen käsi ylhäällä",
     "description": "Seisten tehtävä kylkitaivutus vyötärölle ja kyljille.",
     "instructions": [
       "Seiso ryhdikkäästi jalat lantion leveydellä.",
@@ -11693,7 +11693,7 @@
     ]
   },
   "2154": {
-    "name": "Lantionnosto vastuskuminauhalla",
+    "name": "Lantionnosto lattialla vastuskuminauhalla",
     "description": "Lattialla tehtävä lantionnosto kuminauhalla reisien ympärillä. Nauha pitää pakarat tehokkaasti töissä.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja laita kuminauha reisien ympärille juuri polvien yläpuolelle.",
@@ -11705,7 +11705,7 @@
   },
   "2155": {
     "name": "Kylkilankku polvillaan kuminauhalla",
-    "description": "Polviasennossa tehtävä sivulankku kuminauhalla. Liike vahvistaa kylkiä ja lantiota kevyemmällä kuormituksella kuin täysi lankku.",
+    "description": "Polviasennossa tehtävä kylkilankku kuminauhalla. Liike vahvistaa kylkiä ja lantiota kevyemmällä kuormituksella kuin täysi lankku.",
     "instructions": [
       "Kierrä kuminauha reisien ympärille ja asetu kylkimakuulle polvet koukussa.",
       "Aseta kyynärpää suoraan olkapään alle.",
@@ -11785,7 +11785,7 @@
   },
   "2164": {
     "name": "Kylkilankku kuminauhalla",
-    "description": "Sivulankku kuminauhalla reisien ympärillä kuormittaa lonkkia ja keskivartalon sivuja.",
+    "description": "Kylkilankku kuminauhalla reisien ympärillä kuormittaa lonkkia ja keskivartalon sivuja.",
     "instructions": [
       "Aseta kuminauha reisien ympärille ja käy kylkimakuulle jalat suorina.",
       "Aseta kyynärpää suoraan olkapään alle.",
@@ -11876,7 +11876,7 @@
     ]
   },
   "2193": {
-    "name": "Kävely nojapyörällä",
+    "name": "Rento poljenta nojapyörällä",
     "description": "Rento, kävelyä muistuttava poljentaliike nojapyörällä. Se kehittää jalkojen kestävyyttä selän ollessa hyvin tuettuna.",
     "instructions": [
       "Istu nojapyörälle ja säädä istuin niin, että polvesi jäävät hieman koukkuun jalan ollessa ojennettuna.",
@@ -12283,7 +12283,7 @@
       "Istu laitteeseen selkänojaa vasten ja tartu kahvoihin myötäotteella.",
       "Pidä kädet kevyesti koukussa ja keskivartalo tiukkana.",
       "Vedä kahvat hitaasti rintaa kohti ja purista leveitä selkälihaksia.",
-      "Pysähdy hetkeksi supistuksen huippukohtaan ja palaa sitten hitaasti aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasentoon ja palaa sitten hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -12600,7 +12600,7 @@
     ]
   },
   "2315": {
-    "name": "Kiertävä pohjelaite",
+    "name": "Pohjenousu kiertyvässä pohjelaitteessa",
     "description": "Istuen kiertävällä laitteella tehtävä pohjenousu. Vahvistaa pohkeita.",
     "instructions": [
       "Säädä istuimen korkeus niin, että polvet ovat kevyesti koukussa ja jalat tasaisesti jalkalevyllä.",
@@ -12743,7 +12743,7 @@
     ]
   },
   "2331": {
-    "name": "Crosstrainer-pyörä",
+    "name": "Polkeminen istuttavalla crosstrainerilla",
     "description": "Polkemista crosstrainer-pyörällä käsien ja jalkojen liikkuessa yhdessä. Tasainen ja niveliä säästävä kardiotreeni.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu crosstrainer-pyörälle.",
@@ -12754,7 +12754,7 @@
     ]
   },
   "2333": {
-    "name": "Riipunta suorin jaloin",
+    "name": "Jalannosto suorin jaloin kyynärvarsilenkeissä",
     "description": "Jalannosto roikkuen suorin jaloin. Vahvistaa vatsalihaksia ja lonkankoukistajia sekä haastaa puristusvoimaa.",
     "instructions": [
       "Riipu leuanvetotangossa kädet täysin suorina ja jalat suoraan alaspäin.",
@@ -13000,7 +13000,7 @@
     ]
   },
   "2355": {
-    "name": "Riipunta koukkupolvin",
+    "name": "Polvien nosto kyynärvarsilenkeissä",
     "description": "Riipunnassa tehtävä polvennosto, jossa polvet viedään kohti kyynärpäitä. Vahvistaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
       "Riipu leuanvetotangossa kädet suorina ja polvet koukussa 90 asteen kulmassa.",
@@ -13528,7 +13528,7 @@
     ]
   },
   "2429": {
-    "name": "Sammakkovatsarutistus",
+    "name": "Sammakkorutistus",
     "description": "Vatsarutistus koukistetuilla polvilla, joka kehittää vatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattialla.",
@@ -13539,7 +13539,7 @@
     ]
   },
   "2431": {
-    "name": "Sumokyykky penkkien päältä käsipainolla",
+    "name": "Sumokyykky kahden penkin päällä käsipainolla",
     "description": "Leveä kyykky jalat penkeillä, mikä pidentää liikerataa pakaroille ja sisäreisille.",
     "instructions": [
       "Asetu leveään haara-asentoon niin, että kummankin jalan alla on penkki.",
@@ -13576,7 +13576,7 @@
     ]
   },
   "2458": {
-    "name": "Seinäpallo",
+    "name": "Kyykky ja kuntopallon heitto seinään (wall ball)",
     "description": "Kyykky ja heitto kuntopallolla seinään. Kehittää koko kehon kuntoa.",
     "instructions": [
       "Seiso kasvot seinään päin pitäen kuntopalloa rintaa vasten.",
@@ -13887,7 +13887,7 @@
     ]
   },
   "2555": {
-    "name": "Lantionnosto vastuskuminauhalla v. 2",
+    "name": "Lantionnosto lattialla vastuskuminauhalla v. 2",
     "description": "Lantionnosto kuminauha reisien ympärillä, mikä kuormittaa lonkan lihaksia lisää.",
     "instructions": [
       "Asetu selinmakuulle vastuskuminauha reisien ympärillä.",
@@ -14249,7 +14249,7 @@
     ]
   },
   "2707": {
-    "name": "Tukkinosto (voimamies)",
+    "name": "Tukkipunnerrus (voimamies)",
     "description": "Raskaan tukin nostaminen maasta pään yläpuolelle, mikä kehittää koko kehon voimaa ja räjähtävyyttä.",
     "instructions": [
       "Asetu tukin taakse jalat hartioiden leveydellä ja ota tukeva ote.",
@@ -14272,7 +14272,7 @@
     ]
   },
   "2709": {
-    "name": "Köydenveto käsi käden jälkeen (voimamies)",
+    "name": "Köydenveto vuorokäsin (voimamies)",
     "description": "Raskas köydenveto käsi käden jälkeen, joka kehittää vetovoimaa ja puristusvoimaa.",
     "instructions": [
       "Seiso kuormaan päin köysi molemmissa käsissä ja jalat leveällä.",
@@ -14338,7 +14338,7 @@
     ]
   },
   "2715": {
-    "name": "Puutavarakanto (voimamies)",
+    "name": "Tukinkanto (voimamies)",
     "description": "Painavan tukin kantaminen olkapäällä, mikä kehittää koko kehon voimaa ja vakautta.",
     "instructions": [
       "Nosta tukki olkapäällesi ja tasapainota se.",
@@ -14360,7 +14360,7 @@
     ]
   },
   "2717": {
-    "name": "Ristiinnaulitun pito (voimamies)",
+    "name": "Krusifiksipito (voimamies)",
     "description": "Painojen piteleminen sivuilla hartioiden korkeudella, mikä kehittää olkapäiden kestävyyttä.",
     "instructions": [
       "Nosta paino kumpaankin käteen ja seiso suorassa.",
@@ -14393,7 +14393,7 @@
     ]
   },
   "2720": {
-    "name": "Kyykky alustalta (voimamies)",
+    "name": "Kyykky lava hartioilla (voimamies)",
     "description": "Kyykky raskasta alustaa kannatellen, mikä kehittää jalkojen voimaa ja keskivartalon vakautta.",
     "instructions": [
       "Asetu seisomaan alusta olkapäilläsi jalat hartioiden leveydellä.",
@@ -14415,7 +14415,7 @@
     ]
   },
   "2722": {
-    "name": "Hood-kivet (voimamies)",
+    "name": "Kiven nosto korokkeelle (voimamies)",
     "description": "Raskaan kiven nosto korokkeelle, mikä kehittää voimaa lantiosta ja selästä.",
     "instructions": [
       "Asetu haara-asentoon kiven yläpuolelle ja kyykisty halaamaan sitä.",
@@ -14426,7 +14426,7 @@
     ]
   },
   "2723": {
-    "name": "Kottikärryt (voimamies)",
+    "name": "Kottikärryjen työntö (voimamies)",
     "description": "Lastattujen kottikärryjen työntäminen tietty matka, mikä kehittää jalkojen työntövoimaa ja puristusvoimaa.",
     "instructions": [
       "Tartu kottikärryjen kahvoihin ja nosta ne suoralla selällä.",
@@ -14552,7 +14552,7 @@
     ]
   },
   "2735": {
-    "name": "Ikeekävely (voimamies)",
+    "name": "Merimieskävely (voimamies)",
     "description": "Raskaan ikeen kantaminen yläselän päällä kävellen. Vahvistaa jalkoja, keskivartaloa ja epäkkäitä.",
     "instructions": [
       "Asetu ikeen alle niin, että se lepää yläselkäsi päällä, ja tartu kehikkoon.",
@@ -15295,7 +15295,7 @@
   },
   "2805": {
     "name": "Yhden jalan maastaveto korokkeen tuella käsipainolla",
-    "description": "Yhden jalan maastaveto käsipainolla niin, että takajalka on tuettuna korokkeella. Työstää pakaroita ja takareisiä.",
+    "description": "Yhden jalan maastaveto käsipainolla niin, että takajalka on tuettuna korokkeella. Kuormittaa pakaroita ja takareisiä.",
     "instructions": [
       "Seiso jalat lantion leveydellä ja pidä käsipainoa oikeassa kädessäsi.",
       "Aseta vasen jalka takanasi olevalle askellaudalle tai korokkeelle.",
@@ -15307,7 +15307,7 @@
   },
   "2806": {
     "name": "Yhden jalan maastaveto korokkeen tuella käsipainolla v. 2",
-    "description": "Yhden jalan maastaveto, jossa takajalka lepää tasapainon tukena korokkeella. Työstää takareisiä ja pakaroita vähemmällä horjumisella.",
+    "description": "Yhden jalan maastaveto, jossa takajalka lepää tasapainon tukena korokkeella. Kuormittaa takareisiä ja pakaroita vähemmällä horjumisella.",
     "instructions": [
       "Pidä käsipainoa kädessä ja aseta toisen jalan varpaat takanasi olevalle askellaudalle.",
       "Koukista etupolvea hieman, työnnä lantiota taakse ja laske käsipainoa jalkaa pitkin.",
@@ -15486,7 +15486,7 @@
     ]
   },
   "2838": {
-    "name": "Polkupyörä",
+    "name": "Polkupyörä selinmakuulla (pilates)",
     "description": "Selinmakuulla tehtävä polkeva liike, joka kuormittaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
       "Asetu selinmakuulle kädet pään taakse.",
@@ -15508,7 +15508,7 @@
     ]
   },
   "2840": {
-    "name": "Tasapainon hallinta",
+    "name": "Tasapainon hallinta (pilates)",
     "description": "Haastava pilatesliike, jossa tasapainoillaan hartioiden varassa jalkoja vaihtaen. Kehittää hallintaa ja keskivartalon voimaa.",
     "instructions": [
       "Asetu selinmakuulle ja rullaa jalat pään yli taakse.",
@@ -15519,7 +15519,7 @@
     ]
   },
   "2841": {
-    "name": "Korkkiruuvi",
+    "name": "Korkkiruuvi (pilates)",
     "description": "Pilatesliike, jossa jalat piirtävät ympyröitä pään yläpuolella, mikä kuormittaa vinoja vatsalihaksia ja alavatsaa.",
     "instructions": [
       "Asetu selinmakuulle kädet vartalon viereen ja jalat nostettuina ylös.",
@@ -15530,7 +15530,7 @@
     ]
   },
   "2842": {
-    "name": "Rapu",
+    "name": "Rapu (pilates)",
     "description": "Istuvassa rapuasennossa tehtävä rullaava pilatesliike, joka kehittää keskivartaloa ja selkärangan liikkuvuutta.",
     "instructions": [
       "Istu jalat ristissä ja ota kiinni jalkateristä.",
@@ -15541,7 +15541,7 @@
     ]
   },
   "2843": {
-    "name": "Kaksoisjalkavenytys",
+    "name": "Kahden jalan ojennus (pilates)",
     "description": "Keskivartalovetoinen liike, jossa kädet ja jalat ojennetaan yhtä aikaa ulos ja vedetään takaisin sisään.",
     "instructions": [
       "Asetu selinmakuulle ja rullaa pää ja hartiat ylös lattiasta.",
@@ -15586,9 +15586,9 @@
   },
   "2848": {
     "name": "Jalan veto kyljellään (pilates)",
-    "description": "Pilatesliike sivulankun asennossa, jossa nostetaan yhtä jalkaa haastaen vinoja vatsalihaksia ja olkapäitä.",
+    "description": "Pilatesliike kylkilankun asennossa, jossa nostetaan yhtä jalkaa haastaen vinoja vatsalihaksia ja olkapäitä.",
     "instructions": [
-      "Aloita sivulankussa toisen käden varassa.",
+      "Aloita kylkilankussa toisen käden varassa.",
       "Pidä kehosi suorassa linjassa.",
       "Nosta päällimmäistä jalkaa.",
       "Pidä hetki ylhäällä.",
@@ -15618,7 +15618,7 @@
     ]
   },
   "2851": {
-    "name": "Kaksoisjalkapotku päinmakuulla",
+    "name": "Kahden jalan potku päinmakuulla (pilates)",
     "description": "Päinmakuulla tehtävä pilatesliike, joka avaa rintakehää ja vahvistaa selkää.",
     "instructions": [
       "Käy päinmakuulle sormet ristissä selän takana.",
@@ -15640,7 +15640,7 @@
     ]
   },
   "2853": {
-    "name": "Niskanveto maaten",
+    "name": "Rullaus ylös kädet pään takana (neck pull, pilates)",
     "description": "Selinmakuulta rullaus ylös kädet pään takana, mikä treenaa vatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle kädet pään takana.",
@@ -15794,7 +15794,7 @@
     ]
   },
   "2869": {
-    "name": "Joutsenhyppy (pilates)",
+    "name": "Joutsensukellus (pilates)",
     "description": "Päinmakuulla tehtävä heijausliike, joka vahvistaa selän ojentajia ja hallintaa.",
     "instructions": [
       "Asetu päinmakuulle kädet hartioiden alle ja jalat yhdessä.",
@@ -15871,7 +15871,7 @@
     ]
   },
   "2876": {
-    "name": "Bumerangi",
+    "name": "Bumerangi (pilates)",
     "description": "Edistynyt pilatesliikesarja rullauksella ja tasapainolla, joka testaa keskivartalon hallintaa.",
     "instructions": [
       "Istu suorassa jalat ojennettuna ja nilkat ristissä.",
@@ -16048,7 +16048,7 @@
   },
   "2902": {
     "name": "Askelkyykky taakse ja soutu kelkalla",
-    "description": "Taaksepäin tehtävä askelkyykky yhdistettynä soutuun kelkan avulla. Työstää jalkoja ja selkää samanaikaisesti.",
+    "description": "Taaksepäin tehtävä askelkyykky yhdistettynä soutuun kelkan avulla. Kuormittaa jalkoja ja selkää samanaikaisesti.",
     "instructions": [
       "Tartu kelkan kahvoihin kädet suorina ja jalat yhdessä.",
       "Ota askel taakse askelkyykkyyn laskemalla takapolvi kohti maata.",
@@ -16070,7 +16070,7 @@
   },
   "2904": {
     "name": "Batwing-soutu taakse kelkalla",
-    "description": "Kelkkaliike, jossa kahvoja vedetään ulos ja taakse siipien lailla. Työstää takareisiä, selkää ja takaolkapäitä.",
+    "description": "Kelkkaliike, jossa kahvoja vedetään ulos ja taakse siipien lailla. Kuormittaa takareisiä, selkää ja takaolkapäitä.",
     "instructions": [
       "Tartu kelkan kahvoihin ja kumarru hieman lantiosta.",
       "Pidä selkä suorana ja polvet kevyesti koukussa.",
@@ -16158,7 +16158,7 @@
   },
   "2912": {
     "name": "Farmarikanto trap barilla",
-    "description": "Kuormatun trap barin kantaminen sivuilla kävellen. Työstää puristusvoimaa, epäkkäitä ja koko keskivartaloa yhtä aikaa.",
+    "description": "Kuormatun trap barin kantaminen sivuilla kävellen. Vahvistaa puristusvoimaa, epäkkäitä ja koko keskivartaloa yhtä aikaa.",
     "instructions": [
       "Seiso trap barin sisällä, työnnä lantiota taakse ja tartu kahvoihin.",
       "Nouse ylös suoralla selällä, hartiat takana ja rinta ylhäällä.",
@@ -16299,7 +16299,7 @@
     ]
   },
   "2926": {
-    "name": "Sivukävely X-kuminauhalla",
+    "name": "Sivukävely ristiin vedetyllä kuminauhalla",
     "description": "Sivuttaiskävely X-muotoon asetetun kuminauhan vastustamana. Kuormittaa tehokkaasti lantiota ja pakaroiden ulko-osia.",
     "instructions": [
       "Risti kuminauha X-muotoon ja aseta se jalkojen tai säärien ympärille pitäen päistä kiinni tarpeen mukaan.",
@@ -16333,7 +16333,7 @@
   },
   "2929": {
     "name": "Köysien heilutus polvillaan",
-    "description": "Aaltojen tekoa painavilla köysillä polviasennossa. Nostaa sykettä ja polttaa olkapäissä ja käsissä.",
+    "description": "Aaltojen tekoa painavilla köysillä polviasennossa. Nostaa sykettä ja kuormittaa olkapäitä ja käsiä.",
     "instructions": [
       "Polvistu ankkuroitujen köysien eteen ja ota kumpaankin käteen yksi köyden pää.",
       "Jännitä vatsalihakset ja pidä rinta ylhäällä.",
@@ -16674,7 +16674,7 @@
     ]
   },
   "2964": {
-    "name": "Lantionnosto levytangolla (kädet tangolla)",
+    "name": "Lantionnosto lattialla levytangolla (kädet tangolla)",
     "description": "Lantionnosto levytanko lantion päällä ja kädet tangolla. Kehittää pakaroita ja takareisiä lisäpainolla.",
     "instructions": [
       "Istu lattialle levytanko lantion päällä, käytä tarvittaessa pehmustetta.",
@@ -16864,7 +16864,7 @@
     ]
   },
   "2991": {
-    "name": "Olkapään koukistus, lapojen painallus ja vetäminen taakse pallolla istuen yhdellä jalalla",
+    "name": "Olkapään koukistus ja lapojen veto alas ja taakse jumppapallolla istuen toinen jalka ilmassa",
     "description": "Olkapäiden hallintaharjoitus jumppapallolla istuen toinen jalka ylhäällä. Haastaa tasapainoa, kun nostat, lasket ja vedät lapoja taakse.",
     "instructions": [
       "Istu ryhdikkäästi jumppapallolla jalat lattiassa.",
@@ -16899,7 +16899,7 @@
     ]
   },
   "2994": {
-    "name": "Säären etuosan rullaus itse",
+    "name": "Säären etuosan rullaus polvillaan",
     "description": "Säären etuosan rullaus putkirullalla. Rullaus helpottaa kireyttä.",
     "instructions": [
       "Polvistu alustalle niin, että putkirulla on säärien alla.",
@@ -17424,7 +17424,7 @@
     ]
   },
   "3116": {
-    "name": "Ylätaljaveto vastaotteella kuminauhalla, ankkuri takana",
+    "name": "Ylätaljaveto vastaotteella kuminauhalla, kiinnitys takana",
     "description": "Ylätaljavedon kaltainen veto kuminauhalla vastaotteella, kuminauha kiinnitettynä yläpuolelle. Kehittää leveitä selkälihaksia ja hauiksia.",
     "instructions": [
       "Kiinnitä kuminauha tukevaan ankkuripisteeseen pääsi yläpuolelle.",
@@ -17641,7 +17641,7 @@
     ]
   },
   "3145": {
-    "name": "Punnerrus plus",
+    "name": "Punnerrus lapatyönnöllä (push-up plus)",
     "description": "Etunojapunnerrus, jonka yläasennossa lavat työnnetään vielä erilleen. Treenaa rintalihaksia ja lapoja tukevia sahalihaksia.",
     "instructions": [
       "Asetu lankkuasentoon kädet hieman hartioita leveämmälle ja vartalo suorana päästä kantapäihin.",
@@ -18082,7 +18082,7 @@
     ]
   },
   "3204": {
-    "name": "Kokonainen istumaannousu kädet pään yläpuolella",
+    "name": "Kokonainen istumaannousu kädet pään yläpuolella (mies)",
     "description": "Täysi istumaan nousu kädet suorina pään yläpuolella, mikä pidentää vipuvartta ja tekee liikkeestä raskaamman. Treenaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalat lattiassa.",
@@ -18116,7 +18116,7 @@
   },
   "3213": {
     "name": "Varpaiden kosketus puolelta toiselle (mies)",
-    "description": "Sivutaivutus seisten, jossa kumpikin käsi liu’utetaan vuorotellen kohti saman puolen jalkaa. Liikkuvoittaa keskivartaloa ja treenaa vinoja vatsalihaksia.",
+    "description": "Sivutaivutus seisten, jossa kumpikin käsi liu’utetaan vuorotellen kohti saman puolen jalkaa. Parantaa keskivartalon liikkuvuutta ja vahvistaa vinoja vatsalihaksia.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuina sivuille.",
       "Taivuta vartaloa oikealle ja kurota oikealla kädellä kohti oikeaa jalkaa pitäen vasen käsi ojennettuna sivulla.",
@@ -18125,7 +18125,7 @@
     ]
   },
   "3214": {
-    "name": "Pyörivä kurotus varpaisiin sivuille ojentaen",
+    "name": "Pyörivä varpaiden kosketus kädet sivuille ojennettuina (mies)",
     "description": "Seisten tehtävä kurotus varpaisiin pyörivällä liikeradalla, jossa jalka nousee taakse. Se avaa takareisiä ja haastaa tasapainoa.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuina sivuille.",
@@ -18136,7 +18136,7 @@
     ]
   },
   "3215": {
-    "name": "Pyörivä varpaiden kosketus kädet käänteisesti ristissä (mies)",
+    "name": "Pyörivä varpaiden kosketus sormet ristissä (mies)",
     "description": "Varpaisiin kurotus, jossa kädet ovat käänteisesti toisiinsa lukittuina ja kulkevat ympyrää. Avaa takareisiä ja selkää ja lämmittää lonkkia.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuina sivuille.",
@@ -18194,7 +18194,7 @@
     ]
   },
   "3220": {
-    "name": "Haara-asentohypyt (mies)",
+    "name": "Haarahypyt (mies)",
     "description": "Kyykystä tehtävä hyppy, jossa jalat levitetään leveälle ilmassa. Liike nostaa sykettä ja treenaa jalkoja.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä.",
@@ -18367,7 +18367,7 @@
     ]
   },
   "3235": {
-    "name": "Taljaavusteinen käänteinen reiden koukistus",
+    "name": "Talja-avusteinen käänteinen reiden koukistus",
     "description": "Reiden koukistus päinmakuulla taljan vastusta vastaan. Eristää takareisiä tasaisella, jatkuvalla kuormituksella.",
     "instructions": [
       "Säädä taljalaite niin, että nilkkaremmin kiinnityskohta on alimmassa asennossa.",
@@ -18914,7 +18914,7 @@
     ]
   },
   "3298": {
-    "name": "Haara-planche",
+    "name": "Haaraplanche",
     "description": "Planche-pito jalat leveästi haarassa, mikä lyhentää vipua. Se treenaa olkapäitä, rintaa ja keskivartaloa.",
     "instructions": [
       "Aseta kädet lattialle tai punnerrustelineille hartioiden leveydelle.",
@@ -18937,7 +18937,7 @@
     ]
   },
   "3300": {
-    "name": "Nojaava planche",
+    "name": "Planche-nojaus",
     "description": "Nojaava lankku, jossa olkapäät siirtyvät käsien etupuolelle. Se harjoittaa olkapäitä, ranteita ja keskivartaloa ja valmistaa planche-pitoon.",
     "instructions": [
       "Asetu punnerrusasentoon kädet hartioiden leveydellä ja vartalo suorana.",
@@ -19329,7 +19329,7 @@
     ]
   },
   "3335": {
-    "name": "Pakarasilta käsipainolla",
+    "name": "Lantionnosto lattialla käsipainolla",
     "description": "Painotettu lantionnosto, joka kohdistuu pakaroihin. Käsipaino lantion päällä tuo liikkeeseen vastusta.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattiassa.",
@@ -19461,7 +19461,7 @@
     ]
   },
   "3348": {
-    "name": "Olkapään kosketus vinopunnerrusasennossa",
+    "name": "Olkapään kosketus lankussa kädet korokkeella",
     "description": "Lankku kädet korokkeella, jossa napautetaan vuorotellen olkapäitä. Kehittää keskivartalon ja olkapäiden hallintaa.",
     "instructions": [
       "Aseta kädet penkille tai laatikolle ja ota lankkuasento.",
@@ -19706,7 +19706,7 @@
     ]
   },
   "3370": {
-    "name": "Köysien vuorottainen heilutus hyppykyykyssä",
+    "name": "Köysien vuorottainen heilutus ja hyppykyykky",
     "description": "Korkean intensiteetin liike, jossa yhdistyvät hyppykyykky ja vuorottaiset köysiaallot. Kehittää voimaa ja kuntoa.",
     "instructions": [
       "Ota köyden päät käsiin ja asetu kyykkyasentoon.",
@@ -19946,7 +19946,7 @@
     ]
   },
   "3391": {
-    "name": "Vartalon kierto etunojassa",
+    "name": "Vartalon kierto kumartuneena",
     "description": "Seisten etunojassa tehtävä vartalon kierto, joka lisää selkärangan liikkuvuutta ja kuormittaa vinoja vatsalihaksia.",
     "instructions": [
       "Seiso jalat leveällä, työnnä lantiota taakse ja taivuta ylävartaloa eteen suoralla selällä.",
@@ -20494,7 +20494,7 @@
     ]
   },
   "3459": {
-    "name": "Pulssinosto",
+    "name": "Käänteinen vatsarutistus pienin nostoin jalat pystyssä",
     "description": "Pieniä ylöspäin suuntautuvia pumppauksia jalat ylhäällä. Kohdistuu alavatsaan.",
     "instructions": [
       "Asetu selinmakuulle jalat kohti kattoa.",
@@ -20530,7 +20530,7 @@
     ]
   },
   "3462": {
-    "name": "Lämmittely askelkyykyssä (kaksi)",
+    "name": "Lämmittely askelkyykyssä (2)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 2/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20542,7 +20542,7 @@
     ]
   },
   "3463": {
-    "name": "Lämmittely askelkyykyssä (kolme)",
+    "name": "Lämmittely askelkyykyssä (3)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 3/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20554,7 +20554,7 @@
     ]
   },
   "3464": {
-    "name": "Lämmittely askelkyykyssä (neljä)",
+    "name": "Lämmittely askelkyykyssä (4)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 4/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20566,7 +20566,7 @@
     ]
   },
   "3465": {
-    "name": "Lämmittely askelkyykyssä (viisi)",
+    "name": "Lämmittely askelkyykyssä (5)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 5/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20578,7 +20578,7 @@
     ]
   },
   "3466": {
-    "name": "Lämmittely askelkyykyssä (kuusi)",
+    "name": "Lämmittely askelkyykyssä (6)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 6/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20590,7 +20590,7 @@
     ]
   },
   "3467": {
-    "name": "Lämmittely askelkyykyssä (seitsemän)",
+    "name": "Lämmittely askelkyykyssä (7)",
     "description": "Dynaaminen askelkyykkylämmittely (osa 7/7), joka avaa lonkkia ja valmistaa jalat.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä ja keskivartalo tiukkana.",
@@ -20817,7 +20817,7 @@
     ]
   },
   "3486": {
-    "name": "Käänteinen leukakääntö polvet koukussa tuolien välissä",
+    "name": "Kehonpainohauiskääntö tuolien välissä polvet koukussa",
     "description": "Vastaotteella tehtävä roikunta kahden tuolin välisen tangon alla, jossa keho vedetään ylös hauiksia käyttäen. Koukistetut polvet helpottavat liikettä.",
     "instructions": [
       "Aseta tukeva tanko kahden vakaan tuolin varaan ja mene makaamaan sen alle.",
@@ -21069,7 +21069,7 @@
     ]
   },
   "3507": {
-    "name": "Itseavusteinen käänteinen reiden koukistus v. 2",
+    "name": "Itseavusteinen nordic-takareisikoukistus v. 2",
     "description": "Kehonpainolla tehtävä Nordic-tyylinen takareisikoukistus, jossa laskeudut alas ja autat käsillä takaisin ylös. Se vahvistaa takareisiä tehokkaasti.",
     "instructions": [
       "Asetu polvillesi nilkat tukevasti jonkin painavan alle kiinnitettyinä.",
@@ -21213,7 +21213,7 @@
   },
   "3522": {
     "name": "Yhden jalan lantionnosto ja pullover kahvakuulalla",
-    "description": "Yhden jalan lantionnosto yhdistettynä kahvakuulan pulloveriin, joka työstää pakaroita ja leveitä selkälihaksia.",
+    "description": "Yhden jalan lantionnosto yhdistettynä kahvakuulan pulloveriin, joka kuormittaa pakaroita ja leveitä selkälihaksia.",
     "instructions": [
       "Asetu selinmakuulle toinen jalka lattialla ja toinen jalka nostettuna.",
       "Pidä kiinni kahvakuulan sarvista rintakehän yläpuolella.",
@@ -21355,7 +21355,7 @@
     ]
   },
   "3534": {
-    "name": "Pulssipohjenousu seisten omalla painolla",
+    "name": "Pohjenousu pienin joustoin seisten omalla painolla",
     "description": "Seisten tehtävä pohjenousu pienillä pulsoinneilla yläasennossa, mikä kehittää pohkeiden kestävyyttä.",
     "instructions": [
       "Seiso jalat lantion leveydellä ja pidä kiinni tuesta tasapainon säilyttämiseksi.",
@@ -21367,8 +21367,8 @@
     ]
   },
   "3535": {
-    "name": "Pulsoiva kyykky omalla painolla",
-    "description": "Kyykky, jossa tehdään pieniä pulsointeja ala-asennossa. Polttaa tehokkaasti etureisiä ja pakaroita.",
+    "name": "Kyykky pienin joustoin omalla painolla",
+    "description": "Kyykky, jossa tehdään pieniä pulsointeja ala-asennossa. Kuormittaa tehokkaasti etureisiä ja pakaroita.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä.",
       "Kyykkää alas, kunnes reidet ovat lattian suuntaiset.",
@@ -21415,7 +21415,7 @@
     ]
   },
   "3539": {
-    "name": "Rangan kiertovenytys maaten",
+    "name": "Rintarangan kiertovenytys maaten",
     "description": "Yläselkää kiertävä venytys maaten.",
     "instructions": [
       "Asetu kyljellesi polvet koukussa ja kädet edessä.",
@@ -21507,7 +21507,7 @@
     ]
   },
   "3547": {
-    "name": "Istuen hauiskääntö pystypunnerruksella käsipainoilla",
+    "name": "Hauiskääntö ja pystypunnerrus istuen käsipainoilla",
     "description": "Hauiskääntö istuen, joka jatkuu suoraan pystypunnerruksena. Se vahvistaa hauiksia ja olkapäitä yhdellä liikkeellä.",
     "instructions": [
       "Istu penkille selkä suorana ja jalkapohjat lattiassa.",
@@ -21703,7 +21703,7 @@
     ]
   },
   "3564": {
-    "name": "Olkapään koukistajien, laskijoiden ja vetäjien venytys istuen (polvi koukussa)",
+    "name": "Olkapään koukistajien, laskijoiden ja taaksevetäjien venytys istuen (polvi koukussa)",
     "description": "Istuen tehtävä venytys, joka avaa olkapään etuosaa ja pidentää käsivartta nostavia ja vetäviä lihaksia.",
     "instructions": [
       "Istu lattialla toinen polvi koukussa ja toinen jalka rennosti.",
@@ -21793,7 +21793,7 @@
     ]
   },
   "3572": {
-    "name": "Tiukka pystypunnerrus kahvakuulalla",
+    "name": "Pystypunnerrus ilman vauhtia kahvakuulalla",
     "description": "Seisten tehtävä pystypunnerrus kahvakuulalla ilman jalkojen apua. Liike keskittyy olkapäiden voimaan.",
     "instructions": [
       "Pidä kahvakuulaa olkapään korkeudella etutelineasennossa.",
@@ -22173,7 +22173,7 @@
     ]
   },
   "3637": {
-    "name": "Juoksupyörä",
+    "name": "Vatsarullaus pyörällä lankkuasennosta",
     "description": "Nopea juoksuliike vatsarullasta kiinni pitäen. Se nostaa sykettä ja haastaa keskivartaloa sekä olkapäitä.",
     "instructions": [
       "Asetu lankkuasentoon kädet vatsarullan päällä ja vartalo suorana.",
@@ -22410,7 +22410,7 @@
     ]
   },
   "3662": {
-    "name": "Punnerrus pikestä kobraan",
+    "name": "Punnerrus pike-asennosta kobraan",
     "description": "Punnerrusliike, joka etenee pike-asennosta alas kobra-asentoon. Se vahvistaa olkapäitä ja rintaa sekä parantaa selkärangan liikkuvuutta.",
     "instructions": [
       "Aloita punnerrusasennossa kädet hieman hartioita leveämmällä ja jalat yhdessä.",
@@ -22461,7 +22461,7 @@
     ]
   },
   "3666": {
-    "name": "Kävely nousevalla juoksumatolla",
+    "name": "Ylämäkikävely juoksumatolla",
     "description": "Kävely kaltevalla juoksumatolla, joka kuormittaa enemmän pakaroita ja pohkeita. Tasainen ja nivelystävällinen kardiovaihtoehto.",
     "instructions": [
       "Säädä juoksumaton nousukulma halutulle tasolle.",
@@ -22631,7 +22631,7 @@
     ]
   },
   "3681": {
-    "name": "Puristuspunnerrus käsipainoilla",
+    "name": "Puristuspenkkipunnerrus käsipainoilla",
     "description": "Penkkipunnerrus käsipainoilla, joita puristetaan yhteen, jotta rinta pysyy jatkuvasti jännittyneenä.",
     "instructions": [
       "Asetu penkille makaamaan käsipainot rinnan yläpuolella toisiaan vasten puristettuina.",
@@ -22785,7 +22785,7 @@
     ]
   },
   "3695": {
-    "name": "Vuorottainen penkkipunnerrus käsipainoilla (korkea aloitus)",
+    "name": "Vuorottainen penkkipunnerrus käsipainoilla (aloitus ylhäältä)",
     "description": "Penkkipunnerrus käsipainoilla, jossa punnerretaan yksi käsi kerrallaan aloittaen molemmat painot ylhäällä. Haastaa rinnan voimaa ja vakautta.",
     "instructions": [
       "Asetu selinmakuulle tasapenkille ja punnerra molemmat käsipainot suoriksi rinnan yläpuolelle.",
@@ -22826,7 +22826,7 @@
       "Taivuta vartaloa lantiosta ja aseta kädet lattialle eteesi.",
       "Kävele käsillä eteenpäin, kunnes olet punnerrusasennossa keho suorana päästä varpaisiin.",
       "Pidä jalat suorina ja kävele jaloilla kohti käsiä nostaen lantiota kohti kattoa.",
-      "Jatka kävelyä käsillä eteenpäin ja toista liikettä, kunnes haluamasi määrä toistoja on tehty."
+      "Jatka kävelyä käsillä eteenpäin, kunnes olet tehnyt haluamasi määrän toistoja."
     ]
   },
   "3699": {
@@ -22863,8 +22863,8 @@
     ]
   },
   "3702": {
-    "name": "Pulssiaskelkyykky eteen kädet ylhäällä",
-    "description": "Askelkyykky eteen, jonka ala-asennossa tehdään pieniä pulsointeja kädet suorina ylhäällä. Polttaa jalkoja ja haastaa tasapainoa.",
+    "name": "Askelkyykky eteen pienin joustoin kädet ylhäällä",
+    "description": "Askelkyykky eteen, jonka ala-asennossa tehdään pieniä pulsointeja kädet suorina ylhäällä. Kuormittaa jalkoja ja haastaa tasapainoa.",
     "instructions": [
       "Seiso suorana ja nosta molemmat kädet suoraan ylös.",
       "Ota askel eteenpäin askelkyykkyyn ja laskeudu, kunnes molemmat polvet ovat noin 90 asteen kulmassa.",
@@ -23017,7 +23017,7 @@
     ]
   },
   "3716": {
-    "name": "Askelkyykky rullauksella",
+    "name": "Askelkyykky paikallaan ja rullaus selälle",
     "description": "Askelkyykky yhdistettynä taaksepäin rullaukseen, mikä haastaa kehonhallintaa ja jalkojen voimaa.",
     "instructions": [
       "Asetu askelkyykkyasentoon vartalo suorana.",
@@ -23215,7 +23215,7 @@
     ]
   },
   "3735": {
-    "name": "Pullover kahvakuulalla kolmen kuukauden asennossa (selinmakuu)",
+    "name": "Pullover lattialla kahvakuulalla",
     "description": "Selinmakuulla tehtävä pullover kahvakuulalla, joka venyttää ja kuormittaa leveitä selkälihaksia ja rintaa.",
     "instructions": [
       "Asetu selinmakuulle pitäen kahvakuulaa molemmin käsin rinnan yläpuolella.",
@@ -23592,7 +23592,7 @@
     ]
   },
   "3776": {
-    "name": "Askel sivulle kuminauhalla ja vaakasuoralla Pallof-pidolla",
+    "name": "Sivuaskel ja vaakasuora Pallof-pito kuminauhalla",
     "description": "Sivuaskelia kevyessä kyykyssä kuminauha edessä ojennettuna. Liike vahvistaa lonkkia ja haastaa keskivartaloa vastustamaan kiertoa.",
     "instructions": [
       "Kiinnitä vastuskuminauha rinnan korkeudelle ja seiso kylki kiinnityskohtaan päin.",
@@ -23603,7 +23603,7 @@
     ]
   },
   "3777": {
-    "name": "Etulankku ja yhden käden ylätaljaveto kuminauhalla",
+    "name": "Lankku ja yhden käden veto ylhäältä kuminauhalla",
     "description": "Etulankku yhdistettynä yhden käden kuminauhavetoon alas. Liike kehittää keskivartalon hallintaa, kun käsi työskentelee kuminauhaa vastaan.",
     "instructions": [
       "Kiinnitä vastuskuminauha yläpuolellesi ja ota lankkuasento kyynärvarsien tai käsien varaan.",
@@ -23647,7 +23647,7 @@
     ]
   },
   "3781": {
-    "name": "Split-hyppy ja yhden käden soutu kuminauhalla",
+    "name": "Saksihyppy ja yhden käden kuminauhasoutu",
     "description": "Räjähtävä vuorohyppy askelkyykkyasennossa yhdistettynä yhden käden kuminauhasoutuun. Liike kehittää jalkojen räjähtävää voimaa ja vahvistaa selkää.",
     "instructions": [
       "Kiinnitä vastuskuminauha alas ja ota kahva toiseen käteen.",
@@ -23902,7 +23902,7 @@
     ]
   },
   "3822": {
-    "name": "Pulssisoutu",
+    "name": "Soutu pienin joustoin",
     "description": "Soutuliike, jonka yläasennossa tehdään pieniä pumppaavia liikkeitä. Kehittää yläselän kestävyyttä.",
     "instructions": [
       "Taivu lantiosta eteenpäin suoralla selällä kädet roikkuen.",
@@ -23935,8 +23935,8 @@
     ]
   },
   "3825": {
-    "name": "Vipunosto sivulle kämmeniä kääntäen",
-    "description": "Vipunosto, jossa käännetään kämmeniä ylhäällä. Työstää olkapäiden sivuosia kahdesta kulmasta.",
+    "name": "Vipunosto sivulle kämmeniä yläasennossa kääntäen",
+    "description": "Vipunosto, jossa käännetään kämmeniä ylhäällä. Kuormittaa olkapäiden sivuosia kahdesta kulmasta.",
     "instructions": [
       "Seiso kevyt käsipaino kummassakin kädessä kylkien vieressä.",
       "Nosta kädet sivulle hartioiden korkeudelle kämmenet alaspäin.",
@@ -24012,7 +24012,7 @@
     ]
   },
   "3832": {
-    "name": "Otelauta, roikunta viisteotteella",
+    "name": "Otelauta, roikunta sloper-otteella",
     "description": "Roikkuminen loivasta otelaudan reunasta. Kehittää sormien ja kyynärvarsien voimaa kiipeilyä varten.",
     "instructions": [
       "Tartu loivaan reunaan avoimella otteella.",
@@ -24177,7 +24177,7 @@
     ]
   },
   "3855": {
-    "name": "Selän taivutus ja pyöristys seisten",
+    "name": "Selän ojennus ja pyöristys seisten",
     "description": "Seisten tehtävä liike, jossa selkää taivutetaan ja pyöristetään. Se lämmittää rankaa.",
     "instructions": [
       "Seiso jalat lantion leveydellä ja kädet lantiolla.",
@@ -24487,7 +24487,7 @@
   },
   "3881": {
     "name": "Täysi vatsarutistus istuen laitteessa",
-    "description": "Istuen tehtävä laiterutistus, joka työstää koko vatsalihasaluetta säädettävällä vastuksella.",
+    "description": "Istuen tehtävä laiterutistus, joka kuormittaa koko vatsalihasaluetta säädettävällä vastuksella.",
     "instructions": [
       "Säädä istuin ja istu niin, että pehmusteet ovat oikeilla paikoillaan.",
       "Tartu kahvoihin ja pidä jalat tukevasti lattiassa.",
@@ -25151,7 +25151,7 @@
     ]
   },
   "3960": {
-    "name": "Pikestä kobraan",
+    "name": "Pike-asennosta kobraan",
     "description": "Sujuva kehonpainoliike, jossa siirrytään lantio ylhäällä olevasta pike-asennosta kobraan rinta kohotettuna. Se lämmittää olkapäitä, selkärankaa ja takareisiä.",
     "instructions": [
       "Asetu käsien ja varpaiden varaan lantio korkealla ylösalaisin olevan V-kirjaimen muotoon.",
@@ -26076,7 +26076,7 @@
   },
   "4052": {
     "name": "Köysien heilutus toispolviasennossa",
-    "description": "Köysien heilutusta toispolviasennossa. Se nostaa sykettä ja polttaa olkapäissä sekä käsivarsissa.",
+    "description": "Köysien heilutusta toispolviasennossa. Se nostaa sykettä ja kuormittaa olkapäitä ja käsivarsia.",
     "instructions": [
       "Polvistu toiselle polvelle toinen jalka edessä ja pidä kiinni köyden päästä kummassakin kädessä.",
       "Jännitä keskivartalo ja pidä rinta ylhäällä.",
@@ -26251,7 +26251,7 @@
     ]
   },
   "4068": {
-    "name": "Penkkipunnerrus 3 laudalla levytangolla",
+    "name": "Lankkupenkkipunnerrus levytangolla (3 lankkua)",
     "description": "Penkkipunnerrus rinnan päälle asetetulla kolmella laudalla, mikä rajoittaa liikerataa. Se kuormittaa erityisesti ojennuksen loppuvaihetta.",
     "instructions": [
       "Asetu selinmakuulle penkille kolme lautaa pinottuna rinnallesi.",
@@ -26340,7 +26340,7 @@
   },
   "4076": {
     "name": "Yhden käden rintapunnerrus ristikkäin kuminauhalla",
-    "description": "Yhden käden kuminauhapunnerrus, joka suuntautuu kehon poikki ja työstää rintaa sekä keskivartaloa.",
+    "description": "Yhden käden kuminauhapunnerrus, joka suuntautuu kehon poikki ja kuormittaa rintaa sekä keskivartaloa.",
     "instructions": [
       "Kiinnitä kuminauha taaksesi ja pidä päästä kiinni yhdellä kädellä.",
       "Astu askelasentoon.",
@@ -26911,7 +26911,7 @@
     ]
   },
   "4128": {
-    "name": "Painotettu vastapainokyykky",
+    "name": "Kyykky vastapainolla",
     "description": "Kyykky, jossa painoa pidetään edessä vastapainona, jotta pysyt pystyasennossa.",
     "instructions": [
       "Pitele painoa rinnan korkeudella ja seiso jalat hartioiden leveydellä.",
@@ -26922,7 +26922,7 @@
     ]
   },
   "4129": {
-    "name": "Painotettu luistelijakyykky vastapainolla",
+    "name": "Luistelijakyykky lisäpaino edessä",
     "description": "Yhden jalan luistelijakyykky, jossa edessä pidetään vastapainoa tasapainon tukena.",
     "instructions": [
       "Pitele painoa edessä ja seiso yhdellä jalalla.",
@@ -27483,7 +27483,7 @@
     ]
   },
   "4178": {
-    "name": "Levytankokyykky korotetuilla kantapäillä",
+    "name": "Kyykky kantapääkorokkeella levytangolla",
     "description": "Levytankokyykky kantapäät levypainon päällä, jolloin polvet pääsevät liikkumaan pidemmälle eteen. Se kohdistuu vahvasti etureisiin.",
     "instructions": [
       "Aseta kantapääsi pienten levypainojen päälle tangon alle.",
@@ -27735,7 +27735,7 @@
     ]
   },
   "4199": {
-    "name": "Maastaveto levytangolla ketjuja vastaan",
+    "name": "Maastaveto levytangolla ja ketjuilla",
     "description": "Maastaveto ketjuilla, jotka lisäävät kuormaa kohti yläasentoa.",
     "instructions": [
       "Kiinnitä ketjut tankoon.",
@@ -27819,7 +27819,7 @@
     ]
   },
   "4206": {
-    "name": "Leuanveto vastaotteella kuminauhalla avustaen polvesta",
+    "name": "Avustettu leuanveto vastaotteella, kuminauha polven alla",
     "description": "Leuanveto kuminauha polven alla keventämässä kuormaa. Kehittää leveitä selkälihaksia ja hauiksia kohti täysiä leuanvetoja.",
     "instructions": [
       "Kiinnitä kuminauha leuanvetotankoon ja aseta toinen polvi silmukkaan.",
@@ -27939,7 +27939,7 @@
     ]
   },
   "4216": {
-    "name": "Apinatelineellä kiipeily",
+    "name": "Kiipeily apinaradalla",
     "description": "Etene tangolta tangolle vaakatikkailla heilautellen. Kehittää otevoimaa, olkapäitä ja selkää leikkisästi.",
     "instructions": [
       "Tartu ensimmäiseen tankoon molemmin käsin ja jää roikkumaan.",
@@ -27975,7 +27975,7 @@
     ]
   },
   "4219": {
-    "name": "Kyykky kantapäät korotettuina turvatangolla",
+    "name": "Kyykky kantapääkorokkeella turvatangolla",
     "description": "Turvatankokyykky kantapäät korotettuina pienelle alustalle. Korotus päästää polvet liikkumaan eteen, jolloin työ kohdistuu etureisiin.",
     "instructions": [
       "Aseta levypainot tai kiila kantapäiden alle telineen eteen.",
@@ -28570,7 +28570,7 @@
     ]
   },
   "4291": {
-    "name": "Yhden jalan pakarasilta käsipainolla",
+    "name": "Yhden jalan lantionnosto lattialla käsipainolla",
     "description": "Yhden jalan lantionnosto käsipaino lantiolla. Kuormittaa pakaroita tehokkaasti ja haastaa lantion hallintaa.",
     "instructions": [
       "Asetu selinmakuulle toinen polvi koukussa jalkapohja lattiassa ja toinen jalka suorana tai koholla.",
@@ -28819,7 +28819,7 @@
     ]
   },
   "4333": {
-    "name": "Käänteinen vatsarutistus ympyrällä penkillä",
+    "name": "Käänteinen vatsarutistus ympyräliikkeellä penkillä",
     "description": "Penkillä tehtävä käänteinen rutistus, jossa polvet piirtävät ympyrää. Kuormittaa alavatsaa ja vinoja vatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle penkille ja tartu käsillä penkkiin pään takana.",
@@ -30120,7 +30120,7 @@
   },
   "4456": {
     "name": "Glute ham raise v. 2",
-    "description": "Takaketjun liike glute ham raise -laitteella. Työstää takareisiä ja pakaroita pitkällä liikeradalla.",
+    "description": "Takaketjun liike glute ham raise -laitteella. Kuormittaa takareisiä ja pakaroita pitkällä liikeradalla.",
     "instructions": [
       "Aseta jalkasi alustalle niin, että reidet ovat pehmustetta vasten ja polvet juuri sen takana.",
       "Aloita ylävartalo alaspäin riippuen ja vartalo suorana.",
@@ -30154,7 +30154,7 @@
     ]
   },
   "4459": {
-    "name": "Vatsapunnerrus maaten",
+    "name": "Vatsarutistus käsiä polviin painaen",
     "description": "Selinmakuulla tehtävä keskivartaloliike, jossa tuot käsiä ja jalkoja yhteen ja supistat vatsalihaksia. Kohdistuu vatsan etuosaan.",
     "instructions": [
       "Asetu selinmakuulle kädet ja jalat ojennettuina.",
@@ -30358,7 +30358,7 @@
     ]
   },
   "4478": {
-    "name": "Ulkoisen vinon vatsalihaksen rullaus pallolla",
+    "name": "Ulomman vinon vatsalihaksen rullaus pallolla",
     "description": "Itsehieronta pienellä pallolla lievittää jännitystä vartalon sivulla. Helppo tapa pehmittää kireitä kohtia ennen treeniä tai sen jälkeen.",
     "instructions": [
       "Asetu kylkimakuulle ja laita pallo vartalon sivulle ulkoisen vinon vatsalihaksen alle.",
@@ -30418,7 +30418,7 @@
     ]
   },
   "4483": {
-    "name": "Ison rintalihaksen alaosan rullaus pallolla",
+    "name": "Ison rintalihaksen rintalastaosan rullaus pallolla",
     "description": "Itsehieronta pienellä pallolla lievittää jännitystä rintakehän keskiosassa. Yksinkertainen tapa rentouttaa kireitä kohtia ennen treeniä tai sen jälkeen.",
     "instructions": [
       "Aseta pallo rintakehän keskiosan alle nojaten seinää vasten tai maaten päinmakuulla.",
@@ -30442,7 +30442,7 @@
     ]
   },
   "4485": {
-    "name": "Kaidanalaislihaksen rullaus pallolla",
+    "name": "Alemman lapalihaksen rullaus pallolla",
     "description": "Itsehieronta pienellä pallolla lievittää jännitystä lapaluun takaosassa. Yksinkertainen tapa rentouttaa kireitä kohtia ennen treeniä tai sen jälkeen.",
     "instructions": [
       "Aseta pallo lapaluun takaosan alle nojaten selin seinää vasten.",
@@ -30454,7 +30454,7 @@
     ]
   },
   "4486": {
-    "name": "Kaidanalaislihaksen rullaus pallolla v. 2",
+    "name": "Alemman lapalihaksen rullaus pallolla v. 2",
     "description": "Itsehieronta pienellä pallolla lievittää jännitystä lapaluun takaosassa. Yksinkertainen tapa rentouttaa kireitä kohtia ennen treeniä tai sen jälkeen.",
     "instructions": [
       "Aseta pallo lapaluun takaosan alle maaten selinmakuulla lattialla.",
@@ -30622,7 +30622,7 @@
     ]
   },
   "4500": {
-    "name": "Lankku alaspäin katsovaan koiraan omalla painolla",
+    "name": "Lankusta alaspäin katsovaan koiraan omalla painolla",
     "description": "Vuorotteleva siirtyminen lankun ja alaspäin katsovan koiran välillä. Vahvistaa keskivartaloa ja avaa takareisiä sekä olkapäitä.",
     "instructions": [
       "Aloita suorien käsien lankussa kädet olkapäiden alla.",
@@ -30729,7 +30729,7 @@
     ]
   },
   "4521": {
-    "name": "Punnerrus kahvakuuloilla",
+    "name": "Punnerrus kahvakuulilla",
     "description": "Etunojapunnerrus kädet kahvakuulien kahvoilla, mikä mahdollistaa syvemmän liikeradan. Vahvistaa rintaa ja käsivarsia.",
     "instructions": [
       "Aseta kaksi kahvakuulaa lattialle hartioiden leveydelle ja tartu kahvoihin.",
@@ -31137,7 +31137,7 @@
   },
   "4564": {
     "name": "Kyykky-, askelkyykky- ja hyppysarja käsipainoilla",
-    "description": "Jalkoja polttava sarja kyykkyjä, askelkyykkyjä ja hyppyjä käsipainojen kanssa voiman ja kestävyyden kehittämiseen.",
+    "description": "Jalkoja kuormittava sarja kyykkyjä, askelkyykkyjä ja hyppyjä käsipainojen kanssa voiman ja kestävyyden kehittämiseen.",
     "instructions": [
       "Pidä käsipainoja sivuilla ja seiso jalat hartioiden leveydellä.",
       "Tee kyykky ja nouse takaisin ylös.",
@@ -31232,7 +31232,7 @@
     ]
   },
   "4572": {
-    "name": "Nosto ja hakkuu toispolviasennossa käsipainolla",
+    "name": "Nosto ja puunhakkuu toispolviasennossa käsipainolla",
     "description": "Vinottainen käsipainoliike toispolviasennossa. Kehittää keskivartalon kiertovoimaa.",
     "instructions": [
       "Polvistu toiselle polvelle toinen jalka edessä ja pidä käsipainoa molemmin käsin.",
@@ -31244,7 +31244,7 @@
     ]
   },
   "4573": {
-    "name": "Kiertoveto ylhäältä alas toispolviasennossa kuminauhalla",
+    "name": "Puunhakkuu toispolviasennossa kuminauhalla",
     "description": "Kuminauhalla tehtävä hakkuuliike toispolviasennossa. Vahvistaa keskivartalon hallintaa ja kiertovoimaa.",
     "instructions": [
       "Kiinnitä kuminauha korkealle ja polvistu toiselle polvelle kylki kiinnityskohtaan päin.",
@@ -31953,7 +31953,7 @@
     ]
   },
   "4663": {
-    "name": "Nosto rystyotteella",
+    "name": "Käsien nosto taakse päinmakuulla",
     "description": "Käsien nosto taakse päinmakuulla. Vahvistaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Asetu päinmakuulle kädet vartalon vieressä kämmenet ylöspäin.",
@@ -32789,8 +32789,8 @@
     ]
   },
   "4751": {
-    "name": "Pakarasilta käsipainolla v. 2",
-    "description": "Pakarasilta käsipaino lantion päällä. Vahvistaa pakaroita ja takareisiä.",
+    "name": "Lantionnosto lattialla käsipainolla v. 2",
+    "description": "Lantionnosto käsipaino lantion päällä. Vahvistaa pakaroita ja takareisiä.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattiassa.",
       "Aseta käsipaino lantiollesi ja pidä siitä kiinni käsillä.",
@@ -32801,7 +32801,7 @@
   },
   "4752": {
     "name": "Sivukyykky penkille käsipainolla",
-    "description": "Sivukyykky, jossa istutaan kohti penkkiä käsipainoa pidellen. Työstää reisiä ja pakaroita yksi puoli kerrallaan.",
+    "description": "Sivukyykky, jossa istutaan kohti penkkiä käsipainoa pidellen. Kuormittaa reisiä ja pakaroita yksi puoli kerrallaan.",
     "instructions": [
       "Seiso sivuttain penkkiin nähden jalat leveällä ja pitele käsipainoa rinnallasi.",
       "Siirrä paino penkkiä lähimpänä olevalle jalalle.",
@@ -33245,8 +33245,8 @@
     ]
   },
   "4794": {
-    "name": "Yhden jalan pakarasilta hypyllä",
-    "description": "Räjähtävä yhden jalan pakarasilta, jossa lantio ponnahtaa irti lattiasta. Se kehittää pakaroiden voimaa ja tasapainoa.",
+    "name": "Yhden jalan lantionnosto lattialla hypyllä",
+    "description": "Räjähtävä yhden jalan lantionnosto, jossa lantio ponnahtaa irti lattiasta. Se kehittää pakaroiden voimaa ja tasapainoa.",
     "instructions": [
       "Asetu selinmakuulle toinen jalka lattialla ja toinen jalka ilmassa.",
       "Ponnista maassa olevan kantapään kautta ja nosta lantio ylös.",
@@ -33428,7 +33428,7 @@
   },
   "4811": {
     "name": "Kylkilankku v. 4",
-    "description": "Sivulankkupito, toinen versio. Liike vahvistaa vinoja vatsalihaksia ja keskivartalon vakauttajia.",
+    "description": "Kylkilankkupito, toinen versio. Liike vahvistaa vinoja vatsalihaksia ja keskivartalon vakauttajia.",
     "instructions": [
       "Asetu kylkimakuulle ja nojaa kyynärvarteen, joka on olkapään alla.",
       "Aseta jalat päällekkäin tai peräkkäin.",
@@ -33715,7 +33715,7 @@
     ]
   },
   "4843": {
-    "name": "Pudotushyppy pituushypyllä",
+    "name": "Pudotushyppy ja pituushyppy",
     "description": "Pudotus korokkeelta ja heti perään pituushyppy. Se kehittää jalkojen reaktiivista voimaa.",
     "instructions": [
       "Seiso matalan korokkeen reunalla.",
@@ -33847,7 +33847,7 @@
     ]
   },
   "4855": {
-    "name": "Vartalokierto seisten omalla painolla",
+    "name": "Vartalonkierto seisten omalla painolla",
     "description": "Seisten tehtävä vartalon kierto ilman kuormaa. Se lämmittää vinoja vatsalihaksia ja rankaa.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja pidä kädet rinnan korkeudella.",
@@ -33892,11 +33892,11 @@
   },
   "4859": {
     "name": "Punnerrus ja kylkilankku v. 2",
-    "description": "Etunojapunnerrus, joka päättyy kiertoon sivulankkuun. Se treenaa rintaa ja keskivartaloa.",
+    "description": "Etunojapunnerrus, joka päättyy kiertoon kylkilankkuun. Se treenaa rintaa ja keskivartaloa.",
     "instructions": [
       "Aloita lankkuasennosta käsivarret suorina.",
       "Laskeudu etunojapunnerrukseen.",
-      "Punnerra itsesi ylös, kierrä vartalo sivulankkuun ja nosta toinen käsi ylös.",
+      "Punnerra itsesi ylös, kierrä vartalo kylkilankkuun ja nosta toinen käsi ylös.",
       "Palaa lankkuasentoon.",
       "Vuorottele puolia jokaisella toistolla."
     ]
@@ -33936,10 +33936,10 @@
   },
   "4863": {
     "name": "Kylkilankku ja jalannosto",
-    "description": "Sivulankku ylempi jalka nostettuna. Liike vahvistaa vinoja vatsalihaksia ja lonkan tukilihaksia.",
+    "description": "Kylkilankku ylempi jalka nostettuna. Liike vahvistaa vinoja vatsalihaksia ja lonkan tukilihaksia.",
     "instructions": [
       "Asetu kyljellesi kyynärvarren varaan.",
-      "Nosta lantiosi sivulankkuun.",
+      "Nosta lantiosi kylkilankkuun.",
       "Nosta ylempi jalka ylös.",
       "Laske se hitaasti alas.",
       "Vaihda puolta sarjan jälkeen."
@@ -34024,7 +34024,7 @@
     ]
   },
   "4876": {
-    "name": "Rukousasentopunnerrus",
+    "name": "Kämmenten puristus rinnan edessä",
     "description": "Kämmenien yhteen painaminen rinnan edessä kuormittaa rintaa ja olkapäitä ilman välineitä.",
     "instructions": [
       "Seiso tai istu ryhdikkäästi ja paina kämmenet yhteen rinnan korkeudella.",
@@ -34119,7 +34119,7 @@
     ]
   },
   "4887": {
-    "name": "Lantionnosto käsipainoilla v. 2",
+    "name": "Lantionnosto lattialla käsipainoilla v. 2",
     "description": "Lantionnosto, jossa käsipainot lepäävät lantiolla, toinen versio. Lisäpaino saa pakarat tekemään enemmän töitä.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattiassa.",
@@ -34191,7 +34191,7 @@
     ]
   },
   "4893": {
-    "name": "Lyhyt ojentajapunnerrus polvillaan",
+    "name": "Osittainen ojentajapunnerrus polvillaan taljassa",
     "description": "Polviasennossa tehtävä taljaojennus lyhyellä liikeradalla loppuojennuksen alueella. Se eristää ojentajalihakset tehokkaasti.",
     "instructions": [
       "Polvistu taljalaitetta kohti ja tartu kahvasta kyynärpäät koukussa.",
@@ -34204,7 +34204,7 @@
   },
   "4894": {
     "name": "Kylkilankku jalat porrastettuina",
-    "description": "Sivulankku, jossa jalat ovat peräkkäin, jolloin tukipinta muuttuu. Se vahvistaa vinoja vatsalihaksia ja lantiota.",
+    "description": "Kylkilankku, jossa jalat ovat peräkkäin, jolloin tukipinta muuttuu. Se vahvistaa vinoja vatsalihaksia ja lantiota.",
     "instructions": [
       "Asetu kyljellesi kyynärvarsi olkapään alle.",
       "Aseta jalat peräkkäin niin, että ylempi jalka on alemman edessä.",
@@ -34360,9 +34360,9 @@
   },
   "4907": {
     "name": "Kylkilankku jalka ylhäällä v. 2",
-    "description": "Sivulankku ylempi jalka nostettuna, toinen versio. Vinojen vatsalihasten pidon lisäksi se kuormittaa lonkan lihaksia.",
+    "description": "Kylkilankku ylempi jalka nostettuna, toinen versio. Vinojen vatsalihasten pidon lisäksi se kuormittaa lonkan lihaksia.",
     "instructions": [
-      "Asetu kyynärvarren varaan sivulankkuun vartalo suorana.",
+      "Asetu kyynärvarren varaan kylkilankkuun vartalo suorana.",
       "Nosta ylempi jalka lonkan korkeudelle.",
       "Pidä lantio ylhäällä ja keskivartalo tiukkana.",
       "Pidä asentoa 20–30 sekuntia ilman, että lantio laskee.",
@@ -34503,7 +34503,7 @@
     ]
   },
   "4920": {
-    "name": "Jalkatuettu leuanveto renkailla",
+    "name": "Jaloilla avustettu leuanveto renkailla",
     "description": "Leuanveto renkailla, jossa lattialla olevat jalat auttavat liikkeessä. Se on hyvä välivaihe kohti täysiä leuanvetoja.",
     "instructions": [
       "Tartu renkaisiin tiukalla otteella ja seiso polvet hieman koukussa.",
@@ -34899,7 +34899,7 @@
     ]
   },
   "4966": {
-    "name": "Punnerrus alle",
+    "name": "Punnerrus tangon alle (press under)",
     "description": "Olympiatyylinen tekniikkaharjoitus, jossa painat itsesi alas pään yläpuolella pidettävän levytangon alle. Se kehittää olkapäiden vakautta ja nopeutta.",
     "instructions": [
       "Pidä levytankoa pään yläpuolella leveällä otteella.",
@@ -35143,7 +35143,7 @@
     ]
   },
   "4988": {
-    "name": "Käänteinen reiden koukistus penkin pehmusteilla",
+    "name": "Nordic-takareisikoukistus penkin pehmusteilla",
     "description": "Kehonpainolla tehtävä takareisikoukistus, jossa lasket ylävartaloa pehmusteita vasten. Erittäin vaativa liike takareisille.",
     "instructions": [
       "Lukitse nilkat penkin pehmusteiden alle ja asetu pystyyn polvillesi.",
@@ -35177,9 +35177,9 @@
   },
   "4991": {
     "name": "Kylkilankku kierrolla",
-    "description": "Sivulankku, jossa käsi viedään vartalon alta. Liike kehittää vinoja vatsalihaksia ja olkapäiden vakautta.",
+    "description": "Kylkilankku, jossa käsi viedään vartalon alta. Liike kehittää vinoja vatsalihaksia ja olkapäiden vakautta.",
     "instructions": [
-      "Asetu sivulankkuun kyynärvarren tai käden varaan ylempi käsi ylhäällä.",
+      "Asetu kylkilankkuun kyynärvarren tai käden varaan ylempi käsi ylhäällä.",
       "Nosta lantio niin, että kehosi on suorassa linjassa.",
       "Vie ylempi käsi vartalon alta ja kierrä rintakehää kohti lattiaa.",
       "Kierrä takaisin ja kurkota kädellä kohti kattoa.",
@@ -35698,7 +35698,7 @@
     ]
   },
   "5055": {
-    "name": "Roikunta venytyksenä",
+    "name": "Roikunta tangossa",
     "description": "Tangossa roikkuminen venyttää leveitä selkälihaksia ja olkapäitä sekä keventää selkärankaa.",
     "instructions": [
       "Tartu leuanvetotankoon myötäotteella, kädet hartioiden leveydellä.",
@@ -35797,7 +35797,7 @@
     ]
   },
   "5065": {
-    "name": "Olkapään sisäkierto 90 asteen loitonnuksella käsipainolla",
+    "name": "Olkapään sisäkierto 90 asteen loitonnuksessa käsipainolla",
     "description": "Kierrä kevyttä käsipainoa eteenpäin olkavarren ollessa hartioiden korkeudella. Vahvistaa olkapään sisäkiertäjiä.",
     "instructions": [
       "Asetu kylkimakuulle tai seiso niin, että olkavarsi on sivulla 90 asteen kulmassa ja kyynärpää koukussa 90 astetta.",
@@ -35819,7 +35819,7 @@
     ]
   },
   "5067": {
-    "name": "Vinopenkkipunnerrus puristuksella käsipainoilla",
+    "name": "Puristuspenkkipunnerrus vinopenkillä käsipainoilla",
     "description": "Punnerra kahta vastakkain painettua käsipainoa ylöspäin vinopenkiltä. Jatkuva puristus pitää rintalihakset työssä koko toiston ajan.",
     "instructions": [
       "Säädä penkki loivaan kulmaan ja asetu makuulle käsipainot yhteen puristettuina rinnan yläpuolella.",
@@ -36149,7 +36149,7 @@
     ]
   },
   "5106": {
-    "name": "Vuorottaiset varpaankosketukset selinmakuulla",
+    "name": "Vuorottainen jalan kurotus kattoon selinmakuulla",
     "description": "Makaa selinmakuulla ja kurkota vuorotellen kumpaakin varvasta kohti kattoa. Kohdistuu alavatsalihaksiin.",
     "instructions": [
       "Asetu selinmakuulle molemmat jalat suorina ylhäällä.",
@@ -36330,7 +36330,7 @@
     ]
   },
   "5132": {
-    "name": "Lapojen pulssipuristus istuen",
+    "name": "Lapojen puristus yhteen pienin joustoin istuen",
     "description": "Pieniä pulsoivia liikkeitä samalla, kun lapoja puristetaan yhteen istuen. Vahvistaa yläselkää.",
     "instructions": [
       "Istu ryhdikkäästi kyynärpäät koukussa.",
@@ -36631,8 +36631,8 @@
     ]
   },
   "5170": {
-    "name": "Pulssiliike polvillaan",
-    "description": "Pieniä pumppaavia jalannostoja konttausasennosta. Antaa pakaroille polttavan ja kohdistetun treenin.",
+    "name": "Pumppaava jalannosto konttausasennossa",
+    "description": "Pieniä pumppaavia jalannostoja konttausasennosta. Kohdistuu tehokkaasti pakaroihin.",
     "instructions": [
       "Asetu konttausasentoon kädet hartioiden alle.",
       "Nosta toista jalkaa taaksepäin polvi noin 90 asteen kulmassa koukussa.",
@@ -36664,7 +36664,7 @@
     ]
   },
   "5174": {
-    "name": "Seinäpulssi",
+    "name": "Pumppaava punnerrus seinää vasten",
     "description": "Pieniä pumppaavia liikkeitä seinää vasten tehtävässä punnerrusasennossa. Pitää jatkuvan jännityksen ojentajilla.",
     "instructions": [
       "Seiso seinän edessä ja aseta kädet seinälle lähekkäin rinnan korkeudelle.",
@@ -36730,7 +36730,7 @@
     ]
   },
   "5192": {
-    "name": "Klusteri",
+    "name": "Cluster (rinnalleveto, etukyykky ja vauhtipunnerrus)",
     "description": "Painonnostoyhdistelmä, jossa rinnalleveto jatkuu etukyykkynä ja vauhtipunnerruksena. Se kehittää voimaa ja kestävyyttä.",
     "instructions": [
       "Aloita tanko lattialla ja vedä se rinnallevedolla hartioille.",
@@ -36941,7 +36941,7 @@
     ]
   },
   "5228": {
-    "name": "Myotaattinen vatsarutistus bosupallolla",
+    "name": "Syvä vatsarutistus bosupallolla",
     "description": "Syvä, venyttävä vatsarutistus Bosu-pallon päällä. Laajempi liikerata kuormittaa vatsalihaksia voimakkaasti.",
     "instructions": [
       "Asetu selinmakuulle Bosu-pallon päälle niin, että alaselkäsi saa tukea.",
@@ -37598,7 +37598,7 @@
     ]
   },
   "5372": {
-    "name": "Niskan dekompressio rullalla maaten",
+    "name": "Niskan rullaus maaten",
     "description": "Itsehieronta putkirullalla lievittää niskan kireyttä. Sopii hyvin ennen treeniä tai lepopäivinä kehonhuoltoon.",
     "instructions": [
       "Asetu selinmakuulle niin, että rulla on kallonpohjan alla.",
@@ -38080,7 +38080,7 @@
   },
   "5450": {
     "name": "21-hauiskääntö mutkatangolla",
-    "description": "Hauiskääntömuoto, jossa tehdään seitsemän toistoa alaosasta puoliväliin, seitsemän toistoa puolivälistä ylös ja seitsemän täyttä toistoa. Polttaa mukavasti hauiksissa.",
+    "description": "Hauiskääntömuoto, jossa tehdään seitsemän toistoa alaosasta puoliväliin, seitsemän toistoa puolivälistä ylös ja seitsemän täyttä toistoa. Väsyttää hauikset tehokkaasti.",
     "instructions": [
       "Seiso pitäen kiinni mutkatangosta vastaotteella.",
       "Käännä alhaalta puoliväliin 7 toistoa.",
@@ -38657,7 +38657,7 @@
   },
   "5623": {
     "name": "Hauiskääntö ja askel eteen",
-    "description": "Rytmiharjoitus, jossa yhdistyvät hauiskääntö ja nopea askel eteenpäin. Nostaa sykettä ja työstää samalla käsiä ja jalkoja.",
+    "description": "Rytmiharjoitus, jossa yhdistyvät hauiskääntö ja nopea askel eteenpäin. Nostaa sykettä ja kuormittaa samalla käsiä ja jalkoja.",
     "instructions": [
       "Seiso suorana kyynärpäät kyljissä ja kämmenet ylöspäin.",
       "Ota toisella jalalla askel eteenpäin ja koukista samalla kädet olkapäille.",
@@ -38843,7 +38843,7 @@
     ]
   },
   "5662": {
-    "name": "Power shrug levytangolla",
+    "name": "Räjähtävä olankohautus levytangolla",
     "description": "Räjähtävä olankohautus levytangolla. Lantion liikettä hyödynnetään epäkkäiden kehittämiseen.",
     "instructions": [
       "Pidä kiinni levytangosta reiden keskivaiheilla.",
@@ -38997,7 +38997,7 @@
     ]
   },
   "5696": {
-    "name": "Huijaushauiskääntö",
+    "name": "Hauiskääntö vauhdilla (cheat curl)",
     "description": "Raskaampi hauiskääntö, jossa hyödynnetään pientä lantion heilahdusta, jotta tanko menee vaikeimman kohdan ohi. Mahdollistaa hauisten ylikuormittamisen ylöspäin mentäessä.",
     "instructions": [
       "Seiso pitäen levytangosta kiinni vastaotteella kädet suorina.",
@@ -39228,8 +39228,8 @@
     ]
   },
   "5805": {
-    "name": "Leveä pulssilantionnosto",
-    "description": "Lantionnosto jalat leveällä ja pienin joustoin yläasennossa. Polttaa pakaroita jatkuvalla jännityksellä.",
+    "name": "Leveä lantionnosto pienin joustoin",
+    "description": "Lantionnosto jalat leveällä ja pienin joustoin yläasennossa. Pitää pakarat jatkuvasti jännittyneinä.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalat leveällä.",
       "Nosta lantio ylös lantionnoston yläasentoon.",
@@ -39493,7 +39493,7 @@
   },
   "5859": {
     "name": "Etunosto kahvakuulalla",
-    "description": "Nosta kahvakuula suoraan eteesi hartioiden korkeudelle. Se työstää etuolkapäitä.",
+    "description": "Nosta kahvakuula suoraan eteesi hartioiden korkeudelle. Se kuormittaa etuolkapäitä.",
     "instructions": [
       "Seiso suorassa pitäen kahvakuulasta kiinni molemmin käsin kahvan sivuilta.",
       "Pidä käsivarret lähes suorina.",
@@ -39636,7 +39636,7 @@
   },
   "5880": {
     "name": "Pohjenousu ja etukyykky kahvakuulalla",
-    "description": "Yhdistelmäliike, jossa goblet-tyyliseen etukyykkyyn yhdistetään pohjenousu yläasennossa. Se työstää jalkoja lantiosta nilkkoihin.",
+    "description": "Yhdistelmäliike, jossa goblet-tyyliseen etukyykkyyn yhdistetään pohjenousu yläasennossa. Se kuormittaa jalkoja lantiosta nilkkoihin.",
     "instructions": [
       "Pidä kahvakuulaa rinnalla molemmin käsin.",
       "Kyykkää alas rinta ylhäällä ja polvet varpaiden linjassa.",
@@ -40044,7 +40044,7 @@
     ]
   },
   "5938": {
-    "name": "Venäläinen kierto ja hakkuu",
+    "name": "Venäläinen kierto ja puunhakkuu",
     "description": "Istuen tehtävä kierto, jossa kädet iskevät vinottain kuin halkoa hakatessa. Treenaa suoria ja vinoja vatsalihaksia.",
     "instructions": [
       "Istu polvet koukussa ja nojaa hieman taaksepäin.",
@@ -40088,7 +40088,7 @@
     ]
   },
   "5965": {
-    "name": "1–2-askelharjoitus",
+    "name": "1–2-askel ja pysäytys -harjoite",
     "description": "Nopea jalkatyöharjoitus, joka kehittää ketteryyttä ja koordinaatiota nopeilla ja keveillä askelilla.",
     "instructions": [
       "Asetu urheilulliseen asentoon polvet kevyesti koukussa.",
@@ -40110,7 +40110,7 @@
     ]
   },
   "5967": {
-    "name": "Ketteryyspalloharjoitus",
+    "name": "Ketteryyspalloharjoite",
     "description": "Jalkatyö- ja reaktioharjoitus pallon avulla, joka terävöittää ketteryyttä, tasapainoa ja nopeita suunnanmuutoksia.",
     "instructions": [
       "Asetu pallon eteen urheilulliseen asentoon.",
@@ -40144,7 +40144,7 @@
     ]
   },
   "5970": {
-    "name": "Kantapäästä varpaisiin kävely",
+    "name": "Kantapää-varvaskävely",
     "description": "Hidas kävely viivaa pitkin niin, että kantapää koskettaa toisen jalan varpaita. Kehittää tasapainoa ja askeleen hallintaa.",
     "instructions": [
       "Seiso suorana kädet sivuille ojennettuina.",
@@ -40190,7 +40190,7 @@
     ]
   },
   "5974": {
-    "name": "Plyometrinen ketteryysharjoitus",
+    "name": "Plyometrinen ketteryysharjoite",
     "description": "Nopeiden hyppyjen ja suunnanmuutosten yhdistelmä, joka kehittää räjähtävää voimaa ja ketteryyttä.",
     "instructions": [
       "Aseta muutama merkki pienelle alueelle.",
@@ -40302,7 +40302,7 @@
     ]
   },
   "5984": {
-    "name": "123-harjoitus taaksepäin",
+    "name": "123-harjoite taaksepäin",
     "description": "Kartioharjoitus, jossa on kiinteä määrä askeleita eteen ja taakse. Parantaa nopeutta ja suunnanmuutoksia.",
     "instructions": [
       "Aseta kartiot riviin muutaman metrin etäisyydelle toisistaan.",
@@ -40314,7 +40314,7 @@
     ]
   },
   "5985": {
-    "name": "Ilmapalloharjoitus",
+    "name": "Ilmapalloharjoite",
     "description": "Leikkisä tasapaino- ja jalkatreeni, jossa pidetään ilmapallo ilmassa nopealla jalkatyöllä ja pienillä hypyillä.",
     "instructions": [
       "Heitä ilmapallo ilmaan avoimessa tilassa.",
@@ -40358,7 +40358,7 @@
     ]
   },
   "5990": {
-    "name": "Korkean aidan hyppy sprintillä ja suunnanmuutoksella",
+    "name": "Korkean aidan hyppy, sprintti ja suunnanmuutos",
     "description": "Hyppää korkean aidan yli, laskeudu, sprinttaa ja tee terävä suunnanmuutos. Kehittää räjähtävää voimaa ja reaktiivista ketteryyttä.",
     "instructions": [
       "Seiso kasvot korkeaa aitaa kohti jalat hartioiden leveydellä.",
@@ -40483,7 +40483,7 @@
   },
   "6010": {
     "name": "Polvennostot tuuletuksella",
-    "description": "Nopeita vuorottaisia polvennostoja käsien pumpatessa pään yläpuolella. Hauska cardioliike.",
+    "description": "Nopeita vuorottaisia polvennostoja käsien pumpatessa pään yläpuolella. Hauska kardioliike.",
     "instructions": [
       "Seiso suorassa jalat lantion leveydellä.",
       "Nosta toinen polvi ylös ja nosta samalla kädet ylös voittajan eleeseen.",
@@ -40516,7 +40516,7 @@
   },
   "6014": {
     "name": "Käsien nosto ja marssi paikallaan",
-    "description": "Paikallaan marssimista käsien nostoilla, rauhallinen cardioliike.",
+    "description": "Paikallaan marssimista käsien nostoilla, rauhallinen kardioliike.",
     "instructions": [
       "Seiso suorassa jalat lantion leveydellä.",
       "Marssi paikallaan nostaen polvia.",
@@ -40582,9 +40582,9 @@
   },
   "6026": {
     "name": "Kylkilankku ja veto",
-    "description": "Sivulankku käden vetoliikkeellä, joka kehittää keskivartalon vakautta ja olkapään voimaa.",
+    "description": "Kylkilankku käden vetoliikkeellä, joka kehittää keskivartalon vakautta ja olkapään voimaa.",
     "instructions": [
-      "Asetu sivulankkuun kyynärvarren varaan niin, että vartalo on suorassa linjassa.",
+      "Asetu kylkilankkuun kyynärvarren varaan niin, että vartalo on suorassa linjassa.",
       "Ojenna ylempi käsi suoraksi pään yläpuolelle.",
       "Vedä kyynärpäätä alaspäin kohti kylkeä.",
       "Pidä lantio ylhäällä koko liikkeen ajan.",
@@ -40603,7 +40603,7 @@
     ]
   },
   "6032": {
-    "name": "Alataljasoutu V-kahvalla matalasta taljasta",
+    "name": "Alataljasoutu istuen V-kahvalla",
     "description": "Istuen tehtävä alataljasoutu V-kahvalla ja neutraalilla otteella. Vahvistaa keskiselkää ja leveitä selkälihaksia.",
     "instructions": [
       "Istu taljalaitteeseen, aseta jalat alustalle, koukista polvia kevyesti ja tartu V-kahvaan.",
@@ -41001,7 +41001,7 @@
     ]
   },
   "6072": {
-    "name": "Kainalosoutu pulloilla",
+    "name": "Soutu kainaloihin pulloilla",
     "description": "Korkea soutu, jossa pullot vedetään ylös kohti kainaloita. Se harjoittaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Pidä pulloa kummassakin kädessä ja taivuta vartaloa hieman eteenpäin.",
@@ -41246,7 +41246,7 @@
     ]
   },
   "6141": {
-    "name": "Ratti seisten käsipainolla",
+    "name": "Yhden käden vauhtipunnerrus käsipainolla",
     "description": "Seisten tehtävä käsipainopunnerrus, jossa hyödynnetään jalkojen ja keskivartalon vauhtia. Se kasvattaa olkapäiden voimaa ja tehoa.",
     "instructions": [
       "Seiso käsipaino olkapään kohdalla.",
@@ -41556,7 +41556,7 @@
     ]
   },
   "6214": {
-    "name": "Saksiristi maaten",
+    "name": "Saksiliike ristiin maaten",
     "description": "Saksipotku maaten, jossa jalat risteävät toistensa yli. Se kehittää lähentäjiä ja alavatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle jalat kohotettuina.",
@@ -42062,7 +42062,7 @@
     ]
   },
   "6329": {
-    "name": "Matala split-kyykky levytangolla",
+    "name": "Matala askelkyykky paikallaan levytangolla",
     "description": "Syvä split-kyykky levytanko yläselällä. Vahvistaa etureisiä ja pakaroita sekä testaa tasapainoa.",
     "instructions": [
       "Aseta levytanko yläselän päälle ja astu pitkään askelkyykkyasentoon.",
@@ -42084,7 +42084,7 @@
     ]
   },
   "6336": {
-    "name": "Hitaat ja räjähtävät kyykyt omalla painolla",
+    "name": "Hidas kyykky ja räjähtävä hyppy omalla painolla",
     "description": "Kyykky, jossa laskeudutaan hitaasti ja ponnistetaan nopeasti ylös hyppyyn. Kehittää hallintaa, jalkojen voimaa ja räjähtävyyttä.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä.",
@@ -42708,7 +42708,7 @@
     ]
   },
   "6546": {
-    "name": "Yhden jalan lantionnosto landminellä",
+    "name": "Yhden jalan lantionnosto landminella",
     "description": "Yhden jalan lantionnosto landmine-tangolla lantiolla. Liike kuormittaa kumpaakin pakaraa erikseen ja haastaa tasapainoa.",
     "instructions": [
       "Aseta yläselkä penkkiä vasten ja pehmustettu landmine-tanko lantion päälle.",
@@ -43159,7 +43159,7 @@
     ]
   },
   "6747": {
-    "name": "Pakarapunnerrus polvillaan",
+    "name": "Jalannosto taakse konttausasennossa",
     "description": "Polvillaan tehtävä liike, jossa jalka työnnetään taakse, mikä kuormittaa pakaraa. Erinomainen liike pakaratuntuman löytämiseen.",
     "instructions": [
       "Asetu konttausasentoon kädet hartioiden ja polvet lantion alle.",
@@ -43231,7 +43231,7 @@
     ]
   },
   "6753": {
-    "name": "Kaulan kylkilihasten herättely maaten",
+    "name": "Kylkiluunkannattajalihasten aktivointi maaten",
     "description": "Hellävarainen makuulla tehtävä liike, joka herättelee kaulan sivulla olevia lihaksia. Se tukee niskan hallintaa.",
     "instructions": [
       "Asetu selinmakuulle niin, että pää lepää lattiassa.",
@@ -43396,8 +43396,8 @@
     ]
   },
   "6767": {
-    "name": "Kaulan kylkilihasten aktivointi pallolla kyljellään",
-    "description": "Kylkimakuulla tehtävä kaulan kylkilihasten rentoutus pallon avulla. Käytä kevyttä painetta.",
+    "name": "Kylkiluunkannattajalihasten aktivointi pallolla kyljellään",
+    "description": "Kylkimakuulla tehtävä kylkiluunkannattajalihasten rentoutus pallon avulla. Käytä kevyttä painetta.",
     "instructions": [
       "Asetu kylkimakuulle ja aseta pieni pallo kaulan sivun alle.",
       "Tue päätä tyynyllä tai kädellä.",
@@ -43408,8 +43408,8 @@
     ]
   },
   "6768": {
-    "name": "Kaulan kylkilihasten aktivointi pallolla kyljellään (sivusta)",
-    "description": "Sama kylkimakuulla tehtävä kaulan kylkilihasten rentoutus sivulta nähtynä. Pallo kaulan sivulla helpottaa lihaksia kevyellä paineella.",
+    "name": "Kylkiluunkannattajalihasten aktivointi pallolla kyljellään (sivusta)",
+    "description": "Sama kylkimakuulla tehtävä kylkiluunkannattajalihasten rentoutus sivulta nähtynä. Pallo kaulan sivulla helpottaa lihaksia kevyellä paineella.",
     "instructions": [
       "Asetu kylkimakuulle ja aseta pieni pallo kaulan sivun alle.",
       "Tue päätä niin, että niska pysyy neutraalissa asennossa.",
@@ -43560,7 +43560,7 @@
     ]
   },
   "6789": {
-    "name": "Jalan pituustesti",
+    "name": "Alaraajojen pituustesti",
     "description": "Selinmakuulla tehtävä testi, jossa verrataan molempien jalkojen pituutta. Tee liike rauhallisesti ja rennolla keholla.",
     "instructions": [
       "Asetu selinmakuulle jalat suorina ja jalkaterät yhdessä.",
@@ -43595,7 +43595,7 @@
     ]
   },
   "6792": {
-    "name": "Olkapäiden tasotesti",
+    "name": "Olkapäiden korkeustesti",
     "description": "Nopea ryhtitesti, jolla tarkistetaan, onko toinen olkapää korkeammalla kuin toinen.",
     "instructions": [
       "Seiso rennosti jalat lantion leveydellä ja kädet vapaana sivuilla.",
@@ -43797,8 +43797,8 @@
     ]
   },
   "6812": {
-    "name": "Kampalihaksen herättely istuen pallolla",
-    "description": "Istuen tehtävä liike, joka herättelee pallon avulla reiden sisäyläosaa. Kuormittaa kampalihasta ja sen lähellä olevia lähentäjiä.",
+    "name": "Harjannelihaksen aktivointi istuen pallolla",
+    "description": "Istuen tehtävä liike, joka herättelee pallon avulla reiden sisäyläosaa. Kuormittaa harjannelihasta ja sen lähellä olevia lähentäjiä.",
     "instructions": [
       "Istu ryhdikkäästi tuolilla pallo polvien välissä.",
       "Pidä jalkapohjat lattiassa ja selkä suorana.",
@@ -44742,7 +44742,7 @@
     ]
   },
   "7329": {
-    "name": "Jefferson-kääntö käsipainolla",
+    "name": "Jefferson curl käsipainolla",
     "description": "Hitaasti ja kevyellä painolla tehtävä selkärangan rullaus alas ja ylös, joka kehittää selän ja takareisien hallintaa sekä liikkuvuutta.",
     "instructions": [
       "Seiso matalalla korokkeella pitäen kevyttä käsipainoa edessäsi.",
@@ -45123,7 +45123,7 @@
   },
   "7556": {
     "name": "Kyykkyhaarahyppy",
-    "description": "Haarahypyn muunnelma, jossa pysytään alhaalla kyykyssä. Jalkoja polttava kardioliike.",
+    "description": "Haarahypyn muunnelma, jossa pysytään alhaalla kyykyssä. Jalkoja kuormittava kardioliike.",
     "instructions": [
       "Aloita kyykkyasennosta kädet rinnan edessä.",
       "Hyppää jalat leveälle erilleen.",
@@ -45211,7 +45211,7 @@
     ]
   },
   "7564": {
-    "name": "Yhden käden alataljasoutu käyntiasennossa",
+    "name": "Yhden käden soutu taljassa käyntiasennossa",
     "description": "Yhden käden soutu taljassa käyntiasennossa, joka antaa vedolle vakaan alustan.",
     "instructions": [
       "Asetu käyntiasentoon kasvot matalaan taljaan päin.",
@@ -45602,7 +45602,7 @@
     ]
   },
   "7747": {
-    "name": "W-vipunosto maaten käsipainoilla",
+    "name": "W-vipunosto päinmakuulla käsipainoilla",
     "description": "Päinmakuulla tehtävä vipunosto kevyillä käsipainoilla W-kirjaimen muotoisessa asennossa. Vahvistaa takaolkapäitä ja yläselkää.",
     "instructions": [
       "Asetu päinmakuulle penkille tai lattialle pitäen kevyttä käsipainoa kummassakin kädessä.",
@@ -45822,7 +45822,7 @@
     ]
   },
   "8002": {
-    "name": "Kiertoa vastustava hakkuu leveässä asennossa kuminauhalla",
+    "name": "Kiertoa vastustava puunhakkuu leveässä asennossa kuminauhalla",
     "description": "Kuminauhalla tehtävä hakkuuliike leveässä asennossa, jossa vastustat kiertymistä. Vahvistaa vatsalihaksia ja vinoja vatsalihaksia.",
     "instructions": [
       "Kiinnitä vastuskuminauha toiselle puolelle ja seiso sivuttain jalat leveällä.",
@@ -46729,7 +46729,7 @@
     ]
   },
   "8622": {
-    "name": "Yläviistoon rintapunnerrus istuen tuolilla",
+    "name": "Rintapunnerrus yläviistoon istuen tuolilla",
     "description": "Yläviistoon suunnattu punnerrus, joka kohdistuu erityisesti ylärintaan.",
     "instructions": [
       "Istu ryhdikkäästi tukevan tuolin etuosassa niin, että jalkapohjat ovat lattialla.",
@@ -46839,7 +46839,7 @@
     ]
   },
   "8663": {
-    "name": "Y-vipunosto vetohihnoilla vinopenkillä selkä tuettuna taljassa",
+    "name": "Y-vipunosto rannelenkeillä vinopenkillä selkä tuettuna taljassa",
     "description": "Y-vipunosto taljassa vinopenkin tukemana. Vetohihnat keventävät otteen kuormitusta.",
     "instructions": [
       "Kiinnitä vetohihnat taljoihin ja asetu päinmakuulle vinopenkille.",
@@ -46938,7 +46938,7 @@
     ]
   },
   "8755": {
-    "name": "Askelkyykky pohjenousulla",
+    "name": "Askelkyykky paikallaan ja pohjenousu",
     "description": "Askelkyykky, jonka yläasennossa tehdään pohjenousu. Vahvistaa etureisiä, pakaroita ja pohkeita yhdessä.",
     "instructions": [
       "Asetu askelkyykkyasentoon niin, että toinen jalka on reilusti edessä.",
@@ -46950,7 +46950,7 @@
     ]
   },
   "8798": {
-    "name": "Hyljesoutu levytangolla telineessä",
+    "name": "Soutu päinmakuulla penkillä levytangolla (seal row)",
     "description": "Rinta tuettuna tehtävä levytankosoutu korotetulla penkillä tai telineessä. Alaselkä ei kuormitu.",
     "instructions": [
       "Käy päinmakuulle korotetulle penkille niin, että tanko roikkuu allasi.",
@@ -47110,7 +47110,7 @@
       "Kierrä tankoa ranteilla niin, että köysi kietoutuu tangon ympärille.",
       "Pidä kädet vakaina ja hartiat rentoina.",
       "Kun paino saavuttaa tangon, laske se hitaasti takaisin alas köyttä purkamalla.",
-      "Lopeta, jos kyynärvarsien poltto tekee hallinnan mahdottomaksi."
+      "Lopeta, jos kyynärvarret väsyvät niin, ettet enää hallitse liikettä."
     ]
   },
   "8891": {
@@ -47786,7 +47786,7 @@
     ]
   },
   "9324": {
-    "name": "Lonkan ojennus seisten pitkällä vivulla",
+    "name": "Lonkan ojennus taakse suoralla jalalla seisten",
     "description": "Yhdellä jalalla seisten suora jalka viedään taakse. Se vahvistaa pakaroita ja haastaa tasapainoa.",
     "instructions": [
       "Seiso ryhdikkäästi ja ota tarvittaessa tukea.",
@@ -47937,7 +47937,7 @@
     ]
   },
   "9486": {
-    "name": "Kaaripito (dish hold)",
+    "name": "Kuppipito (dish hold)",
     "description": "Voimistelutyylinen veneasento selinmakuulla, jossa kädet ja jalat kurkottavat poispäin. Se vahvistaa tehokkaasti keskivartaloa.",
     "instructions": [
       "Asetu selinmakuulle kädet pään yläpuolella ja jalat suorina.",
@@ -48127,7 +48127,7 @@
     ]
   },
   "9516": {
-    "name": "Kyykky kantapääkorotuksella rinnalleveto-otteella levytangolla",
+    "name": "Kyykky kantapääkorokkeella rinnalleveto-otteella levytangolla",
     "description": "Kyykky kantapäät koholla ja rinnallevedon levyisellä otteella. Asento pitää ylävartalon pystyssä ja kuormittaa etureisiä.",
     "instructions": [
       "Aseta kantapäät pienten levypainojen päälle ja pidä tankoa yläselän päällä rinnallevedon levyisellä otteella.",
@@ -48473,7 +48473,7 @@
     ]
   },
   "9702": {
-    "name": "Goblet-kyykky joustoilla omalla painolla",
+    "name": "Goblet-kyykky pienin joustoin omalla painolla",
     "description": "Kyykky, jossa pysyt ala-asennossa ja teet pieniä joustoja kädet yhdessä rinnan edessä kuin pitelisit painoa. Kehittää reisien kestävyyttä.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja kädet yhdessä rinnan edessä.",
@@ -48663,7 +48663,7 @@
     ]
   },
   "9871": {
-    "name": "Yhden käden Y-vipunosto vetohihnoilla vinopenkillä selkä tuettuna taljassa",
+    "name": "Yhden käden Y-vipunosto rannelenkeillä vinopenkillä selkä tuettuna taljassa",
     "description": "Yhden käden Y-vipunosto taljassa vinopenkin tukemana vetohihnoja käyttäen, jotta ote ei rajoita olkapäiden työtä.",
     "instructions": [
       "Asetu päinmakuulle vinopenkille vetohihna toisessa ranteessa.",
@@ -49750,7 +49750,7 @@
     ]
   },
   "10194": {
-    "name": "Perhosrullaus selälle",
+    "name": "Selkärullaus perhosasennossa",
     "description": "Rullaa selkärankaa pitkin edestakaisin jalat perhosasennossa. Liike hieroo selkää ja avaa lonkkia.",
     "instructions": [
       "Istu jalkapohjat vastakkain ja polvet auki.",
@@ -49904,7 +49904,7 @@
     ]
   },
   "10345": {
-    "name": "Superman-pulssi",
+    "name": "Superman pienin joustoin",
     "description": "Nosta päinmakuulla käsiä ja jalkoja pienin pulssiliikkein. Vahvistaa alaselkää ja pakaroita.",
     "instructions": [
       "Asetu päinmakuulle kädet ojennettuina eteen.",
@@ -50014,7 +50014,7 @@
     ]
   },
   "10410": {
-    "name": "Kyykky nuijalla (painotettu)",
+    "name": "Kyykky teräsnuijalla",
     "description": "Kyykky, jossa steel macea pidetään hartioilla tai yläselällä. Kehittää jalkojen voimaa ja keskivartalon tukea.",
     "instructions": [
       "Aseta mace hartioille ja pidä siitä kiinni molemmin käsin.",
@@ -50025,7 +50025,7 @@
     ]
   },
   "10411": {
-    "name": "Halo nuijalla (painotettu)",
+    "name": "Halo teräsnuijalla",
     "description": "Steel macen pyöritys pään ympäri seisten. Kehittää olkapäiden hallintaa ja vakautta hankalalla kuormalla.",
     "instructions": [
       "Seiso suorana jalat hartioiden leveydellä ja pidä macea pystyasennossa rinnan lähellä.",
@@ -50058,7 +50058,7 @@
     ]
   },
   "10438": {
-    "name": "Vuorottainen passiivinen roikkuminen",
+    "name": "Roikunta painoa puolelta toiselle siirtäen",
     "description": "Tangossa roikkuminen painoa puolelta toiselle siirtäen. Vapauttaa olkapäiden jännitystä ja venyttää leveitä selkälihaksia.",
     "instructions": [
       "Tartu leuanvetotankoon myötäotteella noin hartioiden levyisellä otteella.",
@@ -50201,7 +50201,7 @@
     ]
   },
   "10541": {
-    "name": "Polven koukistus halaten istuen yhdellä jalalla",
+    "name": "Polven halaus rintaa vasten istuen",
     "description": "Istuen tehtävä liike, jossa halaat toista polvea kohti rintaa ja koukistat sitä. Avaa lonkkaa ja polvea hellävaraisesti.",
     "instructions": [
       "Istu ryhdikkäästi tuolilla jalkaterät lattiassa.",
@@ -50377,7 +50377,7 @@
     ]
   },
   "10560": {
-    "name": "Penkkipunnerruksen vastaanotto",
+    "name": "Penkkipunnerrus nopealla jarrutuksella levytangolla",
     "description": "Penkkipunnerrus, jossa lasket tangon alas ja pysäytät sen nopeasti ennen punnerrusta. Kehittää rintalihasten voimaa ja hallintaa.",
     "instructions": [
       "Asetu selinmakuulle penkille niin, että varmistaja on paikalla tai turvatuet on säädetty.",
@@ -50432,7 +50432,7 @@
     ]
   },
   "10565": {
-    "name": "90/90-asennon painallusvenytys",
+    "name": "Pakaravenytys 90/90-asennossa eteen taivuttaen",
     "description": "Istu 90/90-asennossa ja kallistu eteenpäin venyttääksesi pakaroita ja lonkkia. Parantaa lonkan kiertoa.",
     "instructions": [
       "Istu lattialla polvet 90 asteen kulmassa, toinen jalka edessä ja toinen sivulla.",
@@ -50660,7 +50660,7 @@
     ]
   },
   "10658": {
-    "name": "Sata pilateslaitteessa",
+    "name": "Sata (hundred) pilateslaitteessa",
     "description": "Käsien pumppaus hihnoja vasten jalat ilmassa. Liike kehittää keskivartalon kestävyyttä.",
     "instructions": [
       "Asetu makuulle kelkalle pitäen kiinni hihnoista.",
@@ -50695,7 +50695,7 @@
     ]
   },
   "10662": {
-    "name": "Rocky-leuanveto ja veto renkailla",
+    "name": "Rocky-leuanveto renkailla",
     "description": "Renkailla tehtävä leuanvetomuunnelma, jossa vedät itsesi ylös ja työnnät renkaat alas kohti lantiota. Kehittää vetovoimaa ja olkapäiden hallintaa.",
     "instructions": [
       "Ripustaudu renkaisiin kädet suorina ja olkapäät jännitettyinä.",
@@ -50707,7 +50707,7 @@
     ]
   },
   "10663": {
-    "name": "Kissan nylkeminen renkailla",
+    "name": "Skin the cat renkailla",
     "description": "Voimisteluliike, jossa pyöritään taaksepäin renkaiden läpi. Kehittää olkapäiden liikkuvuutta ja hallintaa.",
     "instructions": [
       "Ripustaudu renkaisiin tukevalla otteella.",
@@ -50909,7 +50909,7 @@
     ]
   },
   "10731": {
-    "name": "Köysikiipeily L-asennossa",
+    "name": "Köysikiipeily L-istunnassa",
     "description": "Köysikiipeily jalat L-asennossa ojennettuna. Vaativa testi leveille selkälihaksille, puristusvoimalle ja vatsoille.",
     "instructions": [
       "Tartu köyteen ja roiku jalat edessä ojennettuna.",
@@ -51145,7 +51145,7 @@
     ]
   },
   "10752": {
-    "name": "Jefferson-kääntö omalla painolla",
+    "name": "Jefferson curl omalla painolla",
     "description": "Hidas eteenpäin taivutus, joka rullaa selkärankaa nikama nikamalta. Se kehittää selän ja takareisien liikkuvuutta.",
     "instructions": [
       "Seiso suorana jalat lantion leveydellä.",
@@ -51445,7 +51445,7 @@
     ]
   },
   "10853": {
-    "name": "Pitkä selkäranka pilateslaitteessa",
+    "name": "Long spine pilateslaitteessa",
     "description": "Reformer-laitteella tehtävä selkärankaa mobilisoiva rullaus. Venyttää selkää ja vahvistaa vatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle jalat olkatukia vasten.",
@@ -51493,7 +51493,7 @@
     ]
   },
   "10857": {
-    "name": "Jefferson-kääntö levytangolla",
+    "name": "Jefferson curl levytangolla",
     "description": "Hidas, kuormitettu eteentaivutus, joka rullaa läpi selkärangan. Pidä tanko kevyenä ja liike sulavana.",
     "instructions": [
       "Seiso pitäen hyvin kevyttä levytankoa reisien edessä.",
@@ -51800,7 +51800,7 @@
     ]
   },
   "10906": {
-    "name": "Askelkyykkypito omalla painolla",
+    "name": "Pito askelkyykyssä paikallaan omalla painolla",
     "description": "Pidettävä askelkyykkyasento, joka avaa lonkan etuosan ja kuormittaa etureittä.",
     "instructions": [
       "Ota toisella jalalla pitkä askel eteen ja toisella taakse askelkyykkyasentoon.",
@@ -51811,7 +51811,7 @@
     ]
   },
   "10907": {
-    "name": "Puolikas askelkyykkypito omalla painolla",
+    "name": "Pito puolikkaassa askelkyykyssä paikallaan omalla painolla",
     "description": "Puolikas askelkyykkyasento, joka venyttää etujalan takaosaa, kun istut taaemman jalan varaan.",
     "instructions": [
       "Polvistu toiselle polvelle ja ojenna toinen jalka eteen kantapää lattiassa.",
@@ -51954,7 +51954,7 @@
     ]
   },
   "10920": {
-    "name": "Yhden jalan varvaspunnerrus istuen",
+    "name": "Yhden jalan varpaiden painallus istuen",
     "description": "Varpaiden painaminen lattiaa vasten istuen. Herättelee jalkaterän ja pohkeen lihaksia.",
     "instructions": [
       "Istu tuolilla toinen jalka lattialla.",
@@ -52263,7 +52263,7 @@
     ]
   },
   "11010": {
-    "name": "Lantionnosto alaselkä irti lattiasta",
+    "name": "Lantion nosto irti lattiasta jalat pystyssä",
     "description": "Makuulla tehtävä liike, jossa lantiota nostetaan niin, että alaselkä irtoaa lattiasta. Se kohdistuu alavatsalihaksiin.",
     "instructions": [
       "Asetu selinmakuulle jalat kohti kattoa.",
@@ -52500,7 +52500,7 @@
     ]
   },
   "11090": {
-    "name": "Negatiivinen etuvaakanosto",
+    "name": "Etuvaakalasku (negatiivinen)",
     "description": "Edistynyt roikkuen tehtävä liike, jossa laskeudut hitaasti kohti etuvaakaa. Kehittää vahvaa keskivartaloa ja leveitä selkälihaksia.",
     "instructions": [
       "Roiku tangossa ja vedä vartalo ylös niin, että lantio ja jalat ovat yläpuolellasi.",
@@ -53029,7 +53029,7 @@
     ]
   },
   "11374": {
-    "name": "Nukkujan venytys",
+    "name": "Olkapään sisäkiertovenytys kyljellään (sleeper stretch)",
     "description": "Kylkimakuulla tehtävä venytys, joka avaa olkapään takaosaa. Hyödyllinen olkapään sisäkierron ylläpitoon.",
     "instructions": [
       "Käy kylkimakuulle niin, että alempi käsi on edessäsi ja kyynärpää 90 asteen kulmassa.",
@@ -53630,7 +53630,7 @@
     ]
   },
   "11801": {
-    "name": "Etureisien mobilisointi maaten yhdellä jalalla",
+    "name": "Yhden jalan etureiden mobilisointi maaten",
     "description": "Makuulla tehtävä etureiden mobilisointi, jossa polvea koukistetaan varovasti reiden etuosan avaamiseksi.",
     "instructions": [
       "Käy kylki- tai päinmakuulle jalat ojennettuina.",
@@ -53828,7 +53828,7 @@
     ]
   },
   "0011": {
-    "name": "Avustettu polvennosto riipunnasta",
+    "name": "Avustettu polvien nosto riipunnassa",
     "description": "Polvennosto riipunnasta laitteen tai kuminauhan avustuksella. Vahvistaa alavatsalihaksia ja lonkankoukistajia.",
     "instructions": [
       "Roiku leuanvetotangosta kädet täysin suorina ja kämmenet itsestäsi poispäin.",
@@ -53961,7 +53961,7 @@
   },
   "0022": {
     "name": "Pullover ja punnerrus levytangolla",
-    "description": "Penkillä maaten viet levytangon pään yli kaaressa ja punnerrat sen takaisin ylös. Työstää leveitä selkälihaksia, rintaa ja ojentajia.",
+    "description": "Penkillä maaten viet levytangon pään yli kaaressa ja punnerrat sen takaisin ylös. Kuormittaa leveitä selkälihaksia, rintaa ja ojentajia.",
     "instructions": [
       "Asetu selinmakuulle penkille pää penkin toisessa päässä ja jalat lattialla.",
       "Tartu levytankoon myötäotteella (kämmenet poispäin sinusta) ja ojenna käsivarret suoriksi rinnan yläpuolelle.",
@@ -54106,7 +54106,7 @@
   },
   "0034": {
     "name": "Koukkukäsin pullover alaviistopenkillä levytangolla",
-    "description": "Pullover alaviistopenkillä kädet kevyesti koukussa. Se venyttää ja työstää leveitä selkälihaksia.",
+    "description": "Pullover alaviistopenkillä kädet kevyesti koukussa. Se venyttää ja kuormittaa leveitä selkälihaksia.",
     "instructions": [
       "Asetu alaviistopenkille pää lantiota alempana ja jalat kiinnitettyinä.",
       "Pidä levytangosta kiinni myötäotteella (kämmenet poispäin sinusta) ja ojenna kädet suoraan rinnan yläpuolelle.",
@@ -54383,7 +54383,7 @@
     ]
   },
   "0058": {
-    "name": "Lantionnosto maaten levytangolla",
+    "name": "Lantionnosto penkillä maaten levytangolla",
     "description": "Lantionnoston tapainen liike levytanko lantiolla. Tehokasta treeniä pakaroille.",
     "instructions": [
       "Asetu selinmakuulle penkille jalat lattiassa ja polvet koukussa.",
@@ -54545,7 +54545,7 @@
   },
   "0072": {
     "name": "Hauiskääntö vinopenkillä maaten levytangolla",
-    "description": "Vinopenkillä vatsallaan maaten tehtävä hauiskääntö. Työstää hauiksia, jotka venyvät kunnolla ala-asennossa.",
+    "description": "Vinopenkillä vatsallaan maaten tehtävä hauiskääntö. Kuormittaa hauiksia, jotka venyvät kunnolla ala-asennossa.",
     "instructions": [
       "Säädä vinopenkki 45 asteen kulmaan.",
       "Käy päinmakuulle penkille niin, että rinta ja vatsa nojaavat siihen.",
@@ -54570,7 +54570,7 @@
     ]
   },
   "0074": {
-    "name": "Ylämaastaveto levytangolla",
+    "name": "Osittainen maastaveto telineestä levytangolla",
     "description": "Osittainen maastaveto polven korkeudella olevilta tuilta. Kuormittaa raskaasti yläselkää, pakaroita ja lonkkia.",
     "instructions": [
       "Aseta levytanko telineen tukien päälle polven korkeudelle.",
@@ -54933,7 +54933,7 @@
   },
   "0105": {
     "name": "Bradford-punnerrus seisten levytangolla",
-    "description": "Seisten tehtävä Bradford-punnerrus, jossa tanko viedään olkapäiden edestä pään yli niskan taakse ja takaisin. Työstää olkapäitä.",
+    "description": "Seisten tehtävä Bradford-punnerrus, jossa tanko viedään olkapäiden edestä pään yli niskan taakse ja takaisin. Kuormittaa olkapäitä.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja pidä levytankoa olkapäiden edessä myötäotteella.",
       "Punnerra tanko suorille käsille pään yläpuolelle.",
@@ -55010,7 +55010,7 @@
   },
   "0112": {
     "name": "Vartalon kierto seisten levytangolla",
-    "description": "Vartalon kierto seisten tanko hartioilla. Työstää vinoja vatsalihaksia.",
+    "description": "Vartalon kierto seisten tanko hartioilla. Kuormittaa vinoja vatsalihaksia.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja pidä levytankoa rinnan edessä molemmin käsin, kämmenet alaspäin.",
       "Jännitä keskivartalo ja pidä selkä suorana koko liikkeen ajan.",
@@ -55035,7 +55035,7 @@
   },
   "0114": {
     "name": "Askelnousu levytangolla",
-    "description": "Astu korokkeelle tanko yläselällä. Työstää pakaroita ja etureisiä jalka kerrallaan.",
+    "description": "Astu korokkeelle tanko yläselällä. Kuormittaa pakaroita ja etureisiä jalka kerrallaan.",
     "instructions": [
       "Seiso penkin tai korokkeen edessä levytanko yläselälläsi.",
       "Aseta toinen jalka penkille tai korokkeelle varmistaen, että koko jalkapohja on alustalla.",
@@ -55151,7 +55151,7 @@
   },
   "0124": {
     "name": "Leveä kyykky levytangolla",
-    "description": "Takakyykky leveällä jalka-asennolla. Työstää etureisiä, pakaroita ja lähentäjiä.",
+    "description": "Takakyykky leveällä jalka-asennolla. Kuormittaa etureisiä, pakaroita ja lähentäjiä.",
     "instructions": [
       "Asetu seisomaan jalat hartioita leveämmällä, varpaat hieman ulospäin suunnattuina.",
       "Aseta levytanko yläselällesi niin, että se lepää epäkkäiden tai takaolkapäiden päällä.",
@@ -55186,7 +55186,7 @@
   },
   "0127": {
     "name": "Zercher-kyykky levytangolla",
-    "description": "Kyykky, jossa tankoa pidetään kyynärtaipeissa. Työstää etureisiä, pakaroita ja keskivartaloa.",
+    "description": "Kyykky, jossa tankoa pidetään kyynärtaipeissa. Kuormittaa etureisiä, pakaroita ja keskivartaloa.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja varpaat hieman ulospäin käännettyinä.",
       "Kannattele levytankoa kyynärtaipeissa ja tartu tankoon käsilläsi tukevuuden vuoksi.",
@@ -55285,7 +55285,7 @@
       "Jännitä keskivartalo ja purista pakarat, jotta lantio pysyy samassa linjassa hartioiden kanssa.",
       "Paina kämmenet lattiaan ja ojenna kyynärpäät niin, että kyynärvarret nousevat lattiasta ja kädet suoristuvat.",
       "Pysähdy hetkeksi ylhäällä, koukista sitten kyynärpäät ja laske kyynärvarret hallitusti takaisin lattiaan.",
-      "Toista haluamasi määrä toistoja."
+      "Tee haluamasi määrä toistoja."
     ]
   },
   "0138": {
@@ -55345,7 +55345,7 @@
     ]
   },
   "0145": {
-    "name": "Pakarasilta",
+    "name": "Lantionnosto lattialla",
     "description": "Selinmakuulla tehtävä lantion nosto lattiasta. Vahvistaa pakaroita ja takareisiä.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalat lattiassa lantion leveydellä.",
@@ -55452,7 +55452,7 @@
       "Tartu kahvoihin myötäotteella (kämmenet alaspäin), ota askel eteenpäin ja asetu jalat hartioiden leveydellä.",
       "Koukista polvia kevyesti ja nojaa eteenpäin lantiosta pitäen selän suorana ja keskivartalon tiukkana.",
       "Pidä kädet ojennettuina sivuille ja kyynärpäistä kevyesti koukussa, hengitä ulos ja purista lapoja yhteen vetäessäsi taljoja taakse ja ylöspäin vipunostoliikkeellä.",
-      "Pysäytä liike hetkeksi supistuksen huippukohtaan, hengitä sisään ja palaa hitaasti aloitusasentoon.",
+      "Pysäytä liike hetkeksi loppuasentoon, hengitä sisään ja palaa hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -55501,7 +55501,7 @@
       "Tartu taljakahvaan leveällä myötäotteella kämmenet alaspäin.",
       "Nojaa kevyesti taaksepäin pitäen selän suorana ja keskivartalon tiukkana.",
       "Vedä taljaa kohti alarintaa puristaen lapoja yhteen.",
-      "Pysäytä liike hetkeksi supistuksen huipulla ja päästä talja sitten hitaasti takaisin aloitusasentoon.",
+      "Pysäytä liike hetkeksi loppuasennossa ja päästä talja sitten hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -55677,7 +55677,7 @@
     ]
   },
   "0174": {
-    "name": "Judoheitto taljassa",
+    "name": "Taljaveto olan yli kiertäen (judo flip)",
     "description": "Kiertävä taljaliike, jossa kahva vedetään vartalon poikki ja olkapään yli. Kehittää kiertovoimaa sekä keskivartaloa ja vinoja vatsalihaksia.",
     "instructions": [
       "Seiso kasvot taljakonetta kohti jalat hartioiden leveydellä.",
@@ -55746,7 +55746,7 @@
       "Seiso laitteen keskellä jalat hartioiden leveydellä ja polvet kevyesti koukussa.",
       "Tartu kahvoihin myötäotteella ja ojenna kädet sivuille kyynärpäät kevyesti koukussa.",
       "Tuo kädet hallitusti eteen kaarevalla liikkeellä ristiin vartalon edessä.",
-      "Pysähdy hetkeksi liikkeen huipulla ja purista rintalihaksia.",
+      "Pysähdy hetkeksi loppuasennossa ja purista rintalihaksia.",
       "Palauta kädet hitaasti aloitusasentoon ja pidä rintalihakset jännittyneinä koko liikkeen ajan.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -55759,7 +55759,7 @@
       "Tartu kahvoihin myötäotteella kämmenet alaspäin.",
       "Pidä selkä suorana ja nojaa kevyesti eteenpäin, kyynärpäät hieman koukussa.",
       "Vedä kahvoja kohti vartaloasi ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla ja päästä sitten kahvat hitaasti takaisin aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja päästä sitten kahvat hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56021,7 +56021,7 @@
     ]
   },
   "0202": {
-    "name": "Takaolkapääsoutu jalustinkahvalla taljassa",
+    "name": "Takaolkapääsoutu lenkkikahvalla taljassa",
     "description": "Yhden käden taljasoutu jalustinkahvalla, joka kohdistuu takaolkapäihin. Vedät taakse ja puristat lapaa, sitten vaihdat puolta.",
     "instructions": [
       "Kiinnitä jalustinkahva alataljaan ja seiso kasvot kohti laitetta.",
@@ -56104,7 +56104,7 @@
       "Tartu taljakahvaan vastaotteella kämmenet ylöspäin ja kädet hartioiden leveydellä.",
       "Pidä selkä suorana ja nojaa hieman eteenpäin lantiosta.",
       "Vedä kahvaa kohti vartaloa tuomalla lapoja yhteen ja puristamalla selkälihaksia.",
-      "Pysähdy hetkeksi supistuksen huipulla ja päästä kahva hitaasti aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja päästä kahva hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56164,7 +56164,7 @@
       "Tartu V-kahvaan myötäotteella kämmenet vastakkain ja kädet hartioiden leveydellä.",
       "Pidä selkä suorana ja nojaa kevyesti eteenpäin lantiosta.",
       "Vedä V-kahva kohti vartaloa tuomalla lapoja yhteen ja puristamalla selkälihaksia.",
-      "Pysähdy hetkeksi supistuksen huipulla, päästä jännitys hitaasti ja palaa aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa, päästä jännitys hitaasti ja palaa aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56211,7 +56211,7 @@
       "Tartu kahvaan leveällä myötäotteella kämmenet alaspäin.",
       "Pidä selkä suorana ja nojaa lantiosta hieman eteenpäin.",
       "Vedä kahva kohti alarintaasi ja purista lapoja yhteen.",
-      "Pysäytä liike hetkeksi supistuksen huippukohdassa.",
+      "Pysäytä liike hetkeksi loppuasennossa.",
       "Palauta kahva hallitusti aloitusasentoon ojentaen kädet suoriksi.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -56319,7 +56319,7 @@
       "Ota pieni askel eteenpäin, jotta vaijerit kiristyvät.",
       "Pidä keskivartalo tiukkana ja selkä suorana koko liikkeen ajan.",
       "Pidä kyynärpäät kevyesti koukussa ja tuo kädet hitaasti yhteen rinnan eteen.",
-      "Purista rintalihaksia liikkeen huipulla.",
+      "Purista rintalihaksia loppuasennossa.",
       "Palaa hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
@@ -56395,7 +56395,7 @@
       "Tartu kahvaan molemmin käsin kämmenet vastakkain ja ota askel taakse, jotta vaijeri kiristyy.",
       "Pidä selkä suorana ja keskivartalo tiukkana.",
       "Vedä taljaa kohti vartaloa ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla ja päästä talja sitten hitaasti takaisin aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja päästä talja sitten hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56407,7 +56407,7 @@
       "Tartu V-kahvaan myötäotteella kämmenet alaspäin.",
       "Pidä selkä suorana ja keskivartalo tiukkana.",
       "Vedä kahva kohti vartaloa ja purista samalla lapoja yhteen.",
-      "Pysähdy hetkeksi supistuksen huippukohdassa, päästä jännitys hitaasti ja palaa aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa, päästä jännitys hitaasti ja palaa aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56472,7 +56472,7 @@
       "Tartu kahvoihin myötäotteella kämmenet alaspäin.",
       "Pidä selkä suorana ja nojaa hieman eteenpäin lantiosta.",
       "Vedä kahvat kohti vartaloa ja purista lapoja yhteen.",
-      "Pysähdy hetkeksi liikkeen huipulla ja päästä kahvat hitaasti takaisin aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja päästä kahvat hitaasti takaisin aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -56589,7 +56589,7 @@
     ]
   },
   "0250": {
-    "name": "Venytys kattoon katsoen",
+    "name": "Kaulan etuosan venytys katse kattoon",
     "description": "Kevyt niskan venytys, jossa pää kallistetaan taakse ja katse nostetaan kattoon. Venyttää kaulan etuosaa.",
     "instructions": [
       "Istu tai seiso ryhdikkäästi olkapäät rentoina.",
@@ -56678,7 +56678,7 @@
     ]
   },
   "0260": {
-    "name": "Kotelo (vatsarutistus)",
+    "name": "Vatsarutistus (cocoon)",
     "description": "Lattialla tehtävä vatsaliike, jossa ylävartalo rutistetaan ylös selinmakuulta. Kohdistuu vatsalihaksiin hallitulla rutistuksella.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattiassa.",
@@ -57543,7 +57543,7 @@
     ]
   },
   "0338": {
-    "name": "Kyynärpääpunnerrus maaten käsipainoilla",
+    "name": "Ojentajapunnerrus penkillä maaten käsipainoilla (elbow press)",
     "description": "Maaten tehtävä kyynärpääpunnerrus käsipainoilla. Kyynärpäiden koukistus ja ojennus kuormittaa ojentajia.",
     "instructions": [
       "Asetu selinmakuulle penkille käsipaino kummassakin kädessä, kämmenet vastakkain ja kädet ojennettuina suoraan ylös rinnan yläpuolelle.",
@@ -57563,7 +57563,7 @@
     ]
   },
   "0340": {
-    "name": "Vasarapunnerrus maaten käsipainoilla",
+    "name": "Penkkipunnerrus kämmenet vastakkain käsipainoilla",
     "description": "Maaten tehtävä punnerrus käsipainoilla kämmenet vastakkain. Harjoittaa rintaa ja käsivarsia olkapäitä säästävällä otteella.",
     "instructions": [
       "Asetu selinmakuulle penkille käsipaino kummassakin kädessä, kämmenet vastakkain ja kädet ojennettuina suoraan ylös.",
@@ -58253,7 +58253,7 @@
   },
   "0400": {
     "name": "Yhden jalan pohjenousu käsipainolla istuen",
-    "description": "Istuen tehtävä pohjenousu käsipaino polven päällä. Työstää pohjetta, erityisesti syvemmällä olevaa leveää kantalihasta.",
+    "description": "Istuen tehtävä pohjenousu käsipaino polven päällä. Kuormittaa pohjetta, erityisesti syvemmällä olevaa leveää kantalihasta.",
     "instructions": [
       "Istu penkille tai tuolille jalkaterät lattialla ja aseta käsipaino oikean reiden päälle.",
       "Ojenna vasen jalka suoraan eteen ja pidä nilkka koukistettuna.",
@@ -58499,7 +58499,7 @@
     ]
   },
   "0422": {
-    "name": "Yhden käden hauiskääntö vinopenkin yli seisten käsipainolla",
+    "name": "Yhden käden hauiskääntö vinopenkkiin tukeutuen seisten käsipainolla",
     "description": "Seisten vinopenkin vieressä teet hauiskäännön yhdellä käsipainolla olkavarsi pehmustetta vasten. Liike pitää hauiksen työssä ilman heijausta.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja pidä käsipainoa toisessa kädessä kämmen eteenpäin.",
@@ -58744,7 +58744,7 @@
     ]
   },
   "0448": {
-    "name": "Kapea punnerrus kasvoille alaviistopenkillä mutkatangolla",
+    "name": "Kapea ojentajapunnerrus otsalle alaviistopenkillä mutkatangolla",
     "description": "Alaviistopenkillä tehtävä punnerrus, jossa mutkatankoa lasketaan kasvoja kohti kapealla otteella. Vahvistaa voimakkaasti ojentajia.",
     "instructions": [
       "Asetu alaviistopenkille pää jalkoja alemmaksi.",
@@ -58945,7 +58945,7 @@
     ]
   },
   "0467": {
-    "name": "Gorillaleuka",
+    "name": "Gorillaleuanveto",
     "description": "Leuanvedon muunnelma, jonka yläasennossa tehdään rutistus. Se treenaa leveitä selkälihaksia ja vatsalihaksia samanaikaisesti.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja polvet kevyesti koukussa.",
@@ -58969,7 +58969,7 @@
     ]
   },
   "0469": {
-    "name": "Nivusrutistus",
+    "name": "Vatsarutistus polvet rintaan",
     "description": "Rutistus, joka tuo polvet ja rinnan yhteen. Se kohdistuu vatsalihaksiin ja lonkankoukistajiin.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkaterät lattialla.",
@@ -59094,7 +59094,7 @@
     ]
   },
   "0482": {
-    "name": "Lantiorutistus polvet koukussa",
+    "name": "Käänteinen vatsarutistus polvet koukussa",
     "description": "Käänteisen rutistuksen tapainen liike, jossa lantio nostetaan lattiasta polvet koukussa. Se vahvistaa alavatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja nostettuina lantion yläpuolelle.",
@@ -59141,7 +59141,7 @@
     ]
   },
   "0487": {
-    "name": "Lantionnostorutistus",
+    "name": "Käänteinen vatsarutistus lantiota nostaen",
     "description": "Käänteinen rutistus, joka nostaa lantiota jalkojen noustessa vartalon yläpuolelle. Se kohdistuu alavatsaan.",
     "instructions": [
       "Asetu selinmakuulle jalat koholla ja polvet koukussa.",
@@ -59245,7 +59245,7 @@
     ]
   },
   "0496": {
-    "name": "Käänteinen reiden koukistus (penkin tuella)",
+    "name": "Nordic-takareisikoukistus (penkin tuella)",
     "description": "Maaten tai polvillaan jalat penkkiin tuettuina koukistat polvia ja nostat vartalon pystyyn. Vaikuttaa tehokkaasti takareisiin.",
     "instructions": [
       "Polvistu pehmusteelle nilkat lukittuina takana olevan tuen alle.",
@@ -59268,7 +59268,7 @@
     ]
   },
   "0498": {
-    "name": "Vaakasoutu hihnoilla",
+    "name": "Vaakasoutu myötäotteella harjoitushihnoilla",
     "description": "Hihnoista roikkuen ja vartalo suorana vedät rintasi ylös. Se vahvistaa yläselkää ja hauiksia.",
     "instructions": [
       "Kiinnitä harjoitushihnat rinnan korkeudelle.",
@@ -59294,7 +59294,7 @@
     ]
   },
   "0500": {
-    "name": "Isometriset tuulilasinpyyhkijät",
+    "name": "Painonsiirto punnerruksen ala-asennossa",
     "description": "Leveän punnerruksen ala-asennosta siirrät vartaloasi kädeltä toiselle nousematta ylös. Se vahvistaa rintaa, olkapäitä ja ojentajia.",
     "instructions": [
       "Asetu punnerrusasentoon kädet hartioita leveämmälle.",
@@ -59342,7 +59342,7 @@
     ]
   },
   "0504": {
-    "name": "Haarahyppypunnerrus",
+    "name": "Haarahyppy ja pystypunnerrus",
     "description": "Haarahyppy yhdistettynä pystypunnerrukseen. Se nostaa sykettä ja treenaa olkapäitä ja jalkoja samanaikaisesti.",
     "instructions": [
       "Seiso suorana käsipaino kummassakin kädessä olkapäiden korkeudella.",
@@ -59733,7 +59733,7 @@
     ]
   },
   "0543": {
-    "name": "Merirosvon illalliset kahvakuulalla (jalat)",
+    "name": "Pirate supper legs kahvakuulalla",
     "description": "Kahvakuulalla tehtävä lantiosarana- ja kantoliike, joka kehittää lantiota ja alaselkää, kun pidät selän suorana ja keskivartalon vakaana.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja pidä kahvakuulaa toisessa kädessä.",
@@ -59778,8 +59778,8 @@
     ]
   },
   "0547": {
-    "name": "Keinulautapunnerrus kahvakuulilla",
-    "description": "Punnerrat toista kahvakuulaa ylös toisen laskiessa alas vuorotellen. Työstää olkapäitä ja ojentajia tasaisella rytmillä.",
+    "name": "Vuorotahtinen pystypunnerrus kahvakuulilla (seesaw press)",
+    "description": "Punnerrat toista kahvakuulaa ylös toisen laskiessa alas vuorotellen. Kuormittaa olkapäitä ja ojentajia tasaisella rytmillä.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja pidä kahvakuulaa kummassakin kädessä olkapäiden korkeudella.",
       "Punnerra toinen kahvakuula ylös pitäen toinen olkapään tasolla.",
@@ -59945,7 +59945,7 @@
   },
   "0562": {
     "name": "Landmine 180",
-    "description": "Pidät landmine-tankoa rinnan korkeudella ja kierrät sitä kaaressa puolelta toiselle. Työstää vinoja vatsalihaksia ja keskivartaloa vahvalla lantiotyöskentelyllä.",
+    "description": "Pidät landmine-tankoa rinnan korkeudella ja kierrät sitä kaaressa puolelta toiselle. Kuormittaa vinoja vatsalihaksia ja keskivartaloa vahvalla lantiotyöskentelyllä.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja pidä tangosta kiinni molemmin käsin rinnan edessä.",
       "Koukista polvia kevyesti ja kierrä ylävartaloa oikealle vieden tankoa alas kohti oikeaa lonkkaa.",
@@ -60088,7 +60088,7 @@
   },
   "0576": {
     "name": "Rintapunnerrus vipuvarsilaitteessa (levypainot)",
-    "description": "Laitepunnerrus, jossa työnnät kahvoja eteenpäin rintakehältä. Työstää rintaa, etuolkapäitä ja ojentajia.",
+    "description": "Laitepunnerrus, jossa työnnät kahvoja eteenpäin rintakehältä. Kuormittaa rintaa, etuolkapäitä ja ojentajia.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu laitteeseen niin, että selkä on tasaisesti pehmustetta vasten.",
       "Tartu kahvoihin myötäotteella ja aseta kyynärpäät 90 asteen kulmaan.",
@@ -60099,7 +60099,7 @@
   },
   "0577": {
     "name": "Rintapunnerrus vipuvarsilaitteessa",
-    "description": "Laitepunnerrus, jossa työnnät kahvoja eteenpäin rintakehältä. Työstää rintaa, etuolkapäitä ja ojentajia.",
+    "description": "Laitepunnerrus, jossa työnnät kahvoja eteenpäin rintakehältä. Kuormittaa rintaa, etuolkapäitä ja ojentajia.",
     "instructions": [
       "Säädä istuimen korkeus ja asetu laitteeseen niin, että selkä on tasaisesti pehmustetta vasten.",
       "Tartu kahvoihin myötäotteella ja aseta kyynärpäät 90 asteen kulmaan.",
@@ -60356,7 +60356,7 @@
       "Säädä istuimen korkeus ja asetu laitteeseen selkänojaa vasten.",
       "Aseta jalat jalkatuille ja tartu kahvoihin tueksi.",
       "Jännitä lähentäjät ja tuo jalat hitaasti yhteen puristaen reisien sisäosia.",
-      "Pysähdy hetkeksi supistuksen huippukohdassa ja palaa sitten hitaasti aloitusasentoon.",
+      "Pysähdy hetkeksi loppuasennossa ja palaa sitten hitaasti aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -60476,7 +60476,7 @@
     ]
   },
   "0609": {
-    "name": "Lontoon silta",
+    "name": "Köyden varassa laskeutuminen ja nousu (London bridge)",
     "description": "Pidät kiinni korkealta roikkuvasta köydestä, laskeudut käsi kerrallaan alaspäin nojaten taakse ja kiipeät takaisin ylös. Harjoittaa selkää, käsivarsia, puristusvoimaa ja keskivartaloa.",
     "instructions": [
       "Seiso kasvot kohti korkealta roikkuvaa köyttä, jalat lähellä sen juurta.",
@@ -60805,7 +60805,7 @@
   },
   "0639": {
     "name": "Yhden käden dippi",
-    "description": "Dippi yhdellä kädellä takanasi olevan penkin tai tuolin varassa. Työstää ojentajia ja olkapäitä puoli kerrallaan.",
+    "description": "Dippi yhdellä kädellä takanasi olevan penkin tai tuolin varassa. Kuormittaa ojentajia ja olkapäitä puoli kerrallaan.",
     "instructions": [
       "Seiso selin penkkiin tai tuoliin jalat hartioiden leveydellä.",
       "Aseta toinen käsi taaksesi penkille tai tuolille sormet vartaloon päin.",
@@ -60828,7 +60828,7 @@
   },
   "0641": {
     "name": "Otis up -istumaannousu",
-    "description": "Istumaannousun muunnelma, jossa rullaat ylös kädet pään takana. Työstää vatsalihaksia ja lonkankoukistajia.",
+    "description": "Istumaannousun muunnelma, jossa rullaat ylös kädet pään takana. Kuormittaa vatsalihaksia ja lonkankoukistajia.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattialla.",
       "Aseta kädet pään taakse kyynärpäät ulospäin suunnattuina.",
@@ -60886,7 +60886,7 @@
     ]
   },
   "0649": {
-    "name": "Rinkelivenytys",
+    "name": "Pretzel-venytys",
     "description": "Kylkimakuulla tehtävä kiertävä venytys. Rentouttaa lonkkia, keskivartaloa ja alaselkää.",
     "instructions": [
       "Mene kylkimakuulle ja koukista päällimmäinen polvi.",
@@ -60899,7 +60899,7 @@
   },
   "0650": {
     "name": "Polvien veto jumppapallolla",
-    "description": "Kädet lattialla ja jalat jumppapallon päällä vedät palloa kohti rintaa. Työstää vatsalihaksia ja lonkankoukistajia ja haastaa samalla tasapainoa.",
+    "description": "Kädet lattialla ja jalat jumppapallon päällä vedät palloa kohti rintaa. Kuormittaa vatsalihaksia ja lonkankoukistajia ja haastaa samalla tasapainoa.",
     "instructions": [
       "Istu aluksi jumppapallon päälle jalkapohjat lattialla ja polvet 90 asteen kulmassa.",
       "Aseta kädet jumppapallon sivuille tueksi.",
@@ -60910,7 +60910,7 @@
   },
   "0651": {
     "name": "Leuanveto neutraalilla otteella",
-    "description": "Roikut tangossa neutraalilla otteella ja vedät leuan sen yläpuolelle. Työstää leveitä selkälihaksia ja hauiksia olkapäille ystävällisellä otteella.",
+    "description": "Roikut tangossa neutraalilla otteella ja vedät leuan sen yläpuolelle. Kuormittaa leveitä selkälihaksia ja hauiksia olkapäille ystävällisellä otteella.",
     "instructions": [
       "Roiku leuanvetotangossa neutraalilla otteella (kämmenet vastakkain) kädet suorina.",
       "Jännitä keskivartalo ja purista lapoja yhteen.",
@@ -61205,7 +61205,7 @@
     ]
   },
   "0678": {
-    "name": "Rocky-leuanveto ja veto",
+    "name": "Rocky-leuanveto",
     "description": "Leuanvetotangolla tehtävä liike, jossa yhdistyvät leuanveto ja hallittu alasveto. Kehittää leveitä selkälihaksia, yläselkää ja käsivarsia.",
     "instructions": [
       "Seiso leuanvetotangon edessä jalat hartioiden leveydellä.",
@@ -61396,7 +61396,7 @@
     ]
   },
   "0696": {
-    "name": "Itseavusteinen käänteinen reiden koukistus (lattialla)",
+    "name": "Itseavusteinen nordic-takareisikoukistus (lattialla)",
     "description": "Polvillasi kantapäät kiinnitettyinä lasket vartaloa eteenpäin takareisillä jarruttaen ja autat itsesi käsillä takaisin ylös. Tehdään pelkällä kehonpainolla.",
     "instructions": [
       "Asetu polvillesi matolle ja pujota kantapäät takanasi olevan penkin tai muun tukevan tuen alle.",
@@ -61407,7 +61407,7 @@
     ]
   },
   "0697": {
-    "name": "Itseavusteinen käänteinen reiden koukistus polvillaan",
+    "name": "Itseavusteinen nordic-takareisikoukistus polvillaan",
     "description": "Polvillasi nilkat telojen alla lasket ylävartaloa eteenpäin ja autat käsillä itsesi takaisin ylös. Kehonpainoliike takareisille.",
     "instructions": [
       "Asetu polviasentoon pehmusteelle nilkat lukittuina telojen alle.",
@@ -61491,7 +61491,7 @@
     ]
   },
   "0705": {
-    "name": "Kylkisilta v. 2",
+    "name": "Kylkilankku kyynärvarren varassa v. 2",
     "description": "Kylkimakuulla pidät lantion irti lattiasta kyynärvarren varassa. Vahvistaa vinoja vatsalihaksia ja keskivartaloa.",
     "instructions": [
       "Asetu kyljellesi jalat suorina ja päällekkäin.",
@@ -61540,7 +61540,7 @@
   },
   "0709": {
     "name": "Vino polvennosto nojapuilla",
-    "description": "Nojapuiden varassa nostat vartaloa ja heilautat lantiota puolelta toiselle. Työstää vinoja vatsalihaksia ja keskivartaloa.",
+    "description": "Nojapuiden varassa nostat vartaloa ja heilautat lantiota puolelta toiselle. Kuormittaa vinoja vatsalihaksia ja keskivartaloa.",
     "instructions": [
       "Nojaa kyynärvarsilla polvennostotelineen pehmusteisiin, selkä selkätukea vasten ja jalat roikkuen.",
       "Jännitä keskivartalo.",
@@ -61738,7 +61738,7 @@
     ]
   },
   "0726": {
-    "name": "Lantionnosto yhdellä jalalla",
+    "name": "Yhden jalan lantionnosto lattialla",
     "description": "Lantionnosto yhdellä jalalla. Kehittää pakaroiden voimaa ja lantion vakautta.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa.",
@@ -62315,7 +62315,7 @@
     ]
   },
   "0777": {
-    "name": "Loitsija",
+    "name": "Vartalonkierto alhaalta ylös käsipainolla (spell caster)",
     "description": "Käsipainolla tehtävä kiertoliike, jossa paino pyyhkäisee vartalon poikki alhaalta ylös. Harjoittaa vatsalihaksia ja vinoja vatsalihaksia sekä parantaa hallintaa.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja pidä käsipainoa toisessa kädessä.",
@@ -62779,7 +62779,7 @@
     ]
   },
   "0827": {
-    "name": "Pystysuora vuorikiipeilijä",
+    "name": "Vuorikiipeilijä seisten",
     "description": "Seisten tehtävä vuorikiipeilijä nopeilla polvennostoilla. Nostaa sykettä ja vahvistaa keskivartaloa.",
     "instructions": [
       "Seiso suorana kädet nostettuna rinnan korkeudelle eteesi.",
@@ -63270,7 +63270,7 @@
     ]
   },
   "0870": {
-    "name": "Lantionnosto maaten (butt-ups)",
+    "name": "Käänteinen vatsarutistus maaten (butt-ups)",
     "description": "Makuulla tehtävä liike, jossa lantiota nostetaan lattiasta polvien tullessa kohti rintaa. Se treenaa alavatsaa.",
     "instructions": [
       "Asetu selinmakuulle polvet koukussa ja jalkapohjat lattiassa.",
@@ -63374,7 +63374,7 @@
     ]
   },
   "0884": {
-    "name": "Sivuttaisnousu Smith-laitteessa",
+    "name": "Sivuttainen askelnousu Smith-laitteessa",
     "description": "Sivuttain tehtävä nousu penkille Smith-tangon alla. Se kuormittaa etureisiä ja pakaroita yksi jalka kerrallaan.",
     "instructions": [
       "Aseta penkki viereesi ja aseta tanko yläselän päälle.",
@@ -63473,7 +63473,7 @@
     ]
   },
   "0902": {
-    "name": "Hyperekstensio kuminauhalla",
+    "name": "Selänojennus, kuminauha hartioilla",
     "description": "Selänojennus vastuskuminauhan kanssa. Se vahvistaa alaselkää ja pakaroita.",
     "instructions": [
       "Aseta kuminauha hartioiden yli ja jalkojen alle tai kiinnityspisteeseen.",
@@ -63550,7 +63550,7 @@
     ]
   },
   "0910": {
-    "name": "Jalka- ja lantionnosto maaten kuminauhalla",
+    "name": "Käänteinen vatsarutistus suorin jaloin kuminauhalla",
     "description": "Maaten tehtävä nosto, jossa jalkoja ja lantiota nostetaan kuminauhan avulla. Se kuormittaa alavatsaa.",
     "instructions": [
       "Asetu selinmakuulle kuminauhan kanssa niin, että se on kiinni jaloissa tai ankkuroituna.",
@@ -63638,7 +63638,7 @@
     ]
   },
   "0923": {
-    "name": "Viisto rintapunnerrus kuminauhalla seisten",
+    "name": "Rintapunnerrus yläviistoon kuminauhalla seisten",
     "description": "Ylöspäin suunnattu punnerrus seisten kuminauhaa käyttäen. Kohdistuu ylärintaan.",
     "instructions": [
       "Kiinnitä kuminauha matalalle taaksesi ja pidä päistä kiinni rinnan kohdalla.",
@@ -64080,7 +64080,7 @@
     ]
   },
   "0972": {
-    "name": "Polkupyörävatsa kuminauhalla",
+    "name": "Polkupyörärutistus kuminauhalla",
     "description": "Polkupyörärutistus kuminauhalla: ylävartaloa kierretään ja polvia vuorotellaan. Treenaa vatsalihaksia ja vinoja vatsalihaksia.",
     "instructions": [
       "Asetu selinmakuulle kädet pään taakse ja polvet koukussa.",
@@ -64377,7 +64377,7 @@
     ]
   },
   "0997": {
-    "name": "Olkapääpunnerrus kuminauhalla",
+    "name": "Pystypunnerrus seisten kuminauhalla",
     "description": "Pystypunnerrus kuminauhalla, joka kulkee jalkojen alta. Se vahvistaa olkapäitä ja ojentajia.",
     "instructions": [
       "Seiso jalat hartioiden leveydellä ja aseta kuminauha jalkojesi alle.",
