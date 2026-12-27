@@ -1586,14 +1586,14 @@
   },
   "1149": {
     "name": "Ojentajapunnerrus jalat harjoitushihnoissa",
-    "description": "Laske otsa kahvojen väliin ja punnerra ylös. Tehokas ojentajaliike harjoitushihnoilla.",
+    "description": "Punnerrus kyynärvarsien varasta jalat harjoitushihnoissa. Kyynärpäiden ojennus kuormittaa ojentajia tehokkaasti, ja hihnat haastavat keskivartaloa.",
     "instructions": [
-      "Tartu kahvoihin ja nojaa eteenpäin kädet suorina.",
+      "Aseta jalat hihnoihin ja kyynärvarret lattiaan kädet noin hartioiden leveydellä ja eteenpäin osoittaen.",
       "Pidä vartalo suorassa linjassa.",
-      "Koukista kyynärpäät ja laske otsa käsien väliin.",
-      "Pidä kyynärpäät osoittamassa eteenpäin.",
-      "Punnerra takaisin ylös, kunnes kädet ovat suorina.",
-      "Siirrä jalkoja taaksepäin haasteen lisäämiseksi."
+      "Paina kämmenillä lattiaa ja nosta kyynärvarret irti lattiasta.",
+      "Pidä kyynärpäät lähellä kylkiä äläkä päästä niitä leviämään sivuille.",
+      "Punnerra ylös, kunnes kädet ovat suorina.",
+      "Laske kyynärvarret hallitusti takaisin lattiaan ja toista."
     ]
   },
   "1150": {
@@ -6347,13 +6347,13 @@
     ]
   },
   "1577": {
-    "name": "Lonkankoukistajan venytys vatsamakuulla",
-    "description": "Makuulla tehtävä venytys, joka avaa lonkan etuosan. Kätevä pitkän istumisen jälkeen.",
+    "name": "Lonkankoukistajan venytys kylkimakuulla",
+    "description": "Kylkimakuulla tehtävä venytys, joka avaa lonkan etuosan. Kätevä pitkän istumisen jälkeen.",
     "instructions": [
-      "Asetu selinmakuulle lähelle penkin tai sängyn reunaa.",
-      "Halaa toista polvea rintaa vasten.",
-      "Anna toisen jalan roikkua reunan yli polvi rentona.",
-      "Pidä alaselkä painettuna alustaan ja hengitä rauhallisesti.",
+      "Asetu kylkimakuulle polvet kevyesti koukussa.",
+      "Koukista ylempää jalkaa enemmän ja ota kädellä kiinni sen jalkaterästä.",
+      "Vedä jalkaterää kevyesti kohti pakaraa, kunnes tunnet venytyksen lonkan ja reiden etuosassa.",
+      "Pidä lantio suorassa ja hengitä rauhallisesti.",
       "Pidä asentoa 20–30 sekuntia ja vaihda sitten jalkaa."
     ]
   },
@@ -7664,13 +7664,13 @@
   },
   "1689": {
     "name": "Työntö ja veto seisten",
-    "description": "Kehonpainoliike, jossa työnnetään ja vedetään omaa kehonpainoa vastuksena. Se harjoittaa rintaa ja käsivarsia.",
+    "description": "Seisten tehtävä liike, jossa toinen käsi työntyy eteen samalla kun toinen vetäytyy taakse, vähän kuin nyrkkeillessä. Se harjoittaa rintaa, olkapäitä ja käsivarsia.",
     "instructions": [
-      "Asetu punnerrusasentoon kädet hieman hartioita leveämmälle ja vartalo suorana.",
-      "Laske rintaa kohti lattiaa koukistamalla kyynärpäitä ja pitäen vartalon suorana.",
-      "Punnerra kämmenillä takaisin aloitusasentoon ojentamalla kädet.",
-      "Laskeudu uudelleen alas punnerrusasennosta vetämällä rintaa kohti lattiaa kyynärpäitä koukistamalla ja vartalo suorana pitäen.",
-      "Punnerra kämmenillä takaisin ylös aloitusasentoon.",
+      "Seiso ryhdikkäästi jalat lantion leveydellä ja nosta kädet hartioiden korkeudelle.",
+      "Ojenna toinen käsi suoraksi eteen ja pidä toinen kyynärpää koukussa niin, että kyynärvarsi osoittaa eteenpäin hartioiden korkeudella.",
+      "Työnnä koukussa oleva käsi suoraksi eteen ja vedä toinen käsi samalla taakse.",
+      "Jatka käsien vuorottelua tasaisessa rytmissä.",
+      "Pidä keskivartalo tiukkana ja kädet hartioiden korkeudella.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -18630,11 +18630,11 @@
   },
   "3264": {
     "name": "Kylkilankku ja jalannosto suorin käsin",
-    "description": "Pidä kylkilankkua ja nosta päällimmäistä jalkaa. Vahvistaa lantion ulkosivua ja kylkiä.",
+    "description": "Pidä kylkilankkua käsi suorana ja nosta päällimmäistä jalkaa. Vahvistaa lantion ulkosivua ja kylkiä.",
     "instructions": [
-      "Asetu kylkimakuulle ja tue itsesi kyynärvarren varaan niin, että kyynärpää on olkapään alla.",
+      "Asetu kylkimakuulle ja tue itsesi suoran käden varaan niin, että kämmen on lattiassa olkapään alla.",
       "Nosta lantiota niin, että vartalosi muodostaa suoran linjan.",
-      "Nosta päällimmäinen jalka noin lantion korkeudelle varpaat eteenpäin osoittaen.",
+      "Pidä aluksi jalkaterät lattiassa ja nosta sitten päällimmäinen jalka suorana ylös varpaat eteenpäin osoittaen.",
       "Laske sitä hieman alas antamatta lantion pudota.",
       "Tee toistot loppuun ja vaihda puolta."
     ]
@@ -19107,13 +19107,13 @@
     ]
   },
   "3315": {
-    "name": "Maltalainen pito lattialla",
-    "description": "Edistynyt voimistelupito renkailla, jossa kädet ovat suorina sivuilla ja vartalo suorana. Vaatii valtavasti voimaa rinnalta, olkapäiltä ja keskivartalolta.",
+    "name": "Maltalainen risti vartalo suorana",
+    "description": "Edistynyt voimistelupito kasvot alaspäin, kädet suorina sivuilla ja vartalo suorana. Vaatii valtavasti voimaa rinnalta, olkapäiltä ja keskivartalolta.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuna suoraan sivuille.",
-      "Nojaa hitaasti eteenpäin pitäen kädet suorina, kunnes ylävartalosi on lattian suuntainen.",
-      "Jännitä keskivartalo ja pidä tämä asento muutaman sekunnin ajan.",
-      "Palaa aloitusasentoon työntämällä jaloilla ja nousemalla takaisin pystyyn.",
+      "Aloita kasvot alaspäin kädet suorina sivuilla.",
+      "Siirrä paino suorille käsille ja nosta keho ilmaan jalat yhdessä.",
+      "Jännitä keskivartalo ja pidä keho suorana ja vaakatasossa muutaman sekunnin ajan.",
+      "Laskeudu hallitusti alas.",
       "Tee haluamasi määrä toistoja."
     ]
   },
@@ -25196,13 +25196,13 @@
   },
   "3964": {
     "name": "Punnerrus toinen käsi penkillä",
-    "description": "Etunojapunnerrus, johon sisältyy kierto yläasennossa. Se treenaa rintaa ja käsiä sekä tuo mukaan keskivartalotreeniä.",
+    "description": "Etunojapunnerrus toinen käsi penkillä. Se treenaa rintaa ja käsiä, ja epätasainen tuki haastaa myös keskivartaloa.",
     "instructions": [
-      "Aloita punnerrusasennosta kädet olkapäiden alla.",
-      "Laske rinta lattiaan.",
-      "Punnerra ylös ja kierrä samalla toinen käsi kohti kattoa.",
-      "Laske käsi takaisin lattialle.",
-      "Vaihda puolta joka toistolla."
+      "Aseta toinen käsi penkille kyynärpää noin 90 asteen kulmassa ja toinen käsi lattialle.",
+      "Suorista jalat taakse ja pidä vartalo suorassa linjassa.",
+      "Punnerra hallitusti ylös.",
+      "Laskeudu takaisin aloitusasentoon.",
+      "Tee toistot loppuun ja vaihda puolta."
     ]
   },
   "3965": {
@@ -54500,12 +54500,12 @@
   },
   "0068": {
     "name": "Bulgarialainen askelkyykky levytangolla",
-    "description": "Yhden jalan kyykky tanko yläselällä. Haastaa etureidet, pakarat ja tasapainon.",
+    "description": "Yhden jalan kyykky tanko yläselällä ja takajalka penkillä. Haastaa etureidet, pakarat ja tasapainon.",
     "instructions": [
-      "Asetu seisomaan jalat hartioiden leveydellä ja aseta levytanko yläselän päälle.",
-      "Nosta toinen jalka irti lattiasta ja ojenna se eteen lattian suuntaisena.",
-      "Koukista tukijalkaa ja laskeudu alas ikään kuin istuisit tuolille, pitäen rinnan ylhäällä ja selän suorana.",
-      "Laskeudu, kunnes reisi on lattian suuntainen, ja ponnista sitten kantapään kautta aloitusasentoon.",
+      "Seiso selin penkkiin ja aseta levytanko yläselän päälle.",
+      "Vie toinen jalka taakse ja aseta jalkapöytä penkin päälle.",
+      "Koukista etujalkaa ja laskeudu suoraan alas pitäen rinnan ylhäällä ja selän suorana.",
+      "Laskeudu, kunnes etureisi on suunnilleen lattian suuntainen, ja ponnista sitten kantapään kautta aloitusasentoon.",
       "Tee haluamasi määrä toistoja ja vaihda sitten jalkaa."
     ]
   },
@@ -60967,11 +60967,11 @@
   },
   "0656": {
     "name": "Punnerrus jalat jumppapallolla vaakatasossa",
-    "description": "Etunojapunnerrus kädet jumppapallon päällä. Epävakaa alusta haastaa keskivartaloa ja olkapäitä rintatreenin ohella.",
+    "description": "Etunojapunnerrus jalat jumppapallon päällä. Epävakaa alusta haastaa keskivartaloa ja olkapäitä rintatreenin ohella.",
     "instructions": [
-      "Aseta jumppapallo lattialle ja asetu kasvot alaspäin kädet pallon päällä hartioiden leveydellä.",
-      "Ojenna jalat suoriksi taakse ja tasapainoile varpaiden varassa.",
-      "Jännitä keskivartalo ja laske rintaa kohti palloa koukistamalla kyynärpäitä niin, että kehosi pysyy suorana.",
+      "Aseta kädet lattialle hieman hartioita leveämmälle ja jalat jumppapallon päälle.",
+      "Suorista jalat niin, että kehosi muodostaa suoran linjan päästä kantapäihin.",
+      "Jännitä keskivartalo ja laske rintaa kohti lattiaa koukistamalla kyynärpäitä niin, että kehosi pysyy suorana.",
       "Pysähdy hetkeksi ala-asennossa ja punnerra sitten takaisin aloitusasentoon ojentamalla kädet.",
       "Tee haluamasi määrä toistoja."
     ]
