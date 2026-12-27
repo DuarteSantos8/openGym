@@ -29,6 +29,6 @@ describe('the toast', () => {
   // a column about 206 CSS px wide and as tall.
   it('wraps a long message across the screen, not in half of it', () => {
     expect(rule).toMatch(/left:50%/)
-    expect(rule).toMatch(/width:max-content;max-width:88vw/)
+    expect(rule).toMatch(/width:max-content;max-width:min\(88vw,/)
   })
 })
