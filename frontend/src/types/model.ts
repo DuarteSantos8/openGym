@@ -77,6 +77,8 @@ export interface Entry {
   rid?: string | null
   /** Left out of progression: frozen from its routine's excludeFromProgression (lib/history/lookups.ts entryExcluded). */
   noProg?: boolean
+  /** Why it was left out: 'deload' for a deload routine or week (lib/session-noprog.js DELOAD_OUT), absent when by hand. */
+  noProgBy?: string
   /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
   notePin?: unknown
   /** Pinned notes of the exercises swapped away from this slot, `{ id, note }` each (lib/swap-pins.ts). */

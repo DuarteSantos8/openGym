@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { countedWorkouts, countedS, countedPrs } from './counted-log.js'
+import { buildSessionEntries } from './session-start.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
+import { setEntryNoProg } from './session-noprog.js'
+import { routineFromSession } from './session-routines.js'
+import { cardioWeekTotals } from './cardio-goals.js'
+import { workoutVolume } from './history.ts'
 
 const set = (w, r) => ({ w, r, done: true })
 const bench = { id: '0025', sets: [set(100, 5)] }
@@ -59,5 +66,76 @@ describe('countedPrs (#2138)', () => {
     const w = { prs: ['a'], entries: [{ id: 'a', noProg: true, sets: [] }, { id: 'a', sets: [] }] }
     expect(countedPrs(w)).toBe(w.prs)
     expect(countedPrs({})).toEqual([])
+  })
+})
+
+// A deload is training done, whatever happens to the routine or the settings afterwards (#2326).
+describe('a deload, from Start to the statistics (#2326)', () => {
+  const DAY = '2026-11-25'
+  const routine = { id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }, { id: '0294', sets: 3, reps: 10, weight: 20 }] }
+  const state = (extra = {}) => ({ unit: 'kg', weekStart: 1, workouts: [], routines: [routine], customEx: [], activities: [], bodyweight: [], ...extra })
+  const start = (S, r = S.routines[0]) => {
+    const st = { ...S, active: { d: DAY } }
+    const entries = buildSessionEntries(st, r, { day: DAY }).map(e => ({ ...e, rid: r.id }))
+    return { id: 'w1', d: DAY, start: 1, routineIds: [r.id], name: r.name, entries }
+  }
+  const finish = active => {
+    for (const e of active.entries) e.sets = e.sets.map(s => ({ ...s, done: true }))
+    const w = buildCompletedWorkout(active, { end: 3600001 })
+    return { ...w, vol: workoutVolume(w) }
+  }
+
+  it('counts a deload week set in Settings', () => {
+    const S = state({ deloadCycle: { every: 4, from: '2026-11-02' } })
+    const w = finish(start(S))
+    expect(w.excludeFromProgression).toBe(true)
+    expect(w.entries.map(e => e.sets.length)).toEqual([2, 2])
+    const log = { ...S, workouts: [w] }
+    expect(countedS(log)).toBe(log)
+    // the rhythm changed or was switched off since
+    expect(countedWorkouts([w], [routine])).toEqual([w])
+  })
+
+  it('counts a programme’s deload week', () => {
+    const programme = { id: 'P', name: 'P', days: { 3: ['r1'] }, weeks: [{}, {}, {}, { deload: true }] }
+    const S = state({ programmes: { P: programme }, programme: { id: 'P', startedOn: '2026-11-02', cycle: 1, bump: 0 } })
+    const w = finish(start(S))
+    expect(w.entries.every(e => e.noProg)).toBe(true)
+    expect(countedWorkouts([w], [routine])).toEqual([w])
+  })
+
+  it('keeps a deload routine’s workouts once its switch is off or the routine is gone, cardio included', () => {
+    const deload = { ...routine, excludeFromProgression: true, ex: [...routine.ex, { id: '2138', mode: 'cardio', min: 45 }] }
+    const w = finish(start(state({ routines: [deload] })))
+    for (const routines of [[deload], [routine], []]) {
+      const S = countedS(state({ routines, workouts: [w] }))
+      expect(S.workouts).toEqual([w])
+      expect(cardioWeekTotals(S, { today: DAY }).at(-1).by.any.min).toBe(45)
+    }
+  })
+
+  it('still leaves out an exercise kept out by hand in that week', () => {
+    const active = start(state({ deloadCycle: { every: 4, from: '2026-11-02' } }))
+    setEntryNoProg(active, 1, false)
+    expect(active.entries[1]).not.toHaveProperty('noProgBy')
+    setEntryNoProg(active, 1, true)
+    const w = finish(active)
+    expect(countedWorkouts([w], [routine])[0].entries.map(e => e.id)).toEqual(['0025'])
+  })
+
+  it('survives an edit of the saved workout, and does not end up in a routine made from it', () => {
+    const S = state({ deloadCycle: { every: 4, from: '2026-11-02' } })
+    S.workouts = [finish(start(S))]
+    editCompletedSession(S, 'w1')
+    S.active.entries[0].sets[0].r = 9
+    const w = saveWorkoutEdit(S)
+    expect(w.entries[0].sets[0].r).toBe(9)
+    expect(countedWorkouts([w], [routine])).toEqual([w])
+    expect(routineFromSession(w).ex.some(e => 'noProgBy' in e)).toBe(false)
+  })
+
+  it('is no record: without the routines, a reader of records gets it left out', () => {
+    const w = finish(start(state({ deloadCycle: { every: 4, from: '2026-11-02' } })))
+    expect(countedWorkouts([w])).toEqual([])
   })
 })

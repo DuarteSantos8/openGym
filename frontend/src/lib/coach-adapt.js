@@ -23,7 +23,7 @@ import { dropGrid } from './plates.ts'
 import { snapDown, snapHelp } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
-import { joinSessionNoProg } from './session-noprog.js'
+import { DELOAD_OUT, joinSessionNoProg } from './session-noprog.js'
 
 export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest']
 
@@ -76,7 +76,7 @@ function newEntry(s, id, cfg, slot) {
   return joinSessionNoProg(s.active, {
     id, ...built,
     ...(slot?.rid ? { rid: slot.rid, addedInSession: true } : {}),
-    ...(routine && builtOutOfProgression(slot, routine) ? { noProg: true } : {}),
+    ...(routine && builtOutOfProgression(slot, routine) ? DELOAD_OUT : {}),
   })
 }
 

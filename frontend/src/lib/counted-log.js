@@ -7,21 +7,26 @@
 // is left out as a whole, and the volume of one that lost an entry is worked out again. History,
 // the calendar and the workout's own pages read the log as it is.
 //
-// A deload routine's workouts are the exception: the routine stamps `noProg` on every exercise
-// it starts (session-start.js), but its switch promises they still show in the statistics, and
-// a deload week is training done. An entry whose routine is still a deload routine is counted.
+// A deload is the exception, a deload routine's workouts and a deload week's: they are out of
+// progression too (session-start.js), but the routine's switch promises they still show in the
+// statistics, and a deload week is training done. The entry says so itself (`noProgBy`,
+// session-noprog.js), so the workout stays counted when the switch is turned off, the routine
+// is deleted or the deload weeks change. One saved before entries said so counts while its
+// routine is still a deload routine.
 import { entryExcluded, entryRoutineId, workoutVolume } from './history.ts'
 
 const byS = new WeakMap()
 
 /**
  * `workouts` without the entries kept out of progression (the same array when none is).
- * `routines` tells a deload routine's entries apart, which are counted.
+ * With `routines` a deload's entries are counted; without, they are left out as well, for a
+ * reader that looks for records (the MCP's best 1RMs).
  */
-export function countedWorkouts(workouts, routines = []) {
+export function countedWorkouts(workouts, routines = null) {
   if (!Array.isArray(workouts)) return []
   const deloads = new Set((routines || []).filter(r => r?.excludeFromProgression === true).map(r => r.id))
-  const kept = (w, e) => !entryExcluded(w, e) || deloads.has(entryRoutineId(w, e))
+  const isDeload = (w, e) => !!routines && (e?.noProgBy === 'deload' || deloads.has(entryRoutineId(w, e)))
+  const kept = (w, e) => !entryExcluded(w, e) || isDeload(w, e)
   let changed = false
   const out = []
   for (const w of workouts) {
@@ -39,7 +44,7 @@ export function countedWorkouts(workouts, routines = []) {
 export function countedS(S) {
   if (!S || typeof S !== 'object') return S
   if (byS.has(S)) return byS.get(S)
-  const ws = countedWorkouts(S.workouts, S.routines)
+  const ws = countedWorkouts(S.workouts, S.routines || [])
   const res = ws === S.workouts ? S : { ...S, workouts: ws }
   byS.set(S, res)
   return res

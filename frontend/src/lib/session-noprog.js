@@ -16,6 +16,12 @@ const list = v => (Array.isArray(v) ? v : [])
 
 export const sessionNoProg = active => active?.noProg === true
 
+// What a deload stamps on an entry, a deload routine's or a deload week's. `noProgBy` says why the
+// entry is out, which its routine and the settings can no longer tell once they change: a deload
+// is training done and counts in the statistics (lib/counted-log.js), an exercise kept out by hand
+// does not.
+export const DELOAD_OUT = { noProg: true, noProgBy: 'deload' }
+
 /**
  * Keeps the whole session out of progression, or puts it back. Off counts every entry again
  * except the ones a deload or rehab routine keeps out (`routineOwns(entry)`): that is the
@@ -30,7 +36,10 @@ export function setSessionNoProg(active, on, routineOwns = () => false) {
     return
   }
   delete active.noProg
-  for (const entry of list(active.entries)) if (entry && !routineOwns(entry)) delete entry.noProg
+  for (const entry of list(active.entries)) if (entry && !routineOwns(entry)) {
+    delete entry.noProg
+    delete entry.noProgBy
+  }
 }
 
 /**
@@ -46,6 +55,7 @@ export function setEntryNoProg(active, index, on) {
     return
   }
   delete entry.noProg
+  delete entry.noProgBy
   delete active.noProg
 }
 

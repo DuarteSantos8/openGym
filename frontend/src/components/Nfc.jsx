@@ -15,7 +15,7 @@ import { autoGymHere } from '../lib/gym-auto.js'
 import { freestyleConfig, pickedExerciseConfig, supersetUnits } from '../lib/history.ts'
 import { insertionIndexAfterCurrentUnit } from '../lib/supersetFlow.js'
 import { buildSessionEntry, builtOutOfProgression } from '../lib/session-start.js'
-import { joinSessionNoProg } from '../lib/session-noprog.js'
+import { DELOAD_OUT, joinSessionNoProg } from '../lib/session-noprog.js'
 import { sessionHistory } from '../lib/backfill.js'
 import { confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
 import { startOrPreview } from './StartSheets.jsx'
@@ -125,7 +125,7 @@ export function addExerciseToSession(id) {
     const cfg = routine ? pickedExerciseConfig(id, undefined, s) : freestyleConfig(sessionHistory(s), { id, ...pickedExerciseConfig(id, undefined, s) })
     const built = buildSessionEntry(s, id, cfg, routine, curEntry)
     const at = insertionIndexAfterCurrentUnit(supersetUnits(A.entries), A.cur, A.entries.length)
-    A.entries.splice(at, 0, joinSessionNoProg(A, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
+    A.entries.splice(at, 0, joinSessionNoProg(A, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? DELOAD_OUT : {}) }))
     A.cur = at
     added = at
   })

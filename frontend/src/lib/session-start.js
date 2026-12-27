@@ -13,6 +13,7 @@ import { isAssisted } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
+import { DELOAD_OUT } from './session-noprog.js'
 import { todayISO } from './format.ts'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
@@ -467,7 +468,7 @@ export function buildSessionEntries(st, r, { day = null } = {}) {
     const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg, own: base })
     if (edit) built.dayEdit = dayMark(edit.at, dayDiff(base, cfg, r, profileRule(st)), base, cfg)
     // A programme's deload week stays out of progression, as a deload routine does.
-    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
+    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? DELOAD_OUT : {}) }
   })
   // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
   // in place of the prescription's; the routine and its targets stay what they built.
