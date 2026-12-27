@@ -1248,11 +1248,7 @@ fun OverviewPage(onScreen: Boolean) {
             }
         }
         item { SyncLine(sync, heard = s.synced, modifier = Modifier.padding(top = 6.dp)) }
-        item {
-            key(finishFailed) {
-                HoldToFinish(Modifier.padding(top = 4.dp)) { WearStore.finish() }
-            }
-        }
+        item { HoldToFinish(Modifier.padding(top = 4.dp)) { WearStore.finish() } }
         if (finishFailed) item {
             Text(stringResource(R.string.could_not_save), color = Og.Red, fontSize = 12.sp, textAlign = TextAlign.Center)
         }

@@ -674,12 +674,12 @@ object WearStore {
     /* ---------- finishing ---------- */
 
     /** Finish (a 1 s hold on the Overview): saved on the phone, as its Finish and save. */
-    fun finish(at: Long = now(), idle: Boolean = false, left: Boolean = false) {
+    fun finish(at: Long = now(), idle: Boolean = false, left: Boolean = false): Boolean {
         finishFailed.value = false
         // Finished mid-hold: the seconds held so far are that set, not lost.
         if (!idle && _hold.value != null) endHold(early = true)
         val before = _state.value
-        val w = before.workout ?: return
+        val w = before.workout ?: return false
         val end = minOf(at, now())
         val hadRest = restAfter != null
         val restHrEvent = buildRestHrEvent(end)
@@ -690,7 +690,7 @@ object WearStore {
         val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
         if (!PhoneLink.sendBatch(app, listOfNotNull(restHrEvent, hrEvent, event))) {
             finishFailed.value = true
-            return
+            return false
         }
         if (hadRest) {
             restAfter = null
@@ -700,6 +700,7 @@ object WearStore {
         endAll()
         commit(s1)
         // No finish taps here: the summary's medal plays its own when it is seen (Medal.beats).
+        return true
     }
 
     fun discard() {
