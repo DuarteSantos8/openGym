@@ -1,5 +1,10 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "Mukautettu juoksu/kävely",
+  "Add run/walk intervals": "Lisää juoksu- ja kävelyjaksoja",
+  "Cool-down walk": "Loppukävely",
+  "Total time": "Kokonaisaika",
+  "Each round ends with a walk.": "Jokainen kierros päättyy kävelyyn.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

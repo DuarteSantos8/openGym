@@ -1,5 +1,10 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "Özel koşu/yürüyüş",
+  "Add run/walk intervals": "Koşu ve yürüyüş aralıkları ekle",
+  "Cool-down walk": "Soğuma yürüyüşü",
+  "Total time": "Toplam süre",
+  "Each round ends with a walk.": "Her tur yürüyüşle biter.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---

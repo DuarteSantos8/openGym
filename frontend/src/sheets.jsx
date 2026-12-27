@@ -50,7 +50,7 @@ import { normalizeAliases } from './lib/exercise-aliases.js'
 import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.jsx'
 import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
-import { modeName, MODE_HINT } from './lib/circuit-copy.js'
+import { modeName, MODE_HINT, fmtClock as intervalClock } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
@@ -4823,7 +4823,7 @@ export const renameWorkoutSheet = () => ui().openSheet(close => <RenameWorkout c
 // or on the clock: a circuit, an AMRAP, an EMOM, intervals or the run/walk program. Each type shows
 // only what it needs, so an EMOM asks for two numbers and nothing else.
 const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk']
-const typeOf = c => (!c ? 'superset' : c.program === 'runwalk' ? 'runwalk' : c.mode)
+const typeOf = c => (!c ? 'superset' : c.program || c.mode)
 function SupersetSettings({ meta, onSave, close, single = false }) {
   const inputRef = useRef(null)
   const onFocus = useSheetKeyboard(inputRef)
@@ -4835,9 +4835,19 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   const [circuit, setCircuitCfg] = useState(cleanCircuit(meta.circuit))
   const type = typeOf(circuit)
   const patch = p => setCircuitCfg(c => cleanCircuit({ ...c, ...p }))
+  const walkTimes = useRef({})
+  const optionalWalk = (field, title) => <>
+    <Row icon="timer" title={title}>
+      <Switch checked={!!circuit[field]} onChange={on => {
+        if (!on) walkTimes.current[field] = circuit[field]
+        patch({ [field]: on ? walkTimes.current[field] || 300 : 0 })
+      }} />
+    </Row>
+    {circuit[field] > 0 && timeRow('stopwatch', t('Duration'), field, { min: 5, max: 3600 })}
+  </>
   const save = () => { onSave({ name: name.trim().slice(0, SG_NAME_MAX), rest, gap: type === 'superset' ? gap : 0, circuit }); close() }
   const pick = v => setCircuitCfg(v === 'superset' ? null : defaultCircuit(v))
-  const typeName = v => (v === 'superset' ? t('Superset') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v }))
+  const typeName = v => (v === 'superset' ? t('Superset') : modeName(v === 'runwalk' || v === 'runwalkCustom' ? { program: v } : { mode: v }))
   const timeRow = (icon, title, field, { min = 0, max = REST_MAX, off = null } = {}) => <Row icon={icon} iconTint="var(--orange)" title={title}
     value={fmtDuration(circuit[field], off ? { off } : {})} accessory="chevron"
     onClick={() => durationSheet({ title, value: circuit[field], min, max, off, onDone: v => patch({ [field]: v }) })} />
@@ -4855,12 +4865,12 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   return <>
     <h3>{type === 'superset' ? t('Superset') : typeName(type)}</h3>
     <input ref={inputRef} className="input" type="text" maxLength={SG_NAME_MAX} value={name}
-      placeholder={t('Name, e.g. Arm finisher')} onFocus={onFocus} onChange={e => setName(e.target.value)}
+      placeholder={type === 'runwalkCustom' ? t('Name (optional)') : t('Name, e.g. Arm finisher')} onFocus={onFocus} onChange={e => setName(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter') save() }} />
     <div style={{ height: 12 }} />
     <div className="list">
-      <SelectRow icon="stopwatch" title={t('How it runs')} sheetTitle={t('How it runs')} value={type} onChange={pick}
-        options={CIRCUIT_TYPES.filter(v => !(single && v === 'superset')).map(v => ({ value: v, label: typeName(v), subtitle: t(MODE_HINT[v]) }))} />
+      {type !== 'runwalkCustom' && <SelectRow icon="stopwatch" title={t('How it runs')} sheetTitle={t('How it runs')} value={type} onChange={pick}
+        options={CIRCUIT_TYPES.filter(v => !(single && v === 'superset')).map(v => ({ value: v, label: typeName(v), subtitle: t(MODE_HINT[v]) }))} />}
     </div>
     {circuit && <div className="small dim" style={{ margin: '6px 2px 0' }}>{t(MODE_HINT[type])}</div>}
     <div style={{ height: 12 }} />
@@ -4875,10 +4885,19 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
       {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', { min: 60, max: 3600 })}
       {type === 'emom' && <>{timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}{countRow('repeat', t('Intervals'), 'count', 1, 99)}</>}
       {type === 'intervals' && <>{timeRow('bolt', t('Work'), 'work', { min: 5, max: 3600 })}{timeRow('timer', t('Rest'), 'rest', { max: 600, off: t('Off') })}{countRow('repeat', t('Rounds'), 'rounds', 1, 50)}{roundRest}</>}
+      {type === 'runwalkCustom' && <>
+        {optionalWalk('warmWalk', t('Warm-up walk'))}
+        {timeRow('figureRun', t('Run'), 'work', { min: 5, max: 3600 })}
+        {timeRow('timer', t('Walk'), 'walk', { min: 5, max: 3600 })}
+        {countRow('repeat', t('Rounds'), 'rounds', 1, 50)}
+        {optionalWalk('coolWalk', t('Cool-down walk'))}
+        <Row icon="stopwatch" title={t('Total time')} value={intervalClock(circuit.warmWalk + (circuit.work + circuit.walk) * circuit.rounds + circuit.coolWalk)}
+          subtitle={t('Run {0}, walk {1}, {2} times', intervalClock(circuit.work), intervalClock(circuit.walk), circuit.rounds)} />
+      </>}
       {type === 'runwalk' && <>{countRow('figureRun', t('Level'), 'level', 1, RUNWALK.length)}
         <Row icon="info" title={t('Run {0}, walk {1}, {2} times', fmtDuration(circuit.work), fmtDuration(circuit.rest), circuit.rounds)} subtitle={t('After a {0} warm-up walk.', fmtDuration(RUNWALK_WARM))} /></>}
     </div>
-    {circuit && <div className="small dim" style={{ margin: '6px 2px 0' }}>{t('Each exercise is a station. Its own reps and weight are what one round asks for.')}</div>}
+    {circuit && type !== 'runwalkCustom' && <div className="small dim" style={{ margin: '6px 2px 0' }}>{t('Each exercise is a station. Its own reps and weight are what one round asks for.')}</div>}
     <div style={{ height: 18 }} />
     <Button variant="primary" onClick={save}>{t('Save')}</Button>
   </>

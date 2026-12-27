@@ -1,5 +1,10 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "맞춤 달리기/걷기",
+  "Add run/walk intervals": "달리기/걷기 인터벌 추가",
+  "Cool-down walk": "마무리 걷기",
+  "Total time": "총 시간",
+  "Each round ends with a walk.": "각 라운드는 걷기로 끝나요.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

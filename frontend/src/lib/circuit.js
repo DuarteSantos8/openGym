@@ -60,6 +60,12 @@ export function cleanCircuit(c) {
   if (mode === 'circuit') return { mode, rounds: clampInt(c.rounds, LIMITS.rounds), gap: clampInt(c.gap, LIMITS.gap) }
   if (mode === 'amrap') return { mode, cap: clampInt(c.cap, LIMITS.cap) }
   if (mode === 'emom') return { mode, every: clampInt(c.every, LIMITS.every), count: clampInt(c.count, LIMITS.count) }
+  if (c.program === 'runwalkCustom') return {
+    warmWalk: Number(c.warmWalk) > 0 ? clampInt(c.warmWalk, [5, 3600, 0]) : 0,
+    coolWalk: Number(c.coolWalk) > 0 ? clampInt(c.coolWalk, [5, 3600, 0]) : 0,
+    mode, program: 'runwalkCustom', work: clampInt(c.work, [5, 3600, 60]),
+    walk: clampInt(c.walk, [5, 3600, 120]), rounds: clampInt(c.rounds, [1, 50, 10]),
+  }
   if (c.program === 'runwalk') {
     const level = clampInt(c.level, [1, RUNWALK.length, 1])
     const n = clampInt(c.n, [0, RUNWALK_SESSIONS - 1, 0])
@@ -70,6 +76,7 @@ export function cleanCircuit(c) {
 
 /** The defaults a mode opens with when it is picked. */
 export function defaultCircuit(mode) {
+  if (mode === 'runwalkCustom') return cleanCircuit({ mode: 'intervals', program: mode })
   if (mode === 'runwalk') return cleanCircuit({ mode: 'intervals', program: 'runwalk', level: 1 })
   if (mode === 'tabata') return cleanCircuit({ mode: 'intervals', work: 20, rest: 10, rounds: 8 })
   if (mode === 'circuit') return cleanCircuit({ mode, rounds: 3, gap: 15 })
@@ -82,6 +89,8 @@ export function circuitOf(list, unit, { onTarget = false } = {}) {
     const item = list?.[idx]
     const f = (onTarget ? item?.target : item) || {}
     const c = cleanCircuit(f.sgCircuit)
+    // A custom pair needs both real cardio entries for separate history rows.
+    if (c?.program === 'runwalkCustom' && (unit.length !== 2 || !['0685', '2258'].every(id => unit.some(i => list[i]?.id === id)))) return null
     if (c) return c
   }
   return null
@@ -223,6 +232,7 @@ function bodyCount(cfg, n, stations) {
   if (cfg.mode === 'emom') return cfg.count
   // The round rest is in every round but the last one.
   if (cfg.mode === 'circuit') return cfg.rounds * roundSegments(cfg, stations || n).length - (cfg.roundRest > 0 ? 1 : 0)
+  if (cfg.program === 'runwalkCustom') return cfg.rounds * 2 + Number(!!cfg.warmWalk) + Number(!!cfg.coolWalk)
   // intervals: work and rest after every work but the last; the warm-up walk first
   return (warmOf(cfg) ? 1 : 0) + cfg.rounds * n + (cfg.rest > 0 ? cfg.rounds * n - 1 : 0)
 }
@@ -253,6 +263,18 @@ export function stepAt(cfg, stations, i) {
       : { k: 'rest', m: seg.m, r, sec: seg.sec, ...(seg.side ? { side: true } : {}) }
   }
   // intervals
+  if (cfg.program === 'runwalkCustom') {
+    // Walking is timed exercise, including the last walk. Reordering the list keeps the same sequence.
+    // A walk before or after the pairs is logged, but never contributes to the round score.
+    const offset = cfg.warmWalk ? 1 : 0
+    j -= offset
+    const walk = j < 0 || j === cfg.rounds * 2 || j % 2 === 1
+    const m = stations.findIndex(st => st.id === (walk ? '2258' : '0685'))
+    const r = Math.floor(j / 2)
+    if (j < 0) return { k: 'work', m, r, row: 0, sec: cfg.warmWalk, phase: 'warmWalk' }
+    if (j === cfg.rounds * 2) return { k: 'work', m, r, row: r + offset, sec: cfg.coolWalk, phase: 'coolWalk' }
+    return { k: 'work', m, r, row: walk ? r + offset : r, sec: walk ? cfg.walk : cfg.work, phase: walk ? 'walk' : 'run' }
+  }
   const warm = warmOf(cfg)
   if (warm) { if (j === 0) return { k: 'rest', m: 0, r: 0, sec: warm, warm: true }; j -= 1 }
   if (cfg.rest > 0) {
@@ -344,7 +366,7 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   const now = stationNow(run, step.m) || {}
   const entry = { i: run.i, m: step.m, r: step.r, from, to, reps: now.reps || 0, ...(now.w ? { w: now.w } : {}), ...(skipped ? { skipped: true } : {}) }
   run.log.push(entry)
-  events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round((to - from) / 1000)) })
+  events.push({ type: skipped ? 'skip' : 'work', ...entry, ...(step.row != null ? { row: step.row } : {}), sec: Math.max(1, Math.round((to - from) / 1000)) })
 }
 
 /**
@@ -641,7 +663,7 @@ export function stationSuggestions(run, entries) {
  * open station: just the cap. null when nothing is fixed. `words` names the steps (i18n lives
  * in the caller): { work(name, step), rest(name, step), end() }.
  */
-export function lockCues(run, words, nameOf, max = 16) {
+export function lockCues(run, words, nameOf, max = run?.cfg?.program === 'runwalkCustom' ? 102 : 16) {
   if (!run || run.ended || run.paused != null) return null
   const end = stepEndsAt(run)
   if (end == null) return run.capEndsAt ? { at: run.capEndsAt, title: words.end(), cues: [] } : null

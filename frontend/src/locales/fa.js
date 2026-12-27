@@ -1,5 +1,10 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Custom run/walk": "دویدن و پیاده‌روی سفارشی",
+  "Add run/walk intervals": "افزودن تناوب دویدن و پیاده‌روی",
+  "Cool-down walk": "پیاده‌روی برای سرد کردن",
+  "Total time": "زمان کل",
+  "Each round ends with a walk.": "هر دور با پیاده‌روی تمام می‌شود.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

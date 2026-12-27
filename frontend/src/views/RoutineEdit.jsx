@@ -484,17 +484,25 @@ export default function RoutineEdit() {
   const unitPos = new Map(units.flatMap((u, k) => u.map(idx => [idx, k])))
   // Name, rest and how the group runs (lib/circuit.js). A circuit's stations get one row per round,
   // so the session opens with the right number of sets to fill in.
-  const saveGroup = (sg, meta) => edit(ex => {
+  const configureGroup = (ex, sg, meta) => {
     // A circuit times its own stations: the superset's rest between members (#1656) goes.
     setSupersetMeta(ex, sg, meta.circuit ? { ...meta, gap: 0 } : meta)
     setCircuit(ex, sg, meta.circuit)
     if (meta.circuit) {
       const members = ex.filter(e => e.sg === sg)
       const n = roundsPerStation(meta.circuit, members.length)
-      for (const e of members) e.sets = n
+      for (const e of members) {
+        e.sets = n
+        if (meta.circuit.program === 'runwalkCustom') {
+          const { warmWalk, coolWalk, walk, work } = meta.circuit
+          if (e.id === '2258') e.sets += Number(!!warmWalk) + Number(!!coolWalk)
+          e.min = Math.round((e.id === '2258' ? walk : work) / 6) / 10
+        }
+      }
     }
     cleanupSg(ex)
-  })
+  }
+  const saveGroup = (sg, meta) => edit(ex => configureGroup(ex, sg, meta))
   const editSuperset = i => {
     const sg = r.ex[i]?.sg
     if (!sg) return
@@ -504,8 +512,30 @@ export default function RoutineEdit() {
   // Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
   // run/walk program. Every exercise joins one group; Regular takes the clock off again.
   const allCircuit = r.ex.length > 0 && units.length === 1 ? circuitOf(r.ex, units[0]) : null
-  const routineType = allCircuit ? (allCircuit.program === 'runwalk' ? 'runwalk' : allCircuit.mode) : 'regular'
+  const routineType = allCircuit?.program || allCircuit?.mode || 'regular'
+  const canRunWalk = r.ex.length <= 2 && new Set(r.ex.map(e => e.id)).size === r.ex.length &&
+    r.ex.every(e => ['0685', '2258'].includes(e.id) && (!e.mode || e.mode === 'cardio'))
+  const customRunWalk = (append = false) => {
+    if (!append && routineType === 'runwalkCustom') { editSuperset(0); return }
+    // Wait until Save before adding missing exercises so dismissing the sheet changes nothing.
+    supersetSheet({ circuit: defaultCircuit('runwalkCustom') }, meta => {
+      const sg = 'sg' + uid()
+      const state = useStore.getState().S
+      edit(ex => {
+        // Create a separate group even when the routine already has running or walking.
+        const pair = append ? [] : ex
+        for (const id of ['0685', '2258']) {
+          if (!pair.some(e => e.id === id)) pair.push({ id, ...pickedExerciseConfig(id, 'cardio', state) })
+        }
+        if (append || routineType === 'regular') rememberRegular(pair)
+        for (const e of pair) e.sg = sg
+        if (append) ex.push(...pair)
+        configureGroup(ex, sg, meta)
+      })
+    })
+  }
   const pickRoutineType = v => {
+    if (v === 'runwalkCustom') { customRunWalk(); return }
     if (v === routineType) return
     if (v === 'regular') { edit(ex => { restoreRegular(ex); cleanupSg(ex) }); return }
     // A run/walk program with nothing in it yet starts with a run.
@@ -519,7 +549,7 @@ export default function RoutineEdit() {
     const ex2 = useStore.getState().S.routines.find(x => x.id === id).ex
     supersetSheet({ ...supersetMeta(ex2, ex2.map((_, k) => k)), circuit: circuitOf(ex2, ex2.map((_, k) => k)) }, meta => saveGroup(sg, meta), { single: ex2.length < 2 })
   }
-  const typeName = v => (v === 'regular' ? t('Regular') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v }))
+  const typeName = v => (v === 'regular' ? t('Regular') : modeName(v === 'runwalk' || v === 'runwalkCustom' ? { program: v } : { mode: v }))
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
   const missingCount = profile ? r.ex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
@@ -553,7 +583,9 @@ export default function RoutineEdit() {
       <RoutineFolderRow r={r} />
       {/* How the routine runs (lib/circuit.js): set by set, or on the clock as one circuit. */}
       <SelectRow icon="stopwatch" title={t('Routine type')} sheetTitle={t('Routine type')} value={routineType} onChange={pickRoutineType}
-        options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map(v => ({ value: v, label: typeName(v), subtitle: t(v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT[v]) }))} />
+        options={['regular', ...(canRunWalk ? ['runwalkCustom'] : []), 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map(v => ({ value: v, label: typeName(v), subtitle: t(v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT[v]) }))} />
+      {canRunWalk && <Row icon="figureRun" title={t('Custom run/walk')} accessory="chevron" onClick={() => customRunWalk()}
+        subtitle={circuitLine(routineType === 'runwalkCustom' ? allCircuit : defaultCircuit('runwalkCustom'))} />}
       {/* Two controls that read alike and are not (issue #294). Progression picks how this
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's
@@ -587,6 +619,10 @@ export default function RoutineEdit() {
       <h4 className="sec">{t('Exercises')}</h4>
       <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>{t('Add exercise')}</Button>
     </div>
+    {r.ex.length > 0 && <div className="list" style={{ marginBottom: 12 }}>
+      <Row icon="figureRun" title={t('Add run/walk intervals')} accessory="chevron" onClick={() => customRunWalk(true)}
+        subtitle={circuitLine(defaultCircuit('runwalkCustom'))} />
+    </div>}
     {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
       className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}>{r.ex.map((e, i, all) => {
       // An unresolvable id is shown rather than skipped — hiding it left an entry you
@@ -639,7 +675,7 @@ export default function RoutineEdit() {
           : d ? { transform: `translate3d(0, ${shift}px, 0)`, transition: `transform ${SLIDE_MS}ms ${EASE}` } : undefined}>
         {unitFirst.has(i) && (() => {
           const meta = supersetMeta(r.ex, unitOf.get(i))
-          return <button type="button" className="ss-label ss-label-btn" onClick={() => editSuperset(i)} title={t('Name and rest of this superset')}>
+          return <button type="button" className="ss-label ss-label-btn" onClick={() => editSuperset(i)} title={meta && r.ex[i].sgCircuit?.program === 'runwalkCustom' ? t('Edit') : t('Name and rest of this superset')}>
             {(() => {
               const circ = circuitOf(r.ex, unitOf.get(i))
               return circ ? <><Icon name="stopwatch" /><span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span></>

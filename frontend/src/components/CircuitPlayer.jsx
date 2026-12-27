@@ -67,6 +67,7 @@ function Ready({ S, close }) {
   const g = circuitUnitAt(A, pending?.idx)
   if (!g) return null
   const stations = stationsOf(A.entries, g.unit, cfg => modeOf(cfg))
+  if (g.cfg.program === 'runwalkCustom') stations.sort((a, b) => Number(a.id === '2258') - Number(b.id === '2258'))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
   const last = previousResult(S.workouts, { mode: g.cfg.mode, ids: [...new Set(stations.map(s => s.id))] })
@@ -79,11 +80,13 @@ function Ready({ S, close }) {
     <h2 className="cp-ready-h">{t('Ready when you are')}</h2>
     {len != null && <p className="cp-ready-s">{t('{0} on the clock, get ready included', fmtClock(len + 10))}</p>}
     {last && <p className="cp-ready-s">{t('Last time: {0}', resultLine(last))}</p>}
+    {cfg.warmWalk > 0 && <p className="cp-ready-s">{t('Warm-up walk')} · {fmtClock(cfg.warmWalk)}</p>}
     <ol className="cp-stations">{stations.map((st, m) => <li key={m} className="cp-st">
       <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
       <span className="cp-st-m"><span className="cp-st-n">{nameOf(st.id)}</span>
-        <span className="cp-st-s">{st.mode === 'time' && ['intervals', 'emom'].includes(g.cfg.mode) ? '' : targetLine(S, st)}</span></span>
+        <span className="cp-st-s">{cfg.program === 'runwalkCustom' ? fmtClock(st.id === '2258' ? cfg.walk : cfg.work) : st.mode === 'time' && ['intervals', 'emom'].includes(g.cfg.mode) ? '' : targetLine(S, st)}</span></span>
     </li>)}</ol>
+    {cfg.coolWalk > 0 && <p className="cp-ready-s">{t('Cool-down walk')} · {fmtClock(cfg.coolWalk)}</p>}
     <div className="cp-ready-go">
       <Button variant="primary" icon="play" onClick={() => useCircuit.getState().start()}>{t('Start the clock')}</Button>
     </div>
@@ -176,21 +179,22 @@ function Running({ S, run, close }) {
   const after = ahead ? (upNext ? nextWorkAfter(run.cfg, run.stations, stepIndexOf(run, upNext)) : null) : upNext
   const total = step.sec
   const frac = end != null && total ? (end - (run.paused ?? now)) / (total * 1000) : run.capEndsAt ? (run.capEndsAt - (run.paused ?? now)) / (run.cfg.cap * 1000) : null
-  const word = phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')
+  const walkPhase = step.phase && step.phase !== 'run'
+  const word = walkPhase ? t('Walk') : step.phase === 'run' ? t('Run') : phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')
   // An AMRAP's open station shows the cap, which is the clock that matters; a circuit's open
   // station counts up, so you see how long you have been at it.
   const capLeft = run.capEndsAt ? leftOf({ ...run, i: -1 }, now) : null
   const clock = end != null ? fmtClock(left) : capLeft != null ? fmtClock(capLeft) : fmtClock(Math.floor(((run.paused ?? now) - run.at) / 1000))
   const repsStation = !ahead && step.k === 'work' && base?.mode === 'reps'
   const doneLabel = step.k === 'work' ? (emomDone ? t('Next now') : t('Done')) : t('Go now')
-  return <div className={'cp-body cp-run is-' + phase}>
+  return <div className={'cp-body cp-run is-' + (walkPhase ? 'rest' : phase)}>
     <div className="cp-top">
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="chevronDown" /></button>
       <span className="cp-top-t">{roundLabel(run.cfg, step.k === 'work' ? step : focus.k === 'work' ? focus : step, run.stations.length)}</span>
       <VoiceToggle />
     </div>
     <div className="cp-clock" role="timer" aria-live="off">
-      <Ring frac={frac} phase={phase} />
+      <Ring frac={frac} phase={walkPhase ? 'rest' : phase} />
       <div className="cp-clock-in">
         <span className="cp-word">{run.paused != null ? t('Paused') : word}</span>
         <span className="cp-time cp-num">{clock}</span>
@@ -213,7 +217,7 @@ function Running({ S, run, close }) {
       </div> : <span className="cp-target">{focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps' ? fmtClock(focus.sec) : targetLine(S, run.stations[focus.m], focusSt)}</span>}
       {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
     </section>
-    {after && <div className="cp-after"><span className="cp-kicker">{t('Then')}</span><span>{nameOf(run.stations[after.m]?.id)}</span></div>}
+    {after && <div className="cp-after"><span className="cp-kicker">{t('Then')}</span><span>{after.phase === 'coolWalk' ? t('Cool-down walk') : nameOf(run.stations[after.m]?.id)}{after.phase && ' · ' + fmtClock(after.sec)}</span></div>}
     <div className="cp-ctrl">
       {run.paused != null
         ? <button type="button" className="cp-side" onClick={() => c.resume()}><Icon name="play" /><span>{t('Resume')}</span></button>

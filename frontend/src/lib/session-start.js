@@ -1,3 +1,4 @@
+import { cleanCircuit } from './circuit.js'
 // How a session's exercise entries are built from a routine. Shared by the live start and by
 // "log a past workout", which is the same screen pointed at another day — both must walk up
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
@@ -223,6 +224,19 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
     && stepped.some(s => !isWarmupRow(s) && s.r !== cfg.reps)
   // `planned` is what the routine asked for, kept apart from the target the prescription moved,
   // so the next session can tell an edited plan from a progressed one (nextPrescription).
+  // Interval durations come from the timer, even when other exercises use last session's rows.
+  if (cfg.sgCircuit?.program === 'runwalkCustom' && modeOf(cfg) === 'cardio') {
+    const c = cleanCircuit(cfg.sgCircuit)
+    if (c?.program === 'runwalkCustom') {
+      const walking = cfg.id === '2258'
+      const seconds = Array(c.rounds).fill(walking ? c.walk : c.work)
+      if (walking && c.warmWalk) seconds.unshift(c.warmWalk)
+      if (walking && c.coolWalk) seconds.push(c.coolWalk)
+      const timed = seconds.map((sec, i) => ({ ...(sets[i] || sets.at(-1)), min: Math.round(sec / 6) / 10, done: false }))
+      sets.splice(0, sets.length, ...timed)
+      target.sets = timed.length
+    }
+  }
   return { target, plan, sets, planned: plannedOf(cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
 }
 

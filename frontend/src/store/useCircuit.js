@@ -72,7 +72,7 @@ function writeEvents(run, events) {
     for (const e of work) {
       const st = run.stations[e.m]
       if (!st) continue
-      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
+      logStation(A.entries, st, e.row ?? e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
     }
     // The station on now is the current exercise, so the watch and the Lock Screen show it.
     const now = runStep(run)
@@ -88,7 +88,8 @@ function feedback(run, events, now) {
     if (now - (e.at ?? e.to ?? now) > FRESH_MS) continue
     if (e.type === 'step') {
       const nm = nameOf(run.stations[e.step.m]?.id)
-      if (e.step.k === 'work') { beep(snd, 1320, 0.32); vibrate([60, 40, 60]); say(cueWords.work(nm, e.step), { queue: false }) }
+      if (e.step.phase && e.step.phase !== 'run') { beep(snd, 660, 0.25); vibrate(40); say(cueWords.work(nm, e.step), { queue: false }) }
+      else if (e.step.k === 'work') { beep(snd, 1320, 0.32); vibrate([60, 40, 60]); say(cueWords.work(nm, e.step), { queue: false }) }
       else if (e.step.k === 'rest') { beep(snd, 660, 0.25); vibrate(40); say(cueWords.rest(nm, e.step), { queue: false }) }
     } else if (e.type === 'end') {
       chime(snd, 'chime'); vibrate([120, 60, 120, 60, 200]); say(cueWords.end(), { queue: false })

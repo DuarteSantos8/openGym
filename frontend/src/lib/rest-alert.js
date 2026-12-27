@@ -39,7 +39,8 @@ export function accentColors(key) {
 // one before it rang, so a skip or a paused rest moves them all (RestAlert.java, RestAlertPlugin.swift).
 // `countdown: false` books the alert without the rest's countdown card (a count-in or a hold has
 // none: the card's buttons are the rest's).
-const MAX_CUES = 16
+// Up to 50 run/walk pairs plus the optional warm-up and cool-down.
+const MAX_CUES = 102
 export function buildCues(cues) {
   if (!Array.isArray(cues)) return []
   return cues

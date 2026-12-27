@@ -9,7 +9,7 @@ describe('buildRestAlert', () => {
     expect(alert.cues).toEqual([{ dt: 3000, title: 'Go! Plank' }, { dt: 33_000, title: 'Hold done: Plank' }])
     expect(alert.countdown).toBe(false)
     expect(buildRestAlert({ at: now + 1000, now })).toMatchObject({ cues: [], countdown: true })
-    expect(buildRestAlert({ at: now + 1000, cues: Array.from({ length: 40 }, (_, i) => ({ dt: i, title: 'x' })), now }).cues).toHaveLength(16)
+    expect(buildRestAlert({ at: now + 1000, cues: Array.from({ length: 120 }, (_, i) => ({ dt: i, title: 'x' })), now }).cues).toHaveLength(102)
   })
 
   it('schedules a public notification', () => {

@@ -1,5 +1,10 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "নিজের মতো দৌড় ও হাঁটা",
+  "Add run/walk intervals": "দৌড় ও হাঁটার পর্ব যোগ করুন",
+  "Cool-down walk": "শরীর ঠান্ডা করতে হাঁটা",
+  "Total time": "মোট সময়",
+  "Each round ends with a walk.": "প্রতি রাউন্ড হাঁটা দিয়ে শেষ হয়।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---
