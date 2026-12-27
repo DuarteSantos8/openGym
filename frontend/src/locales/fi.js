@@ -2264,7 +2264,7 @@ export default {
   "Update routine": "Päivitä ohjelma",
   "Update “{0}”?": "Päivitetäänkö ”{0}”?",
   "Routine updated": "Ohjelma päivitetty",
-  "per side": "/ puoli",
+  "per side": "per puoli",
   "Left": "Vasen",
   "Right": "Oikea",
   "Set {0} ({1})": "Sarja {0} ({1})",
