@@ -1736,12 +1736,12 @@ function ActiveWorkout() {
   const [visibleExercise, setVisibleExercise] = useState(cur)
   useEffect(() => { setVisibleExercise(cur) }, [cur, listMode, A.id])
   // The timer that runs while the list glides to a tapped chip: that chip stays lit until the
-  // page is still, instead of every exercise on the way lighting up (#2253).
+  // page is still, instead of every exercise on the way lighting up (#2253). It stays lit after
+  // that too: an exercise near the end cannot reach the top, and is still the one you asked for.
   const chipGlide = useRef(null)
-  const restMeasure = useRef(null)
   const chipHold = () => {
     clearTimeout(chipGlide.current)
-    chipGlide.current = setTimeout(() => { chipGlide.current = null; restMeasure.current?.() }, 200)
+    chipGlide.current = setTimeout(() => { chipGlide.current = null }, 200)
   }
   useEffect(() => {
     if (!listMode) return
@@ -1762,18 +1762,17 @@ function ActiveWorkout() {
       if (chipGlide.current) { chipHold(); return }
       if (frame === undefined) frame = window.requestAnimationFrame(measure)
     }
-    // A finger on the page takes over from the glide.
-    const onPointer = () => { clearTimeout(chipGlide.current); chipGlide.current = null }
-    restMeasure.current = measure
+    // A finger, the mouse wheel or a key takes over from the glide.
+    const takeOver = () => { clearTimeout(chipGlide.current); chipGlide.current = null }
+    const hands = ['pointerdown', 'wheel', 'keydown']
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', onScroll)
-    window.addEventListener('pointerdown', onPointer, { passive: true, capture: true })
+    for (const h of hands) window.addEventListener(h, takeOver, { passive: true, capture: true })
     return () => {
-      onPointer()
-      restMeasure.current = null
+      takeOver()
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onScroll)
-      window.removeEventListener('pointerdown', onPointer, true)
+      for (const h of hands) window.removeEventListener(h, takeOver, true)
       if (frame !== undefined) window.cancelAnimationFrame(frame)
     }
   }, [listMode, A.id])
