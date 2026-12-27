@@ -4,6 +4,11 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+**Workout**
+- The list view starts an animation only once the page has stopped scrolling. Jumping from the first exercise to the last used to wake up every clip in between, which cost battery for nothing (#2258, thanks @dpatrongomez).
+
 ## v1.4.10 (unreleased)
 
 **Weights and today's plan**
