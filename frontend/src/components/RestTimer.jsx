@@ -123,9 +123,12 @@ export default function RestTimer() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (readyAt == null) return
-    setNow(Date.now())
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
+    // Nobody reads it with the app out of sight; it is right again as the page comes back (Elapsed.jsx).
+    const look = () => { if (!document.hidden) setNow(Date.now()) }
+    look()
+    const id = setInterval(look, 1000)
+    document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look) }
   }, [readyAt])
   // The count-in's "3", "2", "1", "Go!", read out politely. Always in the page, in the same place,
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader

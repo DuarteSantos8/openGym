@@ -70,3 +70,8 @@ it('the weigh-in’s time field has a set width, an iPhone drew it over the edge
   expect(css).toContain('@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;')
   expect(rule('.bw-when>.measure-date')).toContain('min-width:0')
 })
+
+// A rest is the longest thing on screen in a workout: a gliding bar kept the phone drawing at 60 fps.
+it('the rest bar moves in steps, not every frame', () => {
+  expect(rule('#timer .bar i')).toMatch(/transition:transform 1s steps\(\d\)/)
+})

@@ -66,6 +66,19 @@ describe('RestTimer Ready and overtime display', () => {
     expect(host.querySelector('#timer .t').textContent).toBe('+1:23')
   })
 
+  it('leaves the count alone while the app is out of sight, and is right as it comes back', () => {
+    act(() => useUI.getState().startRest(1, 0))
+    mount()
+    act(() => vi.advanceTimersByTime(1000))
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    act(() => vi.advanceTimersByTime(40_000))
+    expect(host.querySelector('#timer .t').textContent).toBe('+0:00')
+    hidden.mockReturnValue(false)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(host.querySelector('#timer .t').textContent).toBe('+0:40')
+    hidden.mockRestore()
+  })
+
   // #2063: for whoever only wants the chime.
   it('with "Count on after the rest" off, a finished rest says Ready and stands still', () => {
     useStore.setState({ S: { ...useStore.getState().S, restCountOn: false } })

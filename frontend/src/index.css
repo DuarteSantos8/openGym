@@ -2643,7 +2643,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 @keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 #timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
-#timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
+/* Eight small moves a second, not sixty: on a 90 s rest each is half a pixel, and a bar that glides
+   had the phone drawing every frame of every rest. */
+#timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s steps(8);will-change:transform}
 [dir="rtl"] #timer .bar i{transform-origin:right center}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
    gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the
