@@ -344,6 +344,22 @@ describe('the spotlight follows its element', () => {
     expect(card().style.top).toBe('')
     expect(card().style.maxHeight).toBe('')
   })
+  it('beside its element it keeps past the fold, and above it while a keyboard is up', async () => {
+    const vv = { offsetTop: 0, height: window.innerHeight }
+    vi.stubGlobal('visualViewport', vv)
+    const real = window.getComputedStyle.bind(window)
+    // the probe's margin-top is --fold-y (index.css)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(el => (/--fold-y/.test(el.style?.cssText || '') || el.dataset?.probe ? { marginTop: '420px' } : real(el)))
+    await run('today')
+    await settle(100)
+    expect(card().classList.contains('tour-center')).toBe(false)
+    expect(parseFloat(card().style.top)).toBeGreaterThanOrEqual(420)
+    vv.height = 400
+    await settle(100)
+    expect(card().classList.contains('tour-center')).toBe(false)
+    expect(parseFloat(card().style.top)).toBeLessThan(400)
+    expect(card().style.maxHeight).toBe('368px')
+  })
   it('waits while the user is still scrolling before bringing it back', async () => {
     let top = 5000
     await run('today')

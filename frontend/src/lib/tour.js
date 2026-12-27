@@ -218,7 +218,10 @@ export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0, left: sideL
   // Past the fold of a half-open iPhone Duo the card can stand well beside the hole, or below a gap:
   // no arrow then, it would point at something else.
   const to = hole.left + hole.width / 2 - left
-  const arrow = to < -22 || to > card.w + 22 ? null : Math.round(Math.min(card.w - 22, Math.max(22, to)))
+  // None either on a card that fills the height there is: it scrolls, and Tour.css lets a card with
+  // an arrow spill over its edge.
+  const full = card.h >= Math.floor(vh - top - bottom - 2 * EDGE)
+  const arrow = full || to < -22 || to > card.w + 22 ? null : Math.round(Math.min(card.w - 22, Math.max(22, to)))
   const below = vh - bottom - EDGE - (hole.top + hole.height + GAP)
   const above = hole.top - GAP - minTop
   if (below >= card.h) {

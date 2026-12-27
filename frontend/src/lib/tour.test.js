@@ -218,6 +218,17 @@ describe('placeCard', () => {
     const p = placeCard({ top: 200, left: 40, width: 300, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 560, top })
     expect(p.top + 160).toBeLessThanOrEqual(560)
   })
+  it('gives a card as tall as the room no arrow, so it can scroll (Tour.css lets one with an arrow spill)', () => {
+    const arrows = []
+    for (const vh of [220, 300, 400, 560, 700]) for (const top of [0, 59, 82, 200]) {
+      const h = Math.max(120, vh - top - 32)   // Tour.jsx `room`, with a keyboard up
+      for (let y = 0; y < vh; y += 3) for (const height of [12, 44, 90, 200]) {
+        const p = placeCard({ top: y, left: 50, width: 100, height: Math.min(height, vh - y) }, { w: 340, h }, { vw: 669, vh, top })
+        if (p.arrow != null) arrows.push({ vh, top, y, height })
+      }
+    }
+    expect(arrows).toEqual([])
+  })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {

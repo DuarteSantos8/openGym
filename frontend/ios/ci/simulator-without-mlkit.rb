@@ -1,8 +1,8 @@
 # For a build that runs in the simulator only: leaves the barcode scanner's pod out of the Podfile
 # and installs the pods again. Google's ML Kit (9.0 too) has no simulator build for Apple silicon and
 # excludes that architecture from the whole app, and Xcode 27 has no Intel simulators left, so with
-# it no simulator can run openGym. Nothing is lost there: a simulator has no camera, and the page
-# loads the scanner only when something is scanned (src/lib/scan.js).
+# it no simulator can run openGym. What such a build cannot do is read a check-in code, from a photo
+# either: the page loads the scanner only then (src/lib/scan.js), and a simulator has no camera.
 # Never for a device or App Store build. The next `cap sync` (npm run build:mobile) puts it back.
 POD = 'CapacitorMlkitBarcodeScanning'
 

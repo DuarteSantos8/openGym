@@ -560,7 +560,7 @@ function Run({ at, flow = 'tour' }) {
   const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.cardTop, bottom: view.bottom, left: view.cardLeft, right: view.right })
   // With a keyboard up the card keeps to what it leaves, the one in the middle too (pointing at
   // nothing: its element is off screen). .tour-center's transform does the centring either way.
-  const room = view.keyboard ? { maxHeight: Math.max(120, view.vh - view.cardTop - 32) } : null
+  const room = view.keyboard ? { maxHeight: Math.max(120, Math.floor(view.vh - view.cardTop - 32)) } : null
   const middle = view.keyboard ? { top: Math.round((view.cardTop + view.vh) / 2) } : null
   const motion = reduced ? 'none' : undefined
   const open = step.tap || step.open || step.go || step.intercept
