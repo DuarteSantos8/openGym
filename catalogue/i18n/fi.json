@@ -25196,12 +25196,12 @@
   },
   "3964": {
     "name": "Punnerrus toinen käsi penkillä",
-    "description": "Etunojapunnerrus toinen käsi penkillä. Se treenaa rintaa ja käsiä, ja epätasainen tuki haastaa myös keskivartaloa.",
+    "description": "Etunojapunnerrus toinen käsi penkillä ja paino pääosin lattialla olevalla kädellä. Se treenaa rintaa ja käsiä, ja epätasainen tuki haastaa myös keskivartaloa.",
     "instructions": [
       "Aseta toinen käsi penkille kyynärpää noin 90 asteen kulmassa ja toinen käsi lattialle.",
       "Suorista jalat taakse ja pidä vartalo suorassa linjassa.",
-      "Punnerra hallitusti ylös.",
-      "Laskeudu takaisin aloitusasentoon.",
+      "Laske rintaa alaspäin paino pääosin lattialla olevalla kädellä. Penkin puoli kehosta jää ylemmäs.",
+      "Punnerra takaisin ylös lattialla olevalla kädellä.",
       "Tee toistot loppuun ja vaihda puolta."
     ]
   },
