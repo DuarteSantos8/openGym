@@ -87,23 +87,18 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
   useEffect(() => {
     const el = videoRef.current
     if (!hasClip || !el) return
-    if (playing) {
-      delete el.dataset.paused
-      // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
-      // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
-      const p = autoplayMuted(el)
-      if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
-    } else {
+    if (playing) delete el.dataset.paused   // autoplayClip below starts it, or onTap did
+    else {
       el.dataset.paused = '1'
       el.pause?.()
     }
   }, [hasClip, playing, clipSrc])
   useEffect(() => {
     const el = videoRef.current
-    if (!hasClip || !el || typeof IntersectionObserver === 'undefined') return
-    const io = clipsInView()
-    io.observe(el)
-    return () => io.unobserve(el)
+    if (!hasClip || !el) return
+    // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
+    // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
+    return autoplayClip(el, () => setPlaying(false))
   }, [hasClip, clipSrc])
   if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); if (expand) expand.toggle(); else update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
@@ -131,8 +126,11 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
         : hasClip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
-          // still below stands in while the clip loads, so nothing is lost without it).
-          ? <video ref={videoRef} className="catvid" src={clipSrc} autoPlay={playing} muted loop playsInline disablePictureInPicture
+          // still below stands in while the clip is read, so nothing is lost without it).
+          // No autoPlay either: the browser would start clips autoplayClip holds back. An iPhone
+          // draws nothing of a clip that never played, so the still is its background till then.
+          ? <video ref={videoRef} className="catvid" src={clipSrc} muted loop playsInline disablePictureInPicture
+              style={ex.img ? { backgroundImage: `url(${JSON.stringify(imgSrc(ex, body))})` } : undefined}
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place
@@ -221,24 +219,49 @@ export function autoplayMuted(el) {
 // mounted: in the List layout every exercise of the workout has one, and five clips nobody could
 // see decoded ~28 frames a second each (headless Chrome, synthetic clips). One observer for all of
 // them pauses a clip that scrolls out of view and starts it again just before it comes back.
-// Without IntersectionObserver (old browsers, tests) the clips simply loop as before.
+// No clip starts while the page scrolls (#2258): a chip tap flies past every exercise in between,
+// and each one woke its decoder for a few frames. One that already plays keeps playing.
+// Without IntersectionObserver (old browsers, tests) the clips simply loop.
+const SCROLL_REST_MS = 120
+const clips = new Map()              // video -> { seen, onRefused }
 let clipObserver = null
-const clipsInView = () => clipObserver || (clipObserver = new IntersectionObserver(entries => {
-  for (const e of entries) {
-    const v = e.target
-    if (e.isIntersecting) {
-      if (v.dataset?.paused) continue
-      const p = v.play?.(); if (p && typeof p.catch === 'function') p.catch(() => {})
+let scrollRest = null                // the timer that runs out once the page is still
+const startClip = v => {
+  const clip = clips.get(v)
+  if (scrollRest || !clip?.seen || v.dataset?.paused || v.paused === false) return
+  playOr(v, clip.onRefused)
+}
+const startWhenStill = () => {
+  if (!clips.size) return
+  clearTimeout(scrollRest)
+  scrollRest = setTimeout(() => { scrollRest = null; for (const v of clips.keys()) startClip(v) }, SCROLL_REST_MS)
+}
+const clipsInView = () => {
+  if (clipObserver) return clipObserver
+  window.addEventListener('scroll', startWhenStill, { passive: true, capture: true })
+  // Back from the background, where a phone may have paused them.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) startWhenStill() })
+  return (clipObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const clip = clips.get(e.target)
+      if (!clip) continue
+      clip.seen = e.isIntersecting
+      if (clip.seen) startClip(e.target)
+      else e.target.pause?.()
     }
-    else v.pause?.()
-  }
-}, { rootMargin: '100px 0px' }))
-export function autoplayClip(el) {
-  autoplayMuted(el)
-  if (!el || typeof IntersectionObserver === 'undefined') return
+  }, { rootMargin: '100px 0px' }))
+}
+const playOr = (el, onRefused) => {
+  const p = autoplayMuted(el)
+  if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) onRefused?.() })
+}
+export function autoplayClip(el, onRefused) {
+  if (!el) return
+  if (typeof IntersectionObserver === 'undefined') { if (!el.dataset?.paused) playOr(el, onRefused); return }
   const io = clipsInView()
+  clips.set(el, { seen: false, onRefused })
   io.observe(el)
-  return () => io.unobserve(el)
+  return () => { clips.delete(el); io.unobserve(el) }
 }
 
 // A still that will not load (offline and never cached, a lapsed session on a gated instance, a

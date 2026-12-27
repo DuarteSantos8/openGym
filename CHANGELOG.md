@@ -4,13 +4,6 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
-## Unreleased
-
-- Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
-- "All done this week" no longer waits for a day you already did when a Coach week starts next week with the same routine (thanks @himanshujain112 in #2241).
-- CSV import: one date like 12/25/24 now settles day and month for the whole file, so 12/05/24 in it is 5 December and not 12 May. A file that never says stays day first (#2188, #2199, thanks @tuandinh0801).
-- Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
-
 ## v1.4.10 (unreleased)
 
 **Weights and today's plan**
@@ -32,6 +25,8 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - "Reorder exercises" in the workout's menu: the whole workout as a short list, from any layout. Hold a row or grab its handle and drag it as far as you like (#1957).
 - Add an exercise above the one you are holding, and the seconds still land on the right one. They used to go to the exercise that had moved into its place. The 3-2-1 before a hold that starts by itself also follows a move, a swap or a copied set (#2250, thanks @kurktchiev).
 - A YouTube link that says where to start or stop plays from there: `?t=1m30s`, `start=` and `end=` all work, and one note can hold several parts of the same video. The iPhone app opens YouTube at the start; YouTube itself does not stop at the end (#1430, thanks @kozobrod).
+- The list view starts an animation only once the page has stopped scrolling. Jumping from the first exercise to the last used to wake up every clip in between, which cost battery for nothing (#2258, thanks @dpatrongomez).
+- List view with small animations: tap one to see it big and that exercise stays on the screen. All the others grow too, and that used to push it out of sight. Jumping to an exercise from the row at the top no longer lights up everything on the way (#2253, thanks @dpatrongomez).
 
 **Fixes**
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
@@ -40,6 +35,10 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - AI Coach on the phone: plain http:// is also accepted for names ending in .internal and .home.arpa, which only exist on home networks. iPhones may still refuse these two; the server's IP address or a .local name works there (#2079, thanks @dmasiero).
 - Share with a friend: the web app on your own server makes an opengym.ch/r link again, like the phone apps. Anyone can open it without an account, and the routine still stays inside the link (#1978, thanks @rodrigobrancaglion).
 - A phone that started without a connection learns what your server offers once it is reachable. API tokens, the shared library and the Coach used to stay missing until the next start (#2038, thanks @TheJotra).
+- Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
+- "All done this week" no longer waits for a day you already did when a Coach week starts next week with the same routine (thanks @himanshujain112 in #2241).
+- CSV import: one date like 12/25/24 now settles day and month for the whole file, so 12/05/24 in it is 5 December and not 12 May. A file that never says stays day first (#2188, #2199, thanks @tuandinh0801).
+- Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
 
 **Look and feel**
 - Home: Start is a real button now, and so is Resume. It is the one thing on the page that shouts; "Show me my year" uses its indoor voice.

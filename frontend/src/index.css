@@ -1728,7 +1728,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
 /* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
+.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff center/contain no-repeat}
 /* Dark animations (Settings → Look & Home, lib/themes/index.ts darkMediaOn): the catalogue's
    pictures, black lines on white, drawn inverted on a near-black tile. The hue turns half way round
    with them, so the highlighted muscles keep roughly their own red. Only the catalogue's (.cat,
@@ -1738,7 +1738,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 :root[data-media="dark"] .exmedia.cat:has(> video.catvid){background:#1a1a1a}
 /* The filter turns an element's own background with it: white here is the tile's #1a1a1a on screen. */
 :root[data-media="dark"] .exmedia.cat video.catvid,
-:root[data-media="dark"] img.thumb.cat{background:#fff}
+:root[data-media="dark"] img.thumb.cat{background-color:#fff}
 :root[data-media="dark"] .exmedia.cat>img,
 :root[data-media="dark"] .exmedia.cat>video,
 :root[data-media="dark"] img.thumb.cat{filter:invert(.9) hue-rotate(180deg)}
