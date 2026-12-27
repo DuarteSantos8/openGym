@@ -135,7 +135,7 @@ describe('plate line under set rows', () => {
       plates: { kg: { 5: 1, 2: 3 } }, barWeights: { [SQUAT]: 0 },
       loadKind: { [SQUAT]: { kind: 'pairs' } },
     })
-    expect(lines().at(-1).moves).toBe('+2')
+    expect(lines().at(-1).moves).toBe('−5 −2 −2 +5 +2 +2 +2')
   })
 
   it('compares both stacks when barbell allocations differ between rows', () => {
@@ -155,7 +155,7 @@ describe('plate line under set rows', () => {
     })
     const last = lines().at(-1)
     expect(last.text).toContain('Load')
-    expect(last.moves).toBe('+5 +5')
+    expect(last.moves).toBe('−2.5 −2.5 +5 +5 +2.5 +2.5')
   })
 
   it('a body-weight exercise without added weight has no line at all', () => {

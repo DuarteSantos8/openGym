@@ -13,7 +13,7 @@ import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, stackPlateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
@@ -615,8 +615,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const crossStack = prev?.crossStack || L.crossStack
     const different = prev?.stacks && L.stacks && JSON.stringify(prev.stacks) !== JSON.stringify(L.stacks)
     const allStacks = bilateral || (prev?.stacks && L.stacks && (crossStack || (base === 0 && different)))
-    const platesOf = load => load.stacks && allStacks ? load.stacks.flat() : load.plates
-    const d = prev && !dense ? plateDelta(platesOf(prev), platesOf(L)) : null
+    const d = prev && !dense
+      ? allStacks && prev.stacks && L.stacks
+        ? stackPlateDelta(prev.stacks, L.stacks)
+        : plateDelta(prev.plates, L.plates)
+      : null
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
     return <div className="plateline">
       <Icon name="plate" />

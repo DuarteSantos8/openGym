@@ -36,6 +36,19 @@ export function plateDelta(prev: number[] | null | undefined, next: number[] | n
   return { strip: strip.sort(desc), add: add.sort(desc) }
 }
 
+/** Compare corresponding stacks before combining their moves for display. */
+export function stackPlateDelta(prev: number[][] | null | undefined, next: number[][] | null | undefined): { strip: number[]; add: number[] } {
+  const a = prev || [], b = next || []
+  const strip: number[] = [], add: number[] = []
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = plateDelta(a[i], b[i])
+    strip.push(...d.strip)
+    add.push(...d.add)
+  }
+  const desc = (x: number, y: number) => y - x
+  return { strip: strip.sort(desc), add: add.sort(desc) }
+}
+
 /**
  * An exercise's weight loading: 'pairs' (a bar or a two-post machine — plates split per
  * side beyond the base), 'single' (one stack), 'none' (no plate line).

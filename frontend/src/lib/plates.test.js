@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.ts'
+import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, stackPlateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.ts'
 import { EXDB } from './exercises-data.js'
 import { plateStackShared } from './plate-math.ts'
 
@@ -126,6 +126,10 @@ describe('plateStack', () => {
 })
 
 describe('plateDelta', () => {
+  test('keeps a transfer between stacks instead of cancelling it in one flat list', () => {
+    expect(stackPlateDelta([[10, 2.5], [2.5]], [[2.5], [10, 2.5]])).toEqual({ strip: [10], add: [10] })
+  })
+
   test('what comes off and what goes on between two stacks', () => {
     expect(plateDelta([10, 2.5], [25, 2.5])).toEqual({ strip: [10], add: [25] })
     expect(plateDelta([45, 5], [45, 5])).toEqual({ strip: [], add: [] })
