@@ -8,7 +8,7 @@ import de from '../instr/de.js'
 const file = src => src.split('/').pop().replace(/\.\w+$/, '')
 
 describe('a picture filed under another entry ("media")', () => {
-  it.each([['0368', '0369'], ['0369', '0368'], ['0486', '3013']])('%s shows %s, still, clip and downloaded pack alike', (id, shown) => {
+  it.each([['0368', '0369'], ['0369', '0368'], ['0486', '3013'], ['2292', '0380']])('%s shows %s, still, clip and downloaded pack alike', (id, shown) => {
     const ex = EXIDX[id]
     expect(ex.id).toBe(id)                                // what is logged stays under its own id
     expect([imgSrc(ex), gifSrc(ex)].map(file)).toEqual([shown, shown])
@@ -16,7 +16,7 @@ describe('a picture filed under another entry ("media")', () => {
   })
   it('every other exercise shows its own', () => {
     const other = Object.values(EXIDX).filter(e => e.gif && file(e.gif) !== e.id).map(e => e.id).sort()
-    expect([...new Set(other)].filter(id => EXIDX[id].id === id)).toEqual(['0368', '0369', '0486'])
+    expect([...new Set(other)].filter(id => EXIDX[id].id === id)).toEqual(['0368', '0369', '0486', '2292'])
   })
 })
 
