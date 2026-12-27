@@ -98,6 +98,15 @@
   html.desktop-layout .stats-sect>*,html.desktop-layout .stats-sect .arr>*{break-inside:avoid}
   html.desktop-layout .stats-sect-h,html.desktop-layout .stats-sect .kpis,html.desktop-layout .stats-sect .stats-wide{column-span:all}
   html.desktop-layout #app .stats-sect .list{display:flex;flex-direction:column}
+  /* The year's heatmap in its full-width card: the squares grow to fill it (up to 22px) rather
+     than sitting as a small strip in the middle, and the month names and day labels follow.
+     The card is the container, so 100cqi is its width inside the padding; 30px is the day
+     labels' column, and each week's month slot is its square plus 3px (160px leaves a little room). */
+  html.desktop-layout .stats-sect .stats-wide{container-type:inline-size;margin-top:12px}
+  html.desktop-layout .stats-wide .hm-wrap{display:block;--hm:clamp(11px,calc((100cqi - 30px - 160px) / 53),22px)}
+  html.desktop-layout .stats-wide .hm-grid .hm-c{width:var(--hm);height:var(--hm)}
+  html.desktop-layout .stats-wide .hm-months span{width:calc(var(--hm) + 3px)}
+  html.desktop-layout .stats-wide .hm-days span{height:var(--hm);line-height:var(--hm)}
 }
 
 /* xxl: a 1080px page left wide margins on a 1920px screen. */

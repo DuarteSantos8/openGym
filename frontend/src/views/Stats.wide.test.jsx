@@ -48,6 +48,20 @@ describe('Stats in two columns on a wide screen', () => {
     expect(span).toMatch(/#app \.stats-sect \.list\{display:flex;flex-direction:column\}/)
   })
 
+  it('grows the heatmap squares to fill the full-width card, within 11 to 22px', () => {
+    expect(rule('html.desktop-layout .stats-sect .stats-wide')).toMatch(/container-type:inline-size/)
+    const hm = rule('html.desktop-layout .stats-wide .hm-wrap')
+    expect(hm).toMatch(/--hm:clamp\(11px,calc\(\(100cqi - 30px - 160px\) \/ 53\),22px\)/)
+    expect(hm).toMatch(/display:block/)
+    expect(rule('html.desktop-layout .stats-wide .hm-grid .hm-c')).toMatch(/width:var\(--hm\);height:var\(--hm\)/)
+    // month names stay over their week, and day labels beside their row
+    expect(rule('html.desktop-layout .stats-wide .hm-months span')).toMatch(/width:calc\(var\(--hm\) \+ 3px\)/)
+    expect(rule('html.desktop-layout .stats-wide .hm-days span')).toMatch(/height:var\(--hm\);line-height:var\(--hm\)/)
+    // only inside the setting's xl block, so the phone heatmap and the legend squares keep 11px and 10px
+    expect(block('html.desktop-layout .stats-wide .hm-wrap')).toMatch(/^\s*\(min-width:1200px\) and \(min-height:540px\)/)
+    expect(css).not.toMatch(/(^|[},])\s*\.stats-wide \.hm/)
+  })
+
   it('the cards carry the classes the rule names', () => {
     mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts: [workout] }
     host = document.createElement('div'); document.body.appendChild(host)
