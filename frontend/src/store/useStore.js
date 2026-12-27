@@ -628,6 +628,15 @@ export const useStore = create((set, get) => {
     newSession()
   }
 
+  const finishDisconnect = async result => {
+    const certificateRemovalFailed = await forgetRemote(pairedBase)
+    setPairedBase(null)
+    setSync({ server: null })
+    get().setGuest(true)
+    set({ ready: true })
+    return certificateRemovalFailed ? { ...result, certificateRemovalFailed } : result
+  }
+
   initReminderSync(() => get().S)
   // A phone with its own Coach key runs its automatic reviews itself, while the app is open.
   initCoachSchedule(() => get())
@@ -2177,12 +2186,7 @@ export const useStore = create((set, get) => {
     async disconnectServer(opts) {
       const r = await get().signOut(opts)
       if (r.owed && !r.stashed) return r
-      await forgetRemote(pairedBase)
-      setPairedBase(null)
-      setSync({ server: null })
-      get().setGuest(true)
-      set({ ready: true })
-      return r
+      return finishDisconnect(r)
     },
 
     // "Sign out everywhere": the server bumps this profile's session version, which kills every
@@ -2219,13 +2223,7 @@ export const useStore = create((set, get) => {
       const key = stashKey(serverBase(), uid)
       if (all[key]) { delete all[key]; await writeStashes(all) }
       await clearLocalSession()
-      if (MOBILE) {
-        await forgetRemote(pairedBase)
-        setPairedBase(null)
-        setSync({ server: null })
-        get().setGuest(true)
-        set({ ready: true })
-      }
+      if (MOBILE) return finishDisconnect()
     },
 
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").

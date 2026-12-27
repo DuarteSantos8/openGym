@@ -36,12 +36,16 @@ export async function chooseLocal() {
 
 // Forget only the paired origin. Other servers can have independent draft selections.
 export async function forgetRemote(base) {
+  let certificateRemovalFailed
   if (base?.startsWith('https://') && supportsCertificates()) {
-    await certificates().clear({ server: new URL(base).origin })
+    const server = new URL(base).origin
+    try { await certificates().clear({ server }) }
+    catch { certificateRemovalFailed = server }
   }
   await saveRemoteFile({ mode: 'local' })
   setRemoteAuth('', null)
   await clearCfAccess()
+  return certificateRemovalFailed
 }
 
 // The server renewed the token (GET /api/me hands one out once the old is past half its life):

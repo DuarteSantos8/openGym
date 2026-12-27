@@ -2,9 +2,34 @@ import { useEffect, useState } from 'react'
 import { dateLocale, t } from '../lib/i18n.js'
 import { testClientCertificate } from '../lib/api.js'
 import { type CertificateInfo, certificateError, certificates, errorCode, systemPicker, usesCertificate } from '../lib/client-certificate.ts'
+import { useUI } from '../store/useUI.js'
 import { Button } from './ui.jsx'
 
 type Props = { server: string, close: () => void, onChange?: () => void, required?: boolean }
+
+// Pairing has already ended. Only retry unbinding the original server.
+export function reportCertificateRemoval(server?: string) {
+  if (!server) return
+  useUI.getState().openSheet((close: () => void) => <RetryRemoval server={server} close={close} />, { locked: true })
+}
+
+function RetryRemoval({ server, close }: Props) {
+  const [busy, setBusy] = useState(false)
+  const retry = async () => {
+    if (busy) return
+    setBusy(true)
+    try { await certificates().clear({ server }) }
+    catch { setBusy(false); return }
+    close()
+  }
+  return <div>
+    <h3>{t('Remove')} · {t('Client certificate (mTLS)')}</h3>
+    <p style={{ overflowWrap: 'anywhere' }}>{server}</p>
+    {!busy && <p role="alert">{t('Something went wrong. Try again.')}</p>}
+    <Button disabled={busy} onClick={retry}>{t('Retry')}</Button>
+    <Button variant="ghost" disabled={busy} onClick={close}>{t('Done')}</Button>
+  </div>
+}
 
 export default function ClientCertificate({ server, close, onChange, required }: Props) {
   const origin = new URL(server).origin

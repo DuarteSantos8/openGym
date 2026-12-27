@@ -44,7 +44,10 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true, isPluginAvailable: name => name === 'ClientCertificate' },
   registerPlugin: name => name !== 'ClientCertificate' ? {} : {
     status: async ({ server }) => ({ configured: h.bindings.has(server) }),
-    clear: async ({ server }) => { h.bindings.delete(server) },
+    clear: async ({ server }) => {
+      if (h.refuse.has('certificate')) throw new Error('Keychain unavailable')
+      h.bindings.delete(server)
+    },
     request: async ({ url, method, body }) => {
       const response = h.server(new URL(url).pathname, method, { body })
       return { status: response.status, body: btoa(await response.text()) }
@@ -180,6 +183,21 @@ it.each(['signOut', 'disconnectServer', 'deleteAccount'])('%s keeps certificate 
   await store.getState()[action]()
   expect(h.bindings.has(BASE)).toBe(action === 'signOut')
   expect(h.bindings.has(BASE + ':8443')).toBe(true)
+})
+
+it.each(['disconnectServer', 'deleteAccount'])('%s finishes locally if the certificate cannot be removed', async action => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.refuse.add('certificate')
+  const result = await store.getState()[action]()
+  expect(readFile('opengym-remote.json')).toEqual({ mode: 'local' })
+  expect(store.getState()).toMatchObject({ ready: true, user: null, sync: { server: null } })
+  expect(store.getState().isGuest()).toBe(true)
+  expect(h.bindings.has(BASE)).toBe(true)
+  expect(result.certificateRemovalFailed).toBe(BASE)
 })
 
 describe('boot when the server refuses the pairing token', () => {

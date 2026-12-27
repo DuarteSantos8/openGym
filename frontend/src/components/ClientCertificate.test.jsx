@@ -11,7 +11,11 @@ vi.mock('@capacitor/core', () => ({
     status: async () => ({ configured: phone.selected }),
     select: async () => { phone.selected = true },
     details: async () => ({ subject: 'Workout phone', issuer: 'Lab CA', expires: phone.expires ?? Date.now() + 86400000 }),
-    clear: async () => { phone.selected = false },
+    clear: async ({ server }) => {
+      phone.cleared = server
+      if (phone.locked) throw new Error('Locked')
+      phone.selected = false
+    },
     request: async ({ url }) => url.endsWith('/api/pair/redeem')
       ? { status: 496, body: btoa('denied') } : { status: 200, body: btoa('{"ok":true}') },
     cancel: async () => {},
@@ -21,7 +25,7 @@ vi.mock('@capacitor/core', () => ({
 vi.stubEnv('VITE_MOBILE', '1')
 const { default: MobileOnboarding, ConnectSheet } = await import('../views/MobileOnboarding.jsx')
 const { default: Modals } = await import('./Modals.jsx')
-const { default: ClientCertificate } = await import('./ClientCertificate.tsx')
+const { default: ClientCertificate, reportCertificateRemoval } = await import('./ClientCertificate.tsx')
 const { useUI } = await import('../store/useUI.js')
 vi.unstubAllEnvs()
 
@@ -90,6 +94,33 @@ it('offers certificate setup separately from Cloudflare Access and enables it on
     await act(async () => root.unmount())
     host.remove()
     useUI.getState().closeAll()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('retries removal for the disconnected origin even if the first retry fails', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  phone.locked = phone.selected = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const retry = () => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Retry')).click())
+  try {
+    await act(async () => root.render(<Modals />))
+    await act(async () => reportCertificateRemoval('https://gym.test:8443'))
+    expect(host.textContent).toContain('https://gym.test:8443')
+    await retry()
+    expect(phone.selected).toBe(true)
+    phone.locked = false
+    await retry()
+    expect(phone.cleared).toBe('https://gym.test:8443')
+    expect(phone.selected).toBe(false)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+    useUI.getState().closeAll()
+    phone.locked = phone.selected = false
     vi.unstubAllGlobals()
   }
 })
