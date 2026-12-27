@@ -55,7 +55,7 @@ public class OpenGymWidgetConfigure extends Activity {
         col.addView(two);
 
         Button done = new Button(this);
-        done.setText(R.string.widget_done);
+        done.setText(word(labels, "done", R.string.widget_done));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.END;
         lp.topMargin = dp(12);
