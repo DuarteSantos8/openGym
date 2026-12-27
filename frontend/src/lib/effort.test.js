@@ -5,7 +5,7 @@ import {
   effortColor, EFFORT_BANDS, EFFORT_PRESETS
 } from './effort.ts'
 import { isoOf } from './format.ts'
-import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
+import { anchorsByWorkout, anchorsForWindow, resolveSetRir } from './recovery.ts'
 
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }
 // One workout on a day, with the sets given. Everything here is a finished set unless a set
@@ -360,16 +360,16 @@ describe('readsRatingsOnly (Stats → Effort, 2026-11-24)', () => {
   })
 })
 
-// EffortCard hands the anchors only the period and the 91 days before it (views/Stats.jsx).
 describe('estimates for a period', () => {
   it('need no workout older than 90 days before it', () => {
-    const all = Array.from({ length: 40 }, (_, i) => W(400 - i * 10, [{ w: 60 + (i * 7) % 25, r: 8 }, { w: 55 + i, r: 5 }]))
-    const read = ws => {
-      const anchors = anchorsByWorkout(ws, { unit: 'kg' })
-      return effortSummary(S(...all), 30, (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), { unit: 'kg' }))
-    }
-    const cut = Date.now() - (30 + 91) * 86400000
-    expect(read(all).est).toBeGreaterThan(0)
-    expect(read(all.filter(w => w.start > cut))).toEqual(read(all))
+    // Lighter every time, so each anchor is the best of 80 days before: outside the period for all of it.
+    const all = Array.from({ length: 40 }, (_, i) => W(400 - i * 10, [{ w: 100 - i, r: 8 }, { w: 90 - i, r: 5 }]))
+    const read = (anchors, days = 30) =>
+      effortSummary(S(...all), days, (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), { unit: 'kg' }))
+    const whole = anchorsByWorkout(all, { unit: 'kg' }), cut = anchorsForWindow(all, 30, { unit: 'kg' })
+    expect(read(whole).est).toBeGreaterThan(0)
+    expect(cut.size).toBeLessThan(whole.size)
+    expect(read(cut)).toEqual(read(whole))
+    expect(read(anchorsForWindow(all, 0, { unit: 'kg' }), 0)).toEqual(read(whole, 0))
   })
 })

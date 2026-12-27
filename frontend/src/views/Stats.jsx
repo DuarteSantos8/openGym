@@ -56,7 +56,7 @@ import {
   hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, rirOf, readsRatingsOnly
 } from '../lib/effort.ts'
-import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.ts'
+import { anchorsForWindow, resolveSetRir } from '../lib/recovery.ts'
 import { Button, Segmented, SelectRow, MultiSelectRow, Row, MenuButton } from '../components/ui.jsx'
 import { keyLiftsOf, keyLiftsFirst, toggleKeyLift, setKeyLifts, KEY_LIFTS_MAX } from '../lib/key-lifts.ts'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -446,14 +446,13 @@ function EffortCard({ S }) {
   const opts = useMemo(() => ({ unit: S.unit, bodyweightKg: profileBodyweightKg(S) }), [S.unit, S.bodyweight])
   // The summary, the weekly curve and the histogram each walk the same sets; a set's reading
   // depends only on the anchors and options, so it is worked out once per set, not three times.
-  // The anchors only when the first estimate asks: a period read from its ratings needs none. A set's
-  // anchor looks 90 days back from its own workout, so that much before the period goes in with it.
+  // The anchors only when the first estimate asks: a period read from its ratings needs none.
   const resolve = useMemo(() => {
     const seen = new WeakMap()
     let anchors = null
     return (s, w, e) => {
       if (seen.has(s)) return seen.get(s)
-      anchors ||= anchorsByWorkout(win ? S.workouts.filter(x => workoutAt(x) > Date.now() - (win + 91) * 86400000) : S.workouts, opts)
+      anchors ||= anchorsForWindow(S.workouts, win, opts)
       const r = resolveSetRir(s, s, e, w, anchors.get(w), opts)
       seen.set(s, r)
       return r

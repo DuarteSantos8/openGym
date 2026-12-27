@@ -296,4 +296,13 @@ describe('the trophy in a list and the one on the set', () => {
     expect(won.flat().length).toBeGreaterThan(2)
     expect(won[3]).not.toContain(BENCH)
   })
+
+  it('follows the 1RM formula you pick, though the log stays the same', () => {
+    // 92 x 10 after 100 x 5: more by Epley (122.7 after 116.7), less by Lombardi (115.8 after 117.5).
+    // The 13 reps are over the cap for an estimate: they only keep this from being a rep or volume record.
+    const S = S0([wo('a', '2026-10-01', [set(100, 5), set(92, 13)]), wo('b', '2026-10-03', [set(92, 10)])])
+    const by = f => recordExercises({ ...S, oneRmFormula: f }, S.workouts[1])
+    expect(by('epley')).toEqual([BENCH])
+    expect(by('lombardi')).toEqual([])
+  })
 })
