@@ -114,7 +114,7 @@ describe('the tab icons and labels', () => {
       // a past workout being edited has no clock running
       act(() => { useStore.getState().update(s => { s.active.editingWorkoutId = 'w1' }, false) })
       expect(label(tabs()[2])).toBe('Edit')
-      expect(tabs()[2].getAttribute('aria-label')).toBe('Edit workout')
+      expect(tabs()[2].getAttribute('aria-label')).toBe('Edit, Workout')
     } finally { vi.useRealTimers() }
   })
 })
