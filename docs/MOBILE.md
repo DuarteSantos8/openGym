@@ -698,7 +698,7 @@ with them; until then the long-press shortcuts are what Android users get.
 
 - Node 22 (the Capacitor 8 CLI needs it)
 - **Android:** Android Studio (bundles the SDK, API 36). Java 21 for Gradle.
-- **iOS:** a Mac with Xcode 26 and CocoaPods (`brew install cocoapods`). A free Apple ID
+- **iOS:** a Mac with Xcode 27.1 or later (macOS Tahoe 26.6 or later) and CocoaPods (`brew install cocoapods`). A free Apple ID
   is enough to run the app on your own iPhone (see below); paid membership is only needed
   for App Store and TestFlight distribution ([APP_STORES.md](APP_STORES.md)).
 
@@ -716,6 +716,19 @@ npx cap open ios            # opens Xcode (Mac only) → set your signing team, 
 `npm run build:mobile` builds the app, puts the 180 px exercise media from `catalogue/media` next
 to it (`scripts/catalogue/stage-media.mjs`) and copies the result into both native projects. Re-run
 it after every web-code change before building natively.
+
+**iPhone Duo:** the app fills both displays when built with the iOS 27.1 SDK. The status bar and
+camera sit beside the page there, so anything `position:fixed` in the stylesheet has to add the side
+insets (`--sal`, `--sar`; `--ctl-l` for something you tap). Held half open, `FoldObserver.swift`
+tells the page where the fold is and the rest timer, sheets and dialogs move past it. The tab bar
+stands in the status column at the side (`lib/tabbar-side.ts`). To try
+it, pick the iPhone Duo simulator in Xcode and use the open, close, rotate and fold buttons in Device
+Hub.
+
+**Any simulator with Xcode 27:** run `ruby ios/ci/simulator-without-mlkit.rb` after `build:mobile`.
+The barcode scanner's library (Google's ML Kit) has no simulator build for Apple silicon, and with it
+in the project Xcode offers no iPhone simulator at all. Run `build:mobile` again before you build for
+a phone: that puts the scanner back.
 
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.
 > Run a plain `npm run build` again before deploying `dist` to a server.

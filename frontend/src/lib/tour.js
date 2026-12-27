@@ -209,20 +209,36 @@ const GAP = 12, EDGE = 16
  * `arrow`: how far in from the card's left edge it points at the hole's middle (null: the card
  * had to sit on the hole and points at nothing).
  */
-export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0 }) {
+export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0, left: sideL = 0, right: sideR = 0 }) {
   const minTop = top + EDGE, maxTop = Math.max(minTop, vh - bottom - EDGE - card.h)
   const clampTop = y => Math.min(maxTop, Math.max(minTop, y))
-  const left = Math.round(Math.min(Math.max(EDGE, vw - EDGE - card.w), Math.max(EDGE, hole ? hole.left + hole.width / 2 - card.w / 2 : (vw - card.w) / 2)))
+  const minLeft = sideL + EDGE
+  const left = Math.round(Math.min(Math.max(minLeft, vw - sideR - EDGE - card.w), Math.max(minLeft, hole ? hole.left + hole.width / 2 - card.w / 2 : (vw + sideL - sideR - card.w) / 2)))
   if (!hole) return { top: Math.round(clampTop((vh - card.h) / 2)), left, side: 'center', arrow: null }
-  const arrow = Math.round(Math.min(card.w - 22, Math.max(22, hole.left + hole.width / 2 - left)))
+  // Past the fold of a half-open iPhone Duo the card can stand well beside the hole, or below a gap:
+  // no arrow then, it would point at something else.
+  const to = hole.left + hole.width / 2 - left
+  // None either on a card that fills the height there is: it scrolls, and Tour.css lets a card with
+  // an arrow spill over its edge.
+  const full = card.h >= Math.floor(vh - top - bottom - 2 * EDGE)
+  const arrow = full || to < -22 || to > card.w + 22 ? null : Math.round(Math.min(card.w - 22, Math.max(22, to)))
   const below = vh - bottom - EDGE - (hole.top + hole.height + GAP)
   const above = hole.top - GAP - minTop
-  if (below >= card.h) return { top: Math.round(hole.top + hole.height + GAP), left, side: 'below', arrow }
+  if (below >= card.h) {
+    const y = hole.top + hole.height + GAP
+    if (vh - bottom - EDGE - Math.max(y, minTop) >= card.h) return { top: Math.round(Math.max(y, minTop)), left, side: 'below', arrow: y < minTop ? null : arrow }
+  }
   if (above >= card.h) return { top: Math.round(hole.top - GAP - card.h), left, side: 'above', arrow }
   return below >= above
     ? { top: Math.round(clampTop(hole.top + hole.height + GAP)), left, side: 'below', arrow: null }
     : { top: Math.round(clampTop(hole.top - GAP - card.h)), left, side: 'above', arrow: null }
 }
+
+/**
+ * Where the cards may start from the top: below the fold of an iPhone Duo stood half open on a
+ * table. A keyboard takes that half, so while it is up the card goes above the fold instead.
+ */
+export const cardTopOf = (top, fold, keyboard) => (keyboard ? top : Math.max(top, fold))
 
 /**
  * The part of an element's box that is on screen (`view`: { top, bottom, vw }, the band between

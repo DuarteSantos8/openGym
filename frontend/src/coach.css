@@ -164,7 +164,7 @@
 /* composer */
 .composer{
   position:fixed;left:0;right:0;bottom:0;z-index:40;
-  padding:8px var(--pad) calc(10px + var(--sab));
+  padding:8px calc(var(--pad) + var(--sar)) calc(10px + var(--sab)) calc(var(--pad) + var(--ctl-l));
   background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px)
 }

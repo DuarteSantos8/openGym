@@ -1,3 +1,4 @@
+import CallKit
 import Capacitor
 import UIKit
 import UserNotifications
@@ -11,6 +12,8 @@ import WebKit
 class MainViewController: CAPBridgeViewController {
     /// The downloaded animation packs, read through Background Assets (AnimationPacksPlugin.swift).
     private let packFiles = AnimationPackSchemeHandler()
+    /// Tells the page where iPhone Duo's fold is while it is half open (FoldObserver.swift).
+    private var foldObserver: UIView?
 
     override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let config = super.webViewConfiguration(for: instanceConfiguration)
@@ -59,11 +62,68 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NfcTagsPlugin())
         bridge?.registerPluginInstance(VoiceBridgePlugin())
         WidgetPreview.runIfAsked()
+        if #available(iOS 27.1, *), let web = webView { foldObserver = FoldObserverView.attach(to: web) }
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         // After loadView has finished: the view is the web view only once it has.
         if ProcessInfo.processInfo.arguments.contains(MainViewController.pendingProbeArgument) {
             DispatchQueue.main.async { [weak self] in self?.showPendingProbe() }
+        }
+    }
+
+    /**
+     * The iPhone Duo closed writes the time and the battery in a block at the top of its right
+     * column, under the island, and the whole block moves down a long way while the island is
+     * taller. iOS tells an app neither how tall that block is nor what another app shows in the
+     * island, but two of the reasons it grows it does tell: the screen being recorded
+     * (UIScreen.isCaptured) and a call going on, a phone call or any app's (CallKit). While one
+     * is, the page gets `island-tall` on its root and the tab bar's icons in that column move down
+     * below the block (index.css body.tabbar-status).
+     */
+    private let calls = CXCallObserver()
+    // What the page last took, nil until it has (and again for each new document, which starts
+    // without the class): set only once the script has run, so a page that was not ready still gets it.
+    private var islandTall: Bool?
+    private var watchingIsland = false
+    private var pageLoads: NSKeyValueObservation?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if !watchingIsland {
+            watchingIsland = true
+            calls.setDelegate(self, queue: .main)
+            for name in [UIScreen.capturedDidChangeNotification, UIApplication.didBecomeActiveNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(reportIsland), name: name, object: nil)
+            }
+            if #available(iOS 17.0, *) {
+                registerForTraitChanges([UITraitSceneCaptureState.self]) { (vc: MainViewController, _: UITraitCollection) in vc.reportIsland() }
+            }
+            // A reload, or the page loading again, is a new document: tell it once it has loaded.
+            pageLoads = webView?.observe(\.isLoading, options: [.new]) { [weak self] web, _ in
+                guard !web.isLoading else { return }
+                DispatchQueue.main.async {
+                    self?.islandTall = nil
+                    self?.reportIsland()
+                }
+            }
+        }
+        reportIsland()
+    }
+
+    private var recording: Bool {
+        if #available(iOS 17.0, *) { return view.traitCollection.sceneCaptureState == .active }
+        return view.window?.windowScene?.screen.isCaptured ?? false
+    }
+
+    @objc private func reportIsland() {
+        let tall = recording || calls.calls.contains { !$0.hasEnded }
+        guard tall != islandTall, let web = webView else { return }
+        web.evaluateJavaScript("document.documentElement.classList.toggle('island-tall',\(tall))") { [weak self] _, error in
+            guard error == nil else { return }
+            self?.islandTall = tall
+            // It may have changed again while the script ran, and that report was compared with the
+            // state before this one: look once more (nothing happens when it is still the same).
+            self?.reportIsland()
         }
     }
 
@@ -108,4 +168,8 @@ class MainViewController: CAPBridgeViewController {
             }
         }
     }
+}
+
+extension MainViewController: CXCallObserverDelegate {
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) { reportIsland() }
 }

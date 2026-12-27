@@ -107,6 +107,19 @@
      the bars does not count them twice. */
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
+  /* The sides: the notch or island of a phone on its side, and iPhone Duo, whose status bar and
+     camera sit beside the page. They are physical and rarely equal (Duo has one side only), so
+     never double one of them. --sas/--sae are the same two as inline start and end. */
+  --sal:env(safe-area-inset-left,0px);
+  --sar:max(env(safe-area-inset-right,0px),var(--native-sar,0px));   /* Android's three-button bar on its side: MainActivity */
+  --sas:var(--sal);--sae:var(--sar);
+  /* iPhone Duo held half open (ios FoldObserver.swift): where the part past the fold starts.
+     --native-fold-x for a fold running top to bottom (like a book), --native-fold-y for one
+     running side to side (stood on a table), --native-fold-w how wide the first one is. All are
+     unset while it is flat or closed, and on every other device. What you tap moves past the fold, the page itself stays where it is:
+     --ctl-l is the left edge the bars, sheets and dialogs keep clear of. */
+  --fold-y:var(--native-fold-y,0px);
+  --ctl-l:max(var(--sal),var(--native-fold-x,0px));
   /* height of the connection indicator under the status bar, 0 while there is none — set by
      components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
@@ -223,6 +236,7 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* Native controls (date and time pickers, scrollbars) follow the theme instead of drawing light on dark. */
 :root{color-scheme:dark}
+:root[dir="rtl"]{--sas:var(--sar);--sae:var(--sal)}
 :root[data-theme="light"]{color-scheme:light}
 html{
   /* 100%, not 16px: the reader's own text size is the root every rem in the type scale grows from (P1). */
@@ -234,6 +248,9 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',Roboto,system-ui,sans-serif;
   font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:var(--ls-body);
   min-height:100vh;min-height:100dvh;overscroll-behavior-y:none;overflow-x:clip;
+  /* everything in the page's flow keeps clear of the sides here; what is position:fixed adds
+     --sal/--sar itself */
+  padding-left:var(--sal);padding-right:var(--sar);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   touch-action:manipulation;
   font-variant-numeric:tabular-nums;
@@ -357,7 +374,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
    out where #app lays out a page, fixed under the current one, at the scroll position it was
    left at (.page-in is moved up by it), hidden until the finger has committed to the swipe. */
 #app > .page.under{
-  position:fixed;top:0;left:0;right:0;bottom:0;z-index:0;overflow:hidden;
+  position:fixed;top:0;left:var(--sal);right:var(--sar);bottom:0;z-index:0;overflow:hidden;
   padding:inherit;max-width:inherit;margin:0 auto;
   visibility:hidden;pointer-events:none;will-change:transform;
 }
@@ -370,7 +387,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
    that say the changes are kept, so a narrow phone gets a third line rather than an ellipsis. */
 .conn-bar{
   position:fixed;inset-inline-start:0;inset-inline-end:0;top:0;z-index:45;
-  padding:var(--sat) var(--pad) 0;
+  padding:var(--sat) calc(var(--pad) + var(--sar)) 0 calc(var(--pad) + var(--sal));
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
@@ -754,7 +771,7 @@ h4.sec{
 #tabbar{
   position:fixed;inset-inline-start:0;inset-inline-end:0;bottom:0;z-index:50;
   display:flex;justify-content:space-around;align-items:flex-end;
-  padding:7px 6px calc(6px + var(--sab));
+  padding:7px calc(6px + var(--sar)) calc(6px + var(--sab)) calc(6px + var(--ctl-l));
   background:var(--bg-el);background:color-mix(in srgb,var(--bg-el) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
   border-top:var(--hair) solid var(--sep-op);
@@ -1771,7 +1788,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (prefers-reduced-motion: reduce){.pp-flash{animation:none;outline:3px solid var(--acc)}.pp-tile{transition:none}}
 .mviewer{
   position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;
-  padding:var(--sat) 0 var(--sab);animation:pop-fade .2s var(--ease);
+  padding:var(--sat) var(--sar) var(--sab) var(--sal);animation:pop-fade .2s var(--ease);
 }
 @keyframes pop-fade{from{opacity:0}to{opacity:1}}
 .mviewer-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;flex:none}
@@ -2304,7 +2321,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    no tab bar (body.no-tabbar, App.jsx), the bar is docked to the bottom edge; anywhere else it
    sits just above the tab bar. */
 #timer{
-  position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
+  position:fixed;left:calc(12px + var(--ctl-l));right:calc(12px + var(--sar));bottom:calc(88px + var(--sab));z-index:60;
   /* nearly opaque: the set rows underneath were reading through the old 82% and made the
      clock hard to pick out mid-set. The blur stays, so it still sits above the page. */
   background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 97%,transparent);
@@ -2370,7 +2387,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    inside it. */
 body.no-tabbar #timer{
   inset-inline-start:0;inset-inline-end:0;bottom:0;
-  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
+  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--ctl-l));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
@@ -2424,15 +2441,20 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sheet{
   position:absolute;inset-inline-start:0;inset-inline-end:0;bottom:0;background:var(--bg-el);
   border-radius:var(--r-xl) var(--r-xl) 0 0;
-  padding:8px 18px calc(20px + var(--sab));
+  padding:8px calc(18px + var(--sar)) calc(20px + var(--sab)) calc(18px + var(--ctl-l));
   /* A tall sheet stops short of the status bar / Dynamic Island: every cap carries the top
      safe-area inset, which the layout viewport does not (viewport-fit=cover). */
-  max-height:90vh;max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)));
+  max-height:90vh;max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(100dvh - var(--fold-y) - 8px));
   /* overflow-y:auto alone makes overflow-x auto as well, so one child wider than the sheet (the
      iOS 27 date input, #809) turned into a sideways scrollbar. A sheet only ever scrolls down. */
   overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:calc(20px + var(--sab));
   animation:sheetup .34s var(--ease);
   overscroll-behavior:contain;touch-action:pan-y;will-change:transform;
+}
+/* A tablet held upright, iPhone Duo's inner display, a phone on its side: the sheet is a column
+   between the insets, not a strip across the whole screen. From 1000px on see the desktop layout. */
+@media (min-width:700px){
+  .sheet{left:var(--ctl-l);right:var(--sar);max-width:640px;margin-inline:auto;padding-left:18px;padding-right:18px}
 }
 /* A sheet with a field (.picker-search) or marked .kb-lift (the connect sheet) stands on the
    keyboard instead of letting the system scroll the pinned page to reach the field: see
@@ -2441,7 +2463,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
      under the notch, hence the inset here too */
-  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
+  /* The fold caps it too, unless a keyboard is up: that takes the half below the fold, and the
+     sheet stands above it (min(1px,…)*9999 lifts the cap then). */
+  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px),calc(100dvh - var(--fold-y) - 8px + min(1px,var(--picker-keyboard-bottom,0px))*9999));
 }
 /* Android 15: the window is not resized for the soft keyboard, the app passes the height it
    covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.js). Every
@@ -2471,9 +2495,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .backup-suggest{padding-block:10px}
 .backup-suggest .lrow-s::first-letter{text-transform:uppercase}
 .center{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:min(84vw,300px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
-  max-height:calc(100dvh - 2*var(--sat) - 24px);overflow-y:auto;
+  position:absolute;left:calc(50% + (var(--ctl-l) - var(--sar)) / 2);top:calc(50% + var(--fold-y) / 2);transform:translate(-50%,-50%);
+  width:min(84vw,300px);max-width:calc(100vw - var(--ctl-l) - var(--sar) - 16px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
+  max-height:calc(100dvh - max(2*var(--sat),var(--fold-y)) - 24px);overflow-y:auto;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
   animation:pop .28s var(--ease);
 }
@@ -3092,7 +3116,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 
 /* --- toast --- */
 #toast{
-  position:fixed;left:50%;transform:translateX(-50%) translateY(6px);
+  position:fixed;left:calc(50% + (var(--ctl-l) - var(--sar)) / 2);transform:translateX(-50%) translateY(6px);
   bottom:calc(96px + var(--sab));z-index:200;
   background:var(--surface-2);background:color-mix(in srgb,var(--surface-2) 88%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
@@ -3103,7 +3127,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
   opacity:0;pointer-events:none;transition:opacity var(--med),transform var(--med) var(--ease);
   /* As wide as its text up to 88vw. Without a width, left:50% left it half the screen to wrap
      in, so a long message stood as a narrow column. */
-  width:max-content;max-width:88vw;text-align:center;
+  width:max-content;max-width:min(88vw,calc(100vw - var(--ctl-l) - var(--sar) - 24px));text-align:center;
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* With an action (Undo): the message, then the button at the end, and the toast takes taps. */
@@ -3124,7 +3148,7 @@ body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
    without one. Visibility goes last on the way out, so a hidden button takes no taps or focus.
    The Halloween decorations live at the top of the screen and on the cards, never down here. */
 #totop{
-  position:fixed;inset-inline-end:max(16px,calc(50vw - 264px));bottom:calc(80px + var(--sab));z-index:45;
+  position:fixed;inset-inline-end:max(calc(16px + var(--sae)),calc(50vw - 264px + (var(--sae) - var(--sas)) / 2));bottom:calc(80px + var(--sab));z-index:45;
   width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
   background:var(--surface-raised);color:var(--acc-ink);border:var(--hair) solid var(--raised-line);
   box-shadow:0 8px 22px -8px rgba(0,0,0,.5);
@@ -4494,7 +4518,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    app, under the sheets (#modal-root, z 100), so a confirm can still open over it. */
 .cp-screen{position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--label);display:flex;justify-content:center;
   overflow-y:auto;overscroll-behavior:contain;outline:none;
-  padding:calc(var(--sat) + 8px) 16px calc(var(--sab) + 16px);
+  padding:calc(var(--sat) + 8px) calc(16px + var(--sar)) calc(var(--sab) + 16px) calc(16px + var(--sal));
   --cp-phase:var(--acc);animation:cp-in 260ms var(--ease)}
 @keyframes cp-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 .cp-body{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100%}
@@ -4947,7 +4971,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
    notch and any connection banner (--conn). The button's own ::before already widens the hit area;
    min-height keeps it at 44 px. Qualified with .btn.sm so it beats `.btn.sm { position: relative }`. */
-.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:calc(16px + var(--sae));z-index:5;min-height:44px;max-width:calc(100vw - var(--sal) - var(--sar) - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
@@ -4973,3 +4997,57 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* ------------------------------------------------ tab bar on the right -- */
+/* A screen wider than it is tall (a phone on its side, a foldable opened; lib/tabbar-side.ts,
+   body.tabbar-side from App.jsx): the tabs stand in a column on the right edge, and the page keeps
+   its whole height. The right edge whatever the language's direction: it is where the thumb
+   holding the phone is. Last in the file, so it wins over the bottom bar. */
+body.tabbar-side{--rail:calc(76px + var(--sar));padding-right:var(--rail)}
+body.tabbar-side #tabbar{
+  left:auto;right:0;top:0;bottom:0;width:var(--rail);transform:none;
+  flex-direction:column;justify-content:center;align-items:stretch;gap:4px;
+  padding:calc(var(--sat) + 8px) calc(var(--sar) + 4px) calc(var(--sab) + 8px) 4px;
+  border:none;border-left:var(--hair) solid var(--sep-op);border-radius:0;box-shadow:none;
+}
+body.tabbar-side #tabbar button{flex:0 1 auto;padding:6px 0}
+body.tabbar-side #tabbar button.start{margin:6px 0}
+body.tabbar-side #app{padding-bottom:calc(24px + var(--sab))}
+body.tabbar-side.resting #app{padding-bottom:calc(96px + var(--sab))}
+body.tabbar-side #timer{bottom:calc(12px + var(--sab));left:calc(12px + var(--ctl-l));right:calc(var(--rail) + 12px)}
+body.tabbar-side #toast{left:calc(50% + (var(--ctl-l) - var(--rail)) / 2);max-width:min(88vw,calc(100vw - var(--ctl-l) - var(--rail) - 24px));bottom:calc(24px + var(--sab))}
+/* the connection bar and the page under an edge swipe end at the rail too */
+body.tabbar-side .conn-bar{padding-right:calc(var(--pad) + var(--rail))}
+body.tabbar-side #app > .page.under{right:var(--rail)}
+body.tabbar-side.resting #toast{bottom:calc(100px + var(--sab))}
+/* Back to top keeps to the page's column, which now ends at the rail: beside the column's edge, and
+   never under the rail on a narrow screen. Physical sides: the rail is on the right in every language. */
+body.tabbar-side #totop,body.tabbar-side.resting #totop{left:auto;right:max(calc(var(--rail) + 16px),calc(50vw + var(--rail) / 2 - 264px))}
+@media (min-width:1000px){
+  body.tabbar-side #totop,body.tabbar-side.resting #totop{right:max(calc(var(--rail) + 16px),calc(50vw + var(--rail) / 2 - 540px + var(--pad)))}
+}
+/* A phone on its side is short: the icons alone, so every tab fits the height. The names stay for
+   VoiceOver and TalkBack (the .vh pattern): display:none would leave the buttons without a name. */
+@media (max-height:480px){
+  body.tabbar-side #tabbar{gap:0}
+  body.tabbar-side #tabbar button > span:not(.tab-ic):not(.cir){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  body.tabbar-side #tabbar button.start .cir{width:44px;height:44px}
+}
+
+/* The right edge is the system's own column, the time and the battery at its top (the iPhone Duo
+   closed, body.tabbar-status from App.jsx): the bar is that column, as wide as it, with the tabs
+   below the status block instead of beside it, and the page gets the width back. */
+body.tabbar-side.tabbar-status{--rail:max(84px,var(--sar))}
+body.tabbar-side.tabbar-status #tabbar{
+  justify-content:flex-start;
+  /* iOS centres the clock and the camera 48px from the edge, not in the middle of the 84px column */
+  padding:max(calc(var(--sat) + 8px),160px) 12px calc(var(--sab) + 8px) 0;
+  transition:padding-top .3s ease;
+}
+/* While the screen records or a call goes on, the island is taller and the time and the battery
+   move down to about 250px (ios MainViewController puts island-tall on the root): the icons go
+   below them, close together so all of them still fit. What another app shows in the island iOS
+   does not tell, and the icons stay up then. */
+html.island-tall body.tabbar-side.tabbar-status #tabbar{gap:0;padding-top:max(calc(var(--sat) + 8px),264px)}
+html.island-tall body.tabbar-side.tabbar-status #tabbar button{padding:3px 0}
+html.island-tall body.tabbar-side.tabbar-status #tabbar button.start{margin:4px 0}

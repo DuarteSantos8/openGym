@@ -288,3 +288,51 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+// How wide the workout is: what FocusView measures, and a resize it hears about.
+function containerWidth(width) {
+  const original = window.HTMLElement.prototype.getBoundingClientRect
+  const observer = globalThis.ResizeObserver
+  const told = new Set()
+  window.HTMLElement.prototype.getBoundingClientRect = function () { return { top: 0, left: 0, bottom: 0, height: 0, right: width, width } }
+  globalThis.ResizeObserver = class { constructor(f) { this.f = f } observe() { told.add(this.f) } unobserve() {} disconnect() { told.delete(this.f) } }
+  return {
+    to(next) { width = next; told.forEach(f => f([])) },
+    restore() { window.HTMLElement.prototype.getBoundingClientRect = original; globalThis.ResizeObserver = observer },
+  }
+}
+
+it('keeps the selected set and focused input when unfolding and folding the demo', () => {
+  const box = containerWidth(350)
+  try {
+    mount({ id: SQUAT, target: { sets: 2, reps: 10 }, sets: [
+      { w: 100, r: 8, done: true }, { w: 105, r: 10, done: false },
+    ] }, { gifSize: 'full' })
+    const load = container.querySelector('.focus-set input')
+    act(() => load.focus())
+    // 519: a window past 550px whose side insets leave too little for two columns
+    for (const [width, wide] of [[835, true], [519, false]]) {
+      act(() => box.to(width))
+      expect(!!container.querySelector('.workout-demo .exmedia')).toBe(wide)
+      expect(container.querySelector('.focus-progress').textContent).toBe('2/2')
+      expect(document.activeElement).toBe(load)
+      expect(container.querySelector('.focus-set input')).toBe(load)
+    }
+  } finally {
+    box.restore()
+  }
+})
+
+it('leaves the demo slot empty on a wide screen when animations are off', () => {
+  const box = containerWidth(835)
+  try {
+    mount({ id: SQUAT, target: { sets: 2, reps: 10 }, sets: [
+      { w: 100, r: 8, done: false },
+    ] }, { gifSize: 'off' })
+    const slot = container.querySelector('.workout-demo')
+    expect(slot).not.toBeNull()
+    expect(slot.children.length).toBe(0)
+  } finally {
+    box.restore()
+  }
+})

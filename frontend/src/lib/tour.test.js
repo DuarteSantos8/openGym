@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   STEPS, FLOWS, TUTORIALS, TUTORIAL_COPY, tourSteps, stepFrom, indexOfStep, readTour, noteStep, markTourDone, markOffered, markResumeAsked,
-  markTutorialDone, tutorialDone, shouldOffer, resumeAt, placeCard, visiblePart, aboveBar, reached, passOver, routeOf,
+  markTutorialDone, tutorialDone, shouldOffer, resumeAt, placeCard, cardTopOf, visiblePart, aboveBar, reached, passOver, routeOf,
   openTour, closeTour, tourState, tourRunning, startTour, tourBack,
 } from './tour.js'
 
@@ -200,6 +200,35 @@ describe('visiblePart', () => {
 })
 
 describe('placeCard', () => {
+  it('stays between side insets that differ (iPhone Duo)', () => {
+    const v = { vw: 466, vh: 678, left: 0, right: 70 }
+    expect(placeCard({ top: 100, left: 380, width: 16, height: 40 }, { w: 300, h: 150 }, v).left).toBeLessThanOrEqual(466 - 70 - 300)
+    expect(placeCard(null, { w: 300, h: 150 }, v).left).toBe(48)
+  })
+  it('stays past the fold of a half-open iPhone Duo, without an arrow at nothing', () => {
+    const book = { vw: 951, vh: 669, left: 496, right: 84 }
+    const beside = placeCard({ top: 100, left: 40, width: 200, height: 50 }, { w: 339, h: 160 }, book)
+    expect(beside).toMatchObject({ left: 512, arrow: null })
+    const table = placeCard({ top: 100, left: 200, width: 200, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 951, top: 496, bottom: 30 })
+    expect(table).toMatchObject({ top: 512, side: 'below', arrow: null })
+  })
+  it('comes back above the fold while a keyboard covers the half below it', () => {
+    expect(cardTopOf(82, 496, false)).toBe(496)
+    const top = cardTopOf(82, 496, true)
+    const p = placeCard({ top: 200, left: 40, width: 300, height: 50 }, { w: 340, h: 160 }, { vw: 669, vh: 560, top })
+    expect(p.top + 160).toBeLessThanOrEqual(560)
+  })
+  it('gives a card as tall as the room no arrow, so it can scroll (Tour.css lets one with an arrow spill)', () => {
+    const arrows = []
+    for (const vh of [220, 300, 400, 560, 700]) for (const top of [0, 59, 82, 200]) {
+      const h = Math.max(120, vh - top - 32)   // Tour.jsx `room`, with a keyboard up
+      for (let y = 0; y < vh; y += 3) for (const height of [12, 44, 90, 200]) {
+        const p = placeCard({ top: y, left: 50, width: 100, height: Math.min(height, vh - y) }, { w: 340, h }, { vw: 669, vh, top })
+        if (p.arrow != null) arrows.push({ vh, top, y, height })
+      }
+    }
+    expect(arrows).toEqual([])
+  })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {
