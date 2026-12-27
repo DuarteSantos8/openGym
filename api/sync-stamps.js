@@ -396,7 +396,9 @@ export function mergeChallenges(a, b) {
 // ones rather than replaced, for a writer that does not stamp. It keeps `coach` as one value it read
 // earlier, so its push dropped every line another device had added since (#779). An Undo's log
 // entry names the snapshot it used, which then stays out.
-export const COACH_CAPS = { chat: 40, log: 50, snapshots: 3 };
+// chat: the Coach's conversation is append-only memory now (core/conversation.js compresses it
+// for the prompt when over budget), so the synced log keeps a long stretch rather than 40 lines.
+export const COACH_CAPS = { chat: 200, log: 50, snapshots: 3 };
 const COACH_NAMESPACE_MAX = 256 * 1024;
 export const snapshotKey = x => (isMap(x) ? (x.id != null ? String(x.id) : `${Number(x.at) || 0}|${x.proposalId ?? ''}`) : null);
 const coachKey = { chat: x => (isMap(x) && x.id != null ? String(x.id) : null), log: x => (isMap(x) && x.id != null ? String(x.id) : null), snapshots: snapshotKey };
@@ -437,11 +439,19 @@ export function mergeCoach(win, other) {
       !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0)));
   }
   for (const [f, max] of Object.entries(COACH_CAPS)) if (Array.isArray(out[f]) && out[f].length > max) out[f] = out[f].slice(-max);
-  let guard = 0;
-  while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
+  // With a 200-line chat cap, a merge of two 100-line histories can be well over the namespace
+  // budget. Keep trimming oldest-first until it fits (or nothing removable is left), not just
+  // for a fixed number of rounds; the last-resort pass lets the remaining small lists go too.
+  for (;;) {
+    if (JSON.stringify(out).length <= COACH_NAMESPACE_MAX) break;
     if (list(out.chat).length > 8) out.chat.shift();
     else if (list(out.snapshots).length > 1) out.snapshots.shift();
     else if (list(out.log).length > 1) out.log.shift();
+    // The newest chat turn is the conversation's memory: emptying the thread does not make room
+    // when it is something else (a big snapshot) that is over target, and loses it either way.
+    else if (list(out.chat).length > 1) out.chat.shift();
+    // Keep the newest Undo snapshot and the newest log line: applying without a way back is
+    // worse than a namespace slightly over its local target.
     else break;
   }
   return out;

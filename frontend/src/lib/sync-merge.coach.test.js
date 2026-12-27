@@ -77,7 +77,8 @@ describe('two devices talking to the Coach', () => {
   it('keeps the newest ones within the caps', () => {
     const S0 = base()
     const many = (prev, wall, tag) => change(prev, wall, s => {
-      for (let i = 0; i < 35; i++) {
+      const n = CHAT_MAX + 5
+      for (let i = 0; i < n; i++) {
         appendChat(s, { id: `${tag}${i}`, role: 'user', kind: 'text', text: 'x', at: wall + i * 2 })
         appendLog(s, { id: `L${tag}${i}`, kind: 'review', at: wall + i * 2 })
       }
@@ -88,9 +89,36 @@ describe('two devices talking to the Coach', () => {
       expect(out.coach.chat).toHaveLength(CHAT_MAX)
       expect(out.coach.log).toHaveLength(LOG_MAX)
       expect(out.coach.snapshots).toHaveLength(SNAPSHOT_MAX)
-      expect(chatIds(out).at(-1)).toBe('b34')                 // the newest stays
+      expect(chatIds(out).at(-1)).toBe(`b${CHAT_MAX + 4}`)      // the newest stays
       expect(chatIds(out)).not.toContain('c0')                 // the oldest goes first
     }
+  })
+
+  it('trims a merged chat until the namespace guard fits', () => {
+    const S0 = base()
+    const big = (tag, wall) => change(S0, wall, s => {
+      s.coach.chat = Array.from({ length: 100 }, (_, i) => ({
+        id: `${tag}${i}`, role: i % 2 ? 'coach' : 'user', kind: 'text', text: 'x'.repeat(2000), at: wall + i
+      }))
+    })
+    const out = mergeStates(big('a', T + 1), big('b', T + 2))
+    expect(JSON.stringify(out.coach).length).toBeLessThanOrEqual(256 * 1024)
+    expect(out.coach.chat.length).toBeLessThan(CHAT_MAX)
+    expect(out.coach.chat.length).toBeGreaterThan(0)
+  })
+
+  it('keeps the newest Undo snapshot when trimming a very large namespace', () => {
+    const A = change(base(), T + 1, s => {
+      s.coach.snapshots = [{
+        at: T, proposalId: 'p1', week: {},
+        routines: [{ id: 'r1', name: 'x'.repeat(300000), ex: [] }]
+      }]
+      s.coach.chat = Array.from({ length: 20 }, (_, i) => ({ id: 'a' + i, role: 'user', kind: 'text', text: 'y'.repeat(2000), at: T + i }))
+    })
+    const B = change(base(), T + 2, s => { s.coach.chat = [{ id: 'b1', role: 'user', kind: 'text', text: 'z', at: T + 10 }] })
+    const out = mergeStates(A, B)
+    expect(out.coach.snapshots).toHaveLength(1)
+    expect(out.coach.snapshots[0].proposalId).toBe('p1')
   })
 
   it('an Undo used on one device is not offered again by the other', () => {

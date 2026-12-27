@@ -434,6 +434,19 @@ describe('snapshots and revert', () => {
     expect(s.coach.snapshots.at(-1).proposalId).toBe('p' + (SNAPSHOT_MAX + 2))
   })
 
+  it('never evicts the last Undo snapshot to fit the namespace target', () => {
+    const s = JSON.parse(JSON.stringify(state()))
+    s.routines = Array.from({ length: 400 }, (_, i) => ({
+      id: 'r' + i, name: 'Routine ' + i,
+      ex: Array.from({ length: 5 }, () => ({ id: '0001', sets: 3, reps: 10, mode: 'reps', note: 'x'.repeat(200) }))
+    }))
+    expect(JSON.stringify(s.routines).length).toBeGreaterThan(256 * 1024)
+    pushSnapshot(s, 'p1', 'Before the plan')
+    expect(canRevert(s)).toBe(true)
+    expect(s.coach.snapshots).toHaveLength(1)
+    expect(revertLast(s)).toBe(true)
+  })
+
   it('reverting with nothing to revert to is a no-op, not a crash', () => {
     const s = JSON.parse(JSON.stringify(state()))
     expect(revertLast(s)).toBe(false)

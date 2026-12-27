@@ -6,7 +6,7 @@ This is a conversation. When they ask you to *do* something (build routines, a w
 
 ## What you have
 
-- `conversation` — the last lines of this chat, oldest first, so "and for legs?" has something to refer to.
+- The chat so far arrives as earlier messages ahead of this payload, oldest first, so "and for legs?" has something to refer to. When the oldest stretch was compressed, a short summary stands in for it.
 - `plan` — their routines and week.
 - `today` — the session running right now, when there is one: its exercises and the sets logged so far. When the question is about "these sets" or "this exercise", it is about this.
 - `window.workouts` — their most recent sessions; the newest carry full sets, older ones are compact. `aggregates` holds the stalls.

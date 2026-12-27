@@ -151,6 +151,34 @@ test('the compatible endpoint: base URL is validated, a keyless endpoint counts 
   } finally { mock.close(); }
 });
 
+test('the admin model list drops the models the models.dev catalog knows take no tools', async () => {
+  const mock = await mockEndpoint(['acme/no-tools', 'acme/tooled', 'acme/unknown']);
+  const { setModelCatalog } = await import('../coach/core/context-window.js');
+  try {
+    // OpenRouter speaks tools at the provider level but serves models that do not: an ask/adapt
+    // loop on one of those would only fail at the provider, so the picker must not offer it.
+    fresh({ provider: 'openrouter', providerOptions: { openrouter: { baseUrl: mock.base } } });
+    const { call } = harness();
+    let r = await call('POST /api/admin/coach/connect', { provider: 'openrouter', type: 'apikey', token: 'sk-or-v1-' + 'a'.repeat(24) });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    setModelCatalog({ openrouter: {
+      'acme/no-tools': { context: 32000, toolCall: false },
+      'acme/tooled': { context: 64000, toolCall: true }
+    } });
+    r = await call('POST /api/admin/coach/models', {});
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.models, ['acme/tooled', 'acme/unknown'], 'known non-tool models are dropped; unknown ones stay');
+    r = await call('GET /api/admin/coach');
+    assert.deepEqual(r.body.knownModels, ['acme/tooled', 'acme/unknown'], 'the status call filters its list too');
+
+    // A provider that never runs the loop keeps its whole list, catalog or not.
+    setModelCatalog({ 'ollama-cloud': { 'acme/no-tools': { context: 8000, toolCall: false } } });
+    fresh({ provider: 'compatible', providerOptions: { compatible: { baseUrl: mock.base } } });
+    r = await call('POST /api/admin/coach/models', {});
+    assert.deepEqual(r.body.models, ['acme/no-tools', 'acme/tooled', 'acme/unknown']);
+  } finally { setModelCatalog(null); mock.close(); }
+});
+
 test('the card does not run a runtime to ask its version when the privilege drop cannot be performed', async () => {
   // `codex --version` is a child process like a job's, and without the drop it would run as this
   // process and see ./data. The job path and the test run refused it; the card's check did not.

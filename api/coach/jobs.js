@@ -125,6 +125,8 @@ function bumpDaily(uid) {
   patchUser(uid, { daily });
   return daily.count;
 }
+// A run counts once here; an ask/adapt run in the agent loop may make up to 8 provider calls
+// (summary + five tool rounds + final + repair), so this is a run cap, not a call cap.
 export function capState(uid) {
   const caps = cfgStore.load().caps || {};
   const rec = readUser(uid);
@@ -410,6 +412,14 @@ async function execute(job) {
 
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+      // history for its messages (core/agent.js). The other kinds ignore both.
+      state: S,
+      // A tool round may happen minutes after the job started: re-read the profile before each
+      // round so a "What the Coach sees" switch turned off while the Coach is thinking is
+      // honoured by the next read (and never lets a tool read past it).
+      stateAt: job.kind === 'ask' || job.kind === 'adapt' ? () => readState(job.uid) : null,
+      history: job.kind === 'ask' || job.kind === 'adapt' ? (S.coach?.chat || []) : null,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
       invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
