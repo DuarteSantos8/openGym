@@ -10,13 +10,13 @@
     "biceps"
   ],
   "category": "strength",
-  "description": "A dumbbell fly with a low path that emphasizes the lower chest.",
+  "description": "A standing dumbbell fly that sweeps the weights from low up to shoulder height.",
   "instructions": [
-    "Lie on a flat bench or stand and hold dumbbells with palms facing each other.",
+    "Stand tall with a dumbbell in each hand at your sides.",
     "Keep a slight bend in your elbows.",
-    "Move the dumbbells in a wide arc.",
-    "Bring them together in front of your lower chest.",
-    "Squeeze your chest.",
+    "Sweep the dumbbells up in an arc in front of you, palms facing each other.",
+    "Stop when they meet at shoulder height.",
+    "Squeeze your chest at the top.",
     "Lower slowly under control."
   ],
   "textSource": "opengym"
