@@ -10,6 +10,7 @@ import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './histo
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
+import { readSession } from './progression.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { EXIDX } from './exercises.ts'
@@ -232,6 +233,15 @@ describe('a session', () => {
     expect(same.target.tm).toBe(40)
     expect(total.target.tm).toBe(80)
     expect(total.sets.at(-1).w).toBe(same.sets.at(-1).w * 2)
+  })
+
+  it('a session at planned row weights is still held to them after a switch', () => {
+    const past = entry(BENCH, [set(30, 5), set(34, 5)], { reps: 5, sets: 2, prog: 'accumulation', ph: 'acc', tm: 40, dbLoad: 'total', rowWeights: [30, 34] })
+    expect(readSession(past).ok).toBe(true)
+    expect(readSession(entryAs(past, 'each'))).toMatchObject({ ok: true, weight: 17 })
+    // One row lighter than planned is short of the plan, in either meaning.
+    const short = { ...past, sets: [set(30, 5), set(30, 5)] }
+    expect([readSession(short).ok, readSession(entryAs(short, 'each')).ok]).toEqual([false, false])
   })
 
   it('keeps today\'s numbers for an exercise that never chose', () => {

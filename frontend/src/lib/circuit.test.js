@@ -230,12 +230,12 @@ describe('the session', () => {
     it('a side ticked by hand before the clock is neither written over nor trimmed', () => {
       const half = { ...row({ w: 10, r: 6 }, { w: 10, r: 6 }) }
       half.sides.L.done = true
-      const entries = [{ id: 'a', target, sets: [half, row({ w: 10, r: 6 }, { w: 10, r: 6 })] }]
+      const entries = [{ id: 'a', target, sets: [half, row({ w: 12, r: 6 }, { w: 12, r: 6 })] }]
       const [st] = stationsOf(entries, [0], c => c.mode)
-      expect(st.base).toBe(1)
-      logStation(entries, st, 0, { reps: 12, w: 10, at: 6 })
+      expect(st).toMatchObject({ base: 1, w: 12 })
+      logStation(entries, st, 0, { reps: 12, w: st.w, at: 6 })
       trimUnlogged(entries, [0])
-      expect(entries[0].sets.map(completedVolumeOf)).toEqual([60, 120])
+      expect(entries[0].sets.map(completedVolumeOf)).toEqual([60, 144])
     })
     it('suggests one more rep for each side', () => {
       const entries = [{ id: 'a', target, sets: [row({ w: 0, r: 6 }, { w: 0, r: 6 }, true)] }]

@@ -412,6 +412,13 @@ describe('day and month in a numeric date (#2188)', () => {
     const b = parseBodyweight('Date,Weight\n12/05/24,80\n12/25/24,79\n', { unit: 'kg' })
     expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
   })
+  it('reads the end of a workout and a Strong measurements file the same way', () => {
+    const { workouts } = parseWorkoutCSV('Title,start_time,end_time,exercise_title,set_index,weight_kg,reps\n'
+      + 'Push,12/05/2024 23:30,12/06/2024 00:20,Bench Press,0,80,5\nPush,12/25/2024 18:00,12/25/2024 19:00,Bench Press,0,80,5\n', { unit: 'kg' })
+    expect(workouts.map(w => [w.d, (w.end - w.start) / 60000])).toEqual([['2024-12-05', 50], ['2024-12-25', 60]])
+    const b = parseBodyweight('Date,Measurement Type,Value,Unit\n12/05/2024,Weight,80,kg\n12/25/2024,Weight,79,kg\n', { unit: 'kg' })
+    expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
   it('puts the measurements of a row on the same day as its weight', () => {
     const b = parseBodyweight('date,weight_kg,waist_cm\n12/05/2024,80,84\n12/25/2024,79,83\n', { unit: 'kg' })
     expect(b.measurements.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
