@@ -24,7 +24,7 @@ describe('MCP localization', () => {
     expect(TOOLS.find(tool => tool.name === 'list_workouts').schema.from.description).toContain('Data iniziale')
     expect(TOOLS.find(tool => tool.name === 'get_week_plan').name).toBe('get_week_plan')
     const weekDescription = TOOLS.find(tool => tool.name === 'get_week_plan').description
-    for (const semantic of ['IN ORDINE', 'prima sessione non completata', '`starts_on`', '`pinned_to`', 'insieme alla sessione del coach']) {
+    for (const semantic of ['`revision`', 'set_coach_week, set_day_plan e set_week_plan', 'expected_revision', '`history: "not_readable"`', 'IN ORDINE', 'prima sessione non completata', '`starts_on`', '`pinned_to`', 'insieme alla sessione del coach']) {
       expect(weekDescription).toContain(semantic)
     }
     expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('form_videos')
@@ -69,6 +69,9 @@ describe('MCP localization', () => {
       "List the workout routines saved in the user's openGym profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets, with the `folder` Plan lists it under (null when in none); `folders` names the folders in use, in Plan's order. Use this to discover the plan structure before diving into a specific routine or today's workout."
     )
     expect(TOOLS.find(tool => tool.name === 'get_week_plan').description).toContain('the first undone one is today')
+    for (const semantic of ['`revision`', 'set_coach_week, set_day_plan and set_week_plan take as expected_revision', '`history: "not_readable"`']) {
+      expect(TOOLS.find(tool => tool.name === 'get_week_plan').description).toContain(semantic)
+    }
     expect(Object.keys(TOOLS.find(tool => tool.name === 'list_workouts').schema)).toEqual(['from', 'to', 'limit'])
     expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('the videos are never shared')
     expect(TOOLS.find(tool => tool.name === 'get_bodyweight').description).toContain('`readings`')

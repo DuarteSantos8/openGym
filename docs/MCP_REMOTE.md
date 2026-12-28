@@ -25,8 +25,9 @@ Without the container `/mcp` answers a JSON 503 saying MCP is not running.
 ## Connect an assistant
 
 1. **Settings → Integrations → API tokens → New token.** Tick what it may see, and Change
-   directly only where you want it to write (Workouts to log sessions, Plans & routines to make
-   and change routines and your own exercises, Body weight to log weigh-ins). Copy the token; it is shown once.
+   directly only where you want it to write (Workouts to log sessions and activities, Plans &
+   routines to make and change routines, your own exercises and the calendar, Body weight to log
+   weigh-ins). Copy the token; it is shown once.
 2. In the assistant, add a custom MCP connector with the address from that page
    (`https://<your host>/mcp`) and the header `Authorization: Bearer ogt_…`.
 
@@ -111,7 +112,8 @@ traffic comes from `160.79.104.0/21` if you allowlist.
 ### Ask it
 
 "Make me three full-body routines with only bodyweight and a pull-up bar", "how did my bench go this
-month", "log today: squats 3x5 at 100 kg". Routines it makes appear in openGym at once and sync to
+month", "log today: squats 3x5 at 100 kg", "plan next week around BJJ on Tuesday and Thursday
+evenings". Routines it makes appear in openGym at once and sync to
 your phone; its writes need a token (or a sign-in) with Change directly for that category.
 
 ## What it serves
@@ -124,18 +126,52 @@ preview writes with `dry_run`, save after the user agrees.
 | Tool | Needs |
 |---|---|
 | list_routines, get_routine, preview_session, get_week_plan, get_programme | Plans: See |
-| list_workouts, get_workout, estimate_1rm, muscle_balance | Workouts: See |
+| list_workouts, get_workout, estimate_1rm, muscle_balance, list_activities, get_recovery | Workouts: See (get_recovery also reads Body weight when it may, to match the app) |
 | search_exercises | Workouts or Plans: See (the library, not your data) |
 | list_favourites | Workouts or Plans: See (the exercises you starred) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
-| log_workout | Workouts: Change directly |
-| create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
+| log_workout, log_activity, update_activity | Workouts: Change directly |
+| create_routine, update_routine, delete_routine, create_exercise, set_coach_week, set_day_plan, set_week_plan | Plans: Change directly |
 | log_bodyweight | Body weight: Change directly |
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
 comes back as a conflict to read again, never a retry against data nobody looked at.
+
+The calendar takes three tools. `set_coach_week` writes a coach week: sessions in order, which
+openGym runs on whatever days you train (the planner's week of [API tokens](API_TOKENS.md)). A
+running week with sessions left, or your own rotation, is replaced only with `replace: true`;
+`end: true` ends the running week, and ending your own rotation needs `replace: true` too. Ending or
+replacing a week clears its sessions pinned to today or later, as the app does for its own
+rotation. That includes a date you set by hand to one of the week's routines, so the answer lists
+every date it clears under `cleared`, in the dry run too. A week that starts
+today counts only workouts started after it was written. `set_day_plan` changes one date the way the
+day sheet does, in any schedule; giving the routines the plan already has clears the change. One
+exception: under a coach week, a token without Workouts cannot see which sessions are done, so it
+stores the routines given as that date's change, which pins them to it. `set_week_plan` changes the
+weekdays of a fixed weekly plan (refused under a coach week or a rotation, and a misspelt weekday
+refuses the whole call). While a programme runs, its schedule is the weekly plan: a change holds
+until the programme ends, when the plan from before it comes back. Neither tool changes a
+programme's stored days, `weekFrom` or a routine edited for one day. Each takes the `revision` `get_week_plan` reads as `expected_revision`.
+
+Activities (a run, a ride, a match) are listed, logged and corrected with `list_activities`,
+`log_activity` and `update_activity`, at most 31 days per list. The same session twice (same day,
+sport, minutes and start) is refused, on a log and on a correction that would make one entry
+another's twin; a correction that leaves those four alone always saves. A distance is rounded to
+10 m and must then be from 0.01 to 999.99 km. Removing an activity stays in the app.
+`log_activity` is not marked idempotent: the same call made again on another day, without a
+`date`, logs a second activity.
+
+`get_recovery` is the recovery view's per-muscle fatigue, activities included, today or run
+forward up to 14 days. With Workouts: See alone, bodyweight sets count against a 75 kg reference,
+as the app does with no weigh-in; the answer then says `bodyweight: "not_readable"` with a
+`bodyweight_note`, and its numbers can differ from the app's. A token without Workouts: See gets
+`history: "not_readable"` and a `history_note` from `get_week_plan` and the three calendar tools,
+since they cannot see which sessions are done.
+
+Dates, and the time a coach week starts counting from, come from the MCP server's local clock. On a
+server set to UTC, "today" can be a day off from yours near midnight.
 
 An exercise the library lacks becomes one of your own through `create_exercise`, or through
 `create_custom` on a routine's exercise: no session is logged to make it. Both are part of the

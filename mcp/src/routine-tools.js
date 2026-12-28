@@ -32,9 +32,10 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
 /**
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back over the
  * revision it read (PUT with baseRev), building again on a conflict. log_bodyweight writes this way too.
- * `exact`: a revision the write must land on, no retry. → the tool's answer.
+ * `exact`: a revision the write must land on, no retry. `reread`: what to read again after a
+ * conflict, [what, tool]. → the tool's answer.
  */
-export async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
+export async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view, reread = ['the routine', 'get_routine'] }) {
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
@@ -55,7 +56,7 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
     const rev = got.body.rev ?? 0
     if (exact != null && rev !== exact) {
-      return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
+      return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read ${reread[0]} again (${reread[1]}), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
     const out = change(S)
@@ -70,7 +71,7 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
       return { saved: true, ...shown, revision: put.body?.rev ?? null }
     }
     if (exact != null) {
-      return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: 'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.' }
+      return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: `Another device saved in between. Nothing was saved: read ${reread[0]} again and ask the user before trying again.` }
     }
     if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
     got = { status: 200, body: { state: put.body.state, rev: put.body.rev, wid: put.body.wid } }

@@ -78,4 +78,59 @@ describe('which tools a scoped token sees', () => {
     expect(toolAllowed('some_new_tool', { workouts: 'apply', plans: 'apply' })).toBe(false)
     expect(toolAllowed('list_routines', {})).toBe(false)
   })
+
+  test('the calendar asks for Plans at Change directly, activities for Workouts (#116)', () => {
+    for (const name of ['set_coach_week', 'set_day_plan', 'set_week_plan']) {
+      expect(toolAllowed(name, { plans: 'apply' }), name).toBe(true)
+      expect(toolAllowed(name, { plans: 'view', workouts: 'view' }), name).toBe(false)
+      expect(toolAllowed(name, { workouts: 'apply', bodyweight: 'apply' }), name).toBe(false)
+    }
+    for (const name of ['log_activity', 'update_activity']) {
+      expect(toolAllowed(name, { workouts: 'apply' }), name).toBe(true)
+      expect(toolAllowed(name, { workouts: 'view', plans: 'view' }), name).toBe(false)
+      expect(toolAllowed(name, { plans: 'apply', bodyweight: 'apply' }), name).toBe(false)
+    }
+    for (const name of ['list_activities', 'get_recovery']) {
+      expect(toolAllowed(name, { workouts: 'view' }), name).toBe(true)
+      expect(toolAllowed(name, { plans: 'apply', bodyweight: 'apply' }), name).toBe(false)
+    }
+  })
+
+  test('a token holding Plans at Change directly and Workouts at See is offered what it can use', async () => {
+    const { buildServer } = await import('../src/server.js')
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
+    const server = buildServer({ scopes: { plans: 'apply', workouts: 'view' } })
+    const client = new Client({ name: 'scope-test', version: '1' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await Promise.all([server.connect(b), client.connect(a)])
+    try {
+      const tools = (await client.listTools()).tools
+      const names = tools.map(x => x.name)
+      for (const n of ['set_coach_week', 'set_day_plan', 'set_week_plan', 'list_activities', 'get_recovery']) expect(names).toContain(n)
+      for (const n of ['log_activity', 'update_activity']) expect(names).not.toContain(n)
+      expect(tools.find(x => x.name === 'set_coach_week').annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false })
+      expect(tools.find(x => x.name === 'get_recovery').annotations).toMatchObject({ readOnlyHint: true })
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  })
+
+  test('log_activity is not marked idempotent: the same call again is another activity (a fresh id, today\'s date)', async () => {
+    const { buildServer } = await import('../src/server.js')
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
+    const server = buildServer({ scopes: { workouts: 'apply' } })
+    const client = new Client({ name: 'scope-test', version: '1' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await Promise.all([server.connect(b), client.connect(a)])
+    try {
+      const tools = (await client.listTools()).tools
+      for (const n of ['log_activity', 'update_activity']) expect(tools.find(x => x.name === n).annotations, n).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false })
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  })
 })

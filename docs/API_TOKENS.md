@@ -46,7 +46,8 @@ The rest of the profile stays as stored, and the change is stamped like any API 
 that moved is a `409` with the current scoped document, never a blind overwrite.
 
 A planner that writes your week (#566) holds Plans at Change directly, reads `/api/token/data`,
-changes `queue` or `routines`, and PUTs it back with the revision it read.
+changes `queue` or `routines`, and PUTs it back with the revision it read. The MCP's
+`set_coach_week` is such a planner ([MCP_REMOTE.md](MCP_REMOTE.md)).
 
 ## Limits and logs
 

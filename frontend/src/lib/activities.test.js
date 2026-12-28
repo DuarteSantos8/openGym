@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
-  activitiesFromStravaExport, isStravaExport, stravaStart, dayActivities,
+  activitiesFromStravaExport, isStravaExport, stravaStart, dayActivities, findActivityDuplicate,
 } from './activities.js'
 import { streakInfo } from './streak.ts'
 import { fatigueOf } from './recovery.ts'
@@ -246,5 +246,32 @@ describe('activities: a Strava archive', () => {
     expect(p.activities).toHaveLength(1)
     expect(parseImport([HEAD, '2,"Nov 2, 2026, 7:00:00 AM",Legs,Weight Training,,1,1,1,3600,0'].join('\n'), { unit: 'kg' }))
       .toEqual({ kind: 'bodyweight', source: 'Strava', bodyweight: [] })
+  })
+})
+
+describe('findActivityDuplicate: the same session logged twice', () => {
+  const S = {
+    activities: {
+      a: { d: '2026-12-08', sport: 'run', min: 45, at: at('2026-12-08', 7), src: 'manual', _ts: 1 },
+      b: { d: '2026-12-08', sport: 'climb', min: 90, src: 'manual', _ts: 1 },
+      gone: { _ts: 2 },
+    },
+  }
+  it('same day, sport, minutes and start', () => {
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'run', min: 45, at: at('2026-12-08', 7) })?.id).toBe('a')
+  })
+  it('another start, length or sport is another session', () => {
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'run', min: 45, at: at('2026-12-08', 18) })).toBe(null)
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'run', min: 30, at: at('2026-12-08', 7) })).toBe(null)
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'ride', min: 45, at: at('2026-12-08', 7) })).toBe(null)
+    expect(findActivityDuplicate(S, { d: '2026-12-09', sport: 'run', min: 45, at: at('2026-12-09', 7) })).toBe(null)
+  })
+  it('two without a start are one session; one with a start is not the one without', () => {
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'climb', min: 90 })?.id).toBe('b')
+    expect(findActivityDuplicate(S, { d: '2026-12-08', sport: 'climb', min: 90, at: at('2026-12-08', 19) })).toBe(null)
+  })
+  it('nothing to compare is no duplicate', () => {
+    expect(findActivityDuplicate(S, null)).toBe(null)
+    expect(findActivityDuplicate({}, { d: '2026-12-08', sport: 'run', min: 45 })).toBe(null)
   })
 })
