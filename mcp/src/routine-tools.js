@@ -15,7 +15,7 @@ import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS } from '../../frontend/src/lib/routine-write.ts'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, MAX_BACKUPS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS } from '../../frontend/src/lib/routine-write.ts'
 import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
 import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
 import { BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from '../../frontend/src/lib/backoff.js'
@@ -132,6 +132,7 @@ const exerciseSchema = z.looseObject({
   warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   hold_sec: z.number().int().min(0).max(REP_HOLD_MAX).optional().describe(`Hold each rep: seconds every rep stops in the position before going back to rest (1 to ${REP_HOLD_MAX}), as rehab plans write "3 × 10, hold 5 s". Rep exercises only. 0 takes it away; omitted, update_routine keeps what the slot has.`),
+  backups: z.array(z.string().min(1).max(120)).max(MAX_BACKUPS).optional().describe(`Planned backup exercises (names or ids, at most ${MAX_BACKUPS}) offered first when swapping mid-workout if the machine is taken. [] clears them; omitted, update_routine keeps the backups the slot had.`),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
@@ -149,7 +150,7 @@ export const createRoutineTool = {
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}, and `increment` for its own weight step. `side: true` plans it per side, with `reps` the total of both sides (8 each side is reps 16); `bodyweight: true` for a bodyweight exercise, where `weight` is the load added. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',
-    'Warm-ups: `warmups` on an exercise, e.g. [{bar: true, reps: 10}, {percent: 50, reps: 5}, {percent: 75, reps: 3}], or "auto" / "none".',
+    'Warm-ups: `warmups` on an exercise, e.g. [{bar: true, reps: 10}, {percent: 50, reps: 5}, {percent: 75, reps: 3}], or "auto" / "none". Backups: `backups` is a list of substitute exercise names or ids (at most 5) shown first when swapping mid-workout.',
     'An exercise the user confirms is not in the library is made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises. A name close to one library exercise is planned as that one, so check the names in the answer.',
     '`folder` files it under that folder in Plan: when the user keeps related routines in a folder (a programme, a training block), put the new one there too, and ask when it is not clear which.',
     'Training max rules, per exercise: {exercise: "squat", policy: "wendler", training_max: 140} runs 5/3/1 (5s, 3s, 5/3/1 with the last set as many reps as possible, then a deload week); policy "accumulation" with reps_min and reps builds reps at a share of the training max, then a few heavy intensification sessions. Top set and back-off: back_off_percent (and back_off_reps). sets_to_failure: "last", "all" or set numbers.',
@@ -179,7 +180,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, warmups, backups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
     '`note` replaces the routine\'s own note and "" clears it; omit it to leave the note as it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',

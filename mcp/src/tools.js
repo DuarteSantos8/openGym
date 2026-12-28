@@ -33,6 +33,7 @@ import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js
 import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
 import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
 import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
+import { cleanBackups } from '../../frontend/src/lib/routine-backups.js'
 import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
@@ -181,6 +182,12 @@ function warmupsOf(S, cfg, mode) {
   return { mode: 'setting', setting: warmupAutoOf(S) }
 }
 
+// Planned backup exercises for a slot (lib/routine-backups.js), as { id, name } pairs. Absent when none.
+function backupsOf(S, cfg) {
+  const ids = cleanBackups(cfg.subs, cfg.id, id => !exOr(id).missing)
+  return ids.length ? ids.map(id => ({ id, name: exerciseOf(id, S).n })) : undefined
+}
+
 /* ---------- the 8 tools ---------- */
 
 /** list_routines — names + counts of each routine in the user's plan. */
@@ -311,6 +318,7 @@ export const getRoutine = {
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
+          backups: backupsOf(S, cfg),
           summary: exLine(cfg, S.unit || 'kg')
         }
       })

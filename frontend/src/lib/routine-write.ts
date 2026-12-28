@@ -19,6 +19,7 @@ import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, ROUTINE_POLICIES, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { tidyFolder, cleanFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
+import { cleanBackupConfigs, MAX_BACKUPS } from './routine-backups.js'
 import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 import { isTmPolicy } from './training-max.ts'
@@ -72,6 +73,9 @@ export interface PlanSlot extends RoutineSlot {
   /** Sets to failure (lib/failure-selection.ts); null and false are the cleared values. */
   lastToFailure?: boolean
   failureSets?: 'all' | number[] | null
+  /** Planned backup exercises (lib/routine-backups.js); [] and {} are the cleared values. */
+  subs?: string[]
+  subCfg?: Record<string, unknown>
 }
 
 export interface PlanRoutine extends Routine {
@@ -119,6 +123,7 @@ export interface RoutineExerciseInput {
   back_off_percent?: unknown
   back_off_reps?: unknown
   sets_to_failure?: unknown
+  backups?: unknown
   [key: string]: unknown
 }
 
@@ -146,6 +151,7 @@ export interface RoutineProblem {
 
 const LB_TO_KG = 0.45359237
 export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, maxPct: OWN_PCT_MAX, maxReps: OWN_REPS_MAX }
+export { MAX_BACKUPS }
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxIncKg: 50, maxIncSec: 600 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -347,6 +353,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   applyRuleFields(S, ex, slot, routine, unit, at, problems)
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
   if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
+  if (ex?.backups != null) applyBackups(S, slot, ex.backups, `${at}.backups`, problems, made)
   return slot
 }
 
@@ -501,6 +508,43 @@ function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: st
   slot.warmup = 'own'
   slot.warmupRows = rows
   delete slot.warmupSets
+}
+
+// Planned backup exercises for a slot (lib/routine-backups.js: `subs`, up to MAX_BACKUPS).
+// Each item resolves by id or name like `exercise` does (including custom exercises made earlier
+// in the same call). Empty list clears existing backups by value (`subs: []`, `subCfg: {}`) so
+// api/sync-stamps.js keepKeys does not put removed keys back; a slot that never had any stays
+// without them. When a subset of existing backups is kept, their own plans in `subCfg` stay too.
+function applyBackups(S: RoutineProfile, slot: PlanSlot, want: unknown, at: string, problems: RoutineProblem[], made: CustomExercise[] = []): void {
+  if (!Array.isArray(want)) { problems.push({ field: at, problem: 'a list of exercise names or ids ([] to clear)' }); return }
+  if (want.length > MAX_BACKUPS) { problems.push({ field: at, problem: `at most ${MAX_BACKUPS} backups per exercise` }); return }
+  const profile = made.length ? { ...S, customEx: [...(S.customEx || []), ...made] } : S
+  const ids: string[] = []
+  let hadError = false
+  want.forEach((item: unknown, k: number) => {
+    const found = resolveExercise(profile, item)
+    if (found.problem) {
+      hadError = true
+      problems.push({ field: `${at}[${k}]`, input: item ?? null, problem: found.problem, ...(found.candidates ? { candidates: found.candidates } : {}) })
+      return
+    }
+    if (found.id === slot.id) {
+      hadError = true
+      problems.push({ field: `${at}[${k}]`, input: item ?? null, problem: 'cannot be the same exercise as the slot itself' })
+      return
+    }
+    if (!ids.includes(found.id!)) ids.push(found.id!)
+  })
+  if (hadError) return
+  if (ids.length) {
+    slot.subs = ids
+    if (slot.subCfg && typeof slot.subCfg === 'object') {
+      slot.subCfg = cleanBackupConfigs(slot.subCfg, ids)
+    }
+  } else {
+    if ('subs' in slot) slot.subs = []
+    if ('subCfg' in slot) slot.subCfg = {}
+  }
 }
 
 // The slots a list of described exercises stands for. With `old` (an edit), each exercise named

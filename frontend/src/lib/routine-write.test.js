@@ -505,3 +505,71 @@ describe('the routine note (#1742)', () => {
     expect(r.problems.map(p => p.field)).toEqual(['note'])
   })
 })
+
+describe('planned backup exercises (subs)', () => {
+  test('create resolves names and ids, deduplicates, and leaves empty [] without a key', () => {
+    let r = createRoutine(base(), {
+      name: 'Chest',
+      exercises: [{ exercise: '0025', backups: ['0289', '0047', '0289'] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0289', '0047'])
+
+    r = createRoutine(base(), { name: 'Chest 2', exercises: [{ exercise: '0025', backups: [] }] })
+    expect(r.problems).toBeUndefined()
+    expect('subs' in r.routine.ex[0]).toBe(false)
+  })
+
+  test('update keeps backups when omitted, prunes subCfg when narrowed, and clears by value with []', () => {
+    const S = base()
+    S.routines[0].ex[0] = {
+      ...S.routines[0].ex[0],
+      subs: ['0289', '0047'],
+      subCfg: { '0289': { sets: 4, reps: 10 }, '0047': { sets: 3, reps: 8 } },
+    }
+    // Omitted: stays untouched
+    let r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', sets: 4 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0289', '0047'])
+    expect(r.routine.ex[0].subCfg).toEqual({ '0289': { sets: 4, reps: 10 }, '0047': { sets: 3, reps: 8 } })
+
+    // Narrowed: drops removed backup's subCfg, keeps remaining
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', backups: ['0289'] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0289'])
+    expect(r.routine.ex[0].subCfg).toEqual({ '0289': { sets: 4, reps: 10 } })
+
+    // Cleared: written as empty values so sync keepKeys does not put them back
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', backups: [] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual([])
+    expect(r.routine.ex[0].subCfg).toEqual({})
+  })
+
+  test('refuses self, unknown exercise, non-list, and more than 5 backups', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: '0025', backups: ['0025'] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].backups[0]'])
+
+    r = createRoutine(base(), { name: 'B', exercises: [{ exercise: '0025', backups: ['totally nonexistent lift xyz'] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].backups[0]'])
+
+    r = createRoutine(base(), { name: 'C', exercises: [{ exercise: '0025', backups: '0289' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].backups'])
+
+    r = createRoutine(base(), { name: 'D', exercises: [{ exercise: '0025', backups: ['0289', '0047', '0308', '0009', '0198', '0861'] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].backups'])
+  })
+
+  test('resolves a custom exercise from the profile or made earlier in the same call', () => {
+    const S = { ...base(), customEx: [{ id: 'c-press', n: 'Floor Press Custom', custom: true, bp: 'chest' }] }
+    const r = createRoutine(S, {
+      name: 'Custom',
+      exercises: [
+        { exercise: 'Special Machine Press', create_custom: true, body_part: 'chest' },
+        { exercise: '0025', backups: ['c-press', 'Special Machine Press'] },
+      ],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[1].subs).toEqual(['c-press', r.created[0].id])
+  })
+})
