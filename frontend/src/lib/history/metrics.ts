@@ -61,6 +61,12 @@ export function completedRepsOf(set: SetRow | null = {}): number {
   return set?.done === true ? Math.max(0, Number(set.r) || 0) : 0
 }
 
+/**
+ * A row (or a side of one) logged with 0 reps: ticked, but nothing was lifted, so its weight is no
+ * best and no record. Reps left out altogether (old records) say nothing either way.
+ */
+export const isZeroReps = (row: { r?: unknown } | null | undefined): boolean => row?.r != null && row.r !== '' && Number(row.r) === 0
+
 /** Best load from completed work rows, with a guarded reps-only legacy topW fallback. */
 
 export function bestWeightForEntry(entry: EntryLike = {}): number {
@@ -76,6 +82,7 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
   // completed work rows gave. Without any, every completed work row counts (timed holds can carry
   // an added load too). One walk over the rows, since lists and Stats ask this for every entry.
   let onReps = false
+  let nothingLifted = false
   const modeOfRow = modeReader(target)
   const fold = (row: { w?: unknown } | null | undefined) => {
     const weight = Number(row?.w)
@@ -93,15 +100,17 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
     const reps = modeOfRow(set) === 'reps'
     if (onReps && !reps) continue
     if (reps && !onReps) { onReps = true; best = 0; hasUsableWeight = false }
-    if (isSideSet(set)) {
-      if (set.sides.L.done === true) fold(set.sides.L)
-      if (set.sides.R.done === true) fold(set.sides.R)
-    } else fold(set)
+    for (const x of isSideSet(set) ? [set.sides.L, set.sides.R].filter(side => side.done === true) : [set]) {
+      if (reps && isZeroReps(x)) nothingLifted = true
+      else fold(x)
+    }
   }
 
   // A real completed row, including an explicit zero for an unloaded bodyweight set, always
   // wins. A manual topW is only useful for old records whose rows did not carry a usable load.
   if (hasUsableWeight) return best
+  // Every rep row says 0 reps: a topW saved from them is no best either.
+  if (nothingLifted) return 0
 
   const workRows = sets.filter(s => phaseForSet(s) === 'work')
   const parentMode = modeForSet({}, target)
