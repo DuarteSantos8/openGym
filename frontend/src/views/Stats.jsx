@@ -770,7 +770,7 @@ export default function Stats() {
   // A sprint, or anything else done over a distance and never with a weight: its progress is the
   // metres, as a pull-up's is the reps (repsOnly below). A loaded carry is charted by its weight.
   const curDistance = useMemo(() => curMode === 'distance' && !xw.some(w =>
-    metricDataOf(w, curEx, meant).rows.some(s => s.w > 0)), [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+    entriesForExercise(w, curEx).some(en => bestWeightForEntry(en) > 0)), [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
   // A pull-up or a push-up carries no weight, so its "best weight" is 0 — and dropping every
   // zero point left the card reading "No data yet" for exercises with a full history behind
   // them (issue #5). When nothing in an exercise's history was ever loaded, the progress IS
