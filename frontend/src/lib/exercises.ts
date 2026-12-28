@@ -611,6 +611,11 @@ export function searchExercises<E extends Exercise>(list: E[], query: string | n
   const tokens = queryTokens(query)
   if (!tokens.length) return list
   resetNearCache()
+  // A plan file or a share link names an exercise only by its catalogue id ("0579"), so a bare
+  // number that is one leads the results (#2323). The whole id only: "45" stays the 45° leg press.
+  const id = tokens.length === 1 && /^\d+$/.test(tokens[0]!) ? canonicalExId(tokens[0]!) : null
+  const byId = id && list.find(e => e.id === id)
+  if (byId) return [byId, ...rankByRelevance(list.filter(e => e !== byId && matchTokens(e, tokens, new Set())), tokens)]
   const fuzzy = new Set(tokens.filter(tok => !list.some(e => hits(corpusOf(e), tok))))
   return rankByRelevance(list.filter(e => matchTokens(e, tokens, fuzzy)), tokens)
 }
