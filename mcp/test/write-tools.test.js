@@ -3,7 +3,7 @@
 // with the write is log-workout.e2e.test.js; the arithmetic is frontend/src/lib/log-workout.test.js.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
-import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.js'
+import { logWorkout, WRITE_LIMIT, writeLimitOf, _resetWriteWindow } from '../src/write-tools.js'
 import { apiBase, apiConfig } from '../src/api-client.js'
 import { _seedStateForTests } from '../src/state.js'
 
@@ -265,6 +265,24 @@ describe('limits and the trail a write leaves', () => {
     expect(err.message).not.toContain('—')
     expect(api.gets).toBe(gets)
     expect(api.puts).toHaveLength(WRITE_LIMIT)
+  })
+
+  test('MCP_WRITES_PER_HOUR overrides the hourly write cap, and invalid values fall back to WRITE_LIMIT', async () => {
+    expect(writeLimitOf({})).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: '' })).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: '0' })).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: '-5' })).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: '2.5' })).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: 'abc' })).toBe(WRITE_LIMIT)
+    expect(writeLimitOf({ MCP_WRITES_PER_HOUR: ' 60 ' })).toBe(60)
+
+    const env = { ...api.env, MCP_WRITES_PER_HOUR: '2' }
+    expect((await call(day(1), env)).logged).toBe(true)
+    expect((await call(day(2), env)).logged).toBe(true)
+    const err = await call(day(3), env).catch(e => e)
+    expect(err.code).toBe('ERATE')
+    expect(err.message).toContain('2 workouts')
+    expect(api.puts).toHaveLength(2)
   })
 
   test('dry runs and duplicates are not saves and do not use the budget up', async () => {

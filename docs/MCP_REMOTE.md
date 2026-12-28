@@ -173,6 +173,7 @@ A field a write tool does not know is not applied, and the answer names it in `i
 | `MCP_PATH` | `/mcp` | path it answers on |
 | `MCP_ALLOWED_ORIGINS` | `ORIGIN` | browser origins allowed, comma separated |
 | `BASE_PATH` | empty | the subpath prefix, for the sign-in pointer of the 401 |
+| `MCP_WRITES_PER_HOUR` | 20 | writes an hour per token (in-memory per process) before write tools return an `ERATE` tool error; guards against a looping client (raise with care, as every write triggers a full profile sync) |
 
 The web container reads `MCP_BACKEND` (`mcp`) and `MCP_PORT` (3100) to find it.
 

@@ -14,7 +14,7 @@ import { z } from 'zod'
 import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { savesOf, WRITE_LIMIT } from './write-tools.js'
+import { savesOf, writeLimitOf } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS } from '../../frontend/src/lib/routine-write.ts'
 import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
 import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
@@ -40,7 +40,8 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
   const paths = profilePaths(cfg)
   const now = Date.now()
   const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
-  if (!dryRun && saves.length >= WRITE_LIMIT) throw fail('ERATE', `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`)
+  const limit = writeLimitOf(env)
+  if (!dryRun && saves.length >= limit) throw fail('ERATE', `already ${limit} saves in the last hour, the most this takes in one go; nothing was saved`)
   const me = await apiFetch(cfg, paths.me, opts)
   const uid = me.body?.user?.id
   if (typeof uid !== 'string' || !uid) throw fail('EAPI', `the openGym server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`)

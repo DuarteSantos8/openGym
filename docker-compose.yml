@@ -98,3 +98,5 @@ services:
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.
       - BASE_PATH=${BASE_PATH:-}
+      # Per-token hourly save cap in the MCP server (in-memory per process, default 20; api TOKEN_WRITES_PER_HOUR also applies).
+      - MCP_WRITES_PER_HOUR=${MCP_WRITES_PER_HOUR:-}
