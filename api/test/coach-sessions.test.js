@@ -306,3 +306,20 @@ test('DELETE removes the trash copies trim left behind', () => {
   sessions.remove(u, sid);
   assert.deepEqual(fs.readdirSync(path.join(dir, 'trash')).filter(n => n.startsWith(sid)), []);
 });
+
+
+test("hasAnswerFor: an ask turn's assistant reply is found by its turn id", () => {
+  const u = 'answer-for-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  assert.equal(sessions.hasAnswerFor(u, sid, 't1'), false);
+  sessions.append(u, sid, [
+    { type: 'response_item', payload: { id: 'u-t1', turn_id: 't1', type: 'message', role: 'user', content: [{ type: 'input_text', text: 'q' }], at: 1, kind: 'text' } }
+  ]);
+  assert.equal(sessions.hasAnswerFor(u, sid, 't1'), false, 'a user line is not the answer');
+  sessions.append(u, sid, [
+    { type: 'response_item', payload: { id: 'a-t1', turn_id: 't1', type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'answer' }], at: 2, kind: 'text' } }
+  ]);
+  assert.equal(sessions.hasAnswerFor(u, sid, 't1'), true);
+  assert.equal(sessions.hasAnswerFor(u, sid, 't2'), false);
+  assert.equal(sessions.hasAnswerFor(u, 'no-such-session', 't1'), false);
+});

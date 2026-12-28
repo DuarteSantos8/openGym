@@ -224,6 +224,14 @@ export function append(uid, sid, rows) {
 }
 
 /** `readForModel(uid, sid)` — chat-shaped entries for the loop (after the compacted boundary). */
+/** Whether this turn's assistant reply is already in the session (an ask's answer row). */
+export function hasAnswerFor(uid, sid, turnId) {
+  const s = readSession(uid, sid);
+  if (!s) return false;
+  return s.lines.some(l => l.type === T.ITEM && l.payload && l.payload.role === 'assistant'
+    && l.payload.turn_id === turnId && contentText(l.payload.content));
+}
+
 export function modelHistory(uid, sid) {
   const s = readSession(uid, sid);
   return s ? modelEntries(s.lines) : [];

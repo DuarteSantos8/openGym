@@ -525,6 +525,10 @@ async function execute(job) {
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;
+    // The client shows an ask from the session's response_item and acknowledges it right away.
+    // If that write failed (disk full, a deleted file), say so on the pending: the client then
+    // shows `answer` itself instead of acknowledging an answer nobody can see.
+    const answerUnwritten = !!sid && kind === 'ask' && !sessions.hasAnswerFor(job.uid, sid, job.turnId);
     const pending = {
       id: job.id,
       kind,
@@ -540,6 +544,7 @@ async function execute(job) {
       ...(kind === 'ask' || kind === 'adapt' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
       ...(kind !== job.kind ? { from: job.kind } : {}),
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),
+      ...(answerUnwritten ? { answer_unwritten: true } : {}),
       ...attempt.result
     };
     return finish(job, { outcome: 'ready', pending });

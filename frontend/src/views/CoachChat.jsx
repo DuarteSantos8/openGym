@@ -164,21 +164,30 @@ export default function CoachChat() {
   // shows it pending cannot write it twice — and the server is told it was read.
   useEffect(() => {
     if (!pending || pending.kind !== 'ask' || job) return
+    // In server mode the answer is normally a response_item in the session: wait for the
+    // session read before acknowledging the pending, or the thread could switch over without
+    // the reply it was just told to forget.
+    if (serverMode && sessionMsgs === null) return
+    const answerEntry = {
+      role: 'coach', kind: 'text', text: String(pending.answer || ''), pid: pending.id,
+      ...(Array.isArray(pending.actions) && pending.actions.length ? { actions: pending.actions.slice(0, 6) } : {}),
+      ...(Array.isArray(pending.sources) && pending.sources.length ? { sources: pending.sources.slice(0, 8) } : {})
+    }
     // Server mode: the answer is already a response_item in the session file (the loop's
     // transcript, actions and sources included); only the state-chat modes write it here.
+    // `answer_unwritten` means the server could not store that row: show the answer anyway.
     if (!serverChat) {
       update(s => {
         if ((s.coach?.chat || []).some(m => m.pid === pending.id)) return
         // What it offered to do and the pages it read ride on the line (components/CoachActions.jsx).
-        appendChat(s, {
-          role: 'coach', kind: 'text', text: String(pending.answer || ''), pid: pending.id,
-          ...(Array.isArray(pending.actions) && pending.actions.length ? { actions: pending.actions.slice(0, 6) } : {}),
-          ...(Array.isArray(pending.sources) && pending.sources.length ? { sources: pending.sources.slice(0, 8) } : {})
-        })
+        appendChat(s, answerEntry)
       })
+    } else if (pending.answer_unwritten) {
+      setSessionMsgs(prev => [...(prev || []), { id: 'ans-' + pending.id, ...answerEntry, at: Date.now() }])
+      appendSessionUiMessage(answerEntry).then(r => { if (r) reloadSession() }).catch(() => {})
     }
     resolvePending({ id: pending.id, accepted: ['ask'] }).catch(() => {}).finally(() => refresh())
-  }, [pending?.id, !!job])
+  }, [pending?.id, !!job, sessionMsgs === null, serverChat])
 
   // A card decided here that the server still lists (its resolve was lost, say offline): the same
   // answer again, when the chat opens or the server's card changes. The id keeps a late one harmless.

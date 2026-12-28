@@ -131,6 +131,17 @@ describe('the Coach chat', () => {
     }
   })
 
+  it('server mode: an answer the server could not store is shown as a line instead of being dropped', async () => {
+    coachSessionMessages.mockResolvedValue([{ id: 'sm1', role: 'user', kind: 'text', text: 'q', at: 1 }])
+    try {
+      await mount({ id: 'a1', kind: 'ask', answer: 'Recovered answer.', answer_unwritten: true })
+      expect(container.textContent).toContain('Recovered answer.')
+      expect(appendSessionUiMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'Recovered answer.' }))
+    } finally {
+      coachSessionMessages.mockResolvedValue(null)
+    }
+  })
+
   it('server mode: a compacted marker says earlier messages were compressed, without a summary', async () => {
     coachSessionMessages.mockResolvedValue([
       { id: 'cmp1', role: 'coach', kind: 'compacted', text: '', at: 1 },
