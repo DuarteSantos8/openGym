@@ -295,6 +295,23 @@ describe('get_routine', () => {
 /* ---------- get_week_plan ---------- */
 
 describe('get_week_plan', () => {
+  test('carries the profile revision, the plan tools\' expected_revision', () => {
+    _seedStateForTests({ ...S, _rev: 7 })
+    expect(call('get_week_plan').revision).toBe(7)
+    _seedStateForTests({ ...S, _rev: undefined })
+    expect(call('get_week_plan').revision).toBe(null)
+  })
+
+  test('a token that reads Plans only (no workouts) still reads a running coach week', () => {
+    const { workouts, ...plansOnly } = S
+    const id = (S.routines || [])[0]?.id
+    _seedStateForTests({ ...plansOnly, _rev: 8, queue: { ids: [id], since: Date.now() - 1000, startsOn: FAKE_TODAY_ISO, label: 'W1' } })
+    const r = call('get_week_plan')
+    expect(r.revision).toBe(8)
+    expect(r.coach_week).toMatchObject({ kind: 'coach' })
+    expect(r.coach_week.sessions[0]).toMatchObject({ routine_id: id, state: expect.stringMatching(/^(next|later)$/) })
+  })
+
   test('reports each weekday in getDay() order (Sunday=0 … Saturday=6) with names', () => {
     const r = call('get_week_plan')
     expect(r.weekdays.length).toBe(7)

@@ -401,8 +401,11 @@ export const getWeekPlan = {
   description: t('tool_get_week_plan'),
   schema: {},
   handler: () => {
-    const S = getState()
-    if (!S) return noState()
+    const got = getState()
+    if (!got) return noState()
+    // Defensive: a read through the api always holds a workouts list (state.js fills one in), but a
+    // document without one (a stored null, a test seed) reads as nothing done, not a throw in lib/queue.ts.
+    const S = Array.isArray(got.workouts) ? got : { ...got, workouts: [] }
     const today = new Date()
     const isoToday = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0')
     const todayWd = today.getDay()
@@ -436,6 +439,8 @@ export const getWeekPlan = {
     })
     return {
       today: isoToday,
+      // What set_coach_week, set_day_plan and set_week_plan take as expected_revision.
+      revision: typeof S._rev === 'number' ? S._rev : null,
       today_routine_id: todayIds[0] ?? null,
       today_routine_name: todayIds.length ? nameOf(todayIds[0]) : null,
       today_routine_ids: todayIds,
