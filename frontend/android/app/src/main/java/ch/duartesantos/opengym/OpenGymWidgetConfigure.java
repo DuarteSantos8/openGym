@@ -10,6 +10,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -190,7 +191,7 @@ public class OpenGymWidgetConfigure extends Activity {
 
     private void mark(TextView tab, boolean on) {
         tab.setSelected(on);
-        tab.setBackground(on ? round(getColor(R.color.widget_raised), 9) : null);
+        tab.setBackground(ringed(on ? getColor(R.color.widget_raised) : Color.TRANSPARENT, 9));
         tab.setTextColor(getColor(on ? R.color.widget_text : R.color.widget_text_2));
     }
 
@@ -287,10 +288,20 @@ public class OpenGymWidgetConfigure extends Activity {
         return OpenGymWidgetProvider.contrast(accent, Color.BLACK) >= OpenGymWidgetProvider.contrast(accent, Color.WHITE) ? Color.BLACK : Color.WHITE;
     }
 
-    private Drawable round(int color, int radius) {
+    private GradientDrawable round(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    /** A fill that takes a ring in the accent while the keyboard or a D-pad is on it. */
+    private Drawable ringed(int color, int radius) {
+        GradientDrawable focused = round(color, radius);
+        focused.setStroke(dp(2), OpenGymWidgetProvider.readableOn(accent, getColor(R.color.widget_bg)));
+        StateListDrawable d = new StateListDrawable();
+        d.addState(new int[]{android.R.attr.state_focused}, focused);
+        d.addState(new int[0], round(color, radius));
         return d;
     }
 
