@@ -100,7 +100,9 @@ export function dayRoutines(S, iso, today) {
   // pin on a session done since counts as no pin (pinState), so it must not fall through to it.
   const pinned = known.has(ov) && pinState(S, ov, today, iso) !== 'done';
   if (iso !== today && !pinned && queueLiveOn(S, iso)) {
-    const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
+    // A weekday keeps a routine that is in the queue too, as in the app. It gives way only on the
+    // queue's own day: today, or startsOn while that is still ahead (lib/history/day-plan.ts).
+    const queued = new Set(iso > today && iso === S.queue.startsOn ? S.queue.ids : []);
     return weekIdsOn(S, iso).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
   }
   const first = effectiveRoutineId(S, iso, today);

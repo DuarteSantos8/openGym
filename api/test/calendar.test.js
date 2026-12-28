@@ -88,7 +88,7 @@ test('a rotation: the old weekday plan of its routines is on no day, running or 
 
 // #2008: a calendar app showed the loop's next session on each of the last seven days as well.
 test('a rotation or coach week: the next session is today, never on the days gone by', () => {
-  const Q = { ...S, week: { 1: ['c', 'a'] }, dayPlan: {}, workouts: [], queue: { ids: ['a', 'b'], startsOn: '2026-10-20', since: 1 } };
+  const Q = { ...S, week: { 1: ['c'] }, dayPlan: {}, workouts: [], queue: { ids: ['a', 'b'], startsOn: '2026-10-20', since: 1 } };
   assert.deepEqual(dayRoutines(Q, '2026-11-04', '2026-11-04'), ['a']);
   for (const d of ['2026-10-29', '2026-11-01', '2026-11-03']) assert.deepEqual(dayRoutines(Q, d, '2026-11-04'), [], d);
   assert.deepEqual(dayRoutines(Q, '2026-11-02', '2026-11-04'), ['c'], 'a weekday routine outside the queue keeps its day');
@@ -103,6 +103,19 @@ test('a rotation or coach week: the next session is today, never on the days gon
   assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-06': 'a' } }, '2026-11-06', '2026-11-04'), []);
   // a combined pick of a past day keeps what is left of it
   assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-03': 'c' }, dayPlanIds: { '2026-11-03': ['c', 'b'] } }, '2026-11-03', '2026-11-04'), ['c', 'b']);
+});
+
+// The app's own day plan (effectiveRoutineIds) hides a queued routine's weekday on the queue's day alone.
+test('a coach week: a weekday that holds a queued routine shows it, but on the day the queue speaks for', () => {
+  const Q = { ...S, week: { 1: ['c', 'a'], 3: ['b', 'c'] }, dayPlan: {}, workouts: [], queue: { ids: ['a', 'b'], startsOn: '2026-10-20', since: 1 } };
+  assert.deepEqual(dayRoutines(Q, '2026-11-02', '2026-11-04'), ['c', 'a'], 'a Monday gone by');
+  assert.deepEqual(dayRoutines(Q, '2026-11-09', '2026-11-04'), ['c', 'a'], 'a Monday to come');
+  assert.deepEqual(dayRoutines(Q, '2026-11-03', '2026-11-04'), [], 'a day with no weekday plan stays empty');
+  assert.deepEqual(dayRoutines(Q, '2026-11-04', '2026-11-04'), ['a'], 'today is the next session');
+  // a coach week that starts next Monday: that day is the queue's, the Monday after is the weekday's
+  const waiting = { ...Q, queue: { ...Q.queue, startsOn: '2026-11-09' } };
+  assert.deepEqual(dayRoutines(waiting, '2026-11-09', '2026-11-04'), ['c']);
+  assert.deepEqual(dayRoutines(waiting, '2026-11-16', '2026-11-04'), ['c', 'a']);
 });
 
 test('text and folding by the rules', () => {
