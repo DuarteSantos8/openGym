@@ -1198,6 +1198,21 @@ const moveRowRefs = (idx, from, to) => mapRowRefs(idx, i => {
   const left = i > from ? i - 1 : i
   return left >= to ? left + 1 : left
 })
+/** A change the watch makes to the running workout (App.jsx, lib/watch-sync.ts `edit`). A set it adds
+ *  or takes out moves the rows below, and a running rest or hold with them. Returns whether it changed. */
+export function editFromWatch(fn) {
+  const idsOf = () => (useStore.getState().S.active?.entries || []).map(e => (e.sets || []).map(x => x.sid))
+  const before = idsOf()
+  let ok = false
+  useStore.getState().update(s => { ok = !!fn(s) })
+  if (!ok) return ok
+  const after = idsOf()
+  before.forEach((ids, idx) => mapRowRefs(idx, i => {
+    const at = ids[i] ? after[idx]?.indexOf(ids[i]) : -1
+    return at >= 0 ? at : i
+  }))
+  return ok
+}
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
 export function setNumberAt(sets, i) {

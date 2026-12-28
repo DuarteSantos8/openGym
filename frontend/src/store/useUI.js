@@ -493,8 +493,9 @@ export const useUI = create((set, get) => ({
   },
   // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
   // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the set the watch ticked
-  // (`owner`: { forIdx, forSet }), or else for the exercise on screen.
+  // to `endsAt` from here; with none running (or its Ready), one starts. It is the rest of the set
+  // the watch ticked (`owner`: { forIdx, forSet }); without one it stays whose it was, or is the
+  // exercise's on screen.
   // One that would end now is over.
   alignRest(endsAt, owner) {
     const now = Date.now()
@@ -510,7 +511,7 @@ export const useUI = create((set, get) => ({
       bookRestEnd(endsAt, t.total, t.kind)
       return
     }
-    const { paused, ...rest } = tm
+    const { paused, ...rest } = { ...tm, ...owner }
     const total = Math.max(tm.total || left, left)
     pageHiddenAt = document.hidden ? Date.now() : null
     set({ timer: { ...rest, left, total, endsAt } })

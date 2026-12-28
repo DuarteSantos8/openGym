@@ -77,7 +77,7 @@ import PermissionSteps from './views/PermissionSteps.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
-import Workout from './views/Workout.jsx'
+import Workout, { editFromWatch } from './views/Workout.jsx'
 import { lazyView as lazyViewOf } from './components/LazyView.jsx'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
@@ -556,7 +556,7 @@ export default function App() {
         return ok
       },
       // A set the watch's set menu added or took out (lib/watch-sync.js addWatchSet, removeWatchSet).
-      edit: fn => { let ok = false; useStore.getState().update(s => { ok = !!fn(s) }); return ok },
+      edit: editFromWatch,
       // "Keep going" on a watch's "Still training?": the phone stops asking too (lib/forgotten-phone.js).
       stillHere: at => keepGoing(at),
       // Ticks from the watch are the workout screen's to apply: it opens, and drains the queue.

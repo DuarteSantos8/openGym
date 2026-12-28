@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout, { editFromWatch } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
@@ -224,7 +224,8 @@ it('gives a rest that only shows Ready to the set the watch ticks next', () => {
   expect(timer()).toBeNull()
 })
 
-it('knows the set of a rest the watch started for a row taken out here', async () => {
+// A linked watch: its events reach the workout as in the app (App.jsx).
+async function withWatch(run) {
   // The tests before this one leave the time of their last rest, which is later than this one's tick.
   _resetWatchSync()
   _setWatchPluginForTest({
@@ -235,20 +236,55 @@ it('knows the set of a rest the watch started for a row taken out here', async (
   await act(async () => { stop = await startWatchSync({ useStore, useUI }) })
   const unbind = bindWatchAppActions({
     ensureSet: (where, fields) => useStore.getState().update(s => { ensureWatchSet(s, where, () => null, fields) }),
+    edit: editFromWatch,
   })
-  try {
-    mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
-    later(5)
-    act(() => { applyEvents([{ id: 'e1', type: 'setDone', wid: 'w1', exId: '0043', entryIdx: 1, setIdx: 2, sid: 'gone', w: 20, r: 5, at: Date.now(), restEnd: Date.now() + 60_000 }], useStore.getState) })
-    expect(doneOf(1)).toEqual([false, false, true])
-    expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 2 })
-    tick(5)
-    expect(doneOf(1)).toEqual([false, false, false])
-    expect(timer()).toBeNull()
-  } finally {
+  try { run(ev => act(() => { applyEvents([{ wid: 'w1', at: Date.now(), ...ev }], useStore.getState) })) } finally {
     unbind()
     stop?.()
     _resetWatchSync()
     _setWatchPluginForTest(null)
   }
+}
+const withIds = (e, ids) => ({ ...e, sets: e.sets.map((s, i) => ({ ...s, sid: ids[i] })) })
+
+it('knows the set of a rest the watch started for a row taken out here', () => withWatch(send => {
+  mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
+  later(5)
+  send({ id: 'e1', type: 'setDone', exId: '0043', entryIdx: 1, setIdx: 2, sid: 'gone', w: 20, r: 5, restEnd: Date.now() + 60_000 })
+  expect(doneOf(1)).toEqual([false, false, true])
+  expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 2 })
+  tick(5)
+  expect(doneOf(1)).toEqual([false, false, false])
+  expect(timer()).toBeNull()
+}))
+
+it('gives a rest that is running to the set the watch started a new one for', () => {
+  mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
+  tick(3)
+  later(5)
+  tick(0)
+  later(5)
+  act(() => watch.setDone(1, 0, { at: Date.now(), restEnd: Date.now() + 60_000 }))
+  expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 0 })
+  tick(0)
+  expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 0 })
+  tick(3)
+  expect(timer()).toBeNull()
 })
+
+it('keeps the rest with its set when the watch takes out or adds a set above it', () => withWatch(send => {
+  mount([{ id: '0025', ...withIds(reps(4), ['a', 'b', 'c', 'd']) }])
+  tick(1)
+  tick(2)
+  later(5)
+  send({ id: 'e1', type: 'removeSet', sid: 'a' })
+  expect(doneOf(0)).toEqual([true, true, false])
+  expect(timer()).toMatchObject({ forIdx: 0, forSet: 1 })
+  send({ id: 'e2', type: 'addSet', sid: 'n', exId: '0025', entryIdx: 0, after: 'b' })
+  expect(doneOf(0)).toEqual([true, false, true, false])
+  expect(timer()).toMatchObject({ forIdx: 0, forSet: 2 })
+  tick(0)
+  expect(timer()).toMatchObject({ forSet: 2 })
+  tick(2)
+  expect(timer()).toBeNull()
+}))

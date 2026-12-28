@@ -169,7 +169,7 @@ export function watchTickRest ({ before = null, timer = null, at = null, restEnd
  * Does `step` (watchTickRest's, or a watch's `rest` event: { skip: at }, { align }, { end }) to
  * the phone's rest through the timer's own actions (`ui`: the store/useUI.js store, or the
  * simulator's), and, unless it kept what was there, stamps the rest with `at` for workout `wid`.
- * `owner`: the set the watch ticked, whose rest it is when none ran here.
+ * `owner`: the set the watch ticked, whose rest it is when it ends with the watch's.
  */
 export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now(), owner }: { wid?: string | null; at?: number | null; owner?: RestOwner } = {}): void {
   if (!ui?.getState) return
