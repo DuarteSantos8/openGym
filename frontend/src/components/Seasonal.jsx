@@ -44,7 +44,7 @@ export function SeasonalLayer({ hidden = false }) {
   }, [id])
   if (!id || !LOADERS[id]) return null
   const { Layer } = modOf(id)
-  return <LayerBoundary><Suspense fallback={null}><Layer hidden={hidden} fresh={firstVisible} workout={hidden && inWorkout} /></Suspense></LayerBoundary>
+  return <LayerBoundary key={id}><Suspense fallback={null}><Layer hidden={hidden} fresh={firstVisible} workout={hidden && inWorkout} /></Suspense></LayerBoundary>
 }
 
 /** One piece of decoration in a view: `spot` names where ('home-hero', 'home-streak', ...).
@@ -56,7 +56,7 @@ export function SeasonDeco({ spot, workout = false }) {
   const id = workout && !inWorkout ? null : season
   if (!id || !LOADERS[id]) return null
   const { Deco } = modOf(id)
-  return <LayerBoundary><Suspense fallback={null}><Deco spot={spot} /></Suspense></LayerBoundary>
+  return <LayerBoundary key={id}><Suspense fallback={null}><Deco spot={spot} /></Suspense></LayerBoundary>
 }
 
 /** Opens something of a theme's from outside it (Settings → Seasonal themes → Advent calendar):
