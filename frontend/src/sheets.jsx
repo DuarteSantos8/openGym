@@ -2315,10 +2315,10 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
               ...options.map(p => ({ value: p, label: t(POLICY_NAME[p]) }))]} />
         </div>
         <div className="small dim" style={{ marginBottom: active === 'off' ? 18 : 10 }}>
-          {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active])}
+          {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active === 'triple' && setsOnClock(c) ? 'double' : active])}
         </div>
       </>}
-    {weightless && active !== 'off' && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
+    {weightless && active !== 'off' && !setsOnClock(c) && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
     {(active !== 'off' || backoff) && (!weightless || climbsRange(active) || active === 'triple') && <div className="row cfgrow" style={{ marginBottom: 18 }}>
       {/* Under a training-max rule the step is the grid every share of the TM rounds to (and what
           "Add each cycle" starts from), so it says that (QA 1.4.7). */}

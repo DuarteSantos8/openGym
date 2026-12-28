@@ -73,13 +73,17 @@ describe('exercise settings: triple progression', () => {
 
   it('in a circuit the rounds are the sets, so there is no ceiling to set', () => {
     const triple = { prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 8, sg: 'g' }
-    expect(labels(open({ ...triple, sgCircuit: { mode: 'circuit', rounds: 3 } }))).not.toContain('Sets up to')
+    const circuit = open({ ...triple, sgCircuit: { mode: 'circuit', rounds: 3 } })
+    expect(labels(circuit)).not.toContain('Sets up to')
+    expect(circuit.textContent).not.toContain('a set is added')
     expect(labels(open({ ...triple, sgCircuit: { mode: 'amrap', cap: 600 } }))).toContain('Sets up to')
   })
 
   it('in a circuit bodyweight work is not promised an added set', () => {
     const bw = { bodyweight: true, weight: 0, repsMax: 12, sg: 'g' }
-    expect(open({ ...bw, sgCircuit: { mode: 'circuit', rounds: 3 } }).textContent).not.toContain('a set is added')
+    const circuit = open({ ...bw, sgCircuit: { mode: 'circuit', rounds: 3 } }).textContent
+    expect(circuit).not.toContain('a set is added')
+    expect(circuit).not.toContain('then sets')
     expect(open({ ...bw, sgCircuit: { mode: 'amrap', cap: 600 } }).textContent).toContain('a set is added')
   })
 
