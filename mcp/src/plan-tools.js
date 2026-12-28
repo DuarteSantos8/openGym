@@ -11,6 +11,9 @@ import { isoDate, getWeekPlan } from './tools.js'
 import { localUid, withProfile, currentProfile } from './state.js'
 import { writePlan } from './routine-tools.js'
 import { queueOf, queueRemaining } from '../../frontend/src/lib/queue.ts'
+import { setDayPick } from '../../frontend/src/lib/day-pick.ts'
+import { dayPickFor, weeklyRoutineIds, effectiveRoutineIds, dayOverridden } from '../../frontend/src/lib/history.ts'
+import { dayEditedIds } from '../../frontend/src/lib/day-edit.ts'
 
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 const plusDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return localIso(d) }
@@ -22,9 +25,18 @@ export const COACH_WEEK_MAX = 14
 const WAIT_DAYS = 28
 const LABEL_MAX = 40
 const REREAD = ['the plan', 'get_week_plan']
+// A date planned further ahead than a year is a slip of the year.
+const AHEAD_DAYS = 366
+const nameOf = (S, id) => list(S.routines).find(r => r && r.id === id)?.name ?? null
 // A routine given twice is refused the same way in all three calendar tools.
 const REPEATED = 'a routine id is given twice: give each routine once'
 const repeated = ids => new Set(ids).size !== ids.length
+// A key the change emptied goes back as its empty value, never left out: the server keeps a key a
+// writer leaves out (api/tokens.js mergeScoped, api/sync-stamps.js keepUnknown), and a stale
+// dayPlanIds list counts again once its first id is the date's dayPlan again (lib/day-pick.ts).
+function keepCleared(had, S, keys) {
+  for (const k of keys) if (had.has(k) && !(k in S)) S[k] = {}
+}
 
 // What the library's readers need, whatever the token may read: a plans-only token gets no
 // workouts, and the coach week's done rule walks them (an unknown history reads as nothing done).
@@ -104,4 +116,64 @@ export const setCoachWeekTool = {
   },
 }
 
-export const PLAN_TOOLS = [setCoachWeekTool]
+/** One date's plan `p.plan` into `S` (mutated), as the day sheet stores it, or { problems }. */
+export function setDayPlan(S, p, today) {
+  const iso = p.date
+  if (iso < today) return problem('date', 'a past day: its plan changes nothing now. Log what was done instead (log_workout, log_activity).')
+  if (iso > plusDays(today, AHEAD_DAYS)) return problem('date', 'at most a year ahead')
+  let pick
+  if (p.plan === 'rest') pick = 'rest'
+  else if (p.plan === 'clear') pick = null
+  else {
+    const ids = list(p.plan)
+    if (!ids.length) return problem('plan', 'routine ids from list_routines, "rest" or "clear"')
+    if (repeated(ids)) return problem('plan', REPEATED)
+    const missing = unknownIds(S, ids)
+    if (missing.length) return problem('plan', `no routine with id ${missing.join(', ')}: use the ids list_routines gives`)
+    pick = dayPickFor(readable(S), iso, ids, today)
+  }
+  const had = new Set(Object.keys(S))
+  setDayPick(S, iso, pick)
+  keepCleared(had, S, ['dayPlanIds'])
+  return { date: iso, what: `day ${iso}` }
+}
+
+const dayView = (S, iso, today) => {
+  const R = readable(S)
+  const ids = effectiveRoutineIds(R, iso, today)
+  return {
+    day: {
+      date: iso, routine_ids: ids, routine_names: ids.map(id => nameOf(R, id)), rest: !ids.length,
+      changed_for_this_day: dayOverridden(R, iso, today),
+      weekly_plan: weeklyRoutineIds(R, iso, today).map(id => nameOf(R, id)),
+      // Routines whose exercises the user changed for this date only ("Edit for this day",
+      // lib/day-edit.ts), as get_week_plan's edited_for_day: they start that day as edited.
+      ...(() => { const e = dayEditedIds(R, iso).filter(id => ids.includes(id)); return e.length ? { edited_for_day: e } : {} })(),
+    },
+  }
+}
+
+export const setDayPlanTool = {
+  name: 'set_day_plan',
+  description: [
+    'Change what one date holds, as the app\'s day sheet does, whatever the schedule (weekly plan, coach week or rotation): routine ids (list_routines) to train that day, several for a combined day; "rest" for a rest day; "clear" to go back to the plan.',
+    'Giving the routines the plan already has for that day clears the change. A coach-week session given a date is pinned to it: the week then runs its other sessions on the other days.',
+    'Today or later, at most a year ahead. Read get_week_plan first and pass its revision as expected_revision; dry_run: true shows the day without saving.',
+  ].join(' '),
+  schema: {
+    date: isoDate().describe('YYYY-MM-DD of the day to change: today or later.'),
+    plan: z.union([z.enum(['rest', 'clear']), z.array(z.string().min(1)).min(1)]).describe('Routine ids for that day, each once, in the order they are done; "rest"; or "clear" to go back to the plan.'),
+    expected_revision: z.number().int().min(0).optional().describe('The revision get_week_plan read: if the profile moved since, nothing is saved and you get a conflict to read again.'),
+    dry_run: z.boolean().optional(),
+  },
+  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+    const today = localIso(new Date())
+    return writePlan({
+      env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null, reread: REREAD,
+      change: S => setDayPlan(S, p, today),
+      view: (S, out) => dayView(S, out.date, today),
+    })
+  },
+}
+
+export const PLAN_TOOLS = [setCoachWeekTool, setDayPlanTool]
