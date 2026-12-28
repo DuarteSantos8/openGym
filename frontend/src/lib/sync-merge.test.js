@@ -1163,6 +1163,26 @@ describe('settings and plan days keep the change made last', () => {
     }
   })
 
+  it('does not bring back a claim the source copy itself had already released', () => {
+    const start = base({ _ts: 100, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: { 'device-a': 2026 } })
+    const fromB = clone(start)
+    fromB.wrapped = { phone: null, opened: [2025] }
+    fromB.wrappedPhones = {}
+    fromB._ts = 200
+    stampEdits(start, fromB, 200)
+    // A opens its recap after B's release. Its wrapped object is newer than its own claim edits,
+    // but its copy still names the released year; that must not become a legacy claim again.
+    const fromA = clone(start)
+    fromA.wrapped = { phone: 2026, opened: [2025, 2026] }
+    fromA._ts = 300
+    stampEdits(start, fromA, 300)
+    for (const m of [mergeStates(fromA, fromB), mergeStates(fromB, fromA)]) {
+      expect(m.wrappedPhones).toEqual({})
+      expect(m.wrapped.phone).toBeNull()
+      expect(m.wrapped.opened).toEqual([2025, 2026])
+    }
+  })
+
   it('a later change of the same day wins, a removal included', () => {
     const a = onA()
     const next = clone(a)

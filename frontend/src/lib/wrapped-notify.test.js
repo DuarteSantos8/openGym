@@ -890,6 +890,22 @@ describe('syncWrappedNotification', () => {
     expect(store.S.wrapped.phone).toBeNull()
   })
 
+  it('takes over an old ownerless alarm without leaving a legacy claim after disconnect', async () => {
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: null }
+    const { store, update } = makeStore(state({ wrapped: { phone: 2026 } }))
+    store.user = { id: 'first' }
+    expect(await syncWrappedNotification(update, nov)).toBe('schedule')
+    expect(cap.scheduled[0].extra).toEqual({
+      wrapped: 2026, owner: 'first', device: 'device-a', legacy: 2026,
+    })
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(await releaseWrappedNotification(update, nov)).toBe(true)
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    ackWrappedNotificationRelease()
+  })
+
   it('finishes a claim release after a cancel succeeded but its write did not', async () => {
     let writes = 0
     const { store } = makeStore(state({ workouts: [], wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } }))

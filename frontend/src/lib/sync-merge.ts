@@ -1023,10 +1023,12 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
       // newest-claim rule as newestClaimYear), so a valid newer claim is never downgraded.
       const source = editSources.wrapped || n
       const legacyYear = Number.isInteger(wrapped.phone) ? wrapped.phone as number : null
-      const sourceMap = isMap(source.wrappedPhones)
+      const sourceClaims = isMap(source.wrappedPhones) ? source.wrappedPhones : null
       const scalarStamp = Number(isMap(source.edited) ? source.edited.wrapped : 0) || 0
       const scalarOnlyUpdate = scalarStamp > 0 && scalarStamp > latestClaimEdit(source)
-      if (legacyYear != null && (!sourceMap || scalarOnlyUpdate) && !Object.values(claims).includes(legacyYear)) {
+      const sourceHoldsYear = sourceClaims != null && Object.values(sourceClaims).includes(legacyYear)
+      if (legacyYear != null && !sourceHoldsYear && (sourceClaims == null || scalarOnlyUpdate)
+        && !Object.values(claims).includes(legacyYear)) {
         const held = claims[LEGACY_CLAIM]
         claims[LEGACY_CLAIM] = Number.isInteger(held) ? Math.max(held as number, legacyYear) : legacyYear
       }

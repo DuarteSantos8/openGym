@@ -128,7 +128,11 @@ const legacyYearOf = S => {
 const legacyOwnedByAlarm = (S, alarm, owner) => {
   const legacy = legacyYearOf(S)
   const extra = alarm?.extra
-  if (legacy == null || extra?.wrapped !== legacy || (extra?.owner ?? null) !== owner) return null
+  if (legacy == null || extra?.wrapped !== legacy) return null
+  // An alarm from before owners carries neither `owner` nor `device`; on this phone it can only
+  // be the one backing this profile's shared claim. Accept it even when the account now has an id.
+  const oldOwnerless = extra?.owner == null && !Object.hasOwn(extra ?? {}, 'device')
+  if (!oldOwnerless && (extra?.owner ?? null) !== owner) return null
   if (extra && Object.hasOwn(extra, 'device')) {
     return extra.legacy === legacy && (extra.device ?? null) === (deviceId() ?? null) ? legacy : null
   }
