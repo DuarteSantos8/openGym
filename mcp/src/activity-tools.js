@@ -123,8 +123,15 @@ const KM_RANGE = `from 0.01 to ${KM_MAX - 0.01} km, rounded to 10 m`
 const shown = (S, id, unit) => activityView({ id, ...readActivity(S.activities[id]) }, unit)
 // findActivityDuplicate compares day, sport, minutes and start strictly, so it is only ever given
 // what readActivity made of the entry (minutes rounded and capped, the start a number), the same
-// shape activitiesOf reads the stored ones in. `except` is the entry being corrected.
-const duplicateOf = (S, a, except) => findActivityDuplicate(except == null ? S : { activities: Object.fromEntries(Object.entries(S.activities).filter(([id]) => id !== except)) }, a)
+// shape activitiesOf reads the stored ones in. The tools read and write a start to the minute
+// (HH:MM), while a health import keeps its seconds: both sides are compared to the minute, or a
+// session listed at 06:00 and logged again would not match its stored 06:00:30. `except` is the
+// entry being corrected.
+const toMinute = a => (a?.at ? { ...a, at: Math.floor(a.at / 60000) * 60000 } : a)
+const duplicateOf = (S, a, except) => {
+  const kept = Object.entries(isMap(S.activities) ? S.activities : {}).filter(([id]) => id !== except)
+  return findActivityDuplicate({ activities: Object.fromEntries(kept.map(([id, x]) => [id, toMinute(readActivity(x)) || x])) }, toMinute(a))
+}
 const duplicate = dup => ({ problems: [{ field: 'activity', activity_id: dup.id, problem: `already logged as ${dup.id}: the same day, sport, minutes and start. Nothing was saved; a second session that day needs its own start time.` }] })
 
 /** A new activity `p` into `S` (mutated), as the activity sheet logs one, or { problems }. */

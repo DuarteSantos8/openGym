@@ -155,6 +155,16 @@ describe('log_activity', () => {
     expect(s.puts).toHaveLength(0)
   })
 
+  test('a start stored with seconds, as a health import keeps it, matches the minute the tools list and take', async () => {
+    const imported = { h1: { d: '2026-12-08', sport: 'run', min: 45, at: at('2026-12-08', 6) + 30123, src: 'hc', _ts: 3 } }
+    const { s, env, fetchImpl } = stub({ unit: 'kg', activities: imported })
+    const listed = read({ unit: 'kg', activities: imported }, () => listActivities.handler({})).activities[0]
+    expect(listed.start).toBe('06:00')
+    const r = await logActivity.handler({ sport: 'run', minutes: 45, start: listed.start }, { env, fetchImpl })
+    expect(r.problems?.[0]).toMatchObject({ field: 'activity', activity_id: 'h1' })
+    expect(s.puts).toHaveLength(0)
+  })
+
   test('a future day or start, and a sport the app does not know, are refused', async () => {
     const { s, env, fetchImpl } = stub({ unit: 'kg', activities: {} })
     expect((await logActivity.handler({ sport: 'run', minutes: 30, date: '2026-12-09' }, { env, fetchImpl })).problems[0].field).toBe('date')
