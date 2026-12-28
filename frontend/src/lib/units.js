@@ -161,11 +161,17 @@ const convertersFor = (S, from, to) => {
   return { convOf, incOf }
 }
 
+// A slot's planned backups can carry a plan of their own (`subCfg`, lib/routine-backups.js), each
+// for its own exercise, so each converts the way that exercise does.
+const withBackupPlans = (cfg, { convOf, incOf }, units) => (cfg?.subCfg && typeof cfg.subCfg === 'object' && !Array.isArray(cfg.subCfg)
+  ? { ...cfg, subCfg: Object.fromEntries(Object.entries(cfg.subCfg).map(([id, c]) => [id, mapTargetWeights(c, convOf(id), null, incOf(id), units)])) }
+  : cfg)
+
 /** Routine slots (`ex`) from one unit to the other; the same list when there is nothing to do. */
 export function convertSlots(S, ex, from, to) {
   if (from === to) return ex
-  const { convOf, incOf } = convertersFor(S, from, to)
-  return ex.map(cfg => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id), { from, to }))
+  const conv = convertersFor(S, from, to), units = { from, to }
+  return ex.map(cfg => withBackupPlans(mapTargetWeights(cfg, conv.convOf(cfg?.id), null, conv.incOf(cfg?.id), units), conv, units))
 }
 
 // The dates edited on their own (lib/day-edit.ts) hold routine slots too, and say which unit they
@@ -194,10 +200,16 @@ export function relabelStateUnit(S, to) {
 export function convertStateUnit(S, to) {
   const from = S.unit || 'kg'
   if (from === to) return S
-  const { convOf, incOf } = convertersFor(S, from, to)
+  const conv = convertersFor(S, from, to)
+  const { convOf, incOf } = conv
   const units = { from, to }
-  const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id), units)
-  const convTarget = cfg => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id), units)
+  const convEntry = e => {
+    const out = mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id), units)
+    if (out?.target?.subCfg) out.target = withBackupPlans(out.target, conv, units)
+    if (out?.planned?.subCfg) out.planned = withBackupPlans(out.planned, conv, units)
+    if (out?.dayEdit?.plan?.subCfg) out.dayEdit = { ...out.dayEdit, plan: withBackupPlans(out.dayEdit.plan, conv, units) }
+    return out
+  }
   const bw = v => convertBodyWeight(v, from, to)
   // A session carries its body weight of the day and a cached total volume; History rows, the
   // detail header, the month calendar and the heatmap tooltips read those rather than summing
@@ -227,7 +239,7 @@ export function convertStateUnit(S, to) {
   // switching back finds the old list as you left it. The dumbbell list (S.dumbbells) and your
   // bars (S.barDefaults) are kept per unit the same way. The load kinds (S.loadKind) and what a
   // dumbbell weight means (S.dbLoad) hold no weight.
-  if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({ ...r, ex: (r.ex || []).map(convTarget) }))
+  if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({ ...r, ex: convertSlots(S, r.ex || [], from, to) }))
   // The exercises of a date edited on its own (lib/day-edit.ts) are routine slots too.
   if (S.dayEdits) out.dayEdits = switchDayEdits(S, to, true)
   if (Array.isArray(S.workouts)) out.workouts = S.workouts.map(convSession)
