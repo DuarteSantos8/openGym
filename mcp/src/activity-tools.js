@@ -10,7 +10,10 @@ import { isoDate, withCustomsIndexed, scopeReads } from './tools.js'
 import { getState } from './state.js'
 import { muscleName } from './labels.js'
 import { t } from './i18n.js'
-import { SPORT_LABEL, activitiesOf } from '../../frontend/src/lib/activities.js'
+import { writePlan } from './routine-tools.js'
+import { SPORTS, SPORT_LABEL, ACTIVITY_MIN_MAX, TITLE_MAX, activitiesOf, readActivity, withActivity, findActivityDuplicate } from '../../frontend/src/lib/activities.js'
+import { NOTE_MAX } from '../../frontend/src/lib/history.ts'
+import { uid } from '../../frontend/src/lib/format.ts'
 import { profileFatigue, profileBodyweightKg } from '../../frontend/src/lib/profile-fatigue.ts'
 import { fatigueStateOf, fatigueRecoveryMs } from '../../frontend/src/lib/recovery-view.js'
 
@@ -49,7 +52,7 @@ export function activityView(a, unit) {
 
 export const listActivities = {
   name: 'list_activities',
-  description: 'List the user\'s activities, sport outside the gym (a run, a ride, a climbing night, a match), from `from` to `to`, at most 31 days, newest first: date, sport, minutes, distance, start time, title, note and `source` (manual, or the health store or import it came from). They tire the muscles they use in the recovery model (get_recovery) unless `activity_recovery` is false, and add no sets. `revision` is what update_activity takes as expected_revision.',
+  description: 'List the user\'s activities, sport outside the gym (a run, a ride, a climbing night, a match), from `from` to `to`, at most 31 days, newest first: date, sport, minutes, distance, start time, title, note and `source` (manual, or the health store or import it came from). They tire the muscles they use in the recovery model (get_recovery) unless `activity_recovery` is false, and add no sets. `revision` is what log_activity and update_activity take as expected_revision.',
   schema: {
     from: isoDate().optional().describe('Inclusive start date YYYY-MM-DD. Defaults to six days before `to`.'),
     to: isoDate().optional().describe('Inclusive end date YYYY-MM-DD. Defaults to today.'),
@@ -108,4 +111,151 @@ export const getRecovery = {
   },
 }
 
-export const ACTIVITY_TOOLS = [listActivities, getRecovery]
+const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const problem = (field, text) => ({ problems: [{ field, problem: text }] })
+const atOf = (d, start) => new Date(`${d}T${start}:00`).getTime()
+const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM, 24 h')
+// readActivity keeps a distance under 1000 km, rounded to 10 m, and drops one that is not: a
+// distance that rounds to nothing or to 1000 km is a slip, said rather than dropped.
+const KM_MAX = 1000
+const kmKept = km => round2(km) > 0 && round2(km) < KM_MAX
+const KM_RANGE = `from 0.01 to ${KM_MAX - 0.01} km, rounded to 10 m`
+const shown = (S, id, unit) => activityView({ id, ...readActivity(S.activities[id]) }, unit)
+// findActivityDuplicate compares day, sport, minutes and start strictly, so it is only ever given
+// what readActivity made of the entry (minutes rounded and capped, the start a number), the same
+// shape activitiesOf reads the stored ones in. `except` is the entry being corrected.
+const duplicateOf = (S, a, except) => findActivityDuplicate(except == null ? S : { activities: Object.fromEntries(Object.entries(S.activities).filter(([id]) => id !== except)) }, a)
+const duplicate = dup => ({ problems: [{ field: 'activity', activity_id: dup.id, problem: `already logged as ${dup.id}: the same day, sport, minutes and start. Nothing was saved; a second session that day needs its own start time.` }] })
+
+/** A new activity `p` into `S` (mutated), as the activity sheet logs one, or { problems }. */
+export function addActivity(S, p, { now, id }) {
+  const today = localIso(new Date(now))
+  const d = p.date || today
+  if (d > today) return problem('date', 'not in the future')
+  const at = p.start ? atOf(d, p.start) : null
+  if (at != null && at > now) return problem('start', 'not in the future')
+  const unit = distUnitOf(S, p.distance_unit)
+  const km = p.distance ? (unit === 'mi' ? p.distance * MI : p.distance) : null
+  if (km != null && !kmKept(km)) return problem('distance', KM_RANGE)
+  const a = readActivity({
+    d, sport: p.sport, min: p.minutes, ...(km ? { km } : {}), ...(at != null ? { at } : {}),
+    ...(p.title ? { title: p.title } : {}), ...(p.note ? { note: p.note } : {}), src: 'manual',
+  })
+  if (!a) return problem('activity', 'not an activity the log takes')
+  const dup = duplicateOf(S, a)
+  if (dup) return duplicate(dup)
+  S.activities = withActivity(S.activities, id, a, now)
+  return { id, what: `activity ${id} for ${d}` }
+}
+
+/** The correction `p` of one activity into `S` (mutated), or { problems }. */
+export function changeActivity(S, p, now) {
+  const map = isMap(S.activities) ? S.activities : {}
+  const stored = Object.hasOwn(map, p.activity_id) ? map[p.activity_id] : undefined
+  const had = readActivity(stored)
+  if (!had) return problem('activity_id', `no activity with id ${p.activity_id}: use an id from list_activities`)
+  const today = localIso(new Date(now))
+  const next = { ...had }
+  if (p.date != null) {
+    if (p.date > today) return problem('date', 'not in the future')
+    next.d = p.date
+    // The same clock time on the new day, unless a start comes with it.
+    if (had.at && p.start == null) next.at = atOf(p.date, hhmm(had.at))
+  }
+  if (p.sport != null) next.sport = p.sport
+  if (p.minutes != null) next.min = p.minutes
+  if (p.distance === 0) delete next.km
+  else if (p.distance != null) {
+    next.km = distUnitOf(S, p.distance_unit) === 'mi' ? p.distance * MI : p.distance
+    if (!kmKept(next.km)) return problem('distance', KM_RANGE)
+  }
+  if (p.start === '') delete next.at
+  else if (p.start != null) next.at = atOf(next.d, p.start)
+  // Only a date or start passed now is checked: a stored start ahead of this clock (a health
+  // store's clock skew) still takes a note or a title.
+  if ((p.date != null || p.start != null) && next.at && next.at > now) return problem('start', 'not in the future')
+  if (p.title != null) { if (p.title.trim()) next.title = p.title.trim(); else delete next.title }
+  if (p.note != null) { if (p.note.trim()) next.note = p.note.trim(); else delete next.note }
+  const clean = readActivity(next)
+  if (!clean) return problem('activity', 'not an activity the log takes')
+  if (JSON.stringify(clean) === JSON.stringify(had)) return problem('activity', 'it is like that already: nothing to change')
+  // Only a correction that changes what makes a session one (day, sport, minutes, start) is checked
+  // for a twin: the Log activity sheet takes no start and checks no duplicates, so two classes of
+  // the same length that day are stored alike, and a note on one of them still saves.
+  const moved = clean.d !== had.d || clean.sport !== had.sport || clean.min !== had.min || (clean.at || 0) !== (had.at || 0)
+  const dup = moved && duplicateOf({ activities: map }, clean, p.activity_id)
+  if (dup) return duplicate(dup)
+  // Its own stamp is what every device's merge goes by (S.activities merges per entry): past the
+  // one it has, whatever this machine's clock says.
+  S.activities = withActivity(map, p.activity_id, clean, Math.max(now, (Number(stored._ts) || 0) + 1))
+  return { id: p.activity_id, before: had, what: `activity ${p.activity_id} corrected` }
+}
+
+const sportSchema = z.enum(SPORTS).describe(`The sport, one of ${SPORTS.join(', ')}: fight is boxing and martial arts, racket is tennis, padel and the like, ball is team ball games other than football, other is anything else.`)
+
+export const logActivity = {
+  name: 'log_activity',
+  description: [
+    'Log an activity the user did, sport outside the gym ("45 min run this morning, 8 km"), as the app\'s Log activity sheet does: it shows in History and the calendar, tires the muscles it uses (get_recovery) and adds no sets. A gym session is log_workout instead.',
+    'The same session again (same day, sport, minutes and start) is refused with its id; a second session of the same sport that day needs its own start time.',
+    'Call with dry_run: true when you had to interpret anything, show the user, and log it once they agree, passing the revision the dry run gave as expected_revision.',
+  ].join(' '),
+  schema: {
+    sport: sportSchema,
+    minutes: z.number().int().min(1).max(ACTIVITY_MIN_MAX).describe('How long, in whole minutes.'),
+    date: isoDate().optional().describe('YYYY-MM-DD it was done; defaults to today. Not in the future.'),
+    start: HHMM.optional().describe('Start time HH:MM, if the user said it.'),
+    distance: z.number().positive().optional().describe('Distance covered, in distance_unit, if the user said it.'),
+    distance_unit: z.enum(['km', 'mi']).optional().describe('The unit of distance; defaults to the profile\'s (miles on a profile in lb).'),
+    title: z.string().max(TITLE_MAX).optional().describe('A name for it ("Parkrun"); without one the app shows the sport.'),
+    note: z.string().max(NOTE_MAX).optional().describe('How it went, in the user\'s words.'),
+    expected_revision: z.number().int().min(0).optional().describe('The revision list_activities (or the dry run) read: if the profile moved since, nothing is saved and you get a conflict to read again.'),
+    dry_run: z.boolean().optional(),
+  },
+  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+    // One clock and one id for every attempt: a retry after a conflict files the same activity.
+    const now = Date.now(), id = 'm' + uid()
+    return writePlan({
+      env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null, reread: ['the activities', 'list_activities'],
+      change: S => addActivity(S, p, { now, id }),
+      view: (S, out) => ({ activity: shown(S, out.id, distUnitOf(S, p.distance_unit)) }),
+    })
+  },
+}
+
+const CHANGES = ['sport', 'minutes', 'date', 'start', 'distance', 'title', 'note']
+
+export const updateActivity = {
+  name: 'update_activity',
+  description: [
+    'Correct one activity by its id (list_activities): sport, minutes, date, start time, distance, title or note. Only what you pass changes; "" clears a start, title or note, and distance 0 clears the distance. A correction that would make it the same session as another (same day, sport, minutes and start) is refused with that one\'s id. Removing an activity stays in the app.',
+    'Pass expected_revision (from list_activities) when the user confirmed the change against what they saw; call with dry_run: true first and save once they agree.',
+  ].join(' '),
+  schema: {
+    activity_id: z.string().min(1).describe('The id from list_activities.'),
+    sport: sportSchema.optional(),
+    minutes: z.number().int().min(1).max(ACTIVITY_MIN_MAX).optional(),
+    date: isoDate().optional().describe('YYYY-MM-DD, not in the future. The start keeps its clock time.'),
+    start: z.union([HHMM, z.literal('')]).optional().describe('Start time HH:MM; "" clears it.'),
+    distance: z.number().min(0).optional().describe('Distance in distance_unit; 0 clears it.'),
+    distance_unit: z.enum(['km', 'mi']).optional(),
+    title: z.string().max(TITLE_MAX).optional().describe('"" clears it.'),
+    note: z.string().max(NOTE_MAX).optional().describe('"" clears it.'),
+    expected_revision: z.number().int().min(0).optional().describe('The revision list_activities (or the dry run) read: if the profile moved since, nothing is saved and you get a conflict to read again.'),
+    dry_run: z.boolean().optional(),
+  },
+  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+    if (CHANGES.every(k => p[k] == null)) return { saved: false, problems: [{ field: 'activity', problem: `nothing to change: pass ${CHANGES.join(', ')}` }], next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
+    const now = Date.now()
+    return writePlan({
+      env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null, reread: ['the activities', 'list_activities'],
+      change: S => changeActivity(S, p, now),
+      view: (S, out) => {
+        const unit = distUnitOf(S, p.distance_unit)
+        return { activity: shown(S, out.id, unit), was: activityView({ id: out.id, ...out.before }, unit) }
+      },
+    })
+  },
+}
+
+export const ACTIVITY_TOOLS = [listActivities, getRecovery, logActivity, updateActivity]
