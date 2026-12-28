@@ -30,7 +30,7 @@ import { programmeChip } from '../lib/programmes.js'
 import { markUndone, undoMarks } from '../lib/sync-merge.ts'
 import {
   scheduleModeOf, queueRecovery, rotationIds, saveRotation, startNewPass, startPass, stopPass,
-  chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
+  chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST, refillAfterRemoval
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
 import RoutineGroups, { NoRoutineFound, RoutineName, RoutineSearch } from '../components/RoutineGroups.jsx'
@@ -57,7 +57,10 @@ export function deleteRoutineWithUndo(id) {
   const snap = routineSnapshot(st.S, id)
   if (!snap) return false
   const before = st.S
-  st.update(s => { deleteRoutine(s, id) })
+  let refilled = false
+  st.update(s => { refilled = refillAfterRemoval(s, id, () => deleteRoutine(s, id)) })
+  // Deleting the last session still to do started the next round: Undo goes back to the old one.
+  if (refilled) snap.loop = { rotation: structuredClone(before.rotation), queue: structuredClone(before.queue), mark: loopMark(useStore.getState().S) }
   // What the removal moved (weekdays, reschedules, the loop), for the Undo to mark as put back:
   // a change another device made to one of them before it saw the removal then still wins.
   snap.marks = undoMarks(before, useStore.getState().S)
@@ -66,7 +69,12 @@ export function deleteRoutineWithUndo(id) {
 }
 export function undoDeleteRoutine(snap) {
   let ok = false
-  useStore.getState().update(s => { ok = restoreRoutine(s, snap); if (ok && snap.marks) markUndone(s, snap.marks) })
+  useStore.getState().update(s => {
+    const same = !!snap.loop && loopMark(s) === snap.loop.mark
+    ok = restoreRoutine(s, snap)
+    if (ok && same) { s.rotation = snap.loop.rotation; s.queue = snap.loop.queue }
+    if (ok && snap.marks) markUndone(s, snap.marks)
+  })
   // False when a sync brought it back first (another device's Undo, or its later edit).
   if (!ok) useUI.getState().toast(t('It’s already back.'))
   return ok

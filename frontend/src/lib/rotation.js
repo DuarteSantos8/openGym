@@ -451,3 +451,20 @@ export function refillIfComplete(s, today = todayISO(), now = Date.now()) {
     .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1)).at(-1)
   return last ? refillAfter(s, last, today, now) : false
 }
+
+/**
+ * Runs `remove`, which takes routine `id` out of S.routines, and starts the next round when that
+ * leaves the running one with nothing to do, as taking it out of the loop does (saveRotation).
+ * Otherwise the finished round would sit there, a rest day every day, until some workout happened
+ * to be logged. A round that was already complete is left as it was. Returns true when it refilled.
+ */
+export function refillAfterRemoval(s, id, remove, today = todayISO(), now = Date.now()) {
+  const had = queueView(s, today)
+  // `at` counts in the loop without the removed routine from now on.
+  const at = s.rotation?.at
+  const before = Number.isInteger(at) ? sequenceOf(s).slice(0, at).filter(x => x === id).length : 0
+  remove()
+  if (!had || had.complete || !queueView(s, today)?.complete) return false
+  if (before) s.rotation = { ...s.rotation, at: at - before }
+  return refillIfComplete(s, today, now)
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { scheduleModeOf, queueRecovery, rotationIds, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from './rotation.js'
+import { scheduleModeOf, queueRecovery, rotationIds, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, refillAfterRemoval, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from './rotation.js'
 import { queueNext, queueRemaining, queueView } from './queue.ts'
 import { effectiveRoutineIds } from './history.ts'
 
@@ -653,5 +653,40 @@ describe('rest days and repeats (#536)', () => {
     const s = loop([REST, 'gone'])
     expect(startPass(s, TODAY, NOW)).toBe(false)
     expect(s.queue).toBeNull()
+  })
+})
+
+describe('deleting a routine of the running round (refillAfterRemoval)', () => {
+  const drop = (s, id) => () => { s.routines = s.routines.filter(r => r.id !== id) }
+  const loop = (sequence, ids, over = {}) => S({ rotation: { id: 'r1', sequence, label: 'Rotation', ...(over.at != null ? { at: over.at } : {}) }, queue: pass(ids, { rotationId: 'r1' }), workouts: over.workouts || [] })
+
+  it('starts the next round when only that routine was left to do, as the editor does', () => {
+    const s = loop(['a', 'b', 'c'], ['a', 'b', 'c'], { workouts: [w('a', '2026-09-10'), w('b', '2026-09-11')] })
+    expect(refillAfterRemoval(s, 'c', drop(s, 'c'), TODAY, NOW)).toBe(true)
+    expect(queueRemaining(s, TODAY)).toEqual(['a', 'b'])
+    expect(effectiveRoutineIds(s, TODAY, TODAY)).toEqual(['a'])
+  })
+  it('leaves a round with something still to do, and one that was already complete, alone', () => {
+    const open = loop(['a', 'b', 'c'], ['a', 'b', 'c'], { workouts: [w('a', '2026-09-10')] })
+    const queue = structuredClone(open.queue)
+    expect(refillAfterRemoval(open, 'c', drop(open, 'c'), TODAY, NOW)).toBe(false)
+    expect(open.queue).toEqual(queue)
+    expect(queueRemaining(open, TODAY)).toEqual(['b'])
+    const done = loop(['a', 'b'], ['a', 'b'], { workouts: [w('a', '2026-09-10'), w('b', '2026-09-11')] })
+    expect(refillAfterRemoval(done, 'b', drop(done, 'b'), TODAY, NOW)).toBe(false)
+  })
+  it("leaves a planner's queue and a fixed week alone", () => {
+    const s = S({ queue: pass(['a', 'b']), workouts: [w('a', '2026-09-10')] })
+    expect(refillAfterRemoval(s, 'b', drop(s, 'b'), TODAY, NOW)).toBe(false)
+    const week = S()
+    expect(refillAfterRemoval(week, 'b', drop(week, 'b'), TODAY, NOW)).toBe(false)
+    expect(week.routines.map(r => r.id)).not.toContain('b')
+  })
+  it('goes on to the next stretch of a loop with rest days, also when the routine came earlier in it too', () => {
+    // c, a, rest, b, c, rest: on the second stretch with b done, c goes.
+    const s = loop(['c', 'a', REST, 'b', 'c', REST], ['b', 'c'], { at: 3, workouts: [w('b', '2026-09-11')] })
+    expect(refillAfterRemoval(s, 'c', drop(s, 'c'), TODAY, NOW)).toBe(true)
+    expect(s.queue.ids).toEqual(['a'])
+    expect(s.queue.startsOn).toBe('2026-09-13')   // the day after the last session, then its rest day
   })
 })
