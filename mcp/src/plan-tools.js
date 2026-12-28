@@ -14,6 +14,9 @@ import { queueOf, queueRemaining } from '../../frontend/src/lib/queue.ts'
 import { setDayPick } from '../../frontend/src/lib/day-pick.ts'
 import { dayPickFor, weeklyRoutineIds, effectiveRoutineIds, dayOverridden } from '../../frontend/src/lib/history.ts'
 import { dayEditedIds } from '../../frontend/src/lib/day-edit.ts'
+import { scheduleModeOf } from '../../frontend/src/lib/rotation.js'
+import { programmeStatus } from '../../frontend/src/lib/programmes.js'
+import { WEEKDAYS } from '../../frontend/src/lib/routine-write.ts'
 
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 const plusDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return localIso(d) }
@@ -176,4 +179,63 @@ export const setDayPlanTool = {
   },
 }
 
-export const PLAN_TOOLS = [setCoachWeekTool, setDayPlanTool]
+/** Weekdays of the weekly plan into `S` (mutated), as Plan's weekday sheet stores them, or { problems }. */
+export function setWeekPlan(S, p, today) {
+  const R = readable(S)
+  if (scheduleModeOf(R) === 'rotation') return problem('days', 'This profile trains by a coach week or a rotation, which has no weekdays, so nothing was changed. Change the week with set_coach_week, or one date with set_day_plan.')
+  const given = isMap(p.days) ? p.days : {}
+  // A misspelt weekday is refused with the rest of the call: saving the others would look done.
+  const odd = Object.keys(given).find(d => !WEEKDAYS.includes(d))
+  if (odd !== undefined) return problem(`days.${odd}`, `not a weekday: use ${WEEKDAYS.join(', ')}`)
+  const days = Object.entries(given).filter(([, v]) => v !== undefined)
+  if (!days.length) return problem('days', 'at least one weekday: a list of routine ids, or "rest"')
+  for (const [d, v] of days) {
+    if (v === 'rest') continue
+    if (repeated(list(v))) return problem(`days.${d}`, REPEATED)
+    const missing = unknownIds(R, list(v))
+    if (missing.length) return problem(`days.${d}`, `no routine with id ${missing.join(', ')}: use the ids list_routines gives`)
+  }
+  S.week = isMap(S.week) ? S.week : {}
+  for (const [d, v] of days) {
+    const ids = v === 'rest' ? [] : [...list(v)]
+    const wd = WEEKDAYS.indexOf(d)
+    if (ids.length) S.week[wd] = ids
+    else delete S.week[wd]
+  }
+  const run = programmeStatus(R, today)
+  // A weekday a starter plan marked to count from a later date (lib/week-from.ts) stays empty until
+  // then, as after Plan's weekday sheet, which leaves weekFrom alone too.
+  const later = days.map(([d]) => [d, S.weekFrom?.[String(WEEKDAYS.indexOf(d))]]).filter(([, from]) => typeof from === 'string' && from > today)
+  return { changed: days.map(([d]) => d), programme: run && !run.done ? (run.programme.name || run.programme.id) : null, countsFrom: Object.fromEntries(later), what: 'weekly plan' }
+}
+
+const daySchema = z.union([z.literal('rest'), z.array(z.string().min(1)).min(1)])
+
+export const setWeekPlanTool = {
+  name: 'set_week_plan',
+  description: [
+    'Set weekdays of the user\'s weekly plan, as Plan\'s weekday sheet does: for each weekday given, the routine ids (list_routines) to train that day, several for a combined day, or "rest". Weekdays not given stay as they are.',
+    'Only for a profile on a fixed weekly plan: under a coach week or a rotation it is refused (use set_coach_week, or set_day_plan for one date).',
+    'While a programme runs (get_programme) its schedule is the weekly plan: a change holds until the programme ends, when the plan from before it comes back.',
+    'Read get_week_plan first and pass its revision as expected_revision; dry_run: true shows the week without saving.',
+  ].join(' '),
+  schema: {
+    days: z.looseObject(Object.fromEntries(WEEKDAYS.map(d => [d, daySchema.optional()]))).describe(`Weekdays by name (${WEEKDAYS.join(', ')}), each a list of routine ids (each once) or "rest".`),
+    expected_revision: z.number().int().min(0).optional().describe('The revision get_week_plan read: if the profile moved since, nothing is saved and you get a conflict to read again.'),
+    dry_run: z.boolean().optional(),
+  },
+  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+    const today = localIso(new Date())
+    return writePlan({
+      env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null, reread: REREAD,
+      change: S => setWeekPlan(S, p, today),
+      view: (S, out) => ({
+        weekdays: weekView(S).weekdays,
+        ...(out.programme ? { programme_running: out.programme, note: 'A programme is running: these weekdays hold until it ends, and then the weekly plan from before it comes back.' } : {}),
+        ...(Object.keys(out.countsFrom).length ? { counts_from: out.countsFrom } : {}),
+      }),
+    })
+  },
+}
+
+export const PLAN_TOOLS = [setCoachWeekTool, setDayPlanTool, setWeekPlanTool]

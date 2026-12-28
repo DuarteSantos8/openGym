@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { z } from 'zod'
-import { setCoachWeekTool, setDayPlanTool } from '../src/plan-tools.js'
+import { setCoachWeekTool, setDayPlanTool, setWeekPlanTool } from '../src/plan-tools.js'
 import { _resetWriteWindow } from '../src/write-tools.js'
 import { stub } from './helpers/api-stub.js'
 import { setDayPick } from '../../frontend/src/lib/day-pick.ts'
@@ -154,7 +154,21 @@ describe('set_day_plan', () => {
     expect(s.puts).toHaveLength(0)
   })
 
-  test('dry run and conflict', async () => {
+  test('a repeated routine is refused as set_coach_week and set_week_plan refuse it, and a date takes as many routines as the day sheet', async () => {
+    const { s, env, fetchImpl } = stub(doc())
+    const day = await setDayPlanTool.handler({ date: '2026-12-10', plan: ['r1', 'r2', 'r1'] }, { env, fetchImpl })
+    const week = await setWeekPlanTool.handler({ days: { monday: ['r3', 'r3'] } }, { env, fetchImpl })
+    const coach = await setCoachWeekTool.handler({ sessions: ['r2', 'r2'] }, { env, fetchImpl })
+    expect(day.problems[0]).toEqual({ field: 'plan', problem: coach.problems[0].problem })
+    expect(week.problems[0]).toEqual({ field: 'days.monday', problem: coach.problems[0].problem })
+    expect(s.puts).toHaveLength(0)
+    // The day sheet and the weekday sheet put no limit on a combined day; neither do the tools.
+    const many = Array.from({ length: 12 }, (_, i) => 'x' + i)
+    expect(z.object(setDayPlanTool.schema).safeParse({ date: '2026-12-10', plan: many }).success).toBe(true)
+    expect(z.object(setWeekPlanTool.schema).safeParse({ days: { monday: many } }).success).toBe(true)
+  })
+
+  test('set_day_plan: dry run and conflict', async () => {
     const { s, env, fetchImpl } = stub(doc())
     expect(await setDayPlanTool.handler({ date: '2026-12-10', plan: 'rest', dry_run: true }, { env, fetchImpl })).toMatchObject({ saved: false, dry_run: true, would_save: { day: { rest: true } } })
     expect(await setDayPlanTool.handler({ date: '2026-12-10', plan: 'rest', expected_revision: 2 }, { env, fetchImpl })).toMatchObject({ saved: false, conflict: true })
@@ -166,5 +180,60 @@ describe('set_day_plan', () => {
     for (let i = 0; i < 20; i++) await setDayPlanTool.handler({ date: '2026-12-10', plan: i % 2 ? 'rest' : ['r3'] }, { env, fetchImpl })
     await expect(setDayPlanTool.handler({ date: '2026-12-11', plan: 'rest' }, { env, fetchImpl })).rejects.toMatchObject({ code: 'ERATE' })
     expect(s.puts).toHaveLength(20)
+  })
+})
+
+describe('set_week_plan', () => {
+  test('only the weekdays given change, as Plan\'s weekday sheet stores them', async () => {
+    const { s, env, fetchImpl } = stub(doc())
+    const r = await setWeekPlanTool.handler({ days: { monday: ['r1', 'r3'], tuesday: 'rest', friday: ['r2'] } }, { env, fetchImpl })
+    expect(r.saved).toBe(true)
+    expect(s.doc.week).toEqual({ 1: ['r1', 'r3'], 4: ['r2'], 5: ['r2'] })
+    expect(r.weekdays.find(w => w.weekday === 1).routine_names).toEqual(['Push', 'Legs'])
+    expect(r.programme_running).toBeUndefined()
+  })
+
+  test('refused under a coach week or a rotation, with where to go instead', async () => {
+    const coach = stub(doc({ queue: { ids: ['r1'], since: NOW - 1000, startsOn: '2026-12-08', label: 'W1' } }))
+    const r = await setWeekPlanTool.handler({ days: { monday: ['r1'] } }, { env: coach.env, fetchImpl: coach.fetchImpl })
+    expect(r.problems[0]).toMatchObject({ field: 'days', problem: expect.stringContaining('set_coach_week') })
+    const rot = stub(doc({ scheduleMode: 'rotation' }))
+    expect((await setWeekPlanTool.handler({ days: { monday: ['r1'] } }, { env: rot.env, fetchImpl: rot.fetchImpl })).problems[0].field).toBe('days')
+    expect(coach.s.puts.length + rot.s.puts.length).toBe(0)
+  })
+
+  test('an unknown routine, no weekday, or a key that is no weekday is refused, and nothing is saved', async () => {
+    const { s, env, fetchImpl } = stub(doc())
+    expect((await setWeekPlanTool.handler({ days: { monday: ['nope'] } }, { env, fetchImpl })).problems[0]).toMatchObject({ field: 'days.monday' })
+    expect((await setWeekPlanTool.handler({ days: {} }, { env, fetchImpl })).problems[0].field).toBe('days')
+    // A misspelt weekday beside a good one: the whole call is refused, not Monday alone saved.
+    const typo = await setWeekPlanTool.handler({ days: { monday: ['r1'], tueday: ['r1'] } }, { env, fetchImpl })
+    expect(typo.problems[0]).toMatchObject({ field: 'days.tueday', problem: expect.stringContaining('tuesday') })
+    expect((await setWeekPlanTool.handler({ days: { monday: ['r1'], '': ['r1'] } }, { env, fetchImpl })).problems[0].field).toBe('days.')
+    expect(s.puts).toHaveLength(0)
+  })
+
+  test('a running programme is named: the days hold until it ends', async () => {
+    const { env, fetchImpl } = stub(doc({
+      programmes: { p1: { id: 'p1', name: 'Block', at: 1, weeks: [{}, {}, {}, {}], days: { 2: ['r1'] } } },
+      programme: { id: 'p1', startedOn: '2026-12-07', cycle: 1, bump: 0, saved: { week: { 3: ['r2'] }, scheduleMode: null, rotation: null, pass: false } },
+    }))
+    const r = await setWeekPlanTool.handler({ days: { thursday: ['r3'] } }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: true, programme_running: 'Block' })
+    expect(r.note).toMatch(/until it ends/)
+  })
+
+  test('a weekday that counts from a later date says so, and weekFrom is left as it is', async () => {
+    const { s, env, fetchImpl } = stub(doc({ weekFrom: { 1: '2026-12-21', 5: '2026-12-01' } }))
+    const r = await setWeekPlanTool.handler({ days: { monday: ['r3'], friday: ['r1'] } }, { env, fetchImpl })
+    expect(r.counts_from).toEqual({ monday: '2026-12-21' })
+    expect(s.doc.weekFrom).toEqual({ 1: '2026-12-21', 5: '2026-12-01' })
+  })
+
+  test('set_week_plan: dry run and conflict', async () => {
+    const { s, env, fetchImpl } = stub(doc())
+    expect(await setWeekPlanTool.handler({ days: { sunday: ['r3'] }, dry_run: true }, { env, fetchImpl })).toMatchObject({ saved: false, dry_run: true })
+    expect(await setWeekPlanTool.handler({ days: { sunday: ['r3'] }, expected_revision: 1 }, { env, fetchImpl })).toMatchObject({ saved: false, conflict: true })
+    expect(s.puts).toHaveLength(0)
   })
 })
