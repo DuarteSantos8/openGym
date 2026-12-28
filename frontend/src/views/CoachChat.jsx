@@ -79,18 +79,20 @@ export default function CoachChat() {
   const serverMode = !DEMO
   const [sessionMsgs, setSessionMsgs] = useState(null)
   const retryRef = useRef(null)
+  const aliveRef = useRef(true)
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; clearTimeout(retryRef.current) } }, [])
   const reloadSession = useCallback(() => {
     if (!serverMode) return
     coachSessionMessages()
-      .then(m => { if (Array.isArray(m)) setSessionMsgs(m) })
+      .then(m => { if (aliveRef.current && Array.isArray(m)) setSessionMsgs(m) })
       .catch(() => {
         // A failed read must not be taken for an empty session: keep what is on screen and try
-        // again shortly (a retry can succeed without a remount).
+        // again shortly (a retry can succeed without a remount). Never after the screen is gone.
+        if (!aliveRef.current) return
         clearTimeout(retryRef.current)
-        retryRef.current = setTimeout(() => reloadSession(), 5000)
+        retryRef.current = setTimeout(() => { if (aliveRef.current) reloadSession() }, 5000)
       })
   }, [serverMode])
-  useEffect(() => () => clearTimeout(retryRef.current), [])
   useEffect(() => {
     if (!ready || loading) return
     reloadSession()

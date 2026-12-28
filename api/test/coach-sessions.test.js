@@ -8,6 +8,7 @@ import { tempData } from './helpers.mjs';
 tempData();
 const sessions = await import('../coach/sessions.js');
 const core = await import('../coach/core/session.js');
+const { estimateTokens } = await import('../coach/core/context-window.js');
 
 const uid = 'u1';
 
@@ -322,4 +323,25 @@ test("hasAnswerFor: an ask turn's assistant reply is found by its turn id", () =
   assert.equal(sessions.hasAnswerFor(u, sid, 't1'), true);
   assert.equal(sessions.hasAnswerFor(u, sid, 't2'), false);
   assert.equal(sessions.hasAnswerFor(u, 'no-such-session', 't1'), false);
+});
+
+
+test('a carried digest at its ceiling is re-digested with the newly dropped turns, not frozen', () => {
+  const u = 'trim-carry-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  // Fill the digest with long single-line turns so the carry reaches its ceiling, then add more.
+  const write = (from, to, size) => {
+    for (let i = from; i < to; i++) {
+      sessions.append(u, sid, [{ type: 'turn_context', payload: { turn_id: 't' + i, task: 'ask' } }, message(`turn ${i} ` + 'x'.repeat(size), 'user')]);
+    }
+  };
+  write(0, 6, 600000);
+  sessions.trimIfNeeded(u, sid);
+  const first = sessions.readSession(u, sid).lines[1].payload.summary;
+  write(6, 12, 600000);
+  sessions.trimIfNeeded(u, sid);
+  const second = sessions.readSession(u, sid).lines[1].payload.summary;
+  assert.ok(estimateTokens(second) <= 800 + 200, `digest stays bounded, got ${estimateTokens(second)}`);
+  assert.notEqual(second, first, 'the newer dropped turns changed the carried digest');
+  assert.match(second, /turn 8 /, 'the newest dropped turn is in the re-digested summary');
 });

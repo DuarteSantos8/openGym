@@ -399,9 +399,19 @@ export function trimIfNeeded(uid, sid) {
   if (!droppable.length) return null;                // already trimmed at this boundary
   const summary = chosen.digest
     ? (() => {
+      // The carried digest and the newly dropped turns share the same 800-token ceiling: when
+      // the carry fills it, re-digest the carry's lines together with the new ones (newest
+      // wins) rather than dropping the new turns from the summary.
       const dropped = chatHistory(modelEntries(lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo)));
       const carry = chosen.carry || '';
       const room = Math.max(0, CONVERSATION_SUMMARY_TOKENS - (carry ? estimateTokens(carry) + 2 : 0));
+      if (room <= 0) {
+        const prior = carry.split('\n').filter(Boolean).map(line => {
+          const m = line.match(/^(Lifter|Coach): (.*)$/);
+          return m ? { role: m[1] === 'Lifter' ? 'user' : 'coach', content: m[2] } : null;
+        }).filter(Boolean);
+        return digestConversation([...prior, ...dropped], CONVERSATION_SUMMARY_TOKENS);
+      }
       return [carry, digestConversation(dropped, room)].filter(Boolean).join('\n');
     })()
     : chosen.summary;
