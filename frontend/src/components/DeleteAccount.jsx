@@ -55,7 +55,8 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
   const remove = async proof => {
     const result = await useStore.getState().deleteAccount(typed.trim(), proof)
     close()
-    useUI.getState().toast(t('Your account is gone. Thanks for every rep.'))
+    const message = t('Your account is gone. Thanks for every rep.')
+    useUI.getState().toast(result?.pairingSaveFailed ? message + ' ' + t('Could not save') : message)
     done?.()
     reportCertificateRemoval(result?.certificateRemovalFailed)
   }

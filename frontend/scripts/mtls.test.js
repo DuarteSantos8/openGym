@@ -175,7 +175,7 @@ it.runIf(process.env.MTLS_TEST === '1')('pairs and syncs through a proxy requiri
     return { body, more: body.length < remainder.length }
   }
   Object.assign(native, {
-    status: async ({ server }) => ({ configured: server === base }),
+    status: async ({ server }) => ({ revision: 'original', configured: server === base }),
     addListener: async () => ({ remove() {} }),
     append: async ({ id, data }) => {
       const chunk = Buffer.from(data, 'base64')

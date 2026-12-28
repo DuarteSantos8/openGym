@@ -39,13 +39,13 @@ public class ClientCertificatePlugin extends Plugin {
         volatile boolean cancelled;
         private Thread opening;
 
-        HttpURLConnection open(URL url) throws Exception {
+        HttpURLConnection open(URL url, String revision) throws Exception {
             synchronized (this) {
                 if (cancelled) throw new InterruptedException();
                 opening = Thread.currentThread();
             }
             try {
-                connection = ServerIdentity.open(getContext(), url, true);
+                connection = ServerIdentity.open(getContext(), url, true, revision);
                 return connection;
             } finally {
                 // Never interrupt the pool thread after it has moved to another request.
@@ -156,7 +156,11 @@ public class ClientCertificatePlugin extends Plugin {
     @PluginMethod public void status(PluginCall call) {
         try {
             JSObject result = new JSObject();
-            result.put("configured", ServerIdentity.alias(getContext(), new URL(call.getString("server"))) != null);
+            URL url = new URL(call.getString("server"));
+            synchronized (ServerIdentity.class) {
+                result.put("configured", ServerIdentity.alias(getContext(), url) != null);
+                result.put("revision", ServerIdentity.revision(url));
+            }
             call.resolve(result);
         } catch (Exception e) { fail(call, e); }
     }
@@ -211,7 +215,7 @@ public class ClientCertificatePlugin extends Plugin {
         Transfer t = transfers.computeIfAbsent(id, ignored -> new Transfer());
         io.execute(() -> {
             try {
-                HttpURLConnection c = t.open(new URL(call.getString("url")));
+                HttpURLConnection c = t.open(new URL(call.getString("url")), call.getString("revision", ""));
                 if (t.cancelled) { call.reject("Cancelled", "cancelled"); return; }
                 c.setUseCaches(false);
                 c.setConnectTimeout(20000);

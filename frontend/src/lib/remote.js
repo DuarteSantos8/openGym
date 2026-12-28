@@ -30,22 +30,57 @@ export async function loadRemote() {
   return loadRemoteFile()
 }
 
+// Keep failed removals with the pairing, in the same backup-excluded file.
+// A new pairing owns its own origin, even if an earlier removal failed.
+export function pendingRemovals(remote) {
+  if (!Array.isArray(remote?.pendingRemovals)) return []
+  let active
+  try { if (remote.mode === 'remote') active = new URL(remote.base).origin }
+  catch { return [] }
+  return remote.pendingRemovals.filter(server => {
+    try { return server !== active && server.startsWith('https://') && new URL(server).origin === server }
+    catch { return false }
+  })
+}
+
+async function savePairing(data, pending) {
+  const current = pending ?? pendingRemovals(await loadRemoteFile())
+  const removals = pendingRemovals({ ...data, pendingRemovals: current })
+  if (removals.length) data.pendingRemovals = removals
+  else delete data.pendingRemovals
+  if (await saveRemoteFile(data) === false) throw Object.assign(new Error('Could not save'), { code: 'pairing-save' })
+}
+
 export async function chooseLocal() {
   await saveRemoteFile({ mode: 'local' })
 }
 
-// Forget only the paired origin. Other servers can have independent draft selections.
+export async function finishRemoval(server, retry = false) {
+  const remote = await loadRemoteFile()
+  if (!remote) throw new Error('Could not read the pairing file')
+  const pending = pendingRemovals(remote)
+  if (!pending.includes(server)) return pending
+  if (retry) await certificates().clear({ server })
+  const remaining = pending.filter(value => value !== server)
+  await savePairing(remote, remaining)
+  return remaining
+}
+
+// Commit the retry address before touching the native binding. A crash at
+// either side of clear leaves an idempotent, user-visible recovery action.
 export async function forgetRemote(base) {
-  let certificateRemovalFailed
-  if (base?.startsWith('https://') && supportsCertificates()) {
-    const server = new URL(base).origin
-    try { await certificates().clear({ server }) }
-    catch { certificateRemovalFailed = server }
-  }
-  await saveRemoteFile({ mode: 'local' })
+  const server = base?.startsWith('https://') && supportsCertificates() ? new URL(base).origin : null
+  const pending = pendingRemovals(await loadRemoteFile())
+  if (server && !pending.includes(server)) pending.push(server)
+  await savePairing({ mode: 'local' }, pending)
   setRemoteAuth('', null)
   await clearCfAccess()
-  return certificateRemovalFailed
+  if (server) {
+    try {
+      await certificates().clear({ server })
+      await savePairing({ mode: 'local' }, pending.filter(value => value !== server))
+    } catch { return server }
+  }
 }
 
 // The server renewed the token (GET /api/me hands one out once the old is past half its life):
@@ -63,8 +98,8 @@ export async function connect(rawUrl, code) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
   const { token, user } = await pairRedeem(base, String(code || '').trim())
+  await savePairing({ mode: 'remote', base, token, user })
   setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
   return user
 }
 
@@ -73,7 +108,7 @@ export async function connectWithProvider(rawUrl, label, signIn = phoneSignIn) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
   const { token, user } = await signIn(base, label)
+  await savePairing({ mode: 'remote', base, token, user })
   setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
   return user
 }

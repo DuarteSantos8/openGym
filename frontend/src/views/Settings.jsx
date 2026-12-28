@@ -183,6 +183,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const user = useStore(s => s.user)
   const sync = useStore(s => s.sync)
   const coachLocal = useStore(s => s.coachLocal)
+  const removals = useStore(s => s.pendingRemovals)
   // Name-and-password sign-in, where the instance offers it (#118).
   const config = useStore(s => s.config)
   const pwOn = passwordOn(config)
@@ -1433,6 +1434,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Row icon="signOut" iconTint="var(--red)" title={t('Disconnect')} danger onClick={disconnect} />
         </>}
       </ServerSyncSection>}
+
+      {MOBILE && removals?.length > 0 && <Section title={t('Client certificate (mTLS)')}>
+        {removals.map(server => <Row key={server} icon="lock" title={t('Remove')} subtitle={server}
+          onClick={() => reportCertificateRemoval(server)} />)}
+      </Section>}
 
       {/* account (demo and mobile builds have nothing to sign in to) */}
       {/* A local-only phone has no account to hand another device a code for (#551). */}

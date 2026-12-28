@@ -1,6 +1,6 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
 import { t } from './i18n-core.ts'
-import { certificateError, usesCertificate } from './client-certificate.ts'
+import { certificateError, certificateRevision } from './client-certificate.ts'
 import { identityFetch } from './identity-fetch.ts'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.js'
@@ -116,7 +116,7 @@ async function certificateWithin(url, ms) {
   let timer
   try {
     return await Promise.race([
-      usesCertificate(url),
+      certificateRevision(url),
       new Promise((_, reject) => { timer = setTimeout(() => reject(timedOut()), ms) }),
     ])
   } finally { clearTimeout(timer) }
@@ -139,7 +139,8 @@ async function transport(url, opts) {
   const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
   // Compression can outlive a change of identity. Check the binding at dispatch.
   const prepared = gzip ? await gzipInit(init) : init
-  if (origin && await usesCertificate(origin)) return identityFetch(url, prepared)
+  const revision = origin && await certificateRevision(origin)
+  if (revision) return identityFetch(url, prepared, { revision })
   if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
   if (origin && viaNative.has(origin)) {
     try { return await nativeFetch(url, init) }
@@ -150,7 +151,8 @@ async function transport(url, opts) {
   } catch (e) {
     if (!origin || e?.name === 'AbortError' || init?.signal?.aborted || !(await inAndroidApp())) throw e
     // A user can select a certificate while the WebView request is pending.
-    if (await usesCertificate(origin)) return identityFetch(url, prepared)
+    const replacement = await certificateRevision(origin)
+    if (replacement) return identityFetch(url, prepared, { revision: replacement })
     if (init.signal?.aborted) throw e
     let r
     try { r = await nativeFetch(url, init) }
@@ -262,9 +264,9 @@ export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = gl
   try {
     const url = mediaUrl(path)
     const init = { headers: mediaHeaders(), cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }
-    const selected = await orStall(usesCertificate(url))
+    const selected = await orStall(certificateRevision(url))
     const r = await orStall(selected
-      ? identityFetch(url, init, { activity: arm, max, download: true })
+      ? identityFetch(url, init, { revision: selected, activity: arm, max, download: true })
       : fetchImpl(url, init))
     if (!r.ok) {
       let body = null
@@ -346,7 +348,7 @@ export async function apiUpload(path, blob, mime, { onProgress, idleMs = 60000, 
     try {
       const r = await identityFetch(url, {
         method: 'PUT', body: blob, headers: { 'Content-Type': mime, ...auth, ...headers }, signal: ctl.signal,
-      }, { activity: arm, progress })
+      }, { revision: selected, activity: arm, progress })
       const answer = uploadAnswer(r.status, await r.text(), r.headers.get('Retry-After'))
       progress(blob.size)
       return answer

@@ -4,11 +4,19 @@ import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 
 const phone = vi.hoisted(() => ({ selected: false }))
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: { LibraryNoCloud: 'LibraryNoCloud' }, Encoding: { UTF8: 'utf8' },
+  Filesystem: {
+    readFile: async () => ({ data: JSON.stringify(phone.pairing) }),
+    writeFile: async ({ data }) => { phone.pairing = JSON.parse(data) },
+    stat: async () => ({}),
+  },
+}))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true, getPlatform: () => 'ios' },
   registerPlugin: () => ({
     probe: async ({ server }) => ({ requested: server === 'https://gym.test:8443' }),
-    status: async () => ({ configured: phone.selected }),
+    status: async () => ({ revision: 'original', configured: phone.selected }),
     select: async () => { phone.selected = true },
     details: async () => ({ subject: 'Workout phone', issuer: 'Lab CA', expires: phone.expires ?? Date.now() + 86400000 }),
     clear: async ({ server }) => {
@@ -100,6 +108,7 @@ it('offers certificate setup separately from Cloudflare Access and enables it on
 
 it('retries removal for the disconnected origin even if the first retry fails', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  phone.pairing = { mode: 'local', pendingRemovals: ['https://gym.test:8443'] }
   phone.locked = phone.selected = true
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -115,6 +124,7 @@ it('retries removal for the disconnected origin even if the first retry fails', 
     await retry()
     expect(phone.cleared).toBe('https://gym.test:8443')
     expect(phone.selected).toBe(false)
+    expect(phone.pairing).toEqual({ mode: 'local' })
     expect(useUI.getState().sheets).toHaveLength(0)
   } finally {
     await act(async () => root.unmount())

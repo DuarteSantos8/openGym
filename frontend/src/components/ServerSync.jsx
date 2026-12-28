@@ -167,7 +167,7 @@ const LEAVE = {
 async function attempt(kind, opts) {
   try { return await LEAVE[kind].run(useStore.getState(), opts) }
   catch (e) {   // only a local failure lands here (signOut swallows a failed logout request); each says which action it was
-    toast(LEAVE[kind].failed())
+    toast(e?.code === 'pairing-save' ? t('Could not save') : LEAVE[kind].failed())
     return null
   }
 }

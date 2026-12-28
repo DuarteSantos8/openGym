@@ -33,6 +33,14 @@ public class ServerIdentityTest {
         @Override public File getNoBackupFilesDir() { return storage.getRoot(); }
     };
 
+    @Test public void stagedUploadCannotUseAReselectedAlias() throws Exception {
+        URL url = new URL("https://gym.test");
+        ServerIdentity.bind(isolated, url, "phone");
+        String revision = ServerIdentity.revision(url);
+        ServerIdentity.bind(isolated, url, "phone");
+        assertThrows(CancellationException.class, () -> ServerIdentity.open(isolated, url, true, revision));
+    }
+
     @Test public void recoversTheLastSelectionAfterAnInterruptedWrite() throws Exception {
         URL url = new URL("https://gym.example.com/api/health");
         ServerIdentity.bind(isolated, url, "phone");
@@ -121,6 +129,7 @@ public class ServerIdentityTest {
         JSObject request = new JSObject();
         request.put("id", "pair");
         request.put("url", url.toString());
+        request.put("revision", ServerIdentity.revision(url));
         CompletableFuture<String> result = new CompletableFuture<>();
         try {
             plugin.request(new PluginCall(null, "ClientCertificate", "1", "request", request) {

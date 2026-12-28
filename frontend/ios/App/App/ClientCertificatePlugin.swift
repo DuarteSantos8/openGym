@@ -34,8 +34,10 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
 
     @objc func status(_ call: CAPPluginCall) {
         perform(call) {
-            let configured = try ServerIdentity.chain(self.origin(call)) != nil
-            call.resolve(["configured": configured])
+            let origin = try self.origin(call)
+            let selection = ServerIdentity.Selection.capture(origin)
+            let configured = try selection.chain(origin) != nil
+            call.resolve(["configured": configured, "revision": selection.revision])
         }
     }
 
@@ -168,7 +170,8 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
                 request.httpBody = call.getString("body")?.data(using: .utf8)
             }
             let maximum = min(self.limit, call.getInt("max") ?? self.limit)
-            guard let session = try IdentitySession.selected(url, limit: maximum, progress: { bytes in
+            guard let revision = call.getString("revision"),
+                  let session = try IdentitySession.selected(url, limit: maximum, revision: revision, progress: { bytes in
                 self.notifyListeners("transfer", data: ["id": id, "bytes": bytes])
             }) else { throw ServerIdentity.Failure.unavailable }
             let task = session.start(request, upload: self.uploads.removeValue(forKey: id),

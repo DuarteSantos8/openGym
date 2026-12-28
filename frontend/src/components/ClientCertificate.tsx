@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { dateLocale, t } from '../lib/i18n.js'
 import { testClientCertificate } from '../lib/api.js'
 import { type CertificateInfo, certificateError, certificates, errorCode, systemPicker, usesCertificate } from '../lib/client-certificate.ts'
+import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { Button } from './ui.jsx'
 
@@ -18,7 +19,7 @@ function RetryRemoval({ server, close }: Props) {
   const retry = async () => {
     if (busy) return
     setBusy(true)
-    try { await certificates().clear({ server }) }
+    try { await useStore.getState().finishRemoval(server, true) }
     catch { setBusy(false); return }
     close()
   }
@@ -68,6 +69,7 @@ export default function ClientCertificate({ server, close, onChange, required }:
         if (action === 'install' && systemPicker()) await plugin.install()
         await plugin.select({ server: origin, passwordLabel: t('Password'), cancelLabel: t('Cancel'), importLabel: t('Import') })
       }
+      await useStore.getState().finishRemoval(origin)
       setConfigured(null)
       setRevision(n => n + 1)
       onChange?.()

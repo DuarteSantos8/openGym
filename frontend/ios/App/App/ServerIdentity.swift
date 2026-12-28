@@ -38,6 +38,11 @@ enum ServerIdentity {
     final class Selection {
         fileprivate static let lock = NSLock()
         private static let current = NSMapTable<NSString, Selection>.strongToWeakObjects()
+        // Uploads can spend minutes crossing the bridge before a task exists.
+        // Keep the revision alive even when the last weak Selection goes away.
+        private static var revisions: [String: String] = [:]
+        let revision: String
+        private init(_ revision: String) { self.revision = revision }
         fileprivate var revoked = false
         private let tasks = NSHashTable<URLSessionTask>.weakObjects()
 
@@ -45,12 +50,12 @@ enum ServerIdentity {
             lock.lock()
             defer { lock.unlock() }
             if let selection = current.object(forKey: origin as NSString) { return selection }
-            let selection = Selection()
+            let selection = Selection(revisions[origin] ?? "initial")
             current.setObject(selection, forKey: origin as NSString)
             return selection
         }
 
-        fileprivate func chain(_ origin: String) throws -> [SecCertificate]? {
+        func chain(_ origin: String) throws -> [SecCertificate]? {
             // Keychain can block. Validate even a missing binding after the read so
             // a concurrent removal can't turn a pending request into plain HTTPS.
             let chain = try ServerIdentity.chain(origin)
@@ -77,6 +82,7 @@ enum ServerIdentity {
             }
             if expected?.revoked == true { throw Failure.unavailable }
             try write()
+            revisions[origin] = UUID().uuidString
             if let old = current.object(forKey: origin as NSString) {
                 old.revoked = true
                 cancel = old.tasks.allObjects
@@ -241,9 +247,10 @@ final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloa
         self.progress = progress
     }
 
-    static func selected(_ url: URL, limit: Int, progress: ((Int64) -> Void)? = nil) throws -> IdentitySession? {
+    static func selected(_ url: URL, limit: Int, revision: String? = nil, progress: ((Int64) -> Void)? = nil) throws -> IdentitySession? {
         guard let origin = ServerIdentity.origin(url) else { return nil }
         let selection = ServerIdentity.Selection.capture(origin)
+        if let revision, revision != selection.revision { throw ServerIdentity.Failure.unavailable }
         guard let chain = try selection.chain(origin) else { return nil }
         return try IdentitySession(origin: origin, selection: selection, chain: chain, limit: limit, progress: progress)
     }

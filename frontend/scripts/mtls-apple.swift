@@ -155,7 +155,8 @@ struct AppleCredentialCheck {
         let reminder = background.dataTask(with: pending)
         IdentitySession.track(reminder, in: background)
         reminder.delegate = LabTrust(background.delegate as! IdentitySession, ca: issuer)
-        let foreground = try IdentitySession.selected(url, limit: 4096)!
+        let revision = ServerIdentity.Selection.capture(origin).revision
+        let foreground = try IdentitySession.selected(url, limit: 4096, revision: revision)!
         let request = foreground.start(pending, upload: nil, download: false) { _, _, _ in }
         request.delegate = LabTrust(foreground, ca: issuer)
         try ServerIdentity.clear("localhost:0")
@@ -163,6 +164,10 @@ struct AppleCredentialCheck {
         try ServerIdentity.clear(origin)
         // Selecting even the same leaf again must not revive the old requests.
         binding = encoded
+        do {
+            _ = try IdentitySession.selected(url, limit: 4096, revision: revision)
+            fatalError("Staged upload accepted a replacement identity")
+        } catch ServerIdentity.Failure.unavailable {}
         reminder.resume()
         request.resume()
         background.finishTasksAndInvalidate()

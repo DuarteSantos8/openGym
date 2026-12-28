@@ -17,10 +17,12 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -86,6 +88,14 @@ final class ServerIdentity implements X509KeyManager {
         }
     }
 
+    // Staged uploads have no Exchange yet. Invalidate their status snapshots
+    // under the same lock as active requests, including same-alias replacements.
+    private static final Map<String, String> revisions = new HashMap<>();
+
+    static synchronized String revision(URL url) {
+        return revisions.getOrDefault(origin(url), "initial");
+    }
+
     static synchronized String alias(Context context, URL url) throws Exception {
         return bindings(file(context)).optString(origin(url), null);
     }
@@ -144,6 +154,7 @@ final class ServerIdentity implements X509KeyManager {
         synchronized (ServerIdentity.class) {
             if (picker != null && !origin.equals(pickers.get(picker))) throw new CancellationException();
             save(context, origin, alias);
+            revisions.put(origin, UUID.randomUUID().toString());
             pickers.values().remove(origin);
             for (Exchange exchange : active) {
                 if (!exchange.origin.equals(origin)) continue;
@@ -205,8 +216,13 @@ final class ServerIdentity implements X509KeyManager {
     }
 
     static HttpURLConnection open(Context context, URL url, boolean required) throws Exception {
+        return open(context, url, required, null);
+    }
+
+    static HttpURLConnection open(Context context, URL url, boolean required, String revision) throws Exception {
         Exchange exchange;
         synchronized (ServerIdentity.class) {
+            if (revision != null && !revision.equals(revision(url))) throw new CancellationException();
             String alias = "https".equalsIgnoreCase(url.getProtocol()) ? alias(context, url) : null;
             if (alias == null) {
                 if (required) throw new IllegalStateException("Missing identity");

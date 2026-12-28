@@ -12,6 +12,7 @@ export type CertificateInfo = {
 }
 export type Chunk = { body: string, more: boolean }
 type NativeRequest = Transfer & {
+  revision: string
   url: string
   method: string
   headers?: Record<string, string>
@@ -23,7 +24,7 @@ type NativeRequest = Transfer & {
 
 interface CertificatePlugin {
   probe(options: Server): Promise<{ requested: boolean }>
-  status(options: Server): Promise<{ configured: boolean }>
+  status(options: Server): Promise<{ configured: boolean, revision?: string }>
   details(options: Server): Promise<CertificateInfo>
   install(): Promise<void>
   select(options: Server & { passwordLabel: string, cancelLabel: string, importLabel: string }): Promise<void>
@@ -62,10 +63,15 @@ export function certificateError(code: string | undefined) {
 }
 
 export async function usesCertificate(url: string) {
+  return !!(await certificateRevision(url))
+}
+
+export async function certificateRevision(url: string) {
   if (!/^https:\/\//i.test(url) || !supportsCertificates()) return false
   try {
-    const { configured } = await certificates().status({ server: new URL(url).origin })
-    if (typeof configured === 'boolean') return configured
+    const { configured, revision } = await certificates().status({ server: new URL(url).origin })
+    if (configured === false) return false
+    if (configured === true && typeof revision === 'string' && revision) return revision
   } catch { /* An unreadable binding cannot authorize a certificate-free retry. */ }
   throw certificateError('unavailable')
 }

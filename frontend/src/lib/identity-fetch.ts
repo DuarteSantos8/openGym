@@ -10,6 +10,7 @@ type RequestOptions = {
   signal?: AbortSignal
 }
 type TransferOptions = {
+  revision: string
   activity?: () => void
   progress?: (bytes: number) => void
   max?: number
@@ -28,7 +29,7 @@ function decode(data: string): Uint8Array<ArrayBuffer> {
 }
 
 // Only the paired API transport opts in. Keep large files below WebKit's bridge message limit.
-export async function identityFetch(url: string, { method = 'GET', headers, body, signal }: RequestOptions, { activity, progress, max, download }: TransferOptions = {}) {
+export async function identityFetch(url: string, { method = 'GET', headers, body, signal }: RequestOptions, { revision, activity, progress, max, download }: TransferOptions) {
   const native = certificates()
   const id = globalThis.crypto?.randomUUID?.() || String(++sequence)
   let interrupt: (error: DOMException) => void
@@ -67,7 +68,7 @@ export async function identityFetch(url: string, { method = 'GET', headers, body
     check()
     logRequest(url, { method, via: 'native' })
     const result = await bounded(native.request({
-      id, url, method, headers, download, max: Number.isFinite(max) ? max : undefined,
+      id, url, revision, method, headers, download, max: Number.isFinite(max) ? max : undefined,
       body: typeof body === 'string' ? body : undefined,
       binary: body instanceof Uint8Array ? toBase64(body) : undefined,
     }))
