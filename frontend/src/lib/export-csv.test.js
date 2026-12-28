@@ -384,4 +384,16 @@ describe('a workout from another time zone', () => {
       expect(back(day, s, e)).toMatchObject({ d: day, start: s, end: e })
     }
   })
+  it('keeps the seconds a file has', () => {
+    const csv = workoutsCSV(state({ workouts: [{ id: 't', d: '2026-03-09', start: at('2026-03-09', 18, 5), end: at('2026-03-09', 18, 6), name: 'Short', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }] }))
+    const [w] = parseWorkoutCSV(csv.replace(/18:05/g, '18:05:30').replace(/18:06/g, '18:06:15'), { unit: 'kg' }).workouts
+    expect(w.end - w.start).toBe(45000)
+  })
+  it('gives a workout the id an earlier version gave it', () => {
+    // The start on the day after the date: the earlier version read it as the date's own 01:30.
+    const trip = back('2026-03-09', at('2026-03-10', 1, 30), at('2026-03-10', 2, 30))
+    const home = back('2026-03-09', at('2026-03-09', 1, 30), at('2026-03-09', 2, 30))
+    expect(trip.id).toBe(home.id)
+    expect(trip.start).not.toBe(home.start)
+  })
 })

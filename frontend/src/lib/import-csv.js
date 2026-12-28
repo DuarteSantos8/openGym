@@ -770,17 +770,18 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     entries.forEach((e, i) => { if (e.sg && entries[i - 1]?.sg !== e.sg && entries[i + 1]?.sg !== e.sg) delete e.sg })
     const base = new Date(d + 'T00:00:00').getTime()
     // Our own file's times are clock times: read as such, not as hours since midnight, they hold on
-    // a day the clocks change.
+    // a day the clocks change. Counted in UTC first, so a day this zone skipped doesn't count twice.
     const at = own ? t => {
-      const x = new Date(d + 'T12:00:00')
-      x.setDate(x.getDate() + Math.floor(t / 86400000))
-      const min = Math.floor((((t % 86400000) + 86400000) % 86400000) / 60000)
-      return x.setHours(Math.floor(min / 60), min % 60, 0, 0)
+      const x = new Date(Date.parse(d + 'T00:00:00Z') + t)
+      return new Date(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate(), x.getUTCHours(), x.getUTCMinutes(), x.getUTCSeconds()).getTime()
     } : t => base + t
     const start = at(day.start ?? 18 * 3600000)
     const end = day.end != null ? at(day.end) : start
+    // The id leaves out the days between the date and the start, and the clock change: an import made
+    // before those were counted has the same one, so two devices don't end up with a copy each.
+    const idStart = base + (((day.start ?? 18 * 3600000) % 86400000) + 86400000) % 86400000
     const w = {
-      id: importId('iw', JSON.stringify([source, d, start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
+      id: importId('iw', JSON.stringify([source, d, own ? idStart : start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
       routineId: null, name: day.name || 'Imported', entries, prs: [],
       ...(day.note ? { note: day.note } : {}),
     }
