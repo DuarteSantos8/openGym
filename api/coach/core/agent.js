@@ -45,6 +45,9 @@ export const TOOL_BUDGET_TEXT = 'The tool budget for this answer is used up. Ans
 const TOOL_NOTICE = 'The tool-output budget for this answer is used up; answer from what you already have.';
 const TOOL_NOTICE_JSON = JSON.stringify({ truncated: true, note: TOOL_NOTICE });
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+// The summariser's own output ceiling: the summary (CONVERSATION_SUMMARY_TOKENS) plus the JSON
+// envelope, well under the answer's output allowance.
+const SUMMARY_OUTPUT_TOKENS = 1200;
 
 const categoriesRevoked = (allowed, latest) => Object.keys(allowed).some(k => allowed[k] === true && latest[k] !== true);
 
@@ -75,28 +78,38 @@ export function assistantItemOf(kind, judged) {
  * null when the call failed — the caller then falls back to the plain digest, so an auxiliary
  * compression step never fails the answer the lifter asked for.
  */
-export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS, priorSummary = null }) {
+export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS, priorSummary = null, beforeRequest = null }) {
   // One call reads at most SUMMARY_INPUT_TOKENS worth of turns. A longer older stretch is
   // folded in groups, oldest first, each call carrying the summary written so far, so that no
-  // turn is marked compacted without having been read by the summariser.
+  // turn is marked compacted without having been read by the summariser. `beforeRequest` — the
+  // caller's live profile/consent check — runs before every call, so a switch turned off while
+  // one group is in flight stops the next group from leaving.
   const chunks = summaryChunks(older);
   if (!chunks.length) return null;
   const intro = '## Previous summary (fold it into the new one)\n\n';
-  let summary = typeof priorSummary === 'string' && priorSummary ? priorSummary : null;
+  const cap = maxTokens > 0 ? maxTokens : 0;
+  let summary = typeof priorSummary === 'string' && priorSummary ? clipToTokens(priorSummary, cap || CONVERSATION_SUMMARY_TOKENS) : null;
   for (const chunk of chunks) {
+    if (beforeRequest && !(await beforeRequest())) return null;
     let r;
     try {
       r = await adapter.invoke({
         cfg, system: PROMPTS.summary,
         messages: [{ role: 'user', content: '## Conversation to compress\n\n' + (summary ? intro + summary + '\n\n' : '') + chunk }],
-        tools: null, schema: SUMMARY_SCHEMA, model: model || null, timeoutMs, ...invokeOpts
+        tools: null, schema: SUMMARY_SCHEMA, model: model || null, timeoutMs,
+        ...invokeOpts,
+        // The summary answer has its own small ceiling (the summary plus its JSON envelope),
+        // not the answer's output allowance.
+        maxTokens: SUMMARY_OUTPUT_TOKENS
       });
     } catch { return null; }
     if (!r || r.timedOut || r.spawnError || r.code !== 0) return null;
     const parsed = extractJSON(r.text);
     const next = parsed.value && typeof parsed.value.summary === 'string' ? parsed.value.summary.trim() : '';
     if (!next) return null;
-    summary = next;
+    // Bound what is carried into the next request: a verbose reply must not become unbounded
+    // input to the next fold.
+    summary = cap > 0 ? clipToTokens(next, cap) : next;
   }
   return summary && maxTokens > 0 ? clipToTokens(summary, maxTokens) : null;
 }
@@ -222,15 +235,20 @@ export async function runAgent(opts) {
       if (deadlineCtl.signal.aborted) summaryCtl.abort();
       else deadlineCtl.signal.addEventListener('abort', onDeadline, { once: true });
       const summaryTimer = setTimeout(() => summaryCtl.abort(), summaryTimeout);
+      let stopped = null;
       try {
         summary = await summarizeOlder({
           adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, priorSummary,
-          invokeOpts: { ...loopInvokeOpts, signal: summaryCtl.signal }, maxTokens: summaryBudget
+          invokeOpts: { ...loopInvokeOpts, signal: summaryCtl.signal }, maxTokens: summaryBudget,
+          // The live check before every provider request applies to each summary group too: a
+          // category switched off while a group is in flight must stop the next one.
+          beforeRequest: async () => { stopped = await checkAllowed(); return !stopped; }
         });
       } finally {
         clearTimeout(summaryTimer);
         deadlineCtl.signal.removeEventListener('abort', onDeadline);
       }
+      if (stopped) return stopped;
       // The compacted record only lands when the model actually wrote the summary; the digest
       // fallback is a prompt-only courtesy and is not persisted (retry next turn).
       const upTo = plan.older.length ? plan.older[plan.older.length - 1].ordinal : null;

@@ -131,6 +131,20 @@ describe('the Coach chat', () => {
     }
   })
 
+  it('server mode: a compacted marker says earlier messages were compressed, without a summary', async () => {
+    coachSessionMessages.mockResolvedValue([
+      { id: 'cmp1', role: 'coach', kind: 'compacted', text: '', at: 1 },
+      { id: 'sm2', role: 'user', kind: 'text', text: 'kept from the session', at: 2 }
+    ])
+    try {
+      await mount(null)
+      expect(container.textContent).toContain('kept from the session')
+      expect(container.textContent).toContain('Earlier messages were compressed.')
+    } finally {
+      coachSessionMessages.mockResolvedValue(null)
+    }
+  })
+
   it('opens with the questionnaire summary and pitches the plan as a card with routine tabs', async () => {
     await mount({ id: 'p1', kind: 'create', bundle: bundle(everyDay) })
     expect(container.textContent).toContain('Build muscle')

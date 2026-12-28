@@ -52,9 +52,9 @@ describe('the Coach session API', () => {
     ])
   })
 
-  it('reading the thread returns [] rather than throwing when the lookup fails', async () => {
+  it('reading the thread rejects when the lookup fails, so an error is not taken for an empty session', async () => {
     mocks.api = async () => { throw new Error('offline') }
-    expect(await coachSessionMessages()).toEqual([])
+    await expect(coachSessionMessages()).rejects.toThrow('offline')
   })
 
   it('BYOK: the old state chat is imported into the local session before a UI line', async () => {

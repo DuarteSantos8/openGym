@@ -172,7 +172,8 @@ export async function localResolve(body) {
   await saveCoachDevice({ pending: d.pending?.kind === 'ask' || d.pending?.kind === 'adapt' ? waitingProposal(d.pending.prev) : null })
   return { ok: true }
 }
-export async function localForget() {
+/** Stop the running BYOK job and invalidate its writers: a sign-out / account switch. */
+export function localAbortAll() {
   jobAbort?.abort()
   jobAbort = null
   forgetSeq++
@@ -180,6 +181,10 @@ export async function localForget() {
   lastError = null
   last = null
   foregroundWaiters.splice(0).forEach(f => f())
+}
+
+export async function localForget() {
+  localAbortAll()
   await saveCoachDevice({ pending: null, daily: null, reviewedAt: null })
   try { localSession.localSessionReset() } catch { /* nothing kept */ }
   return { ok: true }
@@ -280,6 +285,8 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   // context and the user line, then hand the loop its history from there.
   const loopKind = kind === 'ask' || kind === 'adapt'
   const turnId = myJob.id
+  const sessionGen = localSession.localSessionGen()
+  const mayWrite = () => seq === forgetSeq && localSession.localSessionGen() === sessionGen
   if (loopKind) {
     // The old synced chat (1.4.7) is this device's conversation until the session takes over:
     // import it before the first turn would hide it.
@@ -288,8 +295,8 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   }
   const sessionHistory = loopKind ? localSession.localSessionModel() : null
   const priorSummary = loopKind ? (localSession.localSessionCompacted()?.summary || null) : null
-  const onTranscript = loopKind ? (item => { try { localSession.localSessionTranscript(item, turnId) } catch { /* quota */ } }) : null
-  const onCompacted = loopKind ? ({ upTo, summary }) => { try { localSession.localSessionCompactedRecord(upTo, summary) } catch { /* quota */ } } : null
+  const onTranscript = loopKind ? (item => { if (!mayWrite()) return; try { localSession.localSessionTranscript(item, turnId) } catch { /* quota */ } }) : null
+  const onCompacted = loopKind ? ({ upTo, summary }) => { if (!mayWrite()) return; try { localSession.localSessionCompactedRecord(upTo, summary) } catch { /* quota */ } } : null
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),

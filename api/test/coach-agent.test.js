@@ -577,3 +577,47 @@ test('a plan-shaped ask answer keeps its summary as the assistant line', () => {
   assert.equal(assistantItemOf('ask', { result: { answer: 'Plain answer.' } }).text, 'Plain answer.');
   assert.equal(assistantItemOf('ask', { nochange: true, reading: 'Nothing to change.' }).text, 'Nothing to change.');
 });
+
+
+test('ask: a revocation while a summary group is in flight stops the next group, and the summary output is capped', async () => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900)
+  })) };
+  const revoked = { ...S, coach: { ...S.coach, share: { records: false, measurements: false } } };
+  let live = S;
+  const adapter = fakeAdapter((n, o) => {
+    if (o.tools === null) {
+      live = revoked;   // the first group revokes the category while it is pending
+      return { code: 0, text: JSON.stringify({ summary: 's'.repeat(40000) }), stderr: '' };
+    }
+    return { code: 0, text: ANSWER, stderr: '' };
+  });
+  const out = await run(adapter, S, { stateAt: () => live });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'consent', 'the revoked category stops before the next summary group');
+  assert.equal(adapter.calls.filter(c => c.tools === null).length, 1, 'no further summary group is sent');
+});
+
+test('ask: a verbose summary reply is clipped before it is carried into the next group', async () => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900)
+  })) };
+  const summaries = [];
+  const adapter = fakeAdapter((n, o) => {
+    if (o.tools === null) {
+      summaries.push(o);
+      return { code: 0, text: JSON.stringify({ summary: 'y'.repeat(40000) }), stderr: '' };
+    }
+    return { code: 0, text: ANSWER, stderr: '' };
+  });
+  const out = await run(adapter, S);
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.ok(summaries.length >= 2);
+  assert.ok(summaries.every(c => c.maxTokens > 0 && c.maxTokens <= 1200), 'the summary call has its own output ceiling');
+  for (const c of summaries.slice(1)) {
+    const content = c.messages[0].content;
+    assert.ok(estimateTokens(content) <= 8000 + 1000, `the carried summary is bounded, got ${estimateTokens(content)} tokens`);
+  }
+});

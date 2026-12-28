@@ -27,6 +27,7 @@ import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, no
 import { takeOidcReturn } from '../lib/oidc.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
+import { localSessionReset } from '../lib/coach-local-session.js'
 import { initCoachSchedule } from '../lib/coach-schedule.js'
 import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
@@ -1146,7 +1147,10 @@ export const useStore = create((set, get) => {
     localStorage.removeItem('gym_guest')
     // The phone's own Coach conversation (lib/coach-local-session.js) is this account's: the
     // next person to sign in on this device must not read it or send it to their provider.
-    localStorage.removeItem('gym_coach_session')
+    // localSessionReset bumps the session generation, so a BYOK job still in flight cannot write
+    // its reply into the next account's thread; the job itself is aborted right after.
+    try { localSessionReset() } catch { /* nothing kept */ }
+    try { import('../lib/coach-local.js').then(m => m.localAbortAll?.()).catch(() => {}) } catch { /* no BYOK chunk */ }
     forgetSync()
     releaseAdopt()   // the copy it was about is gone
     localStorage.removeItem(KEY)

@@ -427,8 +427,9 @@ endpoint, or a request with web research on):
   boundary;
 - the whole loop shares the job's timeout, and the caps are unchanged (10 runs a day per
   profile, one job at a time, ten minutes). The daily cap counts runs, not provider calls: one
-  ask/adapt run can make up to 8 provider calls at the worst (one conversation summary, five
-  tool rounds, the final answer and one repair).
+  ask/adapt run can make several provider calls — the conversation summary (one call per
+  `SUMMARY_INPUT_TOKENS`-sized group of older turns, usually one), up to five tool rounds, the
+  final answer and one repair (so eight calls when the summary takes one group).
 
 ### The conversation
 
@@ -446,8 +447,10 @@ tokens for the conversation (`api/coach/core/context-window.js`, `api/coach/mode
 An instance with no internet keeps the last catalog copy, or the built-in table. Only when the
 conversation outgrows that budget is the
 oldest stretch compressed: in the agent loop the model writes a short summary of it first
-(`api/coach/prompts/summary.md`, one extra call on the same provider inside the same job, in the
-lifter's language), and the newest turns stay verbatim (`api/coach/core/conversation.js`).
+(`api/coach/prompts/summary.md`, one call per group of older turns on the same provider inside
+the same job, in the lifter's language, each group folding in the summary so far), and the
+newest turns stay verbatim (`api/coach/core/conversation.js`). The live consent check runs
+before every summary group as it does before every other provider request.
 If that call fails, a plain per-line digest stands in so the answer still runs. The synced chat
 log keeps the last 200 lines (it was 40);
 the 256 KB namespace guard still trims from the oldest if a profile ever outgrows it. Providers

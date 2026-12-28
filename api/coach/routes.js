@@ -215,6 +215,9 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       // Only the Coach session exists today, and it is a singleton: posting again returns the
       // one there is instead of adding files cleanup would have to exempt.
       if (kind !== 'coach') return json(res, 400, { error: 'only the Coach session kind is supported', code: 'invalid' });
+      // First touch may be this POST rather than the list: import the 1.4.7 chat before the
+      // session is created, or it would never be carried over.
+      try { sessionStore.importCoachChat(user.id, jobs.readState(user.id)?.coach?.chat); } catch { /* optional */ }
       const existing = sessionStore.list(user.id).find(s => s.kind === 'coach');
       if (existing) return json(res, 200, { session: { id: existing.id, kind: 'coach' } });
       const id = sessionStore.create(user.id, { kind });

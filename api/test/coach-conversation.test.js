@@ -174,3 +174,11 @@ test('summaryChunks: every older turn is read, in groups within SUMMARY_INPUT_TO
   assert.ok(estimateTokens(huge[0]) <= SUMMARY_INPUT_TOKENS);
   assert.equal(huge[1], 'Coach: tail');
 });
+
+
+test('summaryChunks charges the join separator, so no group exceeds SUMMARY_INPUT_TOKENS', () => {
+  const turns = Array.from({ length: 200 }, (_, i) => ({ role: 'user', content: 'a'.repeat(125) }));
+  for (const c of summaryChunks(turns)) {
+    assert.ok(estimateTokens(c) <= SUMMARY_INPUT_TOKENS, `chunk of ${estimateTokens(c)} tokens`);
+  }
+});

@@ -18,7 +18,7 @@ import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseAsTypedClass } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.ts'
+import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf, uid } from '../lib/format.ts'
 import { exLine } from '../lib/history.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
@@ -78,10 +78,19 @@ export default function CoachChat() {
   // BYOK keeps its own session (localStorage) the same way; only the demo build has no session.
   const serverMode = !DEMO
   const [sessionMsgs, setSessionMsgs] = useState(null)
+  const retryRef = useRef(null)
   const reloadSession = useCallback(() => {
     if (!serverMode) return
-    coachSessionMessages().then(m => { if (Array.isArray(m)) setSessionMsgs(m) }).catch(() => {})
+    coachSessionMessages()
+      .then(m => { if (Array.isArray(m)) setSessionMsgs(m) })
+      .catch(() => {
+        // A failed read must not be taken for an empty session: keep what is on screen and try
+        // again shortly (a retry can succeed without a remount).
+        clearTimeout(retryRef.current)
+        retryRef.current = setTimeout(() => reloadSession(), 5000)
+      })
   }, [serverMode])
+  useEffect(() => () => clearTimeout(retryRef.current), [])
   useEffect(() => {
     if (!ready || loading) return
     reloadSession()
@@ -94,9 +103,12 @@ export default function CoachChat() {
   // messages yet — it also goes into the state chat as before, and to the session too, so that
   // when the thread switches over to the session the line is not lost.
   const say = useCallback(entry => {
-    if (serverChat) { appendSessionUiMessage(entry).then(reloadSession).catch(() => {}); return }
-    update(s => appendChat(s, entry))
-    if (serverMode) appendSessionUiMessage(entry).then(r => { if (r) reloadSession() }).catch(() => {})
+    // One id before either write: the state-chat fallback and the session row are the same line,
+    // and a later import/appends of the two must not show it twice.
+    const e = entry.id ? entry : { ...entry, id: 'ui-' + uid() }
+    if (serverChat) { appendSessionUiMessage(e).then(reloadSession).catch(() => {}); return }
+    update(s => appendChat(s, e))
+    if (serverMode) appendSessionUiMessage(e).then(r => { if (r) reloadSession() }).catch(() => {})
   }, [serverChat, serverMode, reloadSession, update])
   // Not before the store has loaded: a cold start straight on #/coach would otherwise read an
   // empty state, decide there is no consent, and bounce a consenting user into the intake. Nor
@@ -205,8 +217,8 @@ export default function CoachChat() {
       else await askCoach(msg)
       // Server mode: an ask turn's user line is written by the job itself (response_item); a
       // refine/create turn has none, so it goes down as a ui_message. Demo/BYOK keep the chat in state.
-      if (!serverChat) update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
-      else if (refining) say({ role: 'user', kind: 'text', text: msg })
+      if (refining) say({ role: 'user', kind: 'text', text: msg })
+      else if (!serverChat) update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
       setText('')
       setExpanded(false)
       refresh()
@@ -223,8 +235,7 @@ export default function CoachChat() {
     setBusy(true)
     try {
       await fn()
-      if (!serverChat) update(s => appendChat(s, { role: 'user', kind: 'text', text: line }))
-      else say({ role: 'user', kind: 'text', text: line })
+      say({ role: 'user', kind: 'text', text: line })
       refresh()
     } catch (e) { if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || t('Could not ask the Coach')) }
     setBusy(false)
@@ -345,6 +356,11 @@ function Bubble({ role, kind, at, children }) {
 }
 
 function Message({ m, S, profile, openSheet }) {
+  // The summary boundary: what the model still sees starts here; the summary text itself is
+  // never shown (the server sends only the marker).
+  if (m.kind === 'compacted') {
+    return <div className="chat-sep">{t('Earlier messages were compressed.')}</div>
+  }
   if (m.kind === 'intake') {
     const lines = profileLines(profile)
     return <Bubble role="user" at={m.at}>

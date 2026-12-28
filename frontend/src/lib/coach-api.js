@@ -190,19 +190,17 @@ async function localSessionModule() {
 }
 
 /** The thread to render: the Coach session's UI messages (server) or the phone's own session
- *  (BYOK, localStorage), or null in the demo build. */
+ *  (BYOK, localStorage), or null in the demo build. A failed request rejects: an empty array
+ *  means the session really has no messages, so the caller must not take an error for that. */
 export async function coachSessionMessages() {
   if (DEMO) return null
   if (LOCAL()) {
     try { return (await localSessionModule()).localSessionUi() } catch { return [] }
   }
-  let s = null
-  try { s = await coachSession() } catch { return [] }
+  const s = await coachSession()
   if (!s) return []
-  try {
-    const r = await api(`/api/agent/sessions/${encodeURIComponent(s.id)}`)
-    return Array.isArray(r?.messages) ? r.messages : []
-  } catch { return [] }
+  const r = await api(`/api/agent/sessions/${encodeURIComponent(s.id)}`)
+  return Array.isArray(r?.messages) ? r.messages : []
 }
 
 /** Append a UI-only line (applied / dismissed / reverted / error / intake …) to the session. */

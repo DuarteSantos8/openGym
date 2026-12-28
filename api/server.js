@@ -593,6 +593,12 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // A finished workout, a record or a weigh-in the profile's integrations asked to hear about:
   // queued for delivery (integrations/outbox.js), never sent from inside this request.
   try { integrations.onStateWrite(uid, cur, state, { active: running }); } catch (e) { console.error('integrations onStateWrite', e); }
+  // "Reset everything" wipes the profile: the Coach's session files live outside the document
+  // now, so they go with it, the same as when consent is withdrawn. A write without a newer
+  // reset stamp leaves them alone.
+  if ((Number(state.resetAt) || 0) > (Number(cur?.resetAt) || 0)) {
+    try { coachJobs.clearUser(uid); } catch (e) { console.error('coach: could not clear after reset of', uid, e.message); }
+  }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the

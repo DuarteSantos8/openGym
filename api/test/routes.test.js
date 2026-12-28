@@ -471,3 +471,20 @@ test('the session routes: listing imports the old chat, messages read back, a UI
   r = await call('POST /api/agent/sessions/{id}/turns', { kind: 'adapt', text: 'x' }, { sessionId: coach.id });
   assert.equal(r.status, 400);
 });
+
+test('creating the Coach session first still imports the old synced chat', async () => {
+  sessionStore.forget('admin-1');
+  const S = sampleState();
+  S.coach = { ...S.coach, chat: [
+    { id: 'm1', at: 1, role: 'user', kind: 'text', text: 'hi' },
+    { id: 'm2', at: 2, role: 'coach', kind: 'text', text: 'hello' }
+  ] };
+  writeState(DIR, 'admin-1', S);
+  fresh();
+  const { routes } = harness();
+  const call = async (key, body = {}, extra = {}) => { const res = {}; await routes[key]({ body, ...extra }, res); return res; };
+  const r = await call('POST /api/agent/sessions', { kind: 'coach' });
+  assert.ok(r.status === 200 || r.status === 201, `status ${r.status}`);
+  const got = await call('GET /api/agent/sessions/{id}', {}, { sessionId: r.body.session.id });
+  assert.deepEqual(got.body.messages.map(m => m.text), ['hi', 'hello']);
+});

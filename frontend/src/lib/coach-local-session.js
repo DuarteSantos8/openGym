@@ -7,6 +7,10 @@ import {
 } from '../../../api/coach/core/session.js'
 
 const KEY = 'gym_coach_session'
+// Bumped by localSessionReset (a sign-out, an account switch): an in-flight BYOK job checks this
+// before writing, so a reply for the previous account cannot land in the next one's session.
+let gen = 0
+export const localSessionGen = () => gen
 const read = () => { try { return localStorage.getItem(KEY) || '' } catch { return '' } }
 const write = text => { try { localStorage.setItem(KEY, text) } catch { /* quota */ } }
 
@@ -17,7 +21,7 @@ export function localSessionCompacted() {
   const c = latestCompacted(localSessionLines())
   return c && c.summary ? { upTo: c.upTo, summary: c.summary } : null
 }
-export function localSessionReset() { try { localStorage.removeItem(KEY) } catch { /* nothing */ } }
+export function localSessionReset() { gen++; try { localStorage.removeItem(KEY) } catch { /* nothing */ } }
 
 /** Append rows `{type, payload}`; writes the session_meta line on first use. */
 export function localSessionAppend(rows) {
@@ -52,7 +56,15 @@ export function localSessionImportChat(chat) {
     if (m.role === 'user' && m.kind === 'text' && typeof m.text === 'string' && m.text.trim()) {
       rows.push({ type: T.ITEM, payload: { id: m.id || ('u-' + at + '-' + rows.length), turn_id: 'import-' + (m.id || at), type: 'message', role: 'user', content: [{ type: 'input_text', text: m.text }], at, kind: 'text' } })
     } else if (m.role === 'coach' && (m.kind === 'text' || m.kind === 'nochange') && typeof m.text === 'string' && m.text.trim()) {
-      rows.push({ type: T.ITEM, payload: { id: m.id || ('a-' + at + '-' + rows.length), turn_id: 'import-' + (m.id || at), type: 'message', role: 'assistant', content: [{ type: 'output_text', text: m.text }], at, kind: m.kind } })
+      rows.push({
+        type: T.ITEM,
+        payload: {
+          id: m.id || ('a-' + at + '-' + rows.length), turn_id: 'import-' + (m.id || at), type: 'message', role: 'assistant',
+          content: [{ type: 'output_text', text: m.text }], at, kind: m.kind,
+          ...(Array.isArray(m.actions) && m.actions.length ? { actions: m.actions.slice(0, 6) } : {}),
+          ...(Array.isArray(m.sources) && m.sources.length ? { sources: m.sources.slice(0, 8) } : {})
+        }
+      })
     } else {
       rows.push({ type: T.UI, payload: { ...m } })
     }
@@ -90,8 +102,12 @@ export function localSessionCompactedRecord(upTo, summary) {
 }
 
 export function localSessionUiMessage(entry) {
+  const id = entry && entry.id ? String(entry.id) : 'ui_' + Math.random().toString(36).slice(2, 12)
+  // The same line may have just been imported from the state chat it was optimistically written
+  // to: one id, one row.
+  if (localSessionLines().some(l => l.type === T.UI && l.payload && l.payload.id === id)) return
   localSessionAppend([{
     type: T.UI,
-    payload: { id: 'ui_' + Math.random().toString(36).slice(2, 12), turn_id: 'ui-' + Math.random().toString(36).slice(2, 10), role: entry.role === 'user' ? 'user' : 'coach', kind: entry.kind || 'text', text: String(entry.text || ''), at: Date.now(), ...(entry.ref != null ? { ref: entry.ref } : {}) }
+    payload: { id, turn_id: 'ui-' + Math.random().toString(36).slice(2, 10), role: entry.role === 'user' ? 'user' : 'coach', kind: entry.kind || 'text', text: String(entry.text || ''), at: Date.now(), ...(entry.ref != null ? { ref: entry.ref } : {}) }
   }])
 }

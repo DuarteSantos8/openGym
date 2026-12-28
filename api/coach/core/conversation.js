@@ -154,6 +154,7 @@ export function digestConversation(older, maxTokens = CONVERSATION_SUMMARY_TOKEN
 export function summaryChunks(older) {
   const parts = (Array.isArray(older) ? older : [])
     .map(m => `${m.role === 'user' ? 'Lifter' : 'Coach'}: ${m.content}`);
+  const SEP = estimateTokens('\n\n');
   const chunks = [];
   let cur = [];
   let curTokens = 0;
@@ -164,9 +165,11 @@ export function summaryChunks(older) {
       chunks.push(clipToTokens(part, SUMMARY_INPUT_TOKENS));
       continue;
     }
-    if (cur.length && curTokens + c > SUMMARY_INPUT_TOKENS) { chunks.push(cur.join('\n\n')); cur = []; curTokens = 0; }
+    // The separator join() inserts is charged too: a group must stay within the declared limit.
+    const cost = c + (cur.length ? SEP : 0);
+    if (cur.length && curTokens + cost > SUMMARY_INPUT_TOKENS) { chunks.push(cur.join('\n\n')); cur = []; curTokens = 0; }
     cur.push(part);
-    curTokens += c;
+    curTokens += cur.length > 1 ? cost : c;
   }
   if (cur.length) chunks.push(cur.join('\n\n'));
   return chunks;

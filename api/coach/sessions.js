@@ -17,7 +17,8 @@ import {
   SESSION_VERSION, SESSION_TYPES as T, parseSession, sessionMeta, sessionTitle,
   latestCompacted, modelEntries, uiEntries, contentText, worldStateOf, worldStateDiff, worldStateRow, transcriptRow
 } from './core/session.js';
-import { digestConversation, CONVERSATION_SUMMARY_TOKENS } from './core/conversation.js';
+import { chatHistory, digestConversation, CONVERSATION_SUMMARY_TOKENS } from './core/conversation.js';
+import { estimateTokens } from './core/context-window.js';
 
 const DATA = process.env.DATA_DIR || '/data';
 const SESSIONS_DIR = path.join(DATA, 'sessions');
@@ -273,6 +274,13 @@ export function unarchive(uid, sid) {
 export function remove(uid, sid) {
   try { fs.unlinkSync(fileOf(uid, sid)); } catch { /* not there */ }
   try { fs.unlinkSync(archivedFileOf(uid, sid)); } catch { /* not there */ }
+  // The copies trim dropped into trash are this session's too: a delete removes them as well.
+  const prefix = safe(sid) + '.';
+  try {
+    for (const n of fs.readdirSync(trashDir(uid))) {
+      if (n.startsWith(prefix) && n.endsWith('.jsonl')) { try { fs.unlinkSync(path.join(trashDir(uid), n)); } catch { /* gone */ } }
+    }
+  } catch { /* no trash dir */ }
   return true;
 }
 
@@ -348,36 +356,47 @@ export function trimIfNeeded(uid, sid) {
   if (!meta) return null;
   const title = sessionTitle(lines);
   const compacts = lines.filter(l => l.type === T.COMPACTED);
+  const newest = compacts.length ? compacts[compacts.length - 1] : null;
+  const newestUpTo = newest && Number.isFinite(newest.payload && newest.payload.up_to) ? newest.payload.up_to : -1;
   const target = Math.floor(st.size * TRIM_KEEP_RATIO);
   const sizeOf = ls => ls.reduce((n, l) => n + JSON.stringify(l).length + 1, 0);
+  const isDroppable = l => Number.isFinite(l.ordinal) && l.type !== T.META && l.type !== T.COMPACTED
+    && l.type !== T.TITLE && l.type !== T.WORLD;
   let chosen = null;
-  if (compacts.length) {
-    const c = compacts[compacts.length - 1];
-    const upTo = Number.isFinite(c.payload && c.payload.up_to) ? c.payload.up_to : -1;
+  if (newest && lines.some(l => isDroppable(l) && l.ordinal <= newestUpTo)) {
+    // 1) Cut at the newest summary boundary: everything up to it is already compressed, so the
+    //    model and the UI lose nothing they could still see.
     chosen = {
-      upTo,
-      summary: String((c.payload && c.payload.summary) || ''),
-      kept: lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > upTo)
+      upTo: newestUpTo,
+      summary: String((newest.payload && newest.payload.summary) || ''),
+      digest: !!(newest.payload && newest.payload.digest),
+      kept: lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > newestUpTo)
     };
   } else {
+    // 2) Nothing more can be cut at a boundary (no compaction yet, or the boundary is already
+    //    the first row): cut at a turn end and carry a digest of what was dropped, after the
+    //    summary that already covers what came before it.
+    const carry = newest && newest.payload ? String(newest.payload.summary || '') : '';
+    const fromOrd = newest ? newestUpTo : -1;
     for (const b of turnBoundaries(lines)) {
+      if (!(b.upTo > fromOrd)) continue;
       const kept = lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > b.upTo);
-      chosen = { ...b, kept };
+      chosen = { ...b, kept, digest: true, carry };
       if (sizeOf(kept) <= target) break;
     }
+    if (!chosen) return null;
   }
-  if (!chosen) return null;
   const kept = chosen.kept;
-  const droppable = lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo
-    && l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.TITLE && l.type !== T.WORLD);
+  const droppable = lines.filter(l => isDroppable(l) && l.ordinal <= chosen.upTo);
   if (!droppable.length) return null;                // already trimmed at this boundary
-  let summary = chosen.summary;
-  if (!compacts.length) {
-    summary = digestConversation(
-      modelEntries(lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo)),
-      CONVERSATION_SUMMARY_TOKENS
-    );
-  }
+  const summary = chosen.digest
+    ? (() => {
+      const dropped = chatHistory(modelEntries(lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo)));
+      const carry = chosen.carry || '';
+      const room = Math.max(0, CONVERSATION_SUMMARY_TOKENS - (carry ? estimateTokens(carry) + 2 : 0));
+      return [carry, digestConversation(dropped, room)].filter(Boolean).join('\n');
+    })()
+    : chosen.summary;
 
   // Renumber: session_meta 0 → compacted 1 (up_to 1, the newest summary) → optional title 2 →
   // kept items from 3.
@@ -385,7 +404,7 @@ export function trimIfNeeded(uid, sid) {
   const out = [];
   const ts = nowISO();
   out.push(toLine({ type: T.META, payload: meta }, ord++, ts));
-  out.push(toLine({ type: T.COMPACTED, payload: { up_to: 1, summary } }, ord++, ts));
+  out.push(toLine({ type: T.COMPACTED, payload: { up_to: 1, summary, ...(chosen.digest ? { digest: true } : {}) } }, ord++, ts));
   if (title != null) out.push(toLine({ type: T.TITLE, payload: { title } }, ord++, ts));
 
   // The kept lines (everything after the chosen boundary's up_to); world_state is rewritten as
@@ -433,7 +452,15 @@ export function importCoachChat(uid, chat) {
     if (m.role === 'user' && m.kind === 'text' && typeof m.text === 'string' && m.text.trim()) {
       rows.push({ type: T.ITEM, payload: { id: m.id || newId(), turn_id: 'import-' + (m.id || at), type: 'message', role: 'user', content: [{ type: 'input_text', text: m.text }], at, kind: 'text' } });
     } else if (m.role === 'coach' && (m.kind === 'text' || m.kind === 'nochange') && typeof m.text === 'string' && m.text.trim()) {
-      rows.push({ type: T.ITEM, payload: { id: m.id || newId(), turn_id: 'import-' + (m.id || at), type: 'message', role: 'assistant', content: [{ type: 'output_text', text: m.text }], at, kind: m.kind } });
+      rows.push({
+        type: T.ITEM,
+        payload: {
+          id: m.id || newId(), turn_id: 'import-' + (m.id || at), type: 'message', role: 'assistant',
+          content: [{ type: 'output_text', text: m.text }], at, kind: m.kind,
+          ...(Array.isArray(m.actions) && m.actions.length ? { actions: m.actions.slice(0, 6) } : {}),
+          ...(Array.isArray(m.sources) && m.sources.length ? { sources: m.sources.slice(0, 8) } : {})
+        }
+      });
     } else {
       rows.push({ type: T.UI, payload: { ...m } });
     }

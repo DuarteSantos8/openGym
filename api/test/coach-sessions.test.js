@@ -269,3 +269,40 @@ test('trim leaves a session alone while a job holds its ordinals', () => {
   }
   assert.ok(sessions.trimIfNeeded(u, sid), 'trims once the job is done');
 });
+
+
+test('trim advances the fallback cut after a one-shot session grows again, carrying the digest', () => {
+  const u = 'trim-repeat-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  // A one-shot session: no compacted record is ever appended, only turns (with turn_context).
+  for (let i = 0; i < 12; i++) {
+    sessions.append(u, sid, [{ type: 'turn_context', payload: { turn_id: 't' + i, task: 'ask' } }, message(`turn ${i} ` + 'x'.repeat(600000), 'user')]);
+  }
+  let s = sessions.readSession(u, sid);
+  assert.ok(fs.statSync(s.path).size > sessions.TRIM_BYTES);
+  assert.ok(sessions.trimIfNeeded(u, sid), 'first fallback trim runs');
+  s = sessions.readSession(u, sid);
+  assert.equal(s.lines[1].type, 'compacted');
+  assert.equal(s.lines[1].payload.digest, true);
+  assert.match(s.lines[1].payload.summary, /Lifter: turn /, 'the digest keeps the dropped turns\' text');
+  // It grows past the threshold again with no model summary: the fallback must still cut.
+  for (let i = 12; i < 24; i++) {
+    sessions.append(u, sid, [{ type: 'turn_context', payload: { turn_id: 't' + i, task: 'ask' } }, message(`turn ${i} ` + 'x'.repeat(600000), 'user')]);
+  }
+  assert.ok(fs.statSync(s.path).size > sessions.TRIM_BYTES);
+  assert.ok(sessions.trimIfNeeded(u, sid), 'second fallback trim still runs');
+  const after = sessions.readSession(u, sid);
+  assert.ok(fs.statSync(after.path).size < sessions.TRIM_BYTES);
+  assert.match(after.lines[1].payload.summary, /turn 16 /, 'the newer dropped turns join the carried digest');
+});
+
+test('DELETE removes the trash copies trim left behind', () => {
+  const u = 'trash-delete-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  for (let i = 0; i < 12; i++) sessions.append(u, sid, [{ type: 'turn_context', payload: { turn_id: 't' + i, task: 'ask' } }, message(`turn ${i} ` + 'x'.repeat(600000), 'user')]);
+  sessions.trimIfNeeded(u, sid);
+  const dir = path.dirname(sessions.readSession(u, sid).path);
+  assert.ok(fs.readdirSync(path.join(dir, 'trash')).length >= 1);
+  sessions.remove(u, sid);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'trash')).filter(n => n.startsWith(sid)), []);
+});
