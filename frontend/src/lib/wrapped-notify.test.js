@@ -1487,4 +1487,33 @@ describe('releaseWrappedNotification', () => {
     expect(m.store.S.wrapped.phone).toBeNull()
     expect(localStorage.getItem('og_wrapped_release')).toBeNull()
   })
+
+  it('restores an ownerless legacy alarm as a claim the next sync still owns', async () => {
+    const scenarios = [
+      { profile: state({ wrapped: { phone: 2026 }, wrappedPhones: { ':legacy': 2026 } }), map: { ':legacy': 2026 } },
+      { profile: state({ wrapped: { phone: 2026 } }), map: undefined },
+    ]
+    for (const scenario of scenarios) {
+      cap.pending = [NOTIFY_ID]
+      cap.cancelled = []
+      cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026 }
+      const { store, update } = makeStore(scenario.profile)
+      store.user = { id: 'first' }
+      const now = new Date(2026, 11, 1, 18, 1)
+      expect(await releaseWrappedNotification(update, now)).toBe(true)
+      expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+      expect(store.S.wrapped.phone).toBeNull()
+      // Sign out everywhere fails after the release; the rollback must not convert the ownerless
+      // alarm's legacy claim into a device claim that the next sync cannot connect to it.
+      expect(await restoreWrappedNotification(update, now)).toBe(true)
+      expect(cap.pending).toEqual([NOTIFY_ID])
+      expect(store.S.wrappedPhones).toEqual(scenario.map)
+      expect(store.S.wrapped.phone).toBe(2026)
+      expect(await syncWrappedNotification(update, now)).toBe('none')
+      expect(cap.cancelled).toHaveLength(1)
+      expect(cap.pending).toEqual([NOTIFY_ID])
+      expect(store.S.wrappedPhones).toEqual(scenario.map)
+      expect(store.S.wrapped.phone).toBe(2026)
+    }
+  })
 })

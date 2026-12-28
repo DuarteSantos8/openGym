@@ -426,6 +426,7 @@ async function releaseOnce(update, now) {
         year: Number.isInteger(alarm.extra?.wrapped) ? alarm.extra.wrapped : null,
         claimYear,
         legacyYear: legacy,
+        hadMap: claims != null,
       }
       // cancelAlarm wrote the release record; it stays until the caller's push succeeds, so a
       // later sync can finish removing a claim the server never received.
@@ -492,7 +493,23 @@ async function restoreOnce(update, now) {
     }
     // The alarm is back on the phone, so its claim is current again. The release it came from is
     // undone, not pending, and the ordinary plan must not create a second one.
-    if (!await rememberPlan(update, released.year, owner, released.legacyYear)) return false
+    if (released.alarm?.extra?.owner == null && Number.isInteger(released.legacyYear)) {
+      // The restored alarm is ownerless, so its claim must stay the legacy one that proves this
+      // phone owns it; a device claim would leave the next sync unable to recognize the alarm.
+      const saved = await update(s => {
+        const w = wrappedOf(s)
+        if (released.hadMap) {
+          const next = { ...(claimsOf(s) || {}), [LEGACY_CLAIM]: released.year }
+          s.wrappedPhones = next
+          s.wrapped = { ...w, phone: wrappedPhoneYear(next) }
+        } else if (w.phone !== released.year) {
+          s.wrapped = { ...w, phone: released.year }
+        }
+      })
+      if (saved === false) return false
+    } else if (!await rememberPlan(update, released.year, owner, released.legacyYear)) {
+      return false
+    }
     clearRelease(owner, released.device)
     releasedNotification = null
     return true
