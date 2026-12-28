@@ -302,6 +302,7 @@ function Schedule({ S, update, nav, mode }) {
   const startOver = () => {
     const places = fullSeq.map((id, i) => i).filter(i => fullSeq[i] !== REST)
     if (places.length < 2) { update(s => startNewPass(s)); return }
+    const rotationId = S.rotation?.id
     const nextItem = qv ? qv.items.findIndex(x => x.state === 'next') : -1
     const nextAt = nextItem < 0 ? -1 : seg ? seg.start + nextItem : fullSeq.indexOf(qv.items[nextItem].id)
     menuSheet({
@@ -315,8 +316,11 @@ function Schedule({ S, update, nav, mode }) {
           label: fullSeq.filter(x => x === fullSeq[i]).length > 1 ? `${i + 1}. ${name}` : name,
           sub: i === nextAt ? t('Up next') : undefined,
           onClick: () => update(s => {
-            // The sheet keeps its options while another tab may have reordered the loop: start
-            // from the place picked, found again by routine if it moved, never a stale index.
+            // The sheet keeps its options while another tab or device may have changed things:
+            // only a pass still running on this same loop, owned by this app, is started over,
+            // and from the place picked, found again by routine if it moved, never a stale index.
+            const q = queueOf(s)
+            if (!q || !s.rotation || s.rotation.id !== rotationId || q.rotationId !== rotationId) return
             const seq = sequenceOf(s)
             const at = seq[i] === fullSeq[i] ? i : seq.filter(x => x === fullSeq[i]).length === 1 ? seq.indexOf(fullSeq[i]) : -1
             if (at >= 0) startNewPass(s, todayISO(), Date.now(), at)

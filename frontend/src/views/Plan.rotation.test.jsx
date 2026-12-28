@@ -287,6 +287,19 @@ describe('Plan — the loop', () => {
     expect(mocks.S.queue).toEqual(before)
   })
 
+  it('Start the loop over does nothing once the loop was taken over or stopped while it was open', () => {
+    mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
+    click(byLabel('Start the loop over'))
+    const { items } = menuSheet.mock.calls.at(-1)[0]
+    const coachQ = live({ ids: ['c', 'a'], label: 'Coach' })
+    mocks.S = { ...mocks.S, queue: coachQ }
+    act(() => items[1].onClick())
+    expect(mocks.S.queue).toEqual(coachQ)
+    mocks.S = { ...mocks.S, queue: null }
+    act(() => items[1].onClick())
+    expect(mocks.S.queue).toBeNull()
+  })
+
   it('a round waiting on its first day ends its sentence before the hint', () => {
     const d = new Date(); d.setDate(d.getDate() + 1)
     const tomorrow = isoOf(d)
