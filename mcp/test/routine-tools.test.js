@@ -261,4 +261,40 @@ describe('training max, back-off, sets to failure and the routine note (#823-#82
     expect(out.routine.note).toBeNull()
     expect(s.doc.routines[0].note).toBe('')
   })
+
+  test('backups are accepted by schema, not ignored, and round-trip through create, update and get_routine', async () => {
+    const { ignoredFields } = await import('../src/ignored-fields.js')
+    const p = { name: 'Push', exercises: [{ exercise: '0025', backups: ['0289', '0047'] }] }
+    expect(z.looseObject(createRoutineTool.schema).safeParse(p).success).toBe(true)
+    expect(ignoredFields(createRoutineTool.schema, p)).toEqual([])
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'Push', exercises: [{ exercise: '0025', backups: ['1', '2', '3', '4', '5', '6'] }] }).success).toBe(false)
+
+    const { s, env, fetchImpl } = stub({ unit: 'kg', workouts: [], routines: [] })
+    const made = await createRoutineTool.handler(p, { env, fetchImpl })
+    expect(made.saved).toBe(true)
+    expect(made.routine.exercises[0].backups).toEqual([
+      { id: '0289', name: expect.stringContaining('dumbbell') },
+      { id: '0047', name: expect.stringContaining('incline') },
+    ])
+    expect(s.doc.routines[0].ex[0].subs).toEqual(['0289', '0047'])
+
+    // Omitting backups on update keeps them
+    const kept = await updateRoutineTool.handler({ routine_id: made.routine.id, exercises: [{ exercise: '0025', sets: 4 }] }, { env, fetchImpl })
+    expect(kept.saved).toBe(true)
+    expect(kept.routine.exercises[0].backups).toHaveLength(2)
+
+    // Forwarding {id, name} objects straight from get_routine also passes schema and ignoredFields
+    const roundTrip = { routine_id: made.routine.id, exercises: [{ exercise: '0025', sets: 5, backups: made.routine.exercises[0].backups }] }
+    expect(z.looseObject(updateRoutineTool.schema).safeParse(roundTrip).success).toBe(true)
+    expect(ignoredFields(updateRoutineTool.schema, roundTrip)).toEqual([])
+    const echoed = await updateRoutineTool.handler(roundTrip, { env, fetchImpl })
+    expect(echoed.saved).toBe(true)
+    expect(echoed.routine.exercises[0].backups).toEqual(made.routine.exercises[0].backups)
+
+    // Passing [] clears them by value
+    const cleared = await updateRoutineTool.handler({ routine_id: made.routine.id, exercises: [{ exercise: '0025', backups: [] }] }, { env, fetchImpl })
+    expect(cleared.saved).toBe(true)
+    expect(cleared.routine.exercises[0].backups).toBeUndefined()
+    expect(s.doc.routines[0].ex[0].subs).toEqual([])
+  })
 })
