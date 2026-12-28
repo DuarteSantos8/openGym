@@ -322,10 +322,12 @@ function Schedule({ S, update, nav, mode }) {
           icon: glyphOf(r?.emoji),
           label: fullSeq.filter(x => x === fullSeq[i]).length > 1 ? `${i + 1}. ${name}` : name,
           sub: i === nextAt ? t('Up next') : undefined,
-          onClick: () => update(s => {
-            if (!queueOf(s) || shown(s) !== opened) return
-            startNewPass(s, todayISO(), Date.now(), i)
-          }),
+          onClick: () => {
+            // Checked before update(): a stale tap writes nothing at all (no stamp, no sync).
+            const now = useStore.getState().S
+            if (!queueOf(now) || shown(now) !== opened) return
+            update(s => startNewPass(s, todayISO(), Date.now(), i))
+          },
         }
       }),
     })

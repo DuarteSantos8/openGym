@@ -286,9 +286,9 @@ describe('Plan — the loop', () => {
     for (const [why, change] of changes) {
       const items = open()
       mocks.S = change(mocks.S)
-      const before = structuredClone(mocks.S)
+      const before = mocks.S
       act(() => items[1].onClick())
-      expect(mocks.S, why).toEqual(before)
+      expect(mocks.S, why).toBe(before)
     }
   })
 
