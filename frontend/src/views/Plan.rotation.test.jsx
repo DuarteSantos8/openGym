@@ -271,6 +271,22 @@ describe('Plan — the loop', () => {
     expect(mocks.S.rotation.at).toBe(2)
   })
 
+  it('Start the loop over follows the routine picked when another tab reordered the loop meanwhile', () => {
+    mount({
+      queue: live({ ids: ['a'], rotationId: 'r1' }),
+      rotation: { ...saved, sequence: ['a', 'rest', 'b', 'a'], at: 0 },
+    })
+    click(byLabel('Start the loop over'))
+    const { items } = menuSheet.mock.calls.at(-1)[0]
+    mocks.S = { ...mocks.S, rotation: { ...mocks.S.rotation, sequence: ['b', 'rest', 'a', 'a'] } }
+    act(() => items[1].onClick())
+    expect(mocks.S.queue.ids).toEqual(['b'])
+    expect(mocks.S.rotation.at).toBe(0)
+    const before = mocks.S.queue
+    act(() => items[0].onClick())
+    expect(mocks.S.queue).toEqual(before)
+  })
+
   it('a round waiting on its first day ends its sentence before the hint', () => {
     const d = new Date(); d.setDate(d.getDate() + 1)
     const tomorrow = isoOf(d)

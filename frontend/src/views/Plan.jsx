@@ -314,7 +314,13 @@ function Schedule({ S, update, nav, mode }) {
           icon: glyphOf(r?.emoji),
           label: fullSeq.filter(x => x === fullSeq[i]).length > 1 ? `${i + 1}. ${name}` : name,
           sub: i === nextAt ? t('Up next') : undefined,
-          onClick: () => update(s => startNewPass(s, todayISO(), Date.now(), i)),
+          onClick: () => update(s => {
+            // The sheet keeps its options while another tab may have reordered the loop: start
+            // from the place picked, found again by routine if it moved, never a stale index.
+            const seq = sequenceOf(s)
+            const at = seq[i] === fullSeq[i] ? i : seq.filter(x => x === fullSeq[i]).length === 1 ? seq.indexOf(fullSeq[i]) : -1
+            if (at >= 0) startNewPass(s, todayISO(), Date.now(), at)
+          }),
         }
       }),
     })
