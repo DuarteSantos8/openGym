@@ -41,6 +41,7 @@
     <string id="quick_start">Швидкий старт</string>
     <string id="record_gc">Зберігати й у Garmin Connect</string>
     <string id="reps">Повт.</string>
+    <string id="retry">Повторити</string>
     <string id="rest">Відпочинок</string>
     <string id="rest_day">Нічого не заплановано. Тобі вирішувати.</string>
     <string id="right">Права</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, підхід $2$</string>
     <string id="volume">Обсяг</string>
     <string id="waiting_phone">Чекаю на телефон. Якщо довго, відкрий там openGym.</string>
+    <string id="waiting_phone_late">Телефон не відповідає. Відкрий там openGym і повтори.</string>
     <string id="waiting_sync">Очікує синхронізації</string>
     <string id="warmup">Розминка</string>
     <string id="weight">Вага</string>

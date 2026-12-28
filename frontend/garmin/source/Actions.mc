@@ -40,9 +40,32 @@ module Actions {
         var ev = Core.start(G.state, c[1]);
         G.ended = null;
         reset();
+        G.waitAt = Core.waitingStart(G.state) ? System.getTimer() : null;
         Link.send(ev);
         Workout.begin();
         G.changed();
+    }
+
+    //! Ask the phone for the latest snapshot again from the wait screen (Retry). The wait timer
+    //! starts over so the screen goes back to waiting instead of staying on the timed-out prompt.
+    function retryWait() {
+        if (!Core.waitingStart(G.state)) {
+            return;
+        }
+        G.waitAt = System.getTimer();
+        Link.helloNow();
+        WatchUi.requestUpdate();
+    }
+
+    //! Cancel a routine started by name that is still waiting for the phone: back to the start
+    //! screen, with no half-started session left behind (and the phone told to drop it if it did
+    //! start it).
+    function cancelWait() {
+        if (!Core.waitingStart(G.state)) {
+            return;
+        }
+        G.waitAt = null;
+        finish(true);
     }
 
     function cancelStart() {
@@ -58,7 +81,7 @@ module Actions {
     //! Nothing of the last workout's screens stays: the page, a fix, a hold, "All done?".
     function reset() {
         G.page = :set; G.fix = null; G.hold = null; G.hcd = null; G.hfor = null; G.last = null; G.rated = null;
-        G.ask = false; G.snooze = null;
+        G.ask = false; G.snooze = null; G.waitAt = null;
     }
 
     //! A workout ended (here or on the phone): its summary comes up, Done waits a second.

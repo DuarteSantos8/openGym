@@ -217,11 +217,294 @@ describe('pairing: the first hello', () => {
     expect(w.watch.ask).toBe(false)
     expect(w.watch.s.rd.today).toMatchObject({ name: 'Push', routineIds: ['r-push'] })
     expect(w.watch.s.rd.today.entries.map(e => e.id)).toEqual(['0025', '0001', '0003'])
-    // by name only: the watch asks the phone to start these
-    expect(w.watch.s.rd.others).toEqual([{ routineIds: ['r-pull'], name: 'Pull', entries: [] }])
+    // the other routines carry their exercises too, so they start without the phone
+    expect(w.watch.s.rd.others).toEqual([{ routineIds: ['r-pull'], name: 'Pull', entries: [{ id: '0027', name: 'Barbell Bent Over Row', sets: [{ r: 10 }, { r: 10 }], step: 1.25 }] }])
     // nothing null went over the link, and the hello was never queued for the page
     expect(JSON.stringify(w.toWatch)).not.toContain('null')
     expect(w.queue).toEqual([])
+  })
+
+  it('a routine started from the watch menu while the phone is closed has its exercises and runs at once', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    // the Pull routine from the menu (its own entries in the snapshot)
+    const pull = w.watch.s.rd.others[0]
+    expect(w.watch.waitingStart()).toBe(false)
+    const ev = w.watch.start(pull)
+    expect(w.watch.waitingStart()).toBe(false)
+    expect(w.watch.entries().map(e => e.id)).toEqual(['0027'])
+    await w.run(2)
+    // ticking works with no phone: the tick stays in the outbox and the next set is up
+    w.watch.tick(0, 0, 60, 8, { rest: 0 })
+    expect(w.watch.entries()[0].sets[0].done).toBe(true)
+    expect(w.watch.unsent()).toBeGreaterThan(0)
+    // the phone opens later: the start and the tick drain, and the workout is the watch's
+    await w.launch()
+    await w.run(70)
+    expect(w.S().active.id).toBe(ev.wid)
+    expect(w.done()).toEqual(['0027'])
+  })
+
+  it('a name-only routine started while the phone is closed waits 20 s, then Retry and Cancel work', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    expect(w.watch.waitingStart()).toBe(true)
+    expect(w.watch.waitOver()).toBe(false)
+    // the wait screen stays for 20 s (Core.WAIT_MS), then offers Retry / Cancel
+    await w.run(19)
+    expect(w.watch.waitOver()).toBe(false)
+    await w.run(1)
+    expect(w.watch.waitOver()).toBe(true)
+    // Retry (START on the timed-out screen): a fresh hello goes out at once, the backoff resets and
+    // the 20 s wait starts over
+    w.watch.quiet = 5
+    const before = w.transmits.length
+    expect(w.watch.retryWait()).toBe(true)
+    expect(w.watch.waitOver()).toBe(false)
+    expect(w.watch.quiet).toBe(0)
+    expect(w.transmits.length).toBe(before + 1)
+    expect(w.transmits.at(-1).events[0].type).toBe('hello')
+    // after another 20 s the screen is timed out again; Cancel drops the half-started workout
+    await w.run(20)
+    expect(w.watch.waitOver()).toBe(true)
+    w.watch.cancelWait()
+    expect(w.watch.waitingStart()).toBe(false)
+    expect(w.watch.s.w).toBe(null)
+    // the start had already gone to Garmin Connect, so the discard follows it, in order; when the
+    // phone opens again it sees start then discard and ends with no running workout
+    await w.run(3)
+    const kinds = w.watch.s.ob.map(x => (Array.isArray(x) ? x[1] : x.type))
+    expect(kinds.slice(-2)).toEqual(['start', 'discard'])
+    await w.launch()
+    await w.run(70)
+    expect(w.S().active).toBe(null)
+    expect(w.discards).toBe(1)
+  })
+
+  it('Cancel while the start is still in flight to Garmin Connect keeps the start, queues the discard and guards it', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    // Garmin Connect never answers the transmit (swallowed): the start is in flight, obn is 0
+    w.swallow = 1
+    w.watch.start(pull)
+    const wid = w.watch.s.w.id
+    expect(w.watch.s.obn).toBe(0)
+    expect(w.watch.busy).toBe(true)
+    expect(w.watch.handed(0)).toBe(true)
+    w.watch.cancelWait()
+    // the in-flight start stays, the discard is queued after it, and the workout is in `fh`
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.s.ob.map(x => (Array.isArray(x) ? x[1] : x.type))).toEqual(['start', 'discard'])
+    expect(w.watch.s.fh).toEqual([wid])
+    // the phone did get the start (and built the workout): when it answers with a snapshot that
+    // still shows that workout, the guard keeps it from coming back on the watch
+    w.watch.onPhone({ v: 1, unit: 'kg', restSec: 90, now: Date.now(), active: { id: wid, name: 'Pull', cur: 0, unit: 'kg', restSec: 90, entries: [{ id: '0027', name: 'Row', sets: [{ r: 10 }] }] }, ready: null })
+    expect(w.watch.s.w).toBe(null)
+  })
+
+  it('Cancel before the start is ever handed to transmit drops it: no discard, no stale start', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    // a hello is in flight (swallowed: never answers), so the new start waits its turn in the outbox
+    w.swallow = 1
+    w.watch.hello()
+    expect(w.watch.busy).toBe(true)
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    expect(w.watch.waitingStart()).toBe(true)
+    expect(w.watch.s.obn).toBe(0)
+    expect(w.watch.handed(0)).toBe(false)   // not handed to transmit yet: the hello occupies the radio
+    w.watch.cancelWait()
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.s.ob).toEqual([])
+    expect(w.watch.s.fh).toEqual([])
+    expect(w.transmits.flatMap(m => m.events).some(e => e.type === 'discard')).toBe(false)
+    // the phone opens again: no start was ever sent, so no workout appears
+    await w.launch()
+    await w.run(20)
+    expect(w.S().active).toBe(null)
+    expect(w.starts).toBe(0)
+  })
+
+  it('the handed mark of a start is saved before transmit: killed then Cancel keeps the start and discards it', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    // Garmin Connect never answers the transmit: the start is in flight and marked before it left
+    w.swallow = 1
+    w.watch.start(pull)
+    const wid = w.watch.s.w.id
+    const startId = unpackId(w.watch.s.ob[0])
+    expect(w.watch.s.obx).toEqual([startId])
+    // the saved state already carries the mark (App.mc G.save before transmit)
+    const stored = w.watch.stored()
+    expect(stored.s.obx).toEqual([startId])
+    // the app is killed and restarted; its launch hello is swallowed too, so the 45 s give-up
+    // releases busy without any callback; after the 20 s wait, Cancel must keep the start
+    w.swallow = 1
+    w.newWatch(stored)
+    expect(w.watch.s.obx).toEqual([startId])
+    await w.run(20)
+    expect(w.watch.waitOver()).toBe(true)
+    w.watch.cancelWait()
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.s.ob.map(x => (Array.isArray(x) ? x[1] : x.type))).toEqual(['start', 'discard'])
+    expect(w.watch.s.fh).toEqual([wid])
+  })
+
+  it('a failed resend does not erase an earlier start handoff: Cancel still sends the discard', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    const wid = w.watch.s.w.id
+    const startId = unpackId(w.watch.s.ob[0])
+    // Garmin Connect took the start (onComplete moved obn past it), but no page acked it
+    await w.run(1)
+    expect(w.watch.s.obn).toBe(1)
+    expect(w.watch.s.obx).toEqual([startId])
+    // the phone answers with a snapshot that does not name the start (its page was not running
+    // then): heard() resets obn and resends, and that resend fails (out of range)
+    await w.run(11)
+    w.inRange = false
+    w.watch.onPhone({ v: 1, unit: 'kg', restSec: 90, now: Date.now(), active: null, ready: null })
+    await w.run(1)
+    expect(w.watch.s.obn).toBe(0)
+    expect(w.watch.s.obx).toEqual([startId])   // the failed resend did not unmark the prior handoff
+    w.watch.cancelWait()
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.s.ob.map(x => (Array.isArray(x) ? x[1] : x.type))).toEqual(['start', 'discard'])
+    expect(w.watch.s.fh).toEqual([wid])
+  })
+
+  it('a failed first transmit clears the saved handed mark: restart then Cancel drops the unsent start', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    // Bluetooth is off: the start's transmit fails (onError), not silently swallowed
+    w.inRange = false
+    w.watch.start(pull)
+    const startId = unpackId(w.watch.s.ob[0])
+    expect(w.watch.s.obx).toEqual([startId])
+    await w.run(1)
+    expect(w.watch.busy).toBe(false)
+    // the failed transmit unmarks the start and saves that, not only in memory
+    expect(w.watch.s.obx).toEqual([])
+    expect(w.watch.stored().s.obx).toEqual([])
+    // the watch app is killed right after and restarted: Cancel drops the start without a discard
+    w.newWatch(w.watch.stored())
+    expect(w.watch.s.obx).toEqual([])
+    w.watch.cancelWait()
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.s.ob).toEqual([])
+    expect(w.watch.s.fh).toEqual([])
+    // the phone opens again: no start was ever sent, so no workout appears
+    w.inRange = true
+    await w.launch()
+    await w.run(20)
+    expect(w.S().active).toBe(null)
+    expect(w.starts).toBe(0)
+  })
+
+  it('a name-only start that has not been sent goes out before any hello', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.inRange = false
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    expect(w.transmits.at(-1).events[0].type).toBe('start')
+    const before = w.transmits.length
+    await w.run(30)
+    // every message after the first start is the start again, never a hello: an unsent start is
+    // flushed first, so the phone has the workout before any snapshot is asked for
+    const after = w.transmits.slice(before - 1)
+    expect(after.length).toBeGreaterThan(1)
+    expect(after.every(m => m.events[0].type === 'start')).toBe(true)
+  })
+
+  it('Retry with an unsent start flushes the start before its hello', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    // a hello in flight (swallowed) holds the radio while the start is queued unsent
+    w.swallow = 1
+    w.watch.hello()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    expect(w.watch.unsent()).toBe(1)
+    // Retry while the radio is busy: nothing is preempted, the hello is remembered and waits
+    w.watch.retryWait()
+    expect(w.watch.wantHello).toBe(true)
+    // the in-flight hello times out after 45 s; the unsent start is flushed next, never a hello first
+    await w.run(47)
+    const kinds = w.transmits.map(m => m.events[0].type)
+    const idxStart = kinds.lastIndexOf('start')
+    const idxHello = kinds.lastIndexOf('hello')
+    expect(idxStart).toBeGreaterThanOrEqual(0)
+    expect(idxHello).toBeGreaterThan(idxStart)
+  })
+
+  it('a restored watch with a name-only workout waits, Retry refreshes it and Cancel discards in order', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    w.kill()
+    const pull = { ...w.watch.s.rd.others[0], entries: [] }
+    w.watch.start(pull)
+    // the watch app is relaunched: G.waitAt starts over from the app start
+    w.newWatch(w.watch.stored())
+    expect(w.watch.waitingStart()).toBe(true)
+    expect(w.watch.waitOver()).toBe(false)
+    await w.run(20)
+    expect(w.watch.waitOver()).toBe(true)
+    // Retry sends a hello and starts the wait over
+    expect(w.watch.retryWait()).toBe(true)
+    expect(w.watch.waitOver()).toBe(false)
+    expect(w.transmits.at(-1).events[0].type).toBe('hello')
+    // the start had been handed to Garmin Connect before the relaunch, so Cancel sends a discard
+    // after it (the phone drops what it built) and the watch takes its half-started workout down
+    w.watch.cancelWait()
+    expect(w.watch.s.w).toBe(null)
+    expect(w.watch.waitingStart()).toBe(false)
+    const kinds = w.watch.s.ob.map(x => (Array.isArray(x) ? x[1] : x.type))
+    expect(kinds.filter(k => k === 'start')).toHaveLength(1)
+    expect(kinds.filter(k => k === 'discard')).toHaveLength(1)
+    expect(kinds.indexOf('start')).toBeLessThan(kinds.indexOf('discard'))
+  })
+
+  it('a freestyle workout started on the phone with no exercises yet is not a pending watch start', async () => {
+    const w = world()
+    await w.launch()
+    await w.run(2)
+    // the phone starts freestyle (empty entries) and the snapshot reaches the watch
+    w.update(s => { s.active = { id: 'w-phone', start: Date.now(), cur: 0, name: 'Freestyle', entries: [] } })
+    await w.run(3)
+    expect(w.watch.entries()).toEqual([])
+    expect(w.watch.waitingStart()).toBe(false)
+    expect(w.watch.cancelWait()).toBe(null)
+    // the watch must not discard the phone's workout, and keeps its own navigation
+    expect(w.discards).toBe(0)
+    expect(w.transmits.flatMap(m => m.events).some(e => e.type === 'discard')).toBe(false)
+    expect(w.S().active.id).toBe('w-phone')
   })
 
   it('openGym not running: the hello goes nowhere, and the watch asks again until it is heard', async () => {

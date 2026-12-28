@@ -41,6 +41,7 @@
     <string id="quick_start">بدء سريع</string>
     <string id="record_gc">احفظ في Garmin Connect أيضًا</string>
     <string id="reps">التكرارات</string>
+    <string id="retry">إعادة المحاولة</string>
     <string id="rest">راحة</string>
     <string id="rest_day">لا شيء مخطط. القرار لك.</string>
     <string id="right">يمين</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$، المجموعة $2$</string>
     <string id="volume">حجم التدريب</string>
     <string id="waiting_phone">بانتظار هاتفك. افتح openGym عليه إذا تأخر.</string>
+    <string id="waiting_phone_late">لا رد من هاتفك. افتح openGym عليه ثم أعد المحاولة.</string>
     <string id="waiting_sync">بانتظار المزامنة</string>
     <string id="warmup">إحماء</string>
     <string id="weight">الوزن</string>

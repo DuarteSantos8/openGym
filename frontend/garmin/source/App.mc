@@ -44,6 +44,9 @@ module G {
     var snooze = null;
     //! When the summary came up (System.getTimer()): its Done waits a second.
     var endedAt = 0;
+    //! When the current wait for the phone began (System.getTimer()): a routine started by name
+    //! with no exercises yet, or a started workout whose first snapshot has not come back.
+    var waitAt = null;
 
     function locked() {
         // A difference, not a compare: getTimer() is a signed 32-bit count that wraps after ~24.8 days (#1928).
@@ -126,6 +129,9 @@ class OpenGymApp extends Application.AppBase {
         // A workout that was running when the app closed: measured and recorded again.
         if (G.state["w"] != null) {
             Workout.begin();
+            if (Core.waitingStart(G.state)) {
+                G.waitAt = System.getTimer();
+            }
         }
         // Ask the phone for the latest; anything still unsent goes along.
         Link.hello();
@@ -190,6 +196,9 @@ class OpenGymApp extends Application.AppBase {
         }
         // Room in the outbox again (the phone took some): pending ticks it had no room for go in.
         Core.refill(G.state, false);
+        if (!Core.waitingStart(G.state)) {
+            G.waitAt = null;
+        }
         G.changed();
         // The phone is there: anything still waiting goes now.
         Link.heard();
@@ -231,12 +240,25 @@ module Link {
     //! Asked or sent again in a row without a word from the phone: each wait is twice the last
     //! (1, 2, 4, 8, then 16 minutes), so a phone that never answers does not cost the battery.
     var quiet = 0;
+    //! A hello asked for by Retry: sent once the unsent events are out (never before them).
+    var wantHello = false;
+    //! The start ids newly marked as handed by the transmit in flight: unmarked if it fails, so a
+    //! Retry / Cancel can treat them as still to send. A mark from an earlier delivery stays
+    //! until the phone acknowledges its event.
+    var batch = null;
     //! The most events kept for a phone that never answers: the oldest sent ones go first; with
     //! none sent, HARD is the end (Core.room).
     const MAX = 60;
     const HARD = 90;
     //! How soon the phone is asked again while the lifter waits for it (ms, Core.needsPhone).
     const NEED = 10000;
+    //! How many times the wait may double: while a workout started here by name is still waiting
+    //! for its exercises (Core.waitingStart) it doubles once (10, then 20 s), so a phone opened
+    //! a moment later is heard within 20 s; otherwise up to four times (while the lifter waits
+    //! for the next exercise: 10 s to 160 s; with no workout: a minute to sixteen), so a phone
+    //! that never answers does not cost the battery.
+    const QUIET_START = 1;
+    const QUIET_MAX = 4;
 
     //! Whether there is a phone link at all. The simulator build has none: without an Android
     //! phone on ADB, the Linux simulator's first transmit puts up a dialog and then crashes, so
@@ -271,11 +293,36 @@ module Link {
         if (!wired() || busy) {
             return false;
         }
+        wantHello = false;
+        batch = null;
         began = System.getTimer();
         gen += 1;
         busy = true;
         Communications.transmit({ "events" => [{ "id" => Core.newId(), "type" => "hello", "at" => Core.nowMs() }] }, null, new SendListener(0, gen));
         return true;
+    }
+
+    //! Ask the phone for its latest now, whatever the backoff (Retry on the wait screen).
+    function helloNow() {
+        quiet = 0;
+        wantHello = true;
+        return pump();
+    }
+
+    //! One transmit at a time: unsent events first, then a hello asked for by Retry. A hello
+    //! before an unsent `start` would fetch a snapshot without the workout.
+    function pump() {
+        if (busy || !wired()) {
+            return false;
+        }
+        if (Core.unsent(G.state) > 0) {
+            flush();
+            return true;
+        }
+        if (wantHello) {
+            return hello();
+        }
+        return false;
     }
 
     function flush() {
@@ -291,8 +338,22 @@ module Link {
         // A few at a time: a Connect IQ message is small.
         var n = ob.size() - from > 4 ? 4 : ob.size() - from;
         var evs = [];
+        batch = [];
+        var marked = false;
         for (var i = from; i < from + n; i += 1) {
-            evs.add(Core.unpack(ob[i]));
+            var ev = Core.unpack(ob[i]);
+            evs.add(ev);
+            // only starts need the in-flight mark (Core.handed, for a cancelled name-only start)
+            if (Core.same(ev["type"], "start") && Core.markHanded(G.state, ev["id"])) {
+                batch.add(ev["id"]);
+                marked = true;
+            }
+        }
+        // The handed mark (and the outbox it belongs to) is on disk before the start is given to
+        // Garmin Connect: an app killed before the next full save must not make a delivered start
+        // look unsent to Cancel, or it would drop it without its discard.
+        if (marked) {
+            G.save();
         }
         Communications.transmit({ "events" => evs }, null, new SendListener(n, gen));
     }
@@ -310,14 +371,21 @@ module Link {
         var now = System.getTimer();
         if (busy && now - began > 45000) {
             busy = false;
+            batch = null;
             gen += 1;
         }
         if (busy) {
             return;
         }
         var need = Core.needsPhone(G.state);
-        var wait = (need ? NEED : 60000) << (quiet > 4 ? 4 : quiet);
-        if ((ask || (need && G.state["ob"].size() == 0)) && now - began > wait && hello()) {
+        var cap = Core.waitingStart(G.state) ? QUIET_START : QUIET_MAX;
+        var wait = (need ? NEED : 60000) << (quiet > cap ? cap : quiet);
+        // While a routine started here by name has no exercises yet, the phone's snapshot is what
+        // ends that wait: ask for it even after the phone answered once at launch, so a closed
+        // phone is found again when it opens. `hello` waits until everything unsent is out: the
+        // `start` (or a set) goes first, and a hello after it fetches the snapshot.
+        var needHello = need && (G.state["ob"].size() == 0 || Core.waitingStart(G.state));
+        if (Core.unsent(G.state) == 0 && (ask || needHello) && now - began > wait && hello()) {
             quiet += 1;
             return;
         }
@@ -341,6 +409,7 @@ module Link {
     //! ago went nowhere (its app was not running then): that goes again now, not a minute later.
     function heard() {
         ask = false;
+        wantHello = false;
         quiet = 0;
         if (!busy && G.state["ob"].size() > 0 && Core.unsent(G.state) == 0 && System.getTimer() - lastTry > 10000) {
             G.state["obn"] = 0;
@@ -352,6 +421,7 @@ module Link {
         if (g != gen) {
             return;
         }
+        batch = null;
         busy = false;
         if (n > 0) {
             var next = Core.toI(G.state["obn"], 0) + n;
@@ -361,12 +431,20 @@ module Link {
         flush();
         // The "waiting to sync" line counts what is still unsent: no longer left to the 1 s redraw.
         WatchUi.requestUpdate();
+        // A hello asked for by Retry waits until the unsent events went first.
+        pump();
     }
 
     function failed(g) {
         if (g != gen) {
             return;
         }
+        // The cleared mark is saved too: a restart after a failed transmit must not restore it and
+        // make Cancel keep a start the phone never got (and send a discard for it).
+        if (Core.unhand(G.state, batch)) {
+            G.save();
+        }
+        batch = null;
         busy = false;
         G.awayAt = Core.nowMs();
         WatchUi.requestUpdate();

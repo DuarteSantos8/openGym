@@ -41,6 +41,7 @@
     <string id="quick_start">Gyors indítás</string>
     <string id="record_gc">Mentés a Garmin Connectbe is</string>
     <string id="reps">Ism.</string>
+    <string id="retry">Újra</string>
     <string id="rest">Pihenő</string>
     <string id="rest_day">Nincs terv. Rajtad áll.</string>
     <string id="right">Jobb</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, $2$. sorozat</string>
     <string id="volume">Volumen</string>
     <string id="waiting_phone">Várok a telefonra. Ha sokáig tart, nyisd meg ott az openGymet.</string>
+    <string id="waiting_phone_late">Nincs válasz a telefontól. Nyisd meg ott az openGymet, majd próbáld újra.</string>
     <string id="waiting_sync">Szinkronizálásra vár</string>
     <string id="warmup">Bemelegítés</string>
     <string id="weight">Súly</string>

@@ -114,6 +114,28 @@ const OWN = {
     ces: 'Čekám na telefon. Když to trvá, otevři tam openGym.', ind: 'Menunggu ponselmu. Buka openGym di sana kalau lama.',
     lit: 'Laukiu telefono. Jei ilgai, atidaryk ten openGym.', vie: 'Đang chờ điện thoại. Mở openGym trên đó nếu lâu quá.',
   },
+  // After WAIT_MS on the wait screen: the phone did not answer. Retry asks it again (a fresh
+  // hello), Cancel drops the half-started workout and goes back to the start screen.
+  waiting_phone_late: {
+    eng: 'No answer from your phone. Open openGym there, then retry.',
+    deu: 'Keine Antwort vom Handy. Öffne dort openGym und versuch es dann nochmal.',
+    fre: 'Pas de réponse du téléphone. Ouvre openGym dessus, puis réessaie.',
+    spa: 'Sin respuesta del móvil. Abre openGym allí y vuelve a intentarlo.',
+    ita: 'Nessuna risposta dal telefono. Apri openGym lì e riprova.',
+    por: 'Sem resposta do telemóvel. Abre lá o openGym e tenta de novo.',
+    pol: 'Brak odpowiedzi z telefonu. Otwórz tam openGym i spróbuj ponownie.',
+    hun: 'Nincs válasz a telefontól. Nyisd meg ott az openGymet, majd próbáld újra.',
+    tur: 'Telefondan yanıt yok. Orada openGym’i aç, sonra tekrar dene.',
+    rus: 'Телефон не отвечает. Откройте там openGym и повторите.',
+    ukr: 'Телефон не відповідає. Відкрий там openGym і повтори.',
+    ara: 'لا رد من هاتفك. افتح openGym عليه ثم أعد المحاولة.',
+    tha: 'ไม่มีการตอบกลับจากโทรศัพท์ เปิด openGym บนโทรศัพท์ แล้วลองอีกครั้ง',
+    kor: '휴대폰 응답이 없어요. 거기서 openGym을 연 뒤 다시 시도해 주세요.',
+    swe: 'Inget svar från telefonen. Öppna openGym där och försök igen.',
+    zhs: '手机没有回应。在手机上打开 openGym，然后重试。', zht: '手機沒有回應。在手機上打開 openGym，然後重試。',
+    ces: 'Telefon neodpovídá. Otevři tam openGym a zkus to znovu.', ind: 'Ponsel tidak menjawab. Buka openGym di sana, lalu coba lagi.',
+    lit: 'Telefonas neatsako. Atidaryk ten openGym ir bandyk dar kartą.', vie: 'Điện thoại không trả lời. Mở openGym trên đó rồi thử lại.',
+  },
   record_gc: {
     eng: 'Also save to Garmin Connect', deu: 'Auch in Garmin Connect speichern', fre: 'Enregistrer aussi dans Garmin Connect',
     spa: 'Guardar también en Garmin Connect', ita: 'Salva anche in Garmin Connect', por: 'Guardar também no Garmin Connect',
@@ -124,13 +146,20 @@ const OWN = {
     ces: 'Ukládat i do Garmin Connect', ind: 'Simpan juga ke Garmin Connect', lit: 'Išsaugoti ir Garmin Connect',
     vie: 'Lưu cả vào Garmin Connect',
   },
+  // The button on the wait screen once the phone did not answer: the shared word from the app.
+  retry: {
+    eng: 'Retry', deu: 'Nochmal versuchen', fre: 'Réessayer', spa: 'Reintentar', ita: 'Riprova', por: 'Tentar de novo',
+    pol: 'Ponów', hun: 'Újra', tur: 'Tekrar dene', rus: 'Повторить', ukr: 'Повторити', ara: 'إعادة المحاولة',
+    tha: 'ลองอีกครั้ง', kor: '다시 시도', swe: 'Försök igen', zhs: '重试', zht: '重試', ces: 'Zkusit znovu',
+    ind: 'Coba lagi', lit: 'Pakartoti', vie: 'Thử lại',
+  },
 }
 
 // Danish (#1039).
-for (const [k, v] of Object.entries({"metrics": "Målinger", "next_on_phone": "Næste øvelse er på vej fra telefonen.", "waiting_phone": "Venter på telefonen. Åbn openGym der, hvis det tager lidt tid.", "record_gc": "Gem også i Garmin Connect"})) OWN[k].dan = v
+for (const [k, v] of Object.entries({"metrics": "Målinger", "next_on_phone": "Næste øvelse er på vej fra telefonen.", "waiting_phone": "Venter på telefonen. Åbn openGym der, hvis det tager lidt tid.", "waiting_phone_late": "Intet svar fra telefonen. Åbn openGym der, og prøv igen.", "retry": "Prøv igen", "record_gc": "Gem også i Garmin Connect"})) OWN[k].dan = v
 
 // Finnish: the lines only this watch says (translated with Gemini, reviewed by a native speaker).
-for (const [k, v] of Object.entries({"app_name":"openGym","metrics":"Mittarit","open_phone_once":"Avaa puhelimen openGymissä Asetukset ja Garmin.","next_on_phone":"Seuraava liike on tulossa puhelimesta.","waiting_phone":"Odotetaan puhelinta. Avaa openGym siellä, jos kestää.","record_gc":"Tallenna myös Garmin Connectiin"})) OWN[k].fin = v
+for (const [k, v] of Object.entries({"app_name":"openGym","metrics":"Mittarit","open_phone_once":"Avaa puhelimen openGymissä Asetukset ja Garmin.","next_on_phone":"Seuraava liike on tulossa puhelimesta.","waiting_phone":"Odotetaan puhelinta. Avaa openGym siellä, jos kestää.","waiting_phone_late":"Puhelin ei vastaa. Avaa openGym siellä ja yritä uudelleen.","retry":"Yritä uudelleen","record_gc":"Tallenna myös Garmin Connectiin"})) OWN[k].fin = v
 
 /* ---------- reading the sources ---------- */
 

@@ -41,6 +41,7 @@
     <string id="quick_start">快速开始</string>
     <string id="record_gc">同时保存到 Garmin Connect</string>
     <string id="reps">次数</string>
+    <string id="retry">重试</string>
     <string id="rest">休息</string>
     <string id="rest_day">今天没计划。你说了算。</string>
     <string id="right">右侧</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$，第 $2$ 组</string>
     <string id="volume">总量</string>
     <string id="waiting_phone">正在等手机。太久的话，在手机上打开 openGym。</string>
+    <string id="waiting_phone_late">手机没有回应。在手机上打开 openGym，然后重试。</string>
     <string id="waiting_sync">等待同步</string>
     <string id="warmup">热身</string>
     <string id="weight">重量</string>

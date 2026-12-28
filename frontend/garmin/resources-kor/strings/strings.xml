@@ -41,6 +41,7 @@
     <string id="quick_start">빠른 시작</string>
     <string id="record_gc">Garmin Connect에도 저장</string>
     <string id="reps">횟수</string>
+    <string id="retry">다시 시도</string>
     <string id="rest">휴식</string>
     <string id="rest_day">계획 없음. 마음대로 하세요.</string>
     <string id="right">오른쪽</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, $2$세트</string>
     <string id="volume">볼륨</string>
     <string id="waiting_phone">휴대폰을 기다리는 중이에요. 오래 걸리면 거기서 openGym을 열어 주세요.</string>
+    <string id="waiting_phone_late">휴대폰 응답이 없어요. 거기서 openGym을 연 뒤 다시 시도해 주세요.</string>
     <string id="waiting_sync">동기화 대기 중</string>
     <string id="warmup">워밍업</string>
     <string id="weight">무게</string>
