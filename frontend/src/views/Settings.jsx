@@ -631,6 +631,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {warmupRestRow}
         {nextRestRow}
         {restPauseRow}
+        {/* A set ticked by accident takes its rest with it (#2325, Workout.jsx toggle). Off by default. */}
+        <Row icon="undo" iconTint="var(--blue)" title={t('Unticking a set stops its rest')}
+          subtitle={t('Tick it again and its rest starts over.')}>
+          <Switch aria-label={t('Unticking a set stops its rest')} checked={!!S.untickStopsRest} onChange={v => update(s => { s.untickStopsRest = v })} />
+        </Row>
       </Section>
       <Section title={t('Logging')}>
         {/* Two names for the same judgement, so the column asks in the scale you already think in.

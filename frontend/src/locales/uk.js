@@ -4777,6 +4777,8 @@ export default {
   "Level {0}": "Рівень {0}",
   "Rest before the next exercise": "Відпочинок перед наступною вправою",
   "After the last set of an exercise, while you walk to the next machine.": "Після останнього підходу вправи, поки йдеш до наступного тренажера.",
+  "Unticking a set stops its rest": "Зняття позначки з підходу зупиняє його відпочинок",
+  "Tick it again and its rest starts over.": "Позначте його знову, і відпочинок почнеться спочатку.",
   "The break after this exercise’s last set, to change machines before the next one.": "Пауза після останнього підходу цієї вправи, щоб перейти до іншого тренажера.",
   "Archive": "Архів",
   "Folder": "Тека",

@@ -2404,7 +2404,7 @@ function ActiveWorkout() {
     if (typeof document !== 'undefined') { const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.() }
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
-    let exJustDone = false, workoutDone = false, checked = false
+    let exJustDone = false, workoutDone = false, checked = false, unticked = false
     update(s => {
       const e = s.active.entries[idx]
       // A per-side tick flips just that side; the row's own `done` (both sides) is then
@@ -2412,6 +2412,7 @@ function ActiveWorkout() {
       if (side) e.sets[i] = toggleSide(e.sets[i], side)
       else e.sets[i].done = !e.sets[i].done
       checked = e.sets[i].done
+      unticked = side ? !e.sets[i].sides[side].done : !checked
       // When the work happened, for the session's end (lib/finish-workout.js sessionEnd).
       if (!editing && (side ? e.sets[i].sides[side].done : checked)) e.sets[i].at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
@@ -2436,6 +2437,17 @@ function ActiveWorkout() {
       }
     }, true)
     if (editing) return
+    // A set ticked by accident takes the rest it started with it, when the profile asks for that
+    // (#2325). The exercise's mark comes down too, so ticking the set again rests as the first time.
+    if (unticked && useStore.getState().S.untickStopsRest) {
+      const sets = useStore.getState().S.active?.entries[idx]?.sets || []
+      const [start, count] = setSpanAt(sets, i)
+      const rest = useUI.getState().timer
+      if (rest && rest.forIdx === idx && rest.forSet >= start && rest.forSet < start + count) {
+        stopRest()
+        progressHighWater.current[idx] = Math.min(progressHighWater.current[idx] || 0, sets.filter(x => x.done).length)
+      }
+    }
     if (checked && !quiet) cheerRecord(idx, i)
     if (workoutDone) workoutCompleteSheet()
     else if (exJustDone && cardioEntry) useUI.getState().toast(t('Cardio logged'))

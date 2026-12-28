@@ -4776,6 +4776,8 @@ export default {
   "Level {0}": "{0} lygis",
   "Rest before the next exercise": "Poilsis prieš kitą pratimą",
   "After the last set of an exercise, while you walk to the next machine.": "Po paskutinio pratimo serijos, kol einate prie kito treniruoklio.",
+  "Unticking a set stops its rest": "Nuėmus serijos žymėjimą, jos poilsis sustoja",
+  "Tick it again and its rest starts over.": "Pažymėkite ją vėl ir poilsis prasidės iš naujo.",
   "The break after this exercise’s last set, to change machines before the next one.": "Pertrauka po paskutinės šio pratimo serijos, kad spėtumėte pereiti prie kito treniruoklio.",
   "Archive": "Archyvas",
   "Folder": "Aplankas",

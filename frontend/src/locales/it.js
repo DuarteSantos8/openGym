@@ -4790,6 +4790,8 @@ export default {
   "Level {0}": "Livello {0}",
   "Rest before the next exercise": "Recupero prima dell’esercizio successivo",
   "After the last set of an exercise, while you walk to the next machine.": "Dopo l’ultima serie di un esercizio, mentre vai alla macchina successiva.",
+  "Unticking a set stops its rest": "Togliere la spunta a una serie ferma il suo recupero",
+  "Tick it again and its rest starts over.": "Spuntala di nuovo e il recupero riparte da capo.",
   "The break after this exercise’s last set, to change machines before the next one.": "La pausa dopo l’ultima serie di questo esercizio, per cambiare macchina prima del successivo.",
   "Archive": "Archivio",
   "Folder": "Cartella",

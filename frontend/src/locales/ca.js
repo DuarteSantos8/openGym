@@ -4969,6 +4969,8 @@ export default {
   "Level {0}": "Nivell {0}",
   "Rest before the next exercise": "Descans abans del pròxim exercici",
   "After the last set of an exercise, while you walk to the next machine.": "Després de l'última sèrie d'un exercici, mentre vas cap a la següent màquina.",
+  "Unticking a set stops its rest": "Desmarcar una sèrie n'atura el descans",
+  "Tick it again and its rest starts over.": "Torna-la a marcar i el descans comença de nou.",
   "The break after this exercise’s last set, to change machines before the next one.": "La pausa després de l'última sèrie d'aquest exercici per canviar de màquina abans del següent.",
   "Archive": "Arxiu",
   "Folder": "Carpeta",

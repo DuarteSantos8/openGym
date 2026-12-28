@@ -1,0 +1,138 @@
+// @vitest-environment happy-dom
+// Settings → Workout → "Unticking a set stops its rest" (#2325): a set ticked by accident takes
+// the rest it started with it, and ticking it again rests as the first time. Off by default.
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import Workout from './Workout.jsx'
+import { DEF, useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { api } from '../lib/api.js'
+
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), chime: vi.fn() }))
+vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const T0 = new Date('2026-12-28T10:00:00Z').getTime()
+const reps = (n, target = {}, extra = {}) => ({
+  target: { sets: n, reps: 5, ...target }, sets: Array.from({ length: n }, () => ({ w: 20, r: 5, done: false })), ...extra,
+})
+let root, host
+
+function mount(entries, set = {}) {
+  const S = structuredClone(DEF)
+  Object.assign(S, { restSec: 90, workoutView: 'list', untickStopsRest: true }, set)
+  S.active = { id: 'w1', d: '2026-12-28', start: T0, routineId: null, name: 'Test', bw: null, cur: 0, entries }
+  useStore.setState({ S, user: null })
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
+}
+const tick = n => act(() => host.querySelectorAll('[role="checkbox"]')[n].click())
+const later = sec => act(() => { vi.advanceTimersByTime(sec * 1000) })
+const timer = () => useUI.getState().timer
+const doneOf = idx => useStore.getState().S.active.entries[idx].sets.map(s => !!s.done)
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(T0)
+  localStorage.clear()
+  useUI.getState().stopRest()
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  useUI.getState().stopRest()
+  vi.clearAllTimers()
+  vi.useRealTimers()
+})
+
+it('is off by default: the rest keeps counting', () => {
+  expect(DEF.untickStopsRest).toBe(false)
+  mount([{ id: '0025', ...reps(3) }], { untickStopsRest: DEF.untickStopsRest })
+  tick(0)
+  later(10)
+  tick(0)
+  expect(doneOf(0)).toEqual([false, false, false])
+  expect(timer()).toMatchObject({ left: 80, forIdx: 0, forSet: 0 })
+})
+
+it('stops the rest of the set that is unticked, and ticking it again starts a fresh one', () => {
+  mount([{ id: '0025', ...reps(3) }])
+  tick(0)
+  later(10)
+  expect(timer()).toMatchObject({ left: 80, forSet: 0 })
+  tick(0)
+  expect(timer()).toBeNull()
+  later(5)
+  tick(0)
+  expect(timer()).toMatchObject({ left: 90, total: 90, forIdx: 0, forSet: 0 })
+})
+
+it('calls off the notification booked for its end', () => {
+  mount([{ id: '0025', ...reps(3) }])
+  act(() => useStore.setState({ user: { id: 'u1' } }))
+  tick(0)
+  api.mockClear()
+  tick(0)
+  expect(api.mock.calls.some(([path]) => /cancel/.test(path))).toBe(true)
+})
+
+it('leaves the rest alone when another set is unticked, in this exercise or the next', () => {
+  mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
+  tick(0)
+  tick(3)
+  tick(1)
+  later(10)
+  expect(timer()).toMatchObject({ left: 80, forIdx: 0, forSet: 1 })
+  tick(0)
+  tick(3)
+  expect(doneOf(0)).toEqual([false, true, false])
+  expect(doneOf(1)).toEqual([false, false])
+  expect(timer()).toMatchObject({ left: 80, forIdx: 0, forSet: 1 })
+})
+
+it('stops a paused rest and one that only shows Ready too', () => {
+  mount([{ id: '0025', ...reps(3) }])
+  tick(0)
+  act(() => useUI.getState().pauseRest())
+  tick(0)
+  expect(timer()).toBeNull()
+  tick(0)
+  later(95)
+  expect(timer()?.ready).toBe(true)
+  tick(0)
+  expect(timer()).toBeNull()
+})
+
+it('gives a superset member its short gap again, not nothing', () => {
+  mount([{ id: '0025', ...reps(2, { sgGap: 20 }), sg: 'a' }, { id: '0043', ...reps(2, { sgGap: 20 }), sg: 'a' }])
+  tick(0)
+  expect(timer()).toMatchObject({ total: 20 })
+  tick(0)
+  expect(timer()).toBeNull()
+  tick(0)
+  expect(timer()).toMatchObject({ total: 20, forIdx: 0, forSet: 0 })
+})
+
+it('stops the break between sides when that side is unticked', () => {
+  const side = () => ({ w: 20, r: 5, done: false })
+  mount([{ id: '0410', target: { sets: 2, reps: 10, side: true, sideRestSec: 20 }, sets: [0, 1].map(() => ({ w: 20, r: 10, done: false, sides: { L: side(), R: side() } })) }])
+  tick(0)
+  expect(timer()).toMatchObject({ total: 20, kind: 'switch', forSet: 0 })
+  tick(0)
+  expect(timer()).toBeNull()
+  tick(0)
+  expect(timer()).toMatchObject({ total: 20, kind: 'switch' })
+})
+
+it('counts a timed left and right pair as one set', () => {
+  mount([{ id: '0025', target: { sets: 2, mode: 'time', sec: 30, side: true }, sets: ['L', 'R', 'L', 'R'].map(s => ({ sec: 30, done: false, side: s })) }])
+  tick(0)
+  tick(1)
+  expect(timer()).toMatchObject({ total: 90, forSet: 1 })
+  tick(0)
+  expect(timer()).toBeNull()
+})

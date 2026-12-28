@@ -4725,6 +4725,8 @@ export default {
   "Level {0}": "רמה {0}",
   "Rest before the next exercise": "מנוחה לפני התרגיל הבא",
   "After the last set of an exercise, while you walk to the next machine.": "אחרי הסט האחרון של תרגיל, בזמן ההליכה למכשיר הבא.",
+  "Unticking a set stops its rest": "ביטול הסימון של סט עוצר את המנוחה שלו",
+  "Tick it again and its rest starts over.": "סימון חוזר מתחיל את המנוחה מחדש.",
   "The break after this exercise’s last set, to change machines before the next one.": "ההפסקה אחרי הסט האחרון של התרגיל הזה, כדי לעבור מכשיר לפני הבא.",
   "Archive": "ארכיון",
   "Folder": "תיקייה",

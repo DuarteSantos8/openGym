@@ -4780,6 +4780,8 @@ export default {
   "Level {0}": "लेवल {0}",
   "Rest before the next exercise": "अगली एक्सरसाइज़ से पहले आराम",
   "After the last set of an exercise, while you walk to the next machine.": "किसी एक्सरसाइज़ के आख़िरी सेट के बाद, जब आप अगली मशीन तक जाते हैं।",
+  "Unticking a set stops its rest": "सेट से टिक हटाने पर उसका आराम रुक जाता है",
+  "Tick it again and its rest starts over.": "फिर से टिक करें और आराम नए सिरे से शुरू होगा।",
   "The break after this exercise’s last set, to change machines before the next one.": "इस एक्सरसाइज़ के आख़िरी सेट के बाद का ब्रेक, अगली से पहले मशीन बदलने के लिए।",
   "Archive": "आर्काइव",
   "Folder": "फ़ोल्डर",
