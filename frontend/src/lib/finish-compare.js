@@ -200,6 +200,13 @@ export function finishCompare(st, w) {
           shown = ref
           if (nw == null && top(today, assisted) > 0) nr = null
         }
+        // A first session the plan has no weight for: what its rows open at, or nothing to say. Not
+        // "0 kg, lighter" after a day edited to a weight.
+        if (built.plan?.kind === 'first' && !(nw > 0) && top(today, assisted) > 0) {
+          const row = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
+          if (Number(row?.w) > 0) nw = Number(row.w)
+          else nw = nr = null
+        }
         // Nothing on the bar today and nothing next time (a dip, a band curl): no "0 kg" either,
         // the way the Today line leaves it out (night QA 146).
         if (nw === 0 && top(today, assisted) === 0) nw = null

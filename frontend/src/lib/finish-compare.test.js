@@ -51,6 +51,23 @@ describe('last time and next time on the finish summary (#324)', () => {
   })
 })
 
+// A starter plan has no weights. A first session trained on a day edited to 60 kg said "Next time: 0 kg, lighter".
+describe('next time after a first session on an edited day', () => {
+  const next = (more, state = {}) => {
+    const cfg = { id: '0025', sets: 2, reps: 8, weight: 0, mode: 'reps' }
+    const r = { id: 'r1', name: 'A', prog: 'linear', ex: [{ ...cfg, ...more }] }
+    const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: '0025', rid: 'r1', target: { ...cfg, weight: 60 }, sets: [set(60, 8), set(60, 8)], dayEdit: { apart: true } }] }
+    return finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {}, ...state }, now)[0].next
+  }
+  it('says nothing where the next session has no weight to open at', () => {
+    expect(next({})).toBeNull()
+  })
+  it('gives the weight the plan has, or the one kept for the lift', () => {
+    expect(next({ weight: 50 })).toMatchObject({ w: 50, r: 8, kind: 'down' })
+    expect(next({}, { exWeights: { '0025': { w: 62.5 } } })).toMatchObject({ w: 62.5, r: 8, kind: 'up' })
+  })
+})
+
 // Night QA 146: "Next time: 0 kg × 13 · same again" under a band curl and a dip.
 describe('next time for lifts with no weight', () => {
   const BANDS = [{ id: 'r', name: 'Red', color: '#eb5757' }, { id: 'g', name: 'Green', color: '#27ae60' }]
