@@ -54,6 +54,16 @@ test('one job per profile at a time', async () => {
   await settle(uid);
 });
 
+test('the single-flight is the profile\'s: a running review blocks an ask, and a refused ask leaves no session', async () => {
+  const sessionStore = await import('../coach/sessions.js');
+  const uid = 'u-single-kinds';
+  writeState(DIR, uid, sampleState());
+  jobs.enqueue(uid, { kind: 'review' });
+  assert.throws(() => jobs.enqueue(uid, { kind: 'ask', note: 'hi' }), e => e.code === 'busy');
+  assert.equal(sessionStore.list(uid).filter(s => s.kind === 'coach').length, 0, 'a refused enqueue writes no session');
+  await settle(uid);
+});
+
 test('the daily cap is enforced and reported as its own failure', async () => {
   const uid = 'u-cap';
   writeState(DIR, uid, sampleState());

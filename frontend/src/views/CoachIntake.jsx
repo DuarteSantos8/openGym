@@ -107,6 +107,10 @@ export default function CoachIntake() {
   }
 
   const finish = async () => {
+    if (busy) return
+    // Before any await: a second tap on a slow connection must not run the session read and the
+    // plan request twice.
+    setBusy(true)
     // `??`, not `||`: only a missing answer takes the default. Nought is an answer, and the clamp
     // turns it into one day like every other count below the floor.
     const profile = { ...p, daysPerWeek: Math.min(7, Math.max(1, p.daysPerWeek ?? 3)) }
@@ -126,8 +130,7 @@ export default function CoachIntake() {
         }
       } catch { /* the questionnaire line is a courtesy */ }
     }
-    if (editing) { toast(t('Saved')); nav('/coach'); return }
-    setBusy(true)
+    if (editing) { toast(t('Saved')); setBusy(false); nav('/coach'); return }
     try {
       await requestPlan(profile)
       nav('/coach', { replace: true })

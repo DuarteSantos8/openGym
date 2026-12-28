@@ -454,10 +454,18 @@ test('the session routes: listing imports the old chat, messages read back, a UI
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.messages.map(m => m.text), ['hi', 'hello']);
 
+  r = await call('POST /api/agent/sessions', {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.session.id, coach.id, 'the Coach session is a singleton');
+  r = await call('POST /api/agent/sessions', { kind: 'other' });
+  assert.equal(r.status, 400);
+
   r = await call('POST /api/agent/sessions/{id}/messages', { role: 'coach', kind: 'applied', text: 'Applied' }, { sessionId: coach.id });
   assert.equal(r.status, 200);
   r = await call('GET /api/agent/sessions/{id}', {}, { sessionId: coach.id });
-  assert.ok(r.body.messages.some(m => m.kind === 'applied'));
+  const applied = r.body.messages.find(m => m.kind === 'applied');
+  assert.ok(applied);
+  assert.ok(applied.turn_id, 'a UI line carry its own turn id');
 
   // An adapt turn needs the running workout and an exercise in it (same rule as /api/coach/adapt).
   r = await call('POST /api/agent/sessions/{id}/turns', { kind: 'adapt', text: 'x' }, { sessionId: coach.id });

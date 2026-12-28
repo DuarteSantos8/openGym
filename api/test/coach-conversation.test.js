@@ -5,7 +5,7 @@ import { tempData, sampleState } from './helpers.mjs';
 
 tempData();
 const {
-  chatHistory, fitConversation, splitConversation, digestConversation, summaryInput, renderConversation, currentTexts,
+  chatHistory, fitConversation, splitConversation, digestConversation, summaryInput, summaryChunks, renderConversation, currentTexts,
   conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS, CONVERSATION_SUMMARY_TOKENS,
   CONVERSATION_SUMMARY_HEADING_TOKENS, SUMMARY_INPUT_TOKENS, clipToTokens
 } = await import('../coach/core/conversation.js');
@@ -158,4 +158,19 @@ test('buildPromptParts: a single-shot ask/adapt prompt carries the conversation 
   // Without history (review/create and the existing tests) nothing changed.
   const plain = buildPromptParts('review', payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'review' }));
   assert.doesNotMatch(plain.user, /Conversation so far/);
+});
+
+
+test('summaryChunks: every older turn is read, in groups within SUMMARY_INPUT_TOKENS', () => {
+  const big = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `${i}:` + 'q'.repeat(900) }));
+  const chunks = summaryChunks(big);
+  assert.ok(chunks.length >= 2, 'a long older stretch takes several calls');
+  assert.ok(chunks.every(c => estimateTokens(c) <= SUMMARY_INPUT_TOKENS));
+  const all = chunks.join('\n');
+  for (let i = 0; i < big.length; i++) assert.ok(all.includes(`${i}:`), `turn ${i} was read`);
+  // A single turn larger than one call is clipped, never dropped, and never spills into another group.
+  const huge = summaryChunks([{ role: 'user', content: 'a'.repeat(40000) }, { role: 'assistant', content: 'tail' }]);
+  assert.equal(huge.length, 2);
+  assert.ok(estimateTokens(huge[0]) <= SUMMARY_INPUT_TOKENS);
+  assert.equal(huge[1], 'Coach: tail');
 });

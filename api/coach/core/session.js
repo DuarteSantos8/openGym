@@ -76,7 +76,8 @@ export function latestCompacted(lines) {
     out = {
       ordinal: l.ordinal,
       upTo: Number.isFinite(p.up_to) ? p.up_to : -1,
-      summary: typeof p.summary === 'string' ? p.summary : ''
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      at: Date.parse(l.timestamp) || 0
     };
   }
   return out;
@@ -126,12 +127,17 @@ export function uiEntries(lines) {
   const c = latestCompacted(lines);
   const upTo = c ? c.upTo : -1;
   const out = [];
+  // One marker, at the boundary: before the first entry kept after it (a compaction record is
+  // appended at the end of the file, so trusting its own ordinal would put it after turns it
+  // already covers, and every earlier record would add a second marker).
+  let marked = false;
   for (const l of lines || []) {
-    if (l.type === SESSION_TYPES.COMPACTED) {
-      out.push({ id: 'compacted-' + (l.ordinal ?? ''), role: 'coach', kind: 'compacted', text: '', at: Date.parse(l.timestamp) || 0 });
-      continue;
-    }
+    if (l.type === SESSION_TYPES.COMPACTED) continue;
     if (Number.isFinite(l.ordinal) && l.ordinal <= upTo) continue;
+    if (c && !marked) {
+      marked = true;
+      out.push({ id: 'compacted-' + (c.ordinal ?? ''), role: 'coach', kind: 'compacted', text: '', at: c.at || 0 });
+    }
     if (l.type === SESSION_TYPES.UI) {
       const p = l.payload || {};
       out.push({ ...p, role: p.role === 'coach' ? 'coach' : 'user', kind: p.kind || 'text', text: p.text || '' });
@@ -148,11 +154,14 @@ export function uiEntries(lines) {
       ...(p.id != null ? { id: p.id } : {}),
       role, kind: 'text', text,
       ...(p.at != null ? { at: p.at } : {}),
+      ...(p.turn_id != null ? { turn_id: p.turn_id } : {}),
       ...(p.ref != null ? { ref: p.ref } : {}),
       ...(Array.isArray(p.actions) && p.actions.length ? { actions: p.actions } : {}),
       ...(Array.isArray(p.sources) && p.sources.length ? { sources: p.sources } : {})
     });
   }
+  // Everything live was compacted away: the boundary is still shown.
+  if (c && !marked) out.push({ id: 'compacted-' + (c.ordinal ?? ''), role: 'coach', kind: 'compacted', text: '', at: c.at || 0 });
   return out;
 }
 
@@ -162,12 +171,21 @@ export function worldStateOf(lines) {
   for (const l of lines || []) {
     if (l.type !== SESSION_TYPES.WORLD || !l.payload) continue;
     if (l.payload.full) state = l.payload.state || null;
-    else if (state && l.payload.patch && typeof l.payload.patch === 'object') state = { ...state, ...l.payload.patch };
+    else if (state) {
+      const patch = l.payload.patch && typeof l.payload.patch === 'object' ? l.payload.patch : null;
+      const removed = Array.isArray(l.payload.removed) ? l.payload.removed : null;
+      if (!patch && !removed) continue;
+      const next = { ...state, ...(patch || {}) };
+      for (const k of removed || []) delete next[k];
+      state = next;
+    }
   }
   return state;
 }
 
-/** Top-level key diff of a payload against the recorded world state; null when unchanged. */
+/** Top-level key diff of a payload against the recorded world state; null when unchanged.
+ *  `patch` holds the keys that changed or appeared; `removed` the keys the payload no longer
+ *  has (an ask's `today` is only there while a workout is running). */
 export function worldStateDiff(prev, next) {
   if (!prev || typeof prev !== 'object') return null;
   const patch = {};
@@ -175,7 +193,19 @@ export function worldStateDiff(prev, next) {
   for (const k of Object.keys(next || {})) {
     if (JSON.stringify(prev[k]) !== JSON.stringify(next[k])) { patch[k] = next[k]; changed = true; }
   }
-  return changed ? patch : null;
+  const removed = Object.keys(prev).filter(k => !next || !Object.prototype.hasOwnProperty.call(next, k));
+  return changed || removed.length ? { patch, removed } : null;
+}
+
+/** The `world_state` row payload for `next` after `prev`, or null when nothing changed. */
+export function worldStateRow(prev, next) {
+  const d = worldStateDiff(prev, next);
+  if (!d) return null;
+  return {
+    full: false,
+    ...(Object.keys(d.patch).length ? { patch: d.patch } : {}),
+    ...(d.removed.length ? { removed: d.removed } : {})
+  };
 }
 
 /**

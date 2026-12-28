@@ -80,8 +80,10 @@ export function clearUser(uid) {
   const { daily } = readUser(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing to clear */ }
   if (daily?.date === todayISO()) writeUser(uid, { ...EMPTY, daily });
+  // Only a job still waiting in the queue releases its claim here: one already running keeps it
+  // (released in the queue's finally) so a successor cannot start on the same key before the
+  // old run ends — its finally would then delete the successor's abort controller.
   for (let i = queue.length - 1; i >= 0; i--) if (queue[i].uid === uid) { inflight.delete(queue[i].flightKey || queue[i].uid); queue.splice(i, 1); }
-  for (const k of [...inflight]) if (k === uid || k.startsWith(uid + ':')) inflight.delete(k);
   for (const [k, ctl] of [...aborts]) if (k === uid || k.startsWith(uid + ':')) { ctl.abort(); aborts.delete(k); }
   forgetSeq.set(uid, (forgetSeq.get(uid) || 0) + 1);
   sessions.forget(uid);            // the session files go with the profile (no server-side residue)
@@ -240,16 +242,17 @@ export function enqueue(uid, opts) {
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
   cfgStore.bindInstanceCredential(uid);
 
-  // The loop jobs (ask/adapt) belong to the coach session: resolve (or create) it now — after
-  // every check that spends nothing — and claim the single-flight for that session only. Two
-  // different sessions may run at once; one session never does.
+  // One job at a time per profile (FR-07), claimed before any session file is touched: a
+  // refused enqueue leaves no session behind. The job record (current / pending) is one slot
+  // per profile, so two jobs of one profile — across sessions or kinds — must never overlap.
+  if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
+  // The loop jobs (ask/adapt) belong to the coach session: resolve (or create) it now.
   let sessionId = opts.sessionId || null;
   if (!sessionId && (opts.kind === 'ask' || opts.kind === 'adapt')) {
     sessions.importCoachChat(uid, S?.coach?.chat);   // one-time import of the 1.4.7 chat
     sessionId = sessions.getOrCreateCoach(uid);
   }
-  const flightKey = sessionId ? `${uid}:${sessionId}` : uid;
-  if (inflight.has(flightKey)) throw new CoachError('busy', 'the Coach is already thinking about your training');
+  const flightKey = uid;
 
   const job = {
     id: crypto.randomBytes(8).toString('hex'),
@@ -352,6 +355,9 @@ function finish(job, result) {
     pending: result.pending !== undefined ? result.pending : rec.pending,
     history
   });
+  // Nothing else of this profile can be running (one job at a time), so the claim is released
+  // here — before the cleanup, whose trim skips a session that still has a job in flight.
+  inflight.delete(job.flightKey || job.uid);
   try { sessions.cleanup(job.uid); } catch (e) { console.error('coach sessions cleanup failed', e.message); }
   if (result.outcome === 'ready' && onProposal) {
     try { onProposal(job.uid, result.pending, job); } catch (e) { console.error('coach notify failed', e); }
@@ -362,6 +368,14 @@ function finish(job, result) {
 // importing the web-push plumbing (and dragging it into every test that touches the queue).
 let onProposal = null;
 export function setProposalHook(fn) { onProposal = fn; }
+
+/** Whether this profile (or one session of it) has a job queued or running. */
+export function sessionBusy(uid, sid = null) {
+  if (inflight.has(uid)) return true;
+  return !!sid && inflight.has(`${uid}:${sid}`);
+}
+// A trim renumbers the session's ordinals: never while a job that read them is still running.
+sessions.setBusyCheck((uid, sid) => sessionBusy(uid, sid));
 
 /* ---------- execution ---------- */
 
@@ -443,8 +457,8 @@ async function execute(job) {
       const prev = s0 ? sessions.worldStateOf(s0.lines) : null;
       if (!prev) rows.push({ type: 'world_state', payload: { full: true, state: payload } });
       else {
-        const patch = sessions.worldStateDiff(prev, payload);
-        if (patch) rows.push({ type: 'world_state', payload: { full: false, patch } });
+        const row = sessions.worldStateRow(prev, payload);
+        if (row) rows.push({ type: 'world_state', payload: row });
       }
       const userText = job.kind === 'ask' ? (payload.question || '') : (payload.userNote || '');
       if (userText) rows.push({

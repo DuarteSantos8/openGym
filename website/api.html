@@ -3363,24 +3363,32 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/agent/sessions</code></span>
     <span class="ep-chev" aria-hidden="true"></span>
-    <span class="ep-sum">Create a Coach session</span>
+    <span class="ep-sum">Get (or create) the Coach session</span>
   </summary>
   <div class="ep-body">
-<p>Writes a new session file with its session_meta line. <code>kind</code> defaults to <code>coach</code>.</p>
+<p>The Coach session is a singleton: when one of <code>kind: coach</code> already exists it is returned as is; otherwise a new session file is written with its session_meta line. Only <code>kind: coach</code> exists today.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span> <span class="p-hint">(optional)</span></p><div class="ptab">
   <div class="prow">
     <span class="p-name">kind</span>
-    <span class="p-type">string</span>
+    <span class="p-type">&quot;coach&quot;</span>
     <span class="p-desc"></span>
   </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
   <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The existing Coach session.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s2">201</span>
     <span class="p-desc">Created.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Unsupported session kind (<code>coach</code> only) or a missing field.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -3464,48 +3472,16 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc"></span>
   </div>
 </div>
-<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
-  <div class="prow">
-    <span class="p-name">kind</span>
-    <span class="p-type">&quot;ask&quot; | &quot;adapt&quot;</span>
-    <span class="p-desc"></span>
-  </div>
-  <div class="prow">
-    <span class="p-name">text<em class="p-req" title="required">required</em></span>
-    <span class="p-type">string</span>
-    <span class="p-desc"></span>
-  </div>
-  <div class="prow">
-    <span class="p-name">today</span>
-    <span class="p-type">object</span>
-    <span class="p-desc"></span>
-  </div>
-  <div class="prow">
-    <span class="p-name">entry</span>
-    <span class="p-type">integer</span>
-    <span class="p-desc">adapt: the index of the exercise in today.entries</span>
-  </div>
-  <div class="prow">
-    <span class="p-name">reason</span>
-    <span class="p-type">string</span>
-    <span class="p-desc">adapt: pain | busy | short | great | tired | other</span>
-  </div>
-  <div class="prow">
-    <span class="p-name">activeId</span>
-    <span class="p-type">string</span>
-    <span class="p-desc">adapt: the running workout id</span>
-  </div>
-  <div class="prow">
-    <span class="p-name">lang</span>
-    <span class="p-type">string</span>
-    <span class="p-desc"></span>
-  </div>
-</div>
+<p class="ep-h">Request body <span class="p-hint">(JSON, one of)</span></p><p class="p-desc"><a href="#schema-CoachSessionAskTurn">CoachSessionAskTurn</a></p><p class="p-desc"><a href="#schema-CoachSessionAdaptTurn">CoachSessionAdaptTurn</a></p>
     <p class="ep-h">Responses</p>
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">202</span>
     <span class="p-desc">Queued. The job runs in the background; its outcome arrives through <code>GET /api/coach/status</code>, which the client polls.<span class="r-sig">{ job: object }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">A question needs <code>text</code>; an adapt needs <code>today</code> and a valid <code>entry</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -3605,7 +3581,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Delete a Coach session</span>
   </summary>
   <div class="ep-body">
-
+<p>Refused with 409 while a job of this session is queued or running: the turn would have nowhere to be written. The old synced chat is not imported again after a delete.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -3624,6 +3600,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">A job is running for this session.</span>
   </div>
     </div>
   </div>
@@ -10098,6 +10078,97 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">rankPct</span>
     <span class="p-type">integer | null</span>
     <span class="p-desc">Share of the others at or below this profile, averaged over the listed exercises.</span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-CoachSessionAskTurn">
+  <summary>
+    <span class="sch-name"><code>CoachSessionAskTurn</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">A chat question in a session (<code>kind: ask</code>, the default).</span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">kind</span>
+    <span class="p-type">&quot;ask&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">text<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The question.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">today</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">The running workout</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">vitals</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">The health summary</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">routines</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc">Library routines found for the question.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">lang</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-CoachSessionAdaptTurn">
+  <summary>
+    <span class="sch-name"><code>CoachSessionAdaptTurn</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">A mid-workout ask (<code>kind: adapt</code>): one exercise of the running workout, and why.</span>
+  </summary>
+  <div class="ep-body">
+<p><code>text</code> is optional here.</p>
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">kind<em class="p-req" title="required">required</em></span>
+    <span class="p-type">&quot;adapt&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">today<em class="p-req" title="required">required</em></span>
+    <span class="p-type">object</span>
+    <span class="p-desc">The running workout (must carry <code>entries</code>).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">entry<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">The index of the exercise in today.entries.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">reason</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">pain | busy | short | great | tired | other</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">activeId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The running workout id.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">text</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">lang</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
   </div>
 </div>
   </div>

@@ -89,12 +89,15 @@ export default function CoachChat() {
   // Only once the server has a session with messages does the thread come from it; before that
   // (or in a mode with no server chat) the state chat is shown.
   const serverChat = serverMode && Array.isArray(sessionMsgs) && sessionMsgs.length > 0
-  // A UI-only line (applied, dismissed, reverted, error, …): server mode writes it to the
-  // session file (ui_message); demo/BYOK keep it in the state chat as before.
+  // A UI-only line (applied, dismissed, reverted, error, …) goes to the session file
+  // (ui_message). While the first read is still loading — or a session exists but has no
+  // messages yet — it also goes into the state chat as before, and to the session too, so that
+  // when the thread switches over to the session the line is not lost.
   const say = useCallback(entry => {
     if (serverChat) { appendSessionUiMessage(entry).then(reloadSession).catch(() => {}); return }
     update(s => appendChat(s, entry))
-  }, [serverChat, reloadSession, update])
+    if (serverMode) appendSessionUiMessage(entry).then(r => { if (r) reloadSession() }).catch(() => {})
+  }, [serverChat, serverMode, reloadSession, update])
   // Not before the store has loaded: a cold start straight on #/coach would otherwise read an
   // empty state, decide there is no consent, and bounce a consenting user into the intake. Nor
   // before the server said for this session whether it has a Coach (lib/use-coach-gate.js).

@@ -14,7 +14,7 @@ import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
 import { classifyFailure, redact } from './failure.js';
 import { judgeAnswer } from './judge.js';
-import { runAgent } from './agent.js';
+import { runAgent, assistantItemOf } from './agent.js';
 
 export { judgeAnswer };
 
@@ -24,12 +24,13 @@ export { judgeAnswer };
  * @returns {{ ok:true, nochange?:boolean, reading?:string, result?:object }
  *        | { ok:false, errorClass:string, detail?:string, repairable?:boolean, errors?:string[], raw?:string }}
  */
-export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, history = null, state = null }, repair) {
+export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, history = null, state = null, priorSummary = null }, repair) {
   // HTTP providers get the rules/payload split (prefix caching, schema-constrained decoding);
   // the runtime-backed CLIs still get one flat prompt — they have no message roles to split over.
   // ask/adapt carry the conversation as text ahead of the payload when they take this one-shot
-  // path (a provider without tool calling, or web research); the same history the loop gets.
-  const parts = buildPromptParts(kind, payload, repair, { history });
+  // path (a provider without tool calling, or web research); the same history the loop gets,
+  // with the session's compacted summary ahead of it.
+  const parts = buildPromptParts(kind, payload, repair, { history, priorSummary });
   const split = adapter.spawns === false;
   const r = await adapter.invoke({
     cfg,
@@ -93,6 +94,12 @@ export async function runPipeline(opts) {
     // One repair round, then done. Two failures is a provider problem, not a prompting
     // problem, and a retry loop against a paid API is a bad way to find out.
     attempt = await attemptOnce(opts, { previous: attempt.raw, errors: attempt.errors });
+  }
+  // A one-shot answer is a response_item of the session like the loop's last message: without
+  // this, a provider without tool calling (or web research) records the question but not the
+  // answer, and the chat would neither show nor remember it.
+  if (attempt.ok && typeof opts.onTranscript === 'function') {
+    try { opts.onTranscript(assistantItemOf(opts.kind, attempt)); } catch { /* the transcript is best effort */ }
   }
   return attempt;
 }

@@ -4459,8 +4459,11 @@ paths:
     post:
       tags: [coach]
       operationId: createCoachSession
-      summary: Create a Coach session
-      description: Writes a new session file with its session_meta line. `kind` defaults to `coach`.
+      summary: Get (or create) the Coach session
+      description: |
+        The Coach session is a singleton: when one of `kind: coach` already exists it is
+        returned as is; otherwise a new session file is written with its session_meta line.
+        Only `kind: coach` exists today.
       requestBody:
         required: false
         content:
@@ -4468,13 +4471,19 @@ paths:
             schema:
               type: object
               properties:
-                kind: { type: string }
+                kind: { type: string, enum: [coach], default: coach }
       responses:
+        '200':
+          description: The existing Coach session.
+          content:
+            application/json:
+              schema: { type: object }
         '201':
           description: Created.
           content:
             application/json:
               schema: { type: object }
+        '400': { description: 'Unsupported session kind (`coach` only) or a missing field.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/agent/sessions/{id}/messages:
@@ -4524,18 +4533,12 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [text]
-              properties:
-                kind: { type: string, enum: [ask, adapt], default: ask }
-                text: { type: string }
-                today: { type: object }
-                entry: { type: integer, description: 'adapt: the index of the exercise in today.entries' }
-                reason: { type: string, description: 'adapt: pain | busy | short | great | tired | other' }
-                activeId: { type: string, description: 'adapt: the running workout id' }
-                lang: { type: string }
+              oneOf:
+                - $ref: '#/components/schemas/CoachSessionAskTurn'
+                - $ref: '#/components/schemas/CoachSessionAdaptTurn'
       responses:
         '202': { $ref: '#/components/responses/CoachJobQueued' }
+        '400': { description: 'A question needs `text`; an adapt needs `today` and a valid `entry`.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: No such session. }
 
@@ -4586,6 +4589,9 @@ paths:
       tags: [coach]
       operationId: deleteCoachSession
       summary: Delete a Coach session
+      description: |
+        Refused with 409 while a job of this session is queued or running: the turn would have
+        nowhere to be written. The old synced chat is not imported again after a delete.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
@@ -4595,6 +4601,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: A job is running for this session. }
 
   /api/admin/oidc:
     get:
@@ -7323,6 +7330,31 @@ components:
           oneOf: [{ type: integer }, { type: 'null' }]
           description: Share of the others at or below this profile, averaged over the listed exercises.
 
+    CoachSessionAskTurn:
+      type: object
+      description: 'A chat question in a session (`kind: ask`, the default).'
+      required: [text]
+      properties:
+        kind: { type: string, enum: [ask], default: ask }
+        text: { type: string, description: The question. }
+        today: { type: object, description: The running workout, if any. }
+        vitals: { type: object, description: The health summary, when shared with the Coach. }
+        routines: { type: array, items: { type: object }, description: Library routines found for the question. }
+        lang: { type: string }
+    CoachSessionAdaptTurn:
+      type: object
+      description: |
+        A mid-workout ask (`kind: adapt`): one exercise of the running workout, and why.
+        `text` is optional here.
+      required: [kind, today, entry]
+      properties:
+        kind: { type: string, enum: [adapt] }
+        today: { type: object, description: The running workout (must carry `entries`). }
+        entry: { type: integer, description: The index of the exercise in today.entries. }
+        reason: { type: string, description: 'pain | busy | short | great | tired | other' }
+        activeId: { type: string, description: The running workout id. }
+        text: { type: string }
+        lang: { type: string }
     AdminCoach:
       type: object
       description: The whole admin card in one answer. Never a credential, only whether one is filed.

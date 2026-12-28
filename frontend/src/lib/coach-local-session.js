@@ -3,7 +3,7 @@
  * one — a single `kind: "coach"` session, no archive, no trim. */
 import {
   SESSION_VERSION, SESSION_TYPES as T, parseSession, latestCompacted, modelEntries, uiEntries,
-  worldStateOf, worldStateDiff, transcriptRow
+  worldStateOf, worldStateRow, transcriptRow
 } from '../../../api/coach/core/session.js'
 
 const KEY = 'gym_coach_session'
@@ -39,6 +39,29 @@ export function localSessionAppend(rows) {
   write(text + (text.endsWith('\n') ? '' : '\n') + out)
 }
 
+/** Import the old synced chat (`S.coach.chat`, 1.4.7) into this device's session, once: only
+ *  while the session has no conversation of its own. Same mapping as the server's
+ *  importCoachChat — text lines as response_item, the rest as ui_message rows. */
+export function localSessionImportChat(chat) {
+  if (!Array.isArray(chat) || !chat.length) return false
+  if (localSessionLines().some(l => l.type !== T.META)) return false
+  const rows = []
+  for (const m of chat) {
+    if (!m || typeof m !== 'object') continue
+    const at = Number.isFinite(m.at) ? m.at : Date.now()
+    if (m.role === 'user' && m.kind === 'text' && typeof m.text === 'string' && m.text.trim()) {
+      rows.push({ type: T.ITEM, payload: { id: m.id || ('u-' + at + '-' + rows.length), turn_id: 'import-' + (m.id || at), type: 'message', role: 'user', content: [{ type: 'input_text', text: m.text }], at, kind: 'text' } })
+    } else if (m.role === 'coach' && (m.kind === 'text' || m.kind === 'nochange') && typeof m.text === 'string' && m.text.trim()) {
+      rows.push({ type: T.ITEM, payload: { id: m.id || ('a-' + at + '-' + rows.length), turn_id: 'import-' + (m.id || at), type: 'message', role: 'assistant', content: [{ type: 'output_text', text: m.text }], at, kind: m.kind } })
+    } else {
+      rows.push({ type: T.UI, payload: { ...m } })
+    }
+  }
+  if (!rows.length) return false
+  localSessionAppend(rows)
+  return true
+}
+
 /** The turn's context, world state and user line — written before the loop runs (as the server's
  *  execute() does). `turnId` names the turn; nothing is written when the text is empty. */
 export function localSessionTurnStart({ turnId, kind, model, lang, payload }) {
@@ -46,8 +69,8 @@ export function localSessionTurnStart({ turnId, kind, model, lang, payload }) {
   const rows = [{ type: T.TURN, payload: { turn_id: turnId, task: kind, model: model || null, lang: lang || null } }]
   if (!prev) rows.push({ type: T.WORLD, payload: { full: true, state: payload } })
   else {
-    const patch = worldStateDiff(prev, payload)
-    if (patch) rows.push({ type: T.WORLD, payload: { full: false, patch } })
+    const row = worldStateRow(prev, payload)
+    if (row) rows.push({ type: T.WORLD, payload: row })
   }
   const userText = kind === 'ask' ? (payload.question || '') : (payload.userNote || '')
   if (userText) rows.push({
@@ -69,6 +92,6 @@ export function localSessionCompactedRecord(upTo, summary) {
 export function localSessionUiMessage(entry) {
   localSessionAppend([{
     type: T.UI,
-    payload: { id: 'ui_' + Math.random().toString(36).slice(2, 12), role: entry.role === 'user' ? 'user' : 'coach', kind: entry.kind || 'text', text: String(entry.text || ''), at: Date.now(), ...(entry.ref != null ? { ref: entry.ref } : {}) }
+    payload: { id: 'ui_' + Math.random().toString(36).slice(2, 12), turn_id: 'ui-' + Math.random().toString(36).slice(2, 10), role: entry.role === 'user' ? 'user' : 'coach', kind: entry.kind || 'text', text: String(entry.text || ''), at: Date.now(), ...(entry.ref != null ? { ref: entry.ref } : {}) }
   }])
 }

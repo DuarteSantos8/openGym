@@ -15,8 +15,9 @@ import crypto from 'node:crypto';
 import { atomicWrite } from '../durable.js';
 import {
   SESSION_VERSION, SESSION_TYPES as T, parseSession, sessionMeta, sessionTitle,
-  latestCompacted, modelEntries, uiEntries, contentText, worldStateOf, worldStateDiff, transcriptRow
+  latestCompacted, modelEntries, uiEntries, contentText, worldStateOf, worldStateDiff, worldStateRow, transcriptRow
 } from './core/session.js';
+import { digestConversation, CONVERSATION_SUMMARY_TOKENS } from './core/conversation.js';
 
 const DATA = process.env.DATA_DIR || '/data';
 const SESSIONS_DIR = path.join(DATA, 'sessions');
@@ -42,6 +43,12 @@ const APP_VERSION = (() => {
  * before writing so a late append cannot bring the deleted session back (FR-51). */
 const generation = new Map();
 export const generationOf = uid => generation.get(safe(uid)) || 0;
+
+// Set by the job runner (api/coach/jobs.js): whether this session has a job queued or running.
+// A running job holds ordinals from the file it read; trimming renumbers them underneath it.
+let busyCheck = null;
+export function setBusyCheck(fn) { busyCheck = typeof fn === 'function' ? fn : null; }
+const isBusy = (uid, sid) => { try { return !!(busyCheck && busyCheck(uid, sid)); } catch { return false; } };
 
 const newId = () => 'ses_' + crypto.randomBytes(9).toString('hex');
 const nowISO = () => new Date().toISOString();
@@ -154,7 +161,14 @@ export function list(uid, { archived = false } = {}) {
       }
       if (!preview && o.type === T.UI && o.payload && o.payload.kind === 'text') preview = String(o.payload.text || '').slice(0, 120);
       if (!title && o.type === T.TITLE && o.payload && typeof o.payload.title === 'string') title = o.payload.title;
-      if (updatedAt && preview) break;
+      if (updatedAt && preview && title) break;
+    }
+    // A trimmed file rewrites its title right after the summary, at the top of the file.
+    if (title == null) {
+      for (const s of head.split('\n')) {
+        let o; try { o = JSON.parse(s.trim()); } catch { continue; }
+        if (o.type === T.TITLE && o.payload && typeof o.payload.title === 'string') title = o.payload.title;
+      }
     }
     out.push({
       id: meta.session_id || name.replace(/\.jsonl$/, ''),
@@ -190,7 +204,21 @@ export function append(uid, sid, rows) {
     lines.push(toLine(row, ord, ts));
     out.push({ ordinal: ord, timestamp: ts });
   }
-  if (lines.length) fs.appendFileSync(file, lines.join('\n') + '\n');
+  if (lines.length) {
+    // A crash can leave a half-written last line with no newline. Appending straight onto it
+    // would make one unparseable line and swallow the row: close the fragment off first.
+    let lead = '';
+    try {
+      const size = fs.statSync(file).size;
+      if (size > 0) {
+        const fd = fs.openSync(file, 'r');
+        const last = Buffer.alloc(1);
+        try { fs.readSync(fd, last, 0, 1, size - 1); } finally { fs.closeSync(fd); }
+        if (last[0] !== 0x0a) lead = '\n';
+      }
+    } catch { /* treat as complete */ }
+    fs.appendFileSync(file, lead + lines.join('\n') + '\n');
+  }
   return out;
 }
 
@@ -213,7 +241,7 @@ export function compactedOf(uid, sid) {
   return c && c.summary ? { upTo: c.upTo, summary: c.summary } : null;
 }
 
-export { worldStateOf, worldStateDiff } from './core/session.js';
+export { worldStateOf, worldStateDiff, worldStateRow } from './core/session.js';
 
 export function appendTitle(uid, sid, title) {
   return append(uid, sid, [{ type: T.TITLE, payload: { title: String(title || '').slice(0, 120) } }]);
@@ -284,6 +312,18 @@ export function cleanup(uid) {
 
 /* ---------- trim ---------- */
 
+/** Cut points at turn ends, oldest first: the last ordinal before each turn but the newest. */
+function turnBoundaries(lines) {
+  const turns = (lines || []).filter(l => l.type === T.TURN && Number.isFinite(l.ordinal));
+  const out = [];
+  for (let i = 1; i < turns.length; i++) {
+    let upTo = turns[i].ordinal - 1;
+    for (const l of lines) if (Number.isFinite(l.ordinal) && l.ordinal < turns[i].ordinal) upTo = Math.max(upTo, l.ordinal);
+    out.push({ upTo, summary: '' });
+  }
+  return out;
+}
+
 /**
  * Once a session file passes TRIM_BYTES, drop the oldest compacted stretches at a compaction
  * boundary until ~TRIM_KEEP_RATIO of the file remains, renumber, and rewrite the file
@@ -291,42 +331,61 @@ export function cleanup(uid) {
  * cleanup; or never looked at again).
  */
 export function trimIfNeeded(uid, sid) {
+  if (isBusy(uid, sid)) return null;                 // a running job still holds these ordinals
   const file = fileOf(uid, sid);
   let st;
   try { st = fs.statSync(file); } catch { return null; }
   if (st.size <= TRIM_BYTES) return null;
   const lines = parseSession(fs.readFileSync(file, 'utf8'));
-  const compacts = lines.filter(l => l.type === T.COMPACTED);
-  if (!compacts.length) return null;                 // cannot cut: nothing has been summarised yet
   const meta = sessionMeta(lines);
   if (!meta) return null;
   const title = sessionTitle(lines);
-  const latest = compacts[compacts.length - 1];
+  const compacts = lines.filter(l => l.type === T.COMPACTED);
   const target = Math.floor(st.size * TRIM_KEEP_RATIO);
+  const sizeOf = ls => ls.reduce((n, l) => n + JSON.stringify(l).length + 1, 0);
+  // Cut at a compaction boundary. A file that reached the threshold with no boundary yet is
+  // cut at a turn end instead and gets a digest of the dropped turns as its first summary —
+  // a last resort, so a long tool-heavy conversation cannot grow without bound.
+  const boundaries = compacts.length
+    ? compacts.map(c => ({
+      upTo: Number.isFinite(c.payload && c.payload.up_to) ? c.payload.up_to : -1,
+      summary: String((c.payload && c.payload.summary) || '')
+    }))
+    : turnBoundaries(lines);
   let chosen = null;
-  for (const c of compacts) {
-    const upTo = Number.isFinite(c.payload && c.payload.up_to) ? c.payload.up_to : -1;
-    const kept = lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > upTo);
-    const size = kept.reduce((n, l) => n + JSON.stringify(l).length + 1, 0);
-    chosen = { c, upTo, kept, size };
-    if (size <= target) break;
+  for (const b of boundaries) {
+    const kept = lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > b.upTo);
+    chosen = { ...b, kept, size: sizeOf(kept) };
+    if (chosen.size <= target) break;
   }
   if (!chosen) return null;
+  const kept = chosen.kept;
+  const droppable = lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo
+    && l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.TITLE && l.type !== T.WORLD);
+  if (!droppable.length) return null;                // already trimmed at this boundary
+  let summary = chosen.summary;
+  if (!compacts.length && !summary) {
+    summary = digestConversation(
+      modelEntries(lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo)),
+      CONVERSATION_SUMMARY_TOKENS
+    );
+  }
 
-  // Renumber: session_meta 0 → latest compacted 1 (up_to 1) → optional title 2 → kept items from 3.
+  // Renumber: session_meta 0 → compacted 1 (up_to 1, the boundary's own summary) → optional
+  // title 2 → kept items from 3.
   let ord = 0;
   const out = [];
   const ts = nowISO();
   out.push(toLine({ type: T.META, payload: meta }, ord++, ts));
-  out.push(toLine({ type: T.COMPACTED, payload: { up_to: 1, summary: (latest.payload && latest.payload.summary) || '' } }, ord++, ts));
+  out.push(toLine({ type: T.COMPACTED, payload: { up_to: 1, summary } }, ord++, ts));
   if (title != null) out.push(toLine({ type: T.TITLE, payload: { title } }, ord++, ts));
 
   // The kept lines (everything after the chosen boundary's up_to); world_state is rewritten as
   // one fresh full snapshot so a patch never floats without its baseline.
-  const kept = chosen.kept.filter(l => l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.TITLE && l.type !== T.WORLD);
+  const items = kept.filter(l => l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.TITLE && l.type !== T.WORLD);
   const world = worldStateOf(lines);
   if (world) out.push(toLine({ type: T.WORLD, payload: { full: true, state: world } }, ord++, ts));
-  for (const l of kept) {
+  for (const l of items) {
     const { timestamp, ordinal: _o, ...rest } = l;
     out.push(toLine(rest, ord++, timestamp || ts));
   }
@@ -336,12 +395,11 @@ export function trimIfNeeded(uid, sid) {
     ensureDir(trashDir(uid));
     let seq = 1;
     while (fs.existsSync(path.join(trashDir(uid), `${safe(sid)}.${seq}.jsonl`))) seq++;
-    const dropped = lines.filter(l => !kept.some(k => k === l) && l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.WORLD && l.type !== T.TITLE);
-    if (dropped.length) fs.writeFileSync(path.join(trashDir(uid), `${safe(sid)}.${seq}.jsonl`), dropped.map(l => JSON.stringify(l)).join('\n') + '\n', { mode: 0o600 });
+    if (droppable.length) fs.writeFileSync(path.join(trashDir(uid), `${safe(sid)}.${seq}.jsonl`), droppable.map(l => JSON.stringify(l)).join('\n') + '\n', { mode: 0o600 });
   } catch { /* the trim itself already succeeded in memory; trash is a courtesy */ }
 
   atomicWrite(file, out.join('\n') + '\n', 0o600);
-  return { before: st.size, after: out.reduce((n, s) => n + s.length + 1, 0), kept: kept.length };
+  return { before: st.size, after: out.reduce((n, s) => n + s.length + 1, 0), kept: items.length };
 }
 
 /* ---------- the old S.coach.chat history, imported once ---------- */
@@ -351,10 +409,15 @@ export function trimIfNeeded(uid, sid) {
  * session that already exists (or a session_meta carrying imported_from_chat) means nothing is
  * done. Returns the session id when it imported something, else null.
  */
+const importMark = uid => path.join(userDir(uid), '.coach-imported');
+
 export function importCoachChat(uid, chat) {
   if (!Array.isArray(chat) || !chat.length) return null;
+  // Once imported (or once the profile has its Coach session), never again — even after the
+  // session is deleted: the old synced chat must not come back from the dead.
+  if (fs.existsSync(importMark(uid))) return null;
   const existing = list(uid).find(s => s.kind === 'coach');
-  if (existing) return null;
+  if (existing) { markImported(uid); return null; }
   const rows = [];
   for (const m of chat) {
     if (!m || typeof m !== 'object') continue;
@@ -368,7 +431,13 @@ export function importCoachChat(uid, chat) {
     }
   }
   if (!rows.length) return null;
-  return create(uid, { kind: 'coach', chatImport: rows });
+  const sid = create(uid, { kind: 'coach', chatImport: rows });
+  markImported(uid);
+  return sid;
+}
+
+function markImported(uid) {
+  try { ensureDir(userDir(uid)); fs.writeFileSync(importMark(uid), nowISO(), { mode: 0o600 }); } catch { /* retried next touch */ }
 }
 
 /** Boot sweep: every uid's sessions get the lazy cleanup a write would give them. */

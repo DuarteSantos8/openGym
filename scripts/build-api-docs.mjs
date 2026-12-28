@@ -210,6 +210,11 @@ function endpointCard (pathKey, method, op) {
     const optional = body.required === false ? ' <span class="p-hint">(optional)</span>' : ''
     if (bodySchema.$ref) {
       bodyHtml = `<p class="ep-h">Request body${optional}</p><p class="p-desc">${schemaLink(bodySchema.$ref)}</p>`
+    } else if (Array.isArray(bodySchema.oneOf)) {
+      bodyHtml = `<p class="ep-h">Request body <span class="p-hint">(JSON, one of)</span>${optional}</p>` +
+        bodySchema.oneOf.map(b => b.$ref
+          ? `<p class="p-desc">${schemaLink(b.$ref)}</p>`
+          : ptab([...propRows(b)])).join('')
     } else {
       bodyHtml = `<p class="ep-h">Request body <span class="p-hint">(JSON)</span>${optional}</p>` +
         ptab([...propRows(bodySchema)])

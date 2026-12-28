@@ -7,7 +7,7 @@ import { tempData, sampleState, D } from './helpers.mjs';
 tempData();
 const payloadLib = await import('../coach/core/payload.js');
 const { runPipeline, usesAgentLoop } = await import('../coach/core/pipeline.js');
-const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, MAX_TOOL_CHARS_TOTAL, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
+const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, MAX_TOOL_CHARS_TOTAL, TOOL_BUDGET_TEXT, assistantItemOf } = await import('../coach/core/agent.js');
 const { TOOL_DEFS } = await import('../coach/core/tools.js');
 const { estimateTokens, availableInputTokens, MESSAGE_OVERHEAD_TOKENS } = await import('../coach/core/context-window.js');
 
@@ -113,24 +113,34 @@ test('ask: two unusable answers fail the job as unusable, with no second retry',
 
 test('ask: an over-budget conversation gets a model-written summary before the loop', async () => {
   const S = state();
-  // 60 turns of 900 ASCII characters (~16k estimated tokens): over the 10k conversation cap.
+  // 60 turns of 900 ASCII characters (~16k estimated tokens): over the 10k conversation cap,
+  // and more than one summary call can read — every group of turns is read in its own call.
   S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
     role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900)
   })) };
-  const adapter = fakeAdapter(n => (n === 1
+  const adapter = fakeAdapter((n, o) => (o.tools === null
     ? { code: 0, text: JSON.stringify({ summary: 'They talked about squats and a sore knee.' }), stderr: '' }
     : { code: 0, text: ANSWER, stderr: '' }));
   const out = await run(adapter, S);
   assert.equal(out.ok, true, JSON.stringify(out));
-  assert.equal(adapter.calls.length, 2);
-  const sum = adapter.calls[0];
-  assert.equal(sum.tools, null, 'the summary call offers no tools');
-  assert.equal(sum.schema.required.includes('summary'), true);
-  assert.notEqual(sum.signal, adapter.calls[1].signal, 'the summary call has its own bounded abort signal');
-  assert.match(sum.messages[0].content, /## Conversation to compress/);
-  assert.match(sum.messages[0].content, /Lifter: \d+:/);
+  const summaryCalls = adapter.calls.filter(c => c.tools === null);
+  assert.ok(summaryCalls.length >= 2, `the older stretch is summarised in groups, got ${summaryCalls.length}`);
+  assert.equal(summaryCalls[0].schema.required.includes('summary'), true);
+  assert.match(summaryCalls[0].messages[0].content, /## Conversation to compress/);
+  assert.match(summaryCalls[0].messages[0].content, /Lifter: \d+:/);
+  const main = adapter.calls.at(-1);
+  // Every turn was read by some summary group or kept verbatim in the main prompt — no older
+  // turn is compacted without having been read by the summariser.
+  const read = summaryCalls.map(c => c.messages[0].content).join('\n');
+  for (let i = 0; i < 60; i++) {
+    const inSummary = new RegExp(`(?:Lifter|Coach): ${i}:`).test(read);
+    const kept = main.messages.some(m => m.role !== 'system' && typeof m.content === 'string' && m.content.startsWith(`${i}:`));
+    assert.ok(inSummary || kept, `turn ${i} was summarised or kept`);
+  }
+  // The second group folds in what the first one wrote.
+  assert.match(summaryCalls[1].messages[0].content, /## Previous summary/);
+  assert.notEqual(summaryCalls[0].signal, main.signal, 'the summary call has its own bounded abort signal');
   // The main call carries the model's summary in place of the old turns.
-  const main = adapter.calls[1];
   assert.ok(main.messages.some(m => m.role === 'user' && m.content.includes('They talked about squats and a sore knee.')));
   assert.ok(!main.messages.some(m => m.role === 'user' && /Lifter: \d+:/.test(m.content)));
 });
@@ -215,15 +225,15 @@ test('ask: an over-budget session history reports one compacted boundary at the 
     role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900), ordinal: 100 + i
   })) };
   const compacted = [];
-  const adapter = fakeAdapter(n => (n === 1
+  const adapter = fakeAdapter((n, o) => (o.tools === null
     ? { code: 0, text: JSON.stringify({ summary: 'They talked about squats.' }), stderr: '' }
     : { code: 0, text: ANSWER, stderr: '' }));
   const out = await run(adapter, S, { onCompacted: x => compacted.push(x), priorSummary: 'PRIOR-SUMMARY' });
   assert.equal(out.ok, true, JSON.stringify(out));
   assert.equal(compacted.length, 1);
   assert.equal(compacted[0].summary, 'They talked about squats.');
-  // The summary prompt carried the prior summary and every compressed turn; upTo is the last one.
-  const sumText = adapter.calls[0].messages[0].content;
+  // Every compressed turn was read across the summary calls; upTo is the last one.
+  const sumText = adapter.calls.filter(c => c.tools === null).map(c => c.messages[0].content).join('\n');
   assert.match(sumText, /## Previous summary/);
   assert.match(sumText, /PRIOR-SUMMARY/);
   const idxs = [...sumText.matchAll(/(?:Lifter|Coach): (\d+):/g)].map(m => Number(m[1]));
@@ -543,4 +553,27 @@ test('ask: the first provider request accounts for message framing and headings'
       + (m.toolCalls ? estimateTokens(JSON.stringify(m.toolCalls)) : 0) + MESSAGE_OVERHEAD_TOKENS, 0);
   const available = availableInputTokens({ contextTokens: 32768, maxOutputTokens: 20000 });
   assert.ok(used <= available - 600, `assembled ${used} tokens fits ${available - 600}`);
+});
+
+
+test('ask: a one-shot provider (no tool calling) reports its answer to the transcript too', async () => {
+  const S = state();
+  const seen = [];
+  const adapter = { spawns: false, supportsTools: false, calls: [], async invoke(o) { this.calls.push(o); return { code: 0, text: ANSWER, stderr: '' }; } };
+  const out = await runPipeline({
+    adapter, cfg: {}, kind: 'ask', payload: askPayload(S), model: 'm', timeoutMs: 60000,
+    state: S, history: S.coach.chat, invokeOpts: { env: {} }, onTranscript: it => seen.push(it)
+  });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(seen.length, 1, 'the one-shot answer is a response_item like the loop\'s last message');
+  assert.deepEqual(seen[0], { type: 'message', role: 'assistant', text: 'Three sets, all hit the target.' });
+});
+
+test('a plan-shaped ask answer keeps its summary as the assistant line', () => {
+  // validateAsk turns an answer with plan-shaped actions into that kind; its result has a
+  // summary instead of an answer, and an empty transcript line would lose the reply.
+  assert.equal(assistantItemOf('ask', { kind: 'create', result: { summary: 'Made you a plan.' } }).text, 'Made you a plan.');
+  assert.equal(assistantItemOf('ask', { kind: 'review', result: { summary: 'Swapped two exercises.' } }).text, 'Swapped two exercises.');
+  assert.equal(assistantItemOf('ask', { result: { answer: 'Plain answer.' } }).text, 'Plain answer.');
+  assert.equal(assistantItemOf('ask', { nochange: true, reading: 'Nothing to change.' }).text, 'Nothing to change.');
 });

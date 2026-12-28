@@ -25,3 +25,24 @@ describe('the phone BYOK session (localStorage JSONL)', () => {
     expect(s.localSessionLines()).toEqual([])
   })
 })
+
+describe('importing the old synced chat (1.4.7)', () => {
+  it('imports once, before the session has a conversation of its own', () => {
+    const chat = [
+      { id: 'a', at: 1, role: 'user', kind: 'text', text: 'hello' },
+      { id: 'b', at: 2, role: 'coach', kind: 'text', text: 'hi there' },
+      { id: 'c', at: 3, role: 'coach', kind: 'applied', text: 'Applied' }
+    ]
+    expect(s.localSessionImportChat(chat)).toBe(true)
+    expect(s.localSessionModel().map(m => [m.role, m.text])).toEqual([['user', 'hello'], ['coach', 'hi there']])
+    expect(s.localSessionUi().some(m => m.kind === 'applied')).toBe(true)
+    expect(s.localSessionImportChat(chat)).toBe(false)
+    expect(s.localSessionModel().filter(m => m.text === 'hello')).toHaveLength(1)
+  })
+
+  it('refuses to import over a session that already has a turn', () => {
+    s.localSessionTurnStart({ turnId: 't1', kind: 'ask', model: 'm', lang: 'en', payload: { question: 'asked here' } })
+    expect(s.localSessionImportChat([{ id: 'a', at: 1, role: 'user', kind: 'text', text: 'old' }])).toBe(false)
+    expect(s.localSessionModel().map(m => m.text)).toEqual(['asked here'])
+  })
+})

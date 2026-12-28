@@ -281,6 +281,9 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   const loopKind = kind === 'ask' || kind === 'adapt'
   const turnId = myJob.id
   if (loopKind) {
+    // The old synced chat (1.4.7) is this device's conversation until the session takes over:
+    // import it before the first turn would hide it.
+    try { localSession.localSessionImportChat(S?.coach?.chat) } catch { /* quota */ }
     try { localSession.localSessionTurnStart({ turnId, kind, model, lang: getLang(), payload }) } catch { /* quota */ }
   }
   const sessionHistory = loopKind ? localSession.localSessionModel() : null

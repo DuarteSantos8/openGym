@@ -2,6 +2,7 @@
  * file is generated from it (scripts/build-coach-assets.mjs) so the same text is importable by
  * the server under bare node and by the phone under Vite, with neither reading a file. */
 import { PROMPTS } from './prompts.js';
+import { estimateTokens } from './context-window.js';
 import {
   chatHistory, currentTexts, digestConversation, renderConversation, splitConversation, conversationSummaryBudget,
   CONVERSATION_BUDGET_TOKENS, CONVERSATION_SUMMARY_HEADING, CONVERSATION_SUMMARY_HEADING_TOKENS
@@ -30,9 +31,13 @@ export function buildPromptParts(kind, payload, repair, opts = {}) {
   // Ask/adapt (the single-shot fallback for providers without tool calling) still get the chat
   // as text ahead of the payload: append-only, compressed only when over budget (conversation.js).
   let user = '';
-  if (opts.history) {
-    const convo = renderConversation(opts.history, currentTexts(payload));
-    if (convo) user += '## Conversation so far\n\n' + convo + '---\n\n';
+  // The summary of everything compacted out of the history (a session's `compacted` record) is
+  // carried the same way the loop carries it, and shares the same conversation budget.
+  const prior = typeof opts.priorSummary === 'string' && opts.priorSummary ? opts.priorSummary : '';
+  if (opts.history || prior) {
+    const reserve = prior ? estimateTokens(prior) + CONVERSATION_SUMMARY_HEADING_TOKENS + 24 : 0;
+    const convo = renderConversation(opts.history || [], currentTexts(payload), Math.max(0, CONVERSATION_BUDGET_TOKENS - reserve));
+    if (prior || convo) user += '## Conversation so far\n\n' + (prior ? CONVERSATION_SUMMARY_HEADING + prior + '\n\n' : '') + convo + '---\n\n';
   }
   // Compact JSON, not pretty-printed: the indentation was ~30% of the payload's tokens and
   // a model reads either just as well.

@@ -212,6 +212,11 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'coach';
+      // Only the Coach session exists today, and it is a singleton: posting again returns the
+      // one there is instead of adding files cleanup would have to exempt.
+      if (kind !== 'coach') return json(res, 400, { error: 'only the Coach session kind is supported', code: 'invalid' });
+      const existing = sessionStore.list(user.id).find(s => s.kind === 'coach');
+      if (existing) return json(res, 200, { session: { id: existing.id, kind: 'coach' } });
       const id = sessionStore.create(user.id, { kind });
       json(res, 201, { session: { id, kind } });
     },
@@ -227,7 +232,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'text';
       const role = body.role === 'user' ? 'user' : 'coach';
       const text = typeof body.text === 'string' ? body.text.slice(0, 4000) : '';
-      const payload = { id: 'ui_' + crypto.randomBytes(8).toString('hex'), role, kind, text, at: Date.now() };
+      // Every interaction is a turn of its own (§8.6): the UI line carries its turn id too.
+      const payload = { id: 'ui_' + crypto.randomBytes(8).toString('hex'), turn_id: 'ui-' + crypto.randomBytes(6).toString('hex'), role, kind, text, at: Date.now() };
       if (body.ref != null) payload.ref = body.ref;
       if (Array.isArray(body.actions) && body.actions.length) payload.actions = body.actions.slice(0, 6);
       if (Array.isArray(body.sources) && body.sources.length) payload.sources = body.sources.slice(0, 8);
@@ -242,6 +248,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const body = await readBody(req);
       const s = sessionStore.readSession(user.id, req.sessionId);
       if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      if (s.meta.kind !== 'coach') return json(res, 400, { error: 'only the Coach session takes turns', code: 'invalid' });
       try {
         if (body.kind === 'adapt') {
           // The same body as POST /api/coach/adapt: the running workout and one exercise in it.
@@ -296,6 +303,9 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
 
     'DELETE /api/agent/sessions/{id}': async (req, res) => {
       const user = guard(req, res); if (!user) return;
+      // A job in flight holds ordinals of this file and would keep writing its turn into nothing:
+      // refuse until it ends instead of deleting the file underneath it.
+      if (jobs.sessionBusy(user.id, req.sessionId)) return json(res, 409, { error: 'a Coach job is running for this session', code: 'busy' });
       sessionStore.remove(user.id, req.sessionId);
       json(res, 200, { ok: true });
     },

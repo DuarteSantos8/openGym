@@ -147,20 +147,35 @@ export function digestConversation(older, maxTokens = CONVERSATION_SUMMARY_TOKEN
   return digest || (lines.length ? clipToTokens(lines[lines.length - 1], cap) : '');
 }
 
-/** The text one summary call gets: the older turns, the most recent SUMMARY_INPUT_TOKENS of them. */
-export function summaryInput(older) {
+/** The older turns grouped into summary calls, oldest first, every group within
+ *  SUMMARY_INPUT_TOKENS. One summary call can only read so much; an older stretch longer than
+ *  that is folded in several calls (each carries the summary so far) rather than having its
+ *  earliest turns marked compacted without ever being read. */
+export function summaryChunks(older) {
   const parts = (Array.isArray(older) ? older : [])
     .map(m => `${m.role === 'user' ? 'Lifter' : 'Coach'}: ${m.content}`);
-  let used = 0;
-  let from = parts.length;
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const c = estimateTokens(parts[i]);
-    if (used + c > SUMMARY_INPUT_TOKENS && from < parts.length) break;
-    used += c;
-    from = i;
-    if (used >= SUMMARY_INPUT_TOKENS) break;
+  const chunks = [];
+  let cur = [];
+  let curTokens = 0;
+  for (const part of parts) {
+    const c = estimateTokens(part);
+    if (c > SUMMARY_INPUT_TOKENS) {
+      if (cur.length) { chunks.push(cur.join('\n\n')); cur = []; curTokens = 0; }
+      chunks.push(clipToTokens(part, SUMMARY_INPUT_TOKENS));
+      continue;
+    }
+    if (cur.length && curTokens + c > SUMMARY_INPUT_TOKENS) { chunks.push(cur.join('\n\n')); cur = []; curTokens = 0; }
+    cur.push(part);
+    curTokens += c;
   }
-  return clipToTokens(parts.slice(from).join('\n\n'), SUMMARY_INPUT_TOKENS);
+  if (cur.length) chunks.push(cur.join('\n\n'));
+  return chunks;
+}
+
+/** The text one summary call gets: the older turns, the most recent SUMMARY_INPUT_TOKENS of them. */
+export function summaryInput(older) {
+  const chunks = summaryChunks(older);
+  return chunks.length ? chunks[chunks.length - 1] : '';
 }
 
 /**
@@ -178,8 +193,8 @@ export function fitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOK
 }
 
 /** The whole conversation as text: what the single-shot providers (CLI, compatible) read. */
-export function renderConversation(chat, current = []) {
-  const { summary, messages } = fitConversation(chatHistory(chat, current));
+export function renderConversation(chat, current = [], budgetTokens = CONVERSATION_BUDGET_TOKENS) {
+  const { summary, messages } = fitConversation(chatHistory(chat, current), budgetTokens);
   if (!summary && !messages.length) return '';
   let out = '';
   if (summary) out += DIGEST_HEADING + summary + '\n\n';

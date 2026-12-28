@@ -94,9 +94,14 @@ test('world_state: full baseline then top-level patch, reconstructed', () => {
   const s1 = sessions.readSession(uid, sid);
   assert.deepEqual(sessions.worldStateOf(s1.lines), { a: 1, b: [1] });
   assert.equal(sessions.worldStateDiff(sessions.worldStateOf(s1.lines), { a: 1, b: [1] }), null);
-  assert.deepEqual(sessions.worldStateDiff(sessions.worldStateOf(s1.lines), { a: 2, b: [1] }), { a: 2 });
+  assert.deepEqual(sessions.worldStateDiff(sessions.worldStateOf(s1.lines), { a: 2, b: [1] }), { patch: { a: 2 }, removed: [] });
   sessions.append(uid, sid, [{ type: 'world_state', payload: { full: false, patch: { a: 2 } } }]);
   assert.deepEqual(sessions.worldStateOf(sessions.readSession(uid, sid).lines), { a: 2, b: [1] });
+  // A key the payload no longer has (an ask's `today` after the workout) is recorded as removed.
+  const row = sessions.worldStateRow({ a: 2, b: [1] }, { a: 2 });
+  assert.deepEqual(row, { full: false, removed: ['b'] });
+  sessions.append(uid, sid, [{ type: 'world_state', payload: row }]);
+  assert.deepEqual(sessions.worldStateOf(sessions.readSession(uid, sid).lines), { a: 2 });
 });
 
 test('importCoachChat maps the old chat once and is idempotent', () => {
@@ -181,4 +186,85 @@ test('forget removes the whole uid folder and bumps the generation', () => {
   sessions.forget(u);
   assert.equal(sessions.list(u).length, 0);
   assert.ok(sessions.generationOf(u) > g0);
+});
+
+test('uiEntries: one compacted marker, at the boundary before the turns kept after it', () => {
+  const u = 'ui-marker-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  sessions.append(u, sid, [message('a', 'user'), message('b', 'assistant')]);
+  const s1 = sessions.readSession(u, sid);
+  sessions.appendCompacted(u, sid, Math.max(...s1.lines.map(l => l.ordinal)), 'first summary');
+  sessions.append(u, sid, [message('c', 'user'), message('d', 'assistant')]);
+  const s2 = sessions.readSession(u, sid);
+  sessions.appendCompacted(u, sid, Math.max(...s2.lines.map(l => l.ordinal)), 'second summary');
+  sessions.append(u, sid, [message('e', 'user')]);
+  const ui = sessions.uiHistory(u, sid);
+  assert.equal(ui.filter(m => m.kind === 'compacted').length, 1, 'one marker, not one per record');
+  assert.equal(ui[0].kind, 'compacted', 'the marker sits at the boundary, before what is kept');
+  assert.deepEqual(ui.slice(1).map(m => m.text), ['e']);
+});
+
+test('append after a torn last line keeps the new row', () => {
+  const u = 'torn-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  sessions.append(u, sid, [message('first', 'user')]);
+  const file = sessions.readSession(u, sid).path;
+  fs.appendFileSync(file, '{"timestamp":"t","ordinal":2,"type":"response_ite');   // crash mid-write, no newline
+  sessions.append(u, sid, [message('second', 'user')]);
+  assert.deepEqual(sessions.modelHistory(u, sid).map(m => m.text), ['first', 'second']);
+});
+
+test('list finds a session title after more rows are appended', () => {
+  const u = 'title-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  sessions.appendTitle(u, sid, 'Leg day');
+  sessions.append(u, sid, [message('hello', 'user'), message('hi', 'assistant')]);
+  assert.equal(sessions.list(u).find(s => s.id === sid).title, 'Leg day');
+});
+
+test('importCoachChat does not re-import the old chat after the session is deleted', () => {
+  const u = 'import-tomb-u';
+  const chat = [{ id: 'a', at: 1, role: 'user', kind: 'text', text: 'hello' }];
+  const sid = sessions.importCoachChat(u, chat);
+  assert.ok(sid);
+  sessions.remove(u, sid);
+  assert.equal(sessions.importCoachChat(u, chat), null, 'deleted means deleted');
+  assert.equal(sessions.list(u).length, 0);
+});
+
+test('trim writes the summary of the boundary it cut at, not the newest one', () => {
+  const u = 'trim-summary-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  const big = n => 'x'.repeat(n);
+  for (let i = 0; i < 8; i++) sessions.append(u, sid, [message(`t${i} ` + big(600000), 'user')]);
+  let s = sessions.readSession(u, sid);
+  sessions.appendCompacted(u, sid, Math.max(...s.lines.map(l => l.ordinal)), 'S1');
+  for (let i = 8; i < 12; i++) sessions.append(u, sid, [message(`t${i} ` + big(300000), 'user')]);
+  s = sessions.readSession(u, sid);
+  sessions.appendCompacted(u, sid, Math.max(...s.lines.map(l => l.ordinal)), 'S2');
+  assert.ok(fs.statSync(s.path).size > sessions.TRIM_BYTES);
+  const res = sessions.trimIfNeeded(u, sid);
+  assert.ok(res, 'trim ran at the older boundary');
+  const after = sessions.readSession(u, sid);
+  assert.equal(after.lines[1].type, 'compacted');
+  assert.equal(after.lines[1].payload.summary, 'S1', 'the boundary it kept starts at S1, so S1 is what it knows');
+  assert.deepEqual(sessions.modelHistory(u, sid).map(m => m.text.slice(0, 3)), ['t8 ', 't9 ', 't10', 't11']);
+});
+
+test('trim leaves a session alone while a job holds its ordinals', () => {
+  const u = 'trim-busy-u';
+  const sid = sessions.create(u, { kind: 'coach' });
+  for (let i = 0; i < 12; i++) sessions.append(u, sid, [message(`t${i} ` + 'x'.repeat(600000), 'user')]);
+  const s = sessions.readSession(u, sid);
+  sessions.appendCompacted(u, sid, Math.max(...s.lines.map(l => l.ordinal)), 'S');
+  const before = fs.statSync(s.path).size;
+  assert.ok(before > sessions.TRIM_BYTES);
+  sessions.setBusyCheck(() => true);
+  try {
+    assert.equal(sessions.trimIfNeeded(u, sid), null);
+    assert.equal(fs.statSync(s.path).size, before, 'file untouched while busy');
+  } finally {
+    sessions.setBusyCheck(null);
+  }
+  assert.ok(sessions.trimIfNeeded(u, sid), 'trims once the job is done');
 });

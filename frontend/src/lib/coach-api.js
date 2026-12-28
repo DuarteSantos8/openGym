@@ -175,11 +175,18 @@ export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
  * chat thread from it (`readForUI` on the server, sent here as messages) and posts the UI-only
  * lines it produces (applied, dismissed, reverted, error, …) back as ui_message rows. DEMO and
  * the phone's BYOK mode keep their old state chat for now. */
+/** The Coach session, or null when the profile has none yet. Throws when the lookup itself
+ *  failed — "could not ask" is not "there is none", and must never create a second session. */
 async function coachSession() {
-  try {
-    const r = await api('/api/agent/sessions')
-    return (r?.sessions || []).find(s => s.kind === 'coach') || null
-  } catch { return null }
+  const r = await api('/api/agent/sessions')
+  return (r?.sessions || []).find(s => s.kind === 'coach') || null
+}
+
+/** The phone's own session: import the old synced chat once, then read it (localStorage). */
+async function localSessionModule() {
+  const m = await import('./coach-local-session.js')
+  try { m.localSessionImportChat(S()?.coach?.chat) } catch { /* nothing to import */ }
+  return m
 }
 
 /** The thread to render: the Coach session's UI messages (server) or the phone's own session
@@ -187,9 +194,10 @@ async function coachSession() {
 export async function coachSessionMessages() {
   if (DEMO) return null
   if (LOCAL()) {
-    try { return (await import('./coach-local-session.js')).localSessionUi() } catch { return [] }
+    try { return (await localSessionModule()).localSessionUi() } catch { return [] }
   }
-  const s = await coachSession()
+  let s = null
+  try { s = await coachSession() } catch { return [] }
   if (!s) return []
   try {
     const r = await api(`/api/agent/sessions/${encodeURIComponent(s.id)}`)
@@ -201,10 +209,11 @@ export async function coachSessionMessages() {
 export async function appendSessionUiMessage(entry) {
   if (DEMO) return null
   if (LOCAL()) {
-    try { const m = await import('./coach-local-session.js'); m.localSessionUiMessage(entry); return { ok: true } } catch { return null }
+    try { const m = await localSessionModule(); m.localSessionUiMessage(entry); return { ok: true } } catch { return null }
   }
+  let s = null
+  try { s = await coachSession() } catch { return null }   // a failed lookup is not "no session"
   try {
-    let s = await coachSession()
     if (!s) {
       const made = await api('/api/agent/sessions', { method: 'POST', body: JSON.stringify({ kind: 'coach' }) })
       s = made?.session || null

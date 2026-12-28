@@ -27,7 +27,7 @@ import { extractJSON } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { runTool, toolDefinitions } from './tools.js';
 import { judgeAnswer } from './judge.js';
-import { summaryInput, CONVERSATION_SUMMARY_TOKENS, clipToTokens } from './conversation.js';
+import { summaryChunks, CONVERSATION_SUMMARY_TOKENS, clipToTokens } from './conversation.js';
 import { shareOf } from './categories.js';
 import {
   estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputTokenBudget,
@@ -50,14 +50,17 @@ const categoriesRevoked = (allowed, latest) => Object.keys(allowed).some(k => al
 
 /** The text that goes into the transcript as the assistant reply of this turn. */
 function assistantTextOf(kind, judged) {
-  if (kind === 'ask') return typeof judged?.result?.answer === 'string' ? judged.result.answer : '';
   if (judged?.nochange) return typeof judged.reading === 'string' ? judged.reading : '';
+  // An ask whose actions turn it into a plan or a review is judged as that kind: its result
+  // carries a summary, not an answer.
+  const k = judged?.kind || kind;
+  if (k === 'ask') return typeof judged?.result?.answer === 'string' ? judged.result.answer : '';
   return typeof judged?.result?.summary === 'string' ? judged.result.summary : '';
 }
 
 /** The transcript message for a judged answer: its text plus the actions / sources the chat
  *  screen shows beside it (ask-actions.js, web research). */
-function assistantItemOf(kind, judged) {
+export function assistantItemOf(kind, judged) {
   const r = judged?.result || {};
   return {
     type: 'message', role: 'assistant', text: assistantTextOf(kind, judged),
@@ -73,18 +76,28 @@ function assistantItemOf(kind, judged) {
  * compression step never fails the answer the lifter asked for.
  */
 export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS, priorSummary = null }) {
-  let r;
-  const prior = priorSummary ? '## Previous summary (fold it into the new one)\n\n' + priorSummary + '\n\n' : '';
-  try {
-    r = await adapter.invoke({
-      cfg, system: PROMPTS.summary,
-      messages: [{ role: 'user', content: '## Conversation to compress\n\n' + prior + summaryInput(older) }],
-      tools: null, schema: SUMMARY_SCHEMA, model: model || null, timeoutMs, ...invokeOpts
-    });
-  } catch { return null; }
-  if (!r || r.timedOut || r.spawnError || r.code !== 0) return null;
-  const parsed = extractJSON(r.text);
-  const summary = parsed.value && typeof parsed.value.summary === 'string' ? parsed.value.summary.trim() : '';
+  // One call reads at most SUMMARY_INPUT_TOKENS worth of turns. A longer older stretch is
+  // folded in groups, oldest first, each call carrying the summary written so far, so that no
+  // turn is marked compacted without having been read by the summariser.
+  const chunks = summaryChunks(older);
+  if (!chunks.length) return null;
+  const intro = '## Previous summary (fold it into the new one)\n\n';
+  let summary = typeof priorSummary === 'string' && priorSummary ? priorSummary : null;
+  for (const chunk of chunks) {
+    let r;
+    try {
+      r = await adapter.invoke({
+        cfg, system: PROMPTS.summary,
+        messages: [{ role: 'user', content: '## Conversation to compress\n\n' + (summary ? intro + summary + '\n\n' : '') + chunk }],
+        tools: null, schema: SUMMARY_SCHEMA, model: model || null, timeoutMs, ...invokeOpts
+      });
+    } catch { return null; }
+    if (!r || r.timedOut || r.spawnError || r.code !== 0) return null;
+    const parsed = extractJSON(r.text);
+    const next = parsed.value && typeof parsed.value.summary === 'string' ? parsed.value.summary.trim() : '';
+    if (!next) return null;
+    summary = next;
+  }
   return summary && maxTokens > 0 ? clipToTokens(summary, maxTokens) : null;
 }
 

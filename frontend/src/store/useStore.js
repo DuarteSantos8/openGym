@@ -1144,6 +1144,9 @@ export const useStore = create((set, get) => {
     const hadMedia = keptHashes(get().S).size > 0
     get().setUser(null)
     localStorage.removeItem('gym_guest')
+    // The phone's own Coach conversation (lib/coach-local-session.js) is this account's: the
+    // next person to sign in on this device must not read it or send it to their provider.
+    localStorage.removeItem('gym_coach_session')
     forgetSync()
     releaseAdopt()   // the copy it was about is gone
     localStorage.removeItem(KEY)
