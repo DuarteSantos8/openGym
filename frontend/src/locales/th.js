@@ -4791,6 +4791,8 @@ export default {
   "Level {0}": "ระดับ {0}",
   "Rest before the next exercise": "พักก่อนท่าถัดไป",
   "After the last set of an exercise, while you walk to the next machine.": "หลังเซ็ตสุดท้ายของท่า ระหว่างเดินไปเครื่องถัดไป",
+  "Unticking a set stops its rest": "เอาติ๊กของเซ็ตออกแล้วหยุดพัก",
+  "Tick it again and its rest starts over.": "ติ๊กอีกครั้งแล้วเวลาพักจะเริ่มใหม่",
   "The break after this exercise’s last set, to change machines before the next one.": "ช่วงพักหลังเซ็ตสุดท้ายของท่านี้ เพื่อย้ายเครื่องก่อนท่าถัดไป",
   "Archive": "คลัง",
   "Folder": "โฟลเดอร์",

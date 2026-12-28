@@ -4745,6 +4745,8 @@ export default {
   "Level {0}": "Level {0}",
   "Rest before the next exercise": "Istirahat sebelum latihan berikutnya",
   "After the last set of an exercise, while you walk to the next machine.": "Setelah set terakhir sebuah latihan, selagi kamu pindah ke mesin berikutnya.",
+  "Unticking a set stops its rest": "Hapus centang set untuk menghentikan istirahatnya",
+  "Tick it again and its rest starts over.": "Centang lagi dan istirahatnya mulai dari awal.",
   "The break after this exercise’s last set, to change machines before the next one.": "Jeda setelah set terakhir latihan ini, untuk pindah mesin sebelum yang berikutnya.",
   "Archive": "Arsip",
   "Folder": "Folder",

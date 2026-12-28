@@ -67,7 +67,7 @@ import type { HistoryState } from '../types/history.ts'
 import type { MuscleEx } from '../types/library.ts'
 import type { ISODate, Millis } from '../types/model.ts'
 import type {
-  LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
+  LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestOwner, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
   WatchAppActions, WatchBest, WatchBridgeLink, WatchClip, WatchEntry, WatchEvent, WatchLinkStatus, WatchProfile, WatchReady,
   WatchScreenActions, WatchSet, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
 } from '../types/watch.ts'
@@ -169,8 +169,9 @@ export function watchTickRest ({ before = null, timer = null, at = null, restEnd
  * Does `step` (watchTickRest's, or a watch's `rest` event: { skip: at }, { align }, { end }) to
  * the phone's rest through the timer's own actions (`ui`: the store/useUI.js store, or the
  * simulator's), and, unless it kept what was there, stamps the rest with `at` for workout `wid`.
+ * `owner`: the set the watch ticked, whose rest it is when it ends with the watch's.
  */
-export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now() }: { wid?: string | null; at?: number | null } = {}): void {
+export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now(), owner }: { wid?: string | null; at?: number | null; owner?: RestOwner } = {}): void {
   if (!ui?.getState) return
   const s = () => ui.getState()
   if (step && 'keep' in step) {
@@ -180,7 +181,7 @@ export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | n
   }
   if (step?.skip) s().skipRest(step.skip)
   else if (step?.end) s().stopRest()
-  else if (num(step?.align)) s().alignRest(step!.align!)
+  else if (num(step?.align)) s().alignRest(step!.align!, owner)
   else if (num(step?.lag)) s().addRest(-step!.lag!)
   if (wid) writeRestClock({ wid, at: Math.max(num(at) || Date.now(), 1), shape: restShape(s().timer) })
 }
@@ -864,7 +865,10 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
           // The rest the watch started for it is the phone's too, as for a set the screen ticks.
           if (uiRef && (ev.restEnd === 0 || num(ev.restEnd))) {
             const t = uiRef.getState().timer
-            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now })
+            // `A` is the workout from before the row went in.
+            const live = getState()?.S?.active
+            const row = live && rowOf(live, ev)
+            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now, ...(row ? { owner: { forIdx: row[0], forSet: row[1] } } : {}) })
           }
         }
       } else if (ev.type === 'rest' && ours) {
@@ -880,7 +884,13 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
       } else if ((ev.type === 'addSet' || ev.type === 'removeSet') && ours) {
         // The watch's set menu (#1139, #1185), by the set's id (#1162).
         if (!appHandlers?.edit) break
-        if (!A!.editingWorkoutId) appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
+        if (!A!.editingWorkoutId) {
+          const running = restShape(uiRef?.getState().timer)
+          appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
+          // The rest of a set taken out stopped with it: stamped by this event, so an older change of
+          // that rest arriving after it does not start it again.
+          if (running && !restShape(uiRef?.getState().timer)) writeRestClock({ wid: A!.id!, at: Math.max(num(ev.at) || now, restAtFor(A!.id)), shape: '' })
+        }
       } else if (ev.type === 'workoutNote' && ours) {
         // The Overview's "Add note": the running workout's own note (A.note), the phone's text wins a clash.
         if (!appHandlers?.edit) break

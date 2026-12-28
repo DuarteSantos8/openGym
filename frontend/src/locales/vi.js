@@ -4746,6 +4746,8 @@ export default {
   "Level {0}": "Mức {0}",
   "Rest before the next exercise": "Nghỉ trước bài tiếp theo",
   "After the last set of an exercise, while you walk to the next machine.": "Sau hiệp cuối của một bài, trong lúc bạn đi sang máy tiếp theo.",
+  "Unticking a set stops its rest": "Bỏ đánh dấu hiệp sẽ dừng giờ nghỉ của hiệp đó",
+  "Tick it again and its rest starts over.": "Đánh dấu lại và giờ nghỉ bắt đầu lại từ đầu.",
   "The break after this exercise’s last set, to change machines before the next one.": "Quãng nghỉ sau hiệp cuối của bài này, để đổi máy trước bài tiếp theo.",
   "Archive": "Lưu trữ",
   "Folder": "Thư mục",

@@ -4827,6 +4827,8 @@ export default {
   "Level {0}": "Nivå {0}",
   "Rest before the next exercise": "Vila före nästa övning",
   "After the last set of an exercise, while you walk to the next machine.": "Efter sista setet i en övning, medan du går till nästa maskin.",
+  "Unticking a set stops its rest": "Avmarkera ett set så stoppas vilan",
+  "Tick it again and its rest starts over.": "Bocka av det igen så börjar vilan om.",
   "The break after this exercise’s last set, to change machines before the next one.": "Pausen efter övningens sista set, för att byta maskin före nästa.",
   "Archive": "Arkiv",
   "Folder": "Mapp",

@@ -69,7 +69,7 @@ import { hasConsent } from '../lib/coach.js'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
-import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp } from '../lib/watch-sync.ts'
+import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp, needsSetIds, ensureSetIds } from '../lib/watch-sync.ts'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
@@ -245,10 +245,16 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // A row as it is now in the store (not the render's copy), in the exercise's unit.
   const liveRow = i => { const st = useStore.getState().S; return viewEntry(st, st.active?.entries[entryIdx])?.sets[i] }
   // Warm-up or work is the row's phase; switching it moves the row to the edge of the warm-ups.
-  const setPhaseAt = (i, warm) => update(s => {
-    const e = s.active.entries[entryIdx]
-    e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
-  }, true)
+  // Both ways it lands where the work sets begin.
+  const setPhaseAt = (i, warm) => {
+    const others = (useStore.getState().S.active?.entries[entryIdx]?.sets || []).filter((_, j) => j !== i)
+    const firstWork = others.findIndex(x => !isWarmupRow(x))
+    moveRowRefs(entryIdx, i, firstWork === -1 ? others.length : firstWork)
+    update(s => {
+      const e = s.active.entries[entryIdx]
+      e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
+    }, true)
+  }
   const toggleFailureAt = i => update(s => {
     const e = s.active.entries[entryIdx]
     const [start, count] = setSpanAt(e.sets, i)
@@ -1177,13 +1183,51 @@ let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
 const setUI = patch => useUI.setState?.(patch)
-const shiftRowRefs = (idx, from, by) => {
-  if (holdAt && holdAt.idx === idx && holdAt.i >= from) holdAt = { ...holdAt, i: holdAt.i + by }
+const mapRowRefs = (idx, to) => {
+  if (holdAt && holdAt.idx === idx && to(holdAt.i) !== holdAt.i) holdAt = { ...holdAt, i: to(holdAt.i) }
   // The hold's saved owner (useUI.work.owner, what a reload brings it back to) moves with it.
   const wk = useUI.getState().work
-  if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
+  if (wk?.owner && wk.owner.idx === idx && to(wk.owner.i) !== wk.owner.i) setUI({ work: { ...wk, owner: { ...wk.owner, i: to(wk.owner.i) } } })
   const rest = useUI.getState().timer
-  if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
+  if (rest && rest.forIdx === idx && rest.forSet != null && to(rest.forSet) !== rest.forSet) setUI({ timer: { ...rest, forSet: to(rest.forSet) } })
+}
+const shiftRowRefs = (idx, from, by) => mapRowRefs(idx, i => i >= from ? i + by : i)
+// One row taken out at `from` and put back at `to`; the rows between them close up.
+const moveRowRefs = (idx, from, to) => mapRowRefs(idx, i => {
+  if (i === from) return to
+  const left = i > from ? i - 1 : i
+  return left >= to ? left + 1 : left
+})
+// Stops the hold and the rest that belong to a row being removed (`gone(i)`): left running, they
+// would write to and tick the set that moves up into its place. Returns whether one was counting.
+const stopRowRefs = (idx, gone) => {
+  const ui = useUI.getState()
+  const at = i => i != null && gone(i)
+  let stopped = false
+  const holdHere = ui.work && ((holdAt && holdAt.idx === idx && at(holdAt.i)) || (ui.work.owner && ui.work.owner.idx === idx && at(ui.work.owner.i)))
+  if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
+  const rest = ui.timer
+  if (rest && rest.forIdx === idx && at(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  return stopped
+}
+/** A change the watch makes to the running workout (App.jsx, lib/watch-sync.ts `edit`). A set it adds
+ *  or takes out moves the rows below, and a running rest or hold with them; one that belongs to a set
+ *  it takes out stops. Returns whether it changed. */
+export function editFromWatch(fn) {
+  // Rows are followed by their ids, and a workout restored at the start may have some without.
+  if (needsSetIds(useStore.getState().S.active)) useStore.getState().update(s => { ensureSetIds(s.active) }, false)
+  const idsOf = () => (useStore.getState().S.active?.entries || []).map(e => (e.sets || []).map(x => x.sid))
+  const before = idsOf()
+  let ok = false
+  useStore.getState().update(s => { ok = !!fn(s) })
+  if (!ok) return ok
+  const after = idsOf()
+  before.forEach((ids, idx) => {
+    const now = i => ids[i] ? (after[idx] || []).indexOf(ids[i]) : i
+    stopRowRefs(idx, i => now(i) < 0)
+    mapRowRefs(idx, now)
+  })
+  return ok
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
@@ -1206,12 +1250,7 @@ export function deleteActiveSet(idx, i, { editing = false, onExerciseDone } = {}
   // A timed per-side hold is an L row and an R row that read as one set: both go, and both come back.
   const [start, count] = setSpanAt(e.sets, i)
   if (!editing && e.sets.length <= count) { ui.toast(t('Keep at least one set, champ')); return false }
-  const inSpan = j => j != null && j >= start && j < start + count
-  let stopped = false
-  const holdHere = ui.work && ((holdAt && holdAt.idx === idx && inSpan(holdAt.i)) || (ui.work.owner && ui.work.owner.idx === idx && inSpan(ui.work.owner.i)))
-  if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
-  const rest = ui.timer
-  if (rest && rest.forIdx === idx && inSpan(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  const stopped = stopRowRefs(idx, j => j >= start && j < start + count)
   shiftRowRefs(idx, start + count, -count)
   const n = setNumberAt(e.sets, i)
   const warm = isWarmupRow(row)
@@ -1741,20 +1780,27 @@ function ActiveWorkout() {
     // A timed per-side set is an L and an R row: the span is one set, open if either half is.
     const [start, count] = setSpanAt(rows, rows.length - 1)
     const open = rows.length > count && rows.slice(start, start + count).some(x => !x.done)
+    const left = removeLastSet(rows).length
+    stopRowRefs(idx, i => i >= left)
     mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
     if (open && !editing && (useStore.getState().S.active?.entries?.[idx]?.sets || []).every(x => x.done)) exerciseDoneByRemoval(idx)
   }
-  const addWarmup = idx => mutEntry(idx, e => {
-    const m = modeOf({ ...(e.target || {}), id: e.id })
-    const V = exView(S, e.id)
-    // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
-    const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
-    const at = e.sets.findIndex(x => !isWarmupRow(x))
-    e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
-    // A warm-up added by hand is part of your setup, so the block keeps its length next time.
-    const added = at === -1 ? e.sets.length - 1 : at
-    e.sets[added] = markWarmupEdited(e.sets[added])
-  })
+  const addWarmup = idx => {
+    // It goes in above the first work set, so a rest or a hold of a set below moves down with it.
+    const firstWork = (useStore.getState().S.active?.entries[idx]?.sets || []).findIndex(x => !isWarmupRow(x))
+    if (firstWork !== -1) shiftRowRefs(idx, firstWork, 1)
+    mutEntry(idx, e => {
+      const m = modeOf({ ...(e.target || {}), id: e.id })
+      const V = exView(S, e.id)
+      // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
+      const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
+      const at = e.sets.findIndex(x => !isWarmupRow(x))
+      e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
+      // A warm-up added by hand is part of your setup, so the block keeps its length next time.
+      const added = at === -1 ? e.sets.length - 1 : at
+      e.sets[added] = markWarmupEdited(e.sets[added])
+    })
+  }
   // The set-number menu's Remove and the swipe both go through deleteActiveSet, Undo and all.
   const removeSetAt = (idx, i, onFocusProgress) => deleteActiveSet(idx, i, { editing, onExerciseDone: k => exerciseDoneByRemoval(k, onFocusProgress) })
   const pairAt = (first, second) => update(s => {
@@ -2404,7 +2450,7 @@ function ActiveWorkout() {
     if (typeof document !== 'undefined') { const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.() }
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
-    let exJustDone = false, workoutDone = false, checked = false
+    let exJustDone = false, workoutDone = false, checked = false, unticked = false
     update(s => {
       const e = s.active.entries[idx]
       // A per-side tick flips just that side; the row's own `done` (both sides) is then
@@ -2412,6 +2458,7 @@ function ActiveWorkout() {
       if (side) e.sets[i] = toggleSide(e.sets[i], side)
       else e.sets[i].done = !e.sets[i].done
       checked = e.sets[i].done
+      unticked = side ? !e.sets[i].sides[side].done : !checked
       // When the work happened, for the session's end (lib/finish-workout.js sessionEnd).
       if (!editing && (side ? e.sets[i].sides[side].done : checked)) e.sets[i].at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
@@ -2436,6 +2483,17 @@ function ActiveWorkout() {
       }
     }, true)
     if (editing) return
+    // A set ticked by accident takes the rest it started with it, when the profile asks for that
+    // (#2325). The exercise's mark comes down too, so ticking the set again rests as the first time;
+    // also for a set unticked after it, while no rest is running.
+    if (unticked && useStore.getState().S.untickStopsRest) {
+      const sets = useStore.getState().S.active?.entries[idx]?.sets || []
+      const [start, count] = setSpanAt(sets, i)
+      const rest = useUI.getState().timer
+      const own = rest && rest.forIdx === idx && rest.forSet >= start && rest.forSet < start + count
+      if (own) stopRest()
+      if (own || !rest || rest.ready) progressHighWater.current[idx] = Math.min(progressHighWater.current[idx] || 0, sets.filter(x => x.done).length)
+    }
     if (checked && !quiet) cheerRecord(idx, i)
     if (workoutDone) workoutCompleteSheet()
     else if (exJustDone && cardioEntry) useUI.getState().toast(t('Cardio logged'))
@@ -2599,7 +2657,7 @@ function ActiveWorkout() {
       // since (lib/watch-sync.js watchTickRest). A watch that does not say: the lag rule, and only
       // for a rest this tick started here.
       const wid = useStore.getState().S.active?.id
-      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at, restEnd, restAt: restAtFor(wid) }), { wid, at: at || Date.now() })
+      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at, restEnd, restAt: restAtFor(wid) }), { wid, at: at || Date.now(), owner: { forIdx: idx, forSet: i } })
       const watchRest = () => { if (restEnd !== undefined) { const tm = useUI.getState().timer; restFor(tm, tm) } }
       if (wasDone && at && setStamp(now) > at) {
         if (hr) mutEntry(idx, en => { if (en.sets[i]) en.sets[i].hr = hr })

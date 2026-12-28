@@ -4746,6 +4746,8 @@ export default {
   "Level {0}": "Úroveň {0}",
   "Rest before the next exercise": "Pauza před dalším cvikem",
   "After the last set of an exercise, while you walk to the next machine.": "Po poslední sérii cviku, než dojdeš k dalšímu stroji.",
+  "Unticking a set stops its rest": "Zrušení odškrtnutí série zastaví její pauzu",
+  "Tick it again and its rest starts over.": "Odškrtni ji znovu a pauza začne od začátku.",
   "The break after this exercise’s last set, to change machines before the next one.": "Pauza po poslední sérii tohoto cviku, abys stihl přejít k dalšímu stroji.",
   "Archive": "Archiv",
   "Folder": "Složka",

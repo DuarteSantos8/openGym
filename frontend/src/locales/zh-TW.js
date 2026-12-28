@@ -4773,6 +4773,8 @@ export default {
   "Level {0}": "阻力 {0} 段",
   "Rest before the next exercise": "下一個動作前的休息",
   "After the last set of an exercise, while you walk to the next machine.": "一個動作的最後一組之後，走去下一台器材的時間。",
+  "Unticking a set stops its rest": "取消勾選一組會停止它的休息計時",
+  "Tick it again and its rest starts over.": "再次勾選，休息會重新開始計時。",
   "The break after this exercise’s last set, to change machines before the next one.": "這個動作最後一組之後的休息，好在下一個動作前換器材。",
   "Archive": "封存",
   "Folder": "資料夾",

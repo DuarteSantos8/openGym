@@ -4725,6 +4725,8 @@ export default {
   "Level {0}": "Taso {0}",
   "Rest before the next exercise": "Tauko ennen seuraavaa liikettä",
   "After the last set of an exercise, while you walk to the next machine.": "Liikkeen viimeisen sarjan jälkeen, kun siirryt seuraavalle laitteelle.",
+  "Unticking a set stops its rest": "Sarjan kuittauksen poisto pysäyttää sen tauon",
+  "Tick it again and its rest starts over.": "Kuittaa sarja uudelleen, niin tauko alkaa alusta.",
   "The break after this exercise’s last set, to change machines before the next one.": "Tauko tämän liikkeen viimeisen sarjan jälkeen, jotta ehdit vaihtaa laitetta ennen seuraavaa liikettä.",
   "Archive": "Arkisto",
   "Folder": "Kansio",

@@ -4783,6 +4783,8 @@ export default {
   "Level {0}": "{0}. fokozat",
   "Rest before the next exercise": "Pihenő a következő gyakorlat előtt",
   "After the last set of an exercise, while you walk to the next machine.": "Egy gyakorlat utolsó sorozata után, amíg átsétálsz a következő géphez.",
+  "Unticking a set stops its rest": "A pipa levétele leállítja a sorozat pihenőjét",
+  "Tick it again and its rest starts over.": "Pipáld ki újra, és a pihenő elölről indul.",
   "The break after this exercise’s last set, to change machines before the next one.": "A szünet a gyakorlat utolsó sorozata után, hogy gépet válts a következő előtt.",
   "Archive": "Archívum",
   "Folder": "Mappa",

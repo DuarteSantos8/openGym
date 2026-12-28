@@ -4780,6 +4780,8 @@ export default {
   "Level {0}": "Seviye {0}",
   "Rest before the next exercise": "Sonraki egzersizden önce dinlenme",
   "After the last set of an exercise, while you walk to the next machine.": "Bir egzersizin son setinden sonra, sıradaki makineye yürürken.",
+  "Unticking a set stops its rest": "Setin işaretini kaldırmak dinlenmesini durdurur",
+  "Tick it again and its rest starts over.": "Yeniden işaretlersen dinlenme baştan başlar.",
   "The break after this exercise’s last set, to change machines before the next one.": "Bu egzersizin son setinden sonraki mola, sıradakinden önce makine değiştirmek için.",
   "Archive": "Arşiv",
   "Folder": "Klasör",

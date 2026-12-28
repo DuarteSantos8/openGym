@@ -4780,6 +4780,8 @@ export default {
   "Level {0}": "Poziom {0}",
   "Rest before the next exercise": "Przerwa przed następnym ćwiczeniem",
   "After the last set of an exercise, while you walk to the next machine.": "Po ostatniej serii ćwiczenia, gdy idziesz do następnej maszyny.",
+  "Unticking a set stops its rest": "Cofnięcie odhaczenia serii zatrzymuje jej przerwę",
+  "Tick it again and its rest starts over.": "Odhacz ją ponownie, a przerwa zacznie się od nowa.",
   "The break after this exercise’s last set, to change machines before the next one.": "Przerwa po ostatniej serii tego ćwiczenia, by zmienić maszynę przed następnym.",
   "Archive": "Archiwum",
   "Folder": "Folder",
