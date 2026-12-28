@@ -90,9 +90,11 @@ function LayoutGroup({ page, group, cards, S, update }) {
         return <div key={c.id} data-reorder-row data-reorder-key={c.id} data-lay={c.id} style={r.rowStyle(i)} {...r.press(i)}
           className={'lay-row' + (state === 'hidden' ? ' off' : '') + (r.held(i) ? ' held' : '')}>
           <div className="lay-top">
-            {cards.length > 1 && <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}>
-              <Icon name="grip" />
-            </button>}
+            {cards.length > 1
+              ? <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}>
+                <Icon name="grip" />
+              </button>
+              : <span className="lay-grip" aria-hidden="true" />}
             <span className="lay-name">{name}{empty && <span className="lay-hint">{t('Shows up when there is something to show')}</span>}{note && <span className="lay-hint" data-dismissed>{t(note)}</span>}</span>
             <span className="lay-move">
               <button type="button" className="vh" aria-label={t('Move {0} up', name)} disabled={i === 0}

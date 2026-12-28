@@ -549,6 +549,7 @@ h4.sec{
 .lay-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
+.lay-grip[aria-hidden="true"]{cursor:default;pointer-events:none}
 /* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
    row anywhere instead, on every list (lib/use-list-reorder.js). */
 @media (hover:hover) and (pointer:fine){.lay-grip,.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
