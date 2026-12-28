@@ -1,10 +1,10 @@
-import { cleanCircuit } from './circuit.js'
 // How a session's exercise entries are built from a routine. Shared by the live start and by
 // "log a past workout", which is the same screen pointed at another day — both must walk up
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
+import { circuitOf, runWalkPlan } from './circuit.js'
+import { supersetUnits, buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
 import { dropGrid } from './plates.ts'
@@ -225,14 +225,13 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // `planned` is what the routine asked for, kept apart from the target the prescription moved,
   // so the next session can tell an edited plan from a progressed one (nextPrescription).
   // Interval durations come from the timer, even when other exercises use last session's rows.
-  if (cfg.sgCircuit?.program === 'runwalkCustom' && modeOf(cfg) === 'cardio') {
-    const c = cleanCircuit(cfg.sgCircuit)
+  if (cfg.sgCircuit?.program === 'runwalkCustom' && cfg.sg && modeOf(cfg) === 'cardio') {
+    const list = routine?.ex || []
+    const unit = supersetUnits(list).find(u => list[u[0]].sg === cfg.sg && u.some(i => list[i].id === cfg.id))
+    const c = circuitOf(list, unit)
     if (c?.program === 'runwalkCustom') {
-      const walking = cfg.id === '2258'
-      const seconds = Array(c.rounds).fill(walking ? c.walk : c.work)
-      if (walking && c.warmWalk) seconds.unshift(c.warmWalk)
-      if (walking && c.coolWalk) seconds.push(c.coolWalk)
-      const timed = seconds.map((sec, i) => ({ ...(sets[i] || sets.at(-1)), min: Math.round(sec / 6) / 10, done: false }))
+      const { minutes } = runWalkPlan(c, cfg.id)
+      const timed = minutes.map((min, i) => ({ ...(sets[i] || sets.at(-1)), min, done: false }))
       sets.splice(0, sets.length, ...timed)
       target.sets = timed.length
     }

@@ -67,10 +67,11 @@ function Ready({ S, close }) {
   const g = circuitUnitAt(A, pending?.idx)
   if (!g) return null
   const stations = stationsOf(A.entries, g.unit, cfg => modeOf(cfg))
-  if (g.cfg.program === 'runwalkCustom') stations.sort((a, b) => Number(a.id === '2258') - Number(b.id === '2258'))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
   const last = previousResult(S.workouts, { mode: g.cfg.mode, ids: [...new Set(stations.map(s => s.id))] })
+  // History keys use entry order. Only the preview follows the clock's run-first order.
+  const preview = cfg.program === 'runwalkCustom' && stations[0]?.id === '2258' ? [...stations].reverse() : stations
   return <div className="cp-body cp-ready">
     <div className="cp-top">
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
@@ -81,7 +82,7 @@ function Ready({ S, close }) {
     {len != null && <p className="cp-ready-s">{t('{0} on the clock, get ready included', fmtClock(len + 10))}</p>}
     {last && <p className="cp-ready-s">{t('Last time: {0}', resultLine(last))}</p>}
     {cfg.warmWalk > 0 && <p className="cp-ready-s">{t('Warm-up walk')} · {fmtClock(cfg.warmWalk)}</p>}
-    <ol className="cp-stations">{stations.map((st, m) => <li key={m} className="cp-st">
+    <ol className="cp-stations">{preview.map((st, m) => <li key={m} className="cp-st">
       <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
       <span className="cp-st-m"><span className="cp-st-n">{nameOf(st.id)}</span>
         <span className="cp-st-s">{cfg.program === 'runwalkCustom' ? fmtClock(st.id === '2258' ? cfg.walk : cfg.work) : st.mode === 'time' && ['intervals', 'emom'].includes(g.cfg.mode) ? '' : targetLine(S, st)}</span></span>

@@ -83,6 +83,29 @@ export function defaultCircuit(mode) {
   return cleanCircuit({ mode })
 }
 
+// The editor can fill in missing stations. Playback needs exactly one of each, both cardio.
+export function canRunWalk(members) {
+  return members.length <= 2 && new Set(members.map(e => e?.id)).size === members.length &&
+    members.every(e => ['0685', '2258'].includes(e?.id) && (!e.mode || e.mode === 'cardio'))
+}
+
+// Adding a third exercise would disable timed playback. Unlinking within the pair is fine.
+export function canLinkStations(a, b) {
+  if (!a || !b) return false
+  if (a.sg && a.sg === b.sg) return true
+  return ![a, b].some(e => (e.target || e).sgCircuit?.program === 'runwalkCustom')
+}
+
+/** The regular round target and all planned minutes for one custom station. */
+export function runWalkPlan(cfg, id) {
+  const walking = id === '2258'
+  const min = (walking ? cfg.walk : cfg.work) / 60
+  const minutes = Array(cfg.rounds).fill(min)
+  if (walking && cfg.warmWalk) minutes.unshift(cfg.warmWalk / 60)
+  if (walking && cfg.coolWalk) minutes.push(cfg.coolWalk / 60)
+  return { min, minutes }
+}
+
 /** The circuit of the group around `unit` (indices into `list`), or null. `onTarget` for session entries. */
 export function circuitOf(list, unit, { onTarget = false } = {}) {
   for (const idx of unit || []) {
@@ -90,7 +113,10 @@ export function circuitOf(list, unit, { onTarget = false } = {}) {
     const f = (onTarget ? item?.target : item) || {}
     const c = cleanCircuit(f.sgCircuit)
     // A custom pair needs both real cardio entries for separate history rows.
-    if (c?.program === 'runwalkCustom' && (unit.length !== 2 || !['0685', '2258'].every(id => unit.some(i => list[i]?.id === id)))) return null
+    if (c?.program === 'runwalkCustom') {
+      const pair = unit.map(i => onTarget ? { id: list[i]?.id, mode: list[i]?.target?.mode } : list[i])
+      if (pair.length !== 2 || !canRunWalk(pair)) return null
+    }
     if (c) return c
   }
   return null
@@ -131,6 +157,9 @@ export function restoreRegular(ex) {
     delete e.preType
     if (!was || typeof was !== 'object') { if (typeSg.has(e.sg)) { delete e.sg; delete e.sgName; delete e.sgRest; delete e.sgGap } continue }
     if (Number(was.sets) > 0) e.sets = was.sets
+    // Only custom intervals replace minutes. Older snapshots have no such field.
+    if (was.min === null) delete e.min
+    else if (was.min != null) e.min = was.min
     if (was.sg) e.sg = was.sg; else delete e.sg
     if (was.sgName) e.sgName = was.sgName; else delete e.sgName
     if (was.sgRest) e.sgRest = was.sgRest; else delete e.sgRest
@@ -497,7 +526,8 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   // A hold's sides are separate rows, so each keeps its own duration and label.
   if (station.side) row.side = station.side
   if (station.mode === 'time') row.sec = Math.max(1, Math.round(sec))
-  else if (station.mode === 'cardio') row.min = Math.max(0.1, Math.round(sec / 6) / 10)
+  else if (station.mode === 'cardio') row.min = e.target?.sgCircuit?.program === 'runwalkCustom'
+    ? Math.max(1, Math.round(sec)) / 60 : Math.max(0.1, Math.round(sec / 6) / 10)
   else if (station.mode === 'distance') { if (station.m > 0 && !(row.m > 0)) row.m = station.m }
   else row.r = Math.max(0, Math.round(reps))
   if (station.mode !== 'cardio' && w != null) row.w = w

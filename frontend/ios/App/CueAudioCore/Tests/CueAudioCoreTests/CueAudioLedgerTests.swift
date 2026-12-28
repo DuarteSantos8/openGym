@@ -175,3 +175,18 @@ final class CueAudioLedgerTests: XCTestCase {
         XCTAssertFalse(ledger.holdsSession)
     }
 }
+
+final class CueNotificationBudgetTests: XCTestCase {
+    func testDefaultRunWalkIncludesEveryPhaseAndFinish() {
+        let alerts = Array(0...20)
+        XCTAssertEqual(CueNotificationBudget.select(alerts, otherPending: 4), alerts)
+    }
+
+    func testLongRunReservesFinishAndRefillsOnNextBackgrounding() {
+        let alerts = Array(0...102)
+        XCTAssertEqual(CueNotificationBudget.select(alerts, otherPending: 2), Array(0...60) + [102])
+        XCTAssertEqual(CueNotificationBudget.select(Array(41...102), otherPending: 2), Array(41...102))
+        XCTAssertEqual(CueNotificationBudget.select(alerts, otherPending: 63), [102])
+        XCTAssertTrue(CueNotificationBudget.select(alerts, otherPending: 64).isEmpty)
+    }
+}

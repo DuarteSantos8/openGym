@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  cleanCircuit, defaultCircuit, circuitOf, setCircuit, roundsPerStation, stationsOf, stepAt, stepCount,
+  canLinkStations, canRunWalk, runWalkPlan, cleanCircuit, defaultCircuit, circuitOf, setCircuit, roundsPerStation, stationsOf, stepAt, stepCount,
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, leftOf, runStep, logStation,
   trimUnlogged, runResult, nextProgram, programAdvance, applyProgramAdvances, withoutAdvances, previousResult, compareResult, stationSuggestions, lockCues,
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
@@ -329,5 +329,30 @@ describe('a distance station', () => {
     logStation(entries, st, 0, { reps: 0, w: 24, at: 5 })
     expect(entries[0].sets[0]).toMatchObject({ m: 20, w: 24, done: true })
     expect(entries[0].sets[0].r).toBeUndefined()
+  })
+})
+
+describe('custom run/walk station planning', () => {
+  const cfg = { ...defaultCircuit('runwalkCustom'), work: 15, walk: 31, rounds: 2, warmWalk: 5, coolWalk: 70 }
+  it('keeps seconds exact and adds optional rows only to walking', () => {
+    expect(runWalkPlan(cfg, '0685')).toEqual({ min: 0.25, minutes: [0.25, 0.25] })
+    expect(runWalkPlan(cfg, '2258').minutes.map(n => Math.round(n * 60))).toEqual([5, 31, 31, 70])
+  })
+  it('also protects the pair when an adjacent exercise is linked during a workout', () => {
+    const member = { sg: 'pair', target: { sgCircuit: cfg } }
+    expect(canLinkStations(member, { target: {} })).toBe(false)
+    expect(canLinkStations({}, member)).toBe(false)
+    expect(canLinkStations(member, { ...member })).toBe(true)
+    expect(canLinkStations({}, { sg: 'ordinary' })).toBe(true)
+    expect(canLinkStations(undefined, {})).toBe(false)
+  })
+  it('rejects invalid station modes both before and after session creation', () => {
+    const pair = [{ id: '0685', sgCircuit: cfg }, { id: '2258', sgCircuit: cfg }]
+    expect(canRunWalk(pair)).toBe(true)
+    expect(canRunWalk([pair[0], pair[0]])).toBe(false)
+    expect(canRunWalk([...pair, { id: '0025' }])).toBe(false)
+    const invalid = [{ ...pair[0], mode: 'time', side: true }, pair[1]]
+    expect(circuitOf(invalid, [0, 1])).toBeNull()
+    expect(circuitOf(invalid.map(target => ({ id: target.id, target })), [0, 1], { onTarget: true })).toBeNull()
   })
 })

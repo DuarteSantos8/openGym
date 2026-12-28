@@ -3,12 +3,14 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { it, expect, vi } from 'vitest'
+import CircuitPlayer from '../components/CircuitPlayer.jsx'
+import { setLabel } from '../lib/history.ts'
 import RoutineEdit, { reorderRoutineUnit } from './RoutineEdit.jsx'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useCircuit } from '../store/useCircuit.js'
 import { buildSessionEntries } from '../lib/session-start.js'
-import { lockCues, runStep, runResult, plannedLength, PREP_SEC, defaultCircuit, cleanCircuit, tickRun, startRun } from '../lib/circuit.js'
+import { restoreRegular, lockCues, runStep, runResult, plannedLength, PREP_SEC, defaultCircuit, cleanCircuit, tickRun, startRun } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
 import { buildCues } from '../lib/rest-alert.js'
 
@@ -149,4 +151,93 @@ it('keeps a saved 1.4.7 schedule unchanged', () => {
   const old = { mode: 'intervals', program: 'runwalkCustom', work: 50, walk: 80, rounds: 7 }
   expect(cleanCircuit(old)).toEqual({ ...old, warmWalk: 0, coolWalk: 0 })
   expect(plannedLength(old, [{ id: '0685' }, { id: '2258' }])).toBe(910)
+})
+
+function renderRoutine(ex) {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  const S = structuredClone(DEF)
+  S.routines = [{ id: 'r1', name: 'Intervals', ex }]
+  useStore.setState({ S, user: null })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  act(() => root.render(<MemoryRouter initialEntries={['/plan/r/r1']}><Routes><Route path="/plan/r/:id" element={<RoutineEdit />} /></Routes></MemoryRouter>))
+  return {
+    host,
+    state: () => useStore.getState().S,
+    click: text => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text)).click()),
+    sheet: () => act(() => root.render(useUI.getState().sheets.at(-1).render(() => {}))),
+    player: () => act(() => root.render(<CircuitPlayer />)),
+    close: () => {
+      act(() => root.unmount())
+      useCircuit.getState().reset()
+      useUI.getState().closeAll()
+    },
+  }
+}
+
+it('restores the original minutes or their absence after converting to intervals', () => {
+  const original = [{ id: '0685', min: 20, sets: 1 }, { id: '2258', sets: 2 }]
+  const ui = renderRoutine(structuredClone(original))
+  try {
+    ui.click('Custom run/walk')
+    ui.sheet()
+    ui.click('Save')
+    const saved = JSON.parse(JSON.stringify(ui.state().routines[0].ex))
+    expect(saved.map(e => e.min)).toEqual([1, 2])
+    expect(restoreRegular(saved)).toEqual(original)
+  } finally { ui.close() }
+})
+
+it('leaves the live routine untouched if a different exercise arrived while the sheet was open', () => {
+  const ui = renderRoutine([{ id: '0685', sets: 1 }])
+  try {
+    ui.click('Custom run/walk')
+    ui.sheet()
+    const changed = [{ id: '0685', sets: 1 }, { id: '0025', sets: 3 }]
+    act(() => useStore.setState({ S: { ...ui.state(), routines: [{ id: 'r1', ex: structuredClone(changed) }] } }))
+    ui.click('Save')
+    expect(ui.state().routines[0].ex).toEqual(changed)
+  } finally { ui.close() }
+})
+
+it('blocks linking into either end of a custom pair and ignores an invalid three-member group', () => {
+  const cfg = defaultCircuit('runwalkCustom')
+  const pair = ['0685', '2258'].map(id => ({ id, sets: 10, sg: 'pair', sgCircuit: cfg }))
+  const other = { id: '0685', sets: 1, min: 12 }
+  const ui = renderRoutine([other, ...pair, { ...other }])
+  try {
+    const links = [...ui.host.querySelectorAll('button.re-link')]
+    expect(links.map(b => b.disabled)).toEqual([true, false, true])
+    const invalid = { id: 'bad', ex: [...pair, { ...other, sg: 'pair', sgCircuit: cfg }] }
+    const entries = buildSessionEntries(ui.state(), invalid)
+    expect(entries[2].sets.map(s => s.min)).toEqual([12])
+  } finally { ui.close() }
+})
+
+it('finds walk-first history while previewing run first and logs 50 short pairs exactly', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1000000)
+  const cfg = { ...defaultCircuit('runwalkCustom'), work: 15, walk: 30, rounds: 50 }
+  const ids = ['2258', '0685']
+  const ui = renderRoutine(ids.map(id => ({ id, mode: 'cardio', sets: 50, sg: 'pair', sgCircuit: cfg })))
+  try {
+    const entries = buildSessionEntries(ui.state(), ui.state().routines[0])
+    expect(entries[1].sets[0].min).toBe(0.25)
+    const active = { id: 'w', entries, routineId: 'r1', cur: 0, start: Date.now() }
+    const workouts = [{ id: 'prev', circuits: [{ ids, cfg, mode: 'intervals', sec: 777 }] }]
+    act(() => useStore.setState({ S: { ...ui.state(), sound: false, spokenCues: false, active, workouts } }))
+    useCircuit.getState().openAt(0)
+    ui.player()
+    expect(ui.host.textContent).toContain('Last time:')
+    expect(ui.host.textContent).toContain('12:57')
+    expect(ui.host.querySelector('.cp-st-s').textContent).toBe('0:15')
+    act(() => useCircuit.getState().start())
+    const run = useCircuit.getState().run
+    vi.setSystemTime(run.startedAt + (PREP_SEC + 2250) * 1000)
+    act(() => useCircuit.getState().tick())
+    expect(runResult(useCircuit.getState().run)).toMatchObject({ ended: 'done', rounds: 50, sec: 2250 })
+    const saved = ui.state().active.entries
+    expect(saved.flatMap(e => e.sets).filter(s => s.done).reduce((n, s) => n + s.min, 0)).toBe(37.5)
+    expect(setLabel('0685', saved[1].sets[0], saved[1].target)).toContain('0:15')
+  } finally { ui.close(); vi.useRealTimers() }
 })
