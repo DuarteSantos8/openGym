@@ -1744,17 +1744,22 @@ function ActiveWorkout() {
     mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
     if (open && !editing && (useStore.getState().S.active?.entries?.[idx]?.sets || []).every(x => x.done)) exerciseDoneByRemoval(idx)
   }
-  const addWarmup = idx => mutEntry(idx, e => {
-    const m = modeOf({ ...(e.target || {}), id: e.id })
-    const V = exView(S, e.id)
-    // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
-    const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
-    const at = e.sets.findIndex(x => !isWarmupRow(x))
-    e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
-    // A warm-up added by hand is part of your setup, so the block keeps its length next time.
-    const added = at === -1 ? e.sets.length - 1 : at
-    e.sets[added] = markWarmupEdited(e.sets[added])
-  })
+  const addWarmup = idx => {
+    // It goes in above the first work set, so a rest or a hold of a set below moves down with it.
+    const firstWork = (useStore.getState().S.active?.entries[idx]?.sets || []).findIndex(x => !isWarmupRow(x))
+    if (firstWork !== -1) shiftRowRefs(idx, firstWork, 1)
+    mutEntry(idx, e => {
+      const m = modeOf({ ...(e.target || {}), id: e.id })
+      const V = exView(S, e.id)
+      // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
+      const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
+      const at = e.sets.findIndex(x => !isWarmupRow(x))
+      e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
+      // A warm-up added by hand is part of your setup, so the block keeps its length next time.
+      const added = at === -1 ? e.sets.length - 1 : at
+      e.sets[added] = markWarmupEdited(e.sets[added])
+    })
+  }
   // The set-number menu's Remove and the swipe both go through deleteActiveSet, Undo and all.
   const removeSetAt = (idx, i, onFocusProgress) => deleteActiveSet(idx, i, { editing, onExerciseDone: k => exerciseDoneByRemoval(k, onFocusProgress) })
   const pairAt = (first, second) => update(s => {
@@ -2438,15 +2443,15 @@ function ActiveWorkout() {
     }, true)
     if (editing) return
     // A set ticked by accident takes the rest it started with it, when the profile asks for that
-    // (#2325). The exercise's mark comes down too, so ticking the set again rests as the first time.
+    // (#2325). The exercise's mark comes down too, so ticking the set again rests as the first time;
+    // also for a set unticked after it, while no rest is running.
     if (unticked && useStore.getState().S.untickStopsRest) {
       const sets = useStore.getState().S.active?.entries[idx]?.sets || []
       const [start, count] = setSpanAt(sets, i)
       const rest = useUI.getState().timer
-      if (rest && rest.forIdx === idx && rest.forSet >= start && rest.forSet < start + count) {
-        stopRest()
-        progressHighWater.current[idx] = Math.min(progressHighWater.current[idx] || 0, sets.filter(x => x.done).length)
-      }
+      const own = rest && rest.forIdx === idx && rest.forSet >= start && rest.forSet < start + count
+      if (own) stopRest()
+      if (own || !rest || rest.ready) progressHighWater.current[idx] = Math.min(progressHighWater.current[idx] || 0, sets.filter(x => x.done).length)
     }
     if (checked && !quiet) cheerRecord(idx, i)
     if (workoutDone) workoutCompleteSheet()
