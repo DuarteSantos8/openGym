@@ -39,7 +39,7 @@ export const SPORT_ICON = {
 export const SPORT_PRESETS = [30, 60, 90]
 export const ACTIVITY_MIN_MAX = 24 * 60
 export const SOURCES = ['hc', 'ah', 'import', 'manual', 'or']
-const TITLE_MAX = 80
+export const TITLE_MAX = 80
 
 // What a sport asks of the muscles, for the recovery model: per 30 minutes, in hard-set
 // equivalents, spread over the muscles by weight (the way musclesOf weights an exercise). Rough on
@@ -116,6 +116,16 @@ export function activitiesOf(S) {
 
 /** The activities on `iso`. */
 export const activitiesOn = (S, iso) => activitiesOf(S).filter(a => a.d === iso)
+
+/**
+ * An activity already logged as `a` (one readActivity gives): the same day, sport, minutes and start,
+ * or both without a start. What logging it again from the MCP would add twice; a second session of
+ * the same sport and length that day is told apart by its start. Null when there is none.
+ */
+export function findActivityDuplicate(S, a) {
+  if (!a) return null
+  return activitiesOf(S).find(x => x.d === a.d && x.sport === a.sport && x.min === a.min && (x.at || 0) === (a.at || 0)) || null
+}
 
 /** The days that hold one, as a Set of ISO dates. */
 export const activityDays = S => new Set(activitiesOf(S).map(a => a.d))
