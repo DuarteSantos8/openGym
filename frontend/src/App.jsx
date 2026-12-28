@@ -121,6 +121,9 @@ const loadFirstStart = () => Promise.all([MobileOnboarding.load(), PermissionSte
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
 const Tour = lazyView(loadTour)
+// One that fails halfway takes its sheets with it, as its own ending does: they were opened on the
+// practice copy, and would now save into the real plan.
+const dropTour = () => { useUI.getState().closeAll(); closeTour() }
 let prefetched = false
 const prefetchViews = () => {
   if (prefetched) return
@@ -502,7 +505,7 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
-      {tour && authed && <LayerBoundary onFail={closeTour}><Tour /></LayerBoundary>}
+      {tour && authed && <LayerBoundary onFail={dropTour}><Tour /></LayerBoundary>}
       {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
           over a running workout or the first-launch screens. */}
       {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
