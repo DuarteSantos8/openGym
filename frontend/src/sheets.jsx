@@ -3706,15 +3706,16 @@ export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day
 function WorkoutDateEdit({ w, onDone, close }) {
   const [date, setDate] = useState(w.d)
   const [time, setTime] = useState(startTimeOf(w))
-  const today = todayISO()
+  // A workout from a place further east can be on tomorrow's date here.
+  const today = todayISO(), last = w.d > today ? w.d : today
   const save = () => {
-    if (!date || date > today) { toast(t('Pick a day up to today')); return }
+    if (!date || date > last) { toast(t('Pick a day up to today')); return }
     // Nothing to do, and nothing to push: a no-op save and a workout deleted from another
     // sheet both just close.
     if (date === w.d && time === startTimeOf(w)) { close(); return }
     if (!(S().workouts || []).some(x => sameWorkout(x, w))) { close(); return }
     // It keeps its length, so the end it would have is what has to be in the past.
-    if (endsInFuture(date, time, durationMinOf(w))) { toast(t('That’s still in the future. Try an earlier start.')); return }
+    if (endsInFuture(date, time, durationMinOf(w), Date.now(), w.tz)) { toast(t('That’s still in the future. Try an earlier start.')); return }
     update(s => {
       const next = moveWorkout(s.workouts, w, date, time)
       if (next) s.workouts = next
@@ -3727,7 +3728,7 @@ function WorkoutDateEdit({ w, onDone, close }) {
     <h3>{t('Change date & time')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('The session keeps its length. Personal records are worked out again from the new order.')}</div>
     <Row icon="calendar" title={t('Date')}>
-      <DateField compact value={date} max={today} onChange={setDate} label={t('Date')} /></Row>
+      <DateField compact value={date} max={last} onChange={setDate} label={t('Date')} /></Row>
     <Row icon="clock" title={t('Start time')}>
       <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
     <div style={{ height: 18 }} />
