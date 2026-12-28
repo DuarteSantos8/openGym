@@ -114,7 +114,7 @@ export function TypedWorkout({ initial, close, pickExercise }) {
       <DateField compact value={date} max={today} onChange={setDate} label={t('Date')} /></Row>
     <Row icon="clock" title={t('Start time')}>
       <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
-    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} invalid={badDur} onChange={v => setDur(Math.round(v))} />
+    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} clock invalid={badDur} onChange={v => setDur(Math.round(v))} />
     <div style={{ height: 12 }} />
     <textarea ref={areaRef} className="input" rows={5} maxLength={TYPED_MAX_CHARS} value={text} data-typed-workout
       aria-label={t('Type a workout')} autoCapitalize="sentences" autoCorrect="off" spellCheck={false}

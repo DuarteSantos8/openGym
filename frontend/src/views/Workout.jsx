@@ -504,7 +504,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // A carry or a sled (Reddit, #1011) counts metres, a timed hold seconds. The load comes first on
   // both, as on a rep set (#2210), so the first number of a row is always the weight.
   const distance = mode === 'distance'
-  const col1 = cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
+  const col1 = cardio ? { f: 'min', step: 1, dec: false, clock: true, hd: t('Duration (min)') }
     : loadCol
   // Speed is stored in km/h and shown in the profile's unit (lib/speed.js): `view` turns the
   // stored number into the one on screen, `store` the one typed or stepped back into km/h.
@@ -573,7 +573,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <span className="val">{wheeled(col)
         ? <TapNumber value={valueOf(col, s)} step={col.step} aria-label={inSet(s, i, col.hd)}
           onOpen={() => openWheel(i, col, inSet(s, i, col.hd), valueOf(col, liveRow(i) || s), (at, v) => onField(at, col.f, v))} />
-        : <NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
+        : <NumberField decimal={col.dec} nullable={col.opt} clock={col.clock} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
           onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} />}</span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')))} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
