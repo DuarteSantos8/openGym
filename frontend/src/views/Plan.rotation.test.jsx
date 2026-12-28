@@ -271,33 +271,25 @@ describe('Plan — the loop', () => {
     expect(mocks.S.rotation.at).toBe(2)
   })
 
-  it('Start the loop over follows the routine picked when another tab reordered the loop meanwhile', () => {
-    mount({
-      queue: live({ ids: ['a'], rotationId: 'r1' }),
-      rotation: { ...saved, sequence: ['a', 'rest', 'b', 'a'], at: 0 },
-    })
-    click(byLabel('Start the loop over'))
-    const { items } = menuSheet.mock.calls.at(-1)[0]
-    mocks.S = { ...mocks.S, rotation: { ...mocks.S.rotation, sequence: ['b', 'rest', 'a', 'a'] } }
-    act(() => items[1].onClick())
-    expect(mocks.S.queue.ids).toEqual(['b'])
-    expect(mocks.S.rotation.at).toBe(0)
-    const before = mocks.S.queue
-    act(() => items[0].onClick())
-    expect(mocks.S.queue).toEqual(before)
-  })
-
-  it('Start the loop over does nothing once the loop was taken over or stopped while it was open', () => {
-    mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
-    click(byLabel('Start the loop over'))
-    const { items } = menuSheet.mock.calls.at(-1)[0]
-    const coachQ = live({ ids: ['c', 'a'], label: 'Coach' })
-    mocks.S = { ...mocks.S, queue: coachQ }
-    act(() => items[1].onClick())
-    expect(mocks.S.queue).toEqual(coachQ)
-    mocks.S = { ...mocks.S, queue: null }
-    act(() => items[1].onClick())
-    expect(mocks.S.queue).toBeNull()
+  it('Start the loop over leaves alone a pass that changed while it was open', () => {
+    const open = () => {
+      mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
+      click(byLabel('Start the loop over'))
+      return menuSheet.mock.calls.at(-1)[0].items
+    }
+    const changes = [
+      ['another tab reordered the loop', S => ({ ...S, rotation: { ...S.rotation, sequence: ['b', 'a'] } })],
+      ['a newer pass of the same loop', S => ({ ...S, queue: { ...S.queue, since: Date.now(), startsOn: todayISO() } })],
+      ['a coach took it over', S => ({ ...S, queue: live({ ids: ['c', 'a'], label: 'Coach' }) })],
+      ['the loop was stopped', S => ({ ...S, queue: null })],
+    ]
+    for (const [why, change] of changes) {
+      const items = open()
+      mocks.S = change(mocks.S)
+      const before = structuredClone(mocks.S)
+      act(() => items[1].onClick())
+      expect(mocks.S, why).toEqual(before)
+    }
   })
 
   it('a round waiting on its first day ends its sentence before the hint', () => {
