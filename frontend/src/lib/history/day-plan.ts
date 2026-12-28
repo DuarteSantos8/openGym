@@ -65,6 +65,24 @@ export function dayOverridden(S: State, iso: ISODate, today: ISODate = todayISO(
   const held = dayPick(S, iso).filter(id => S.routines.some(r => r.id === id))
   return (held.length > 1 ? held : [ov]).some(id => pinState(S, id, today, iso) !== 'done')
 }
+/**
+ * The plan a date has without its own pick: the weekday's routines, with the coach week's session
+ * on its day. The day sheet's "Weekly plan:" line, and what a pick is compared with.
+ */
+export function weeklyRoutineIds(S: State, iso: ISODate, today: ISODate = todayISO()): string[] {
+  const rest: Record<string, unknown> = { ...(S.dayPlan || {}) }
+  delete rest[iso]
+  return effectiveRoutineIds({ ...S, dayPlan: rest } as State, iso, today)
+}
+/**
+ * What the day sheet stores for a date given exactly `ids` (setDayPick's pick): 'rest' for none,
+ * null when they are the weekly plan in its order (the date's override goes), else the list. The
+ * MCP's set_day_plan writes through this too, so the two cannot store a day differently.
+ */
+export function dayPickFor(S: State, iso: ISODate, ids: string[], today: ISODate = todayISO()): string[] | 'rest' | null {
+  if (!ids.length) return 'rest'
+  return ids.join('\n') === weeklyRoutineIds(S, iso, today).join('\n') ? null : ids
+}
 export function effectiveRoutines(S: State, iso: ISODate): Routine[] {
   return effectiveRoutineIds(S, iso).map(id => S.routines.find(r => r.id === id)).filter(Boolean) as Routine[]
 }

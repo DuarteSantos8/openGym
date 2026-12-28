@@ -3,7 +3,7 @@
 // first id is still dayPlan's (lib/day-pick.ts).
 import { describe, expect, it } from 'vitest'
 import { dayPick, dayPickList, dayPicks, setDayPick, tidyDayPlanIds } from './day-pick.ts'
-import { effectiveRoutineIds, dayOverridden, nextTrainingDay } from './history.ts'
+import { effectiveRoutineIds, dayOverridden, nextTrainingDay, weeklyRoutineIds, dayPickFor } from './history.ts'
 import { queueNext, queueView } from './queue.ts'
 import { mergeStates, stampEdits, localExtras } from './sync-merge.ts'
 import * as Server from '../../../api/sync-stamps.js'
@@ -183,5 +183,59 @@ describe('the calendar feed', () => {
     const S = state({ dayPlan: { [DAY]: 'a' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(dayRoutines(S, DAY, todayISO())).toEqual(['a', 'c'])
     expect(dayRoutines({ ...S, dayPlan: { [DAY]: 'b' } }, DAY, todayISO())).toEqual(['b'])
+  })
+})
+
+describe('the day sheet\'s pick (dayPickFor), which the MCP\'s set_day_plan writes too', () => {
+  const wd = new Date(DAY + 'T12:00:00').getDay()
+
+  it('weeklyRoutineIds is the date without its own pick', () => {
+    const S = state({ week: { [wd]: ['a'] }, dayPlan: { [DAY]: 'b' } })
+    expect(effectiveRoutineIds(S, DAY)).toEqual(['b'])
+    expect(weeklyRoutineIds(S, DAY)).toEqual(['a'])
+  })
+
+  it('none is rest, the weekly plan clears the pick, anything else is the list', () => {
+    const S = state({ week: { [wd]: ['a'] } })
+    expect(dayPickFor(S, DAY, [])).toBe('rest')
+    expect(dayPickFor(S, DAY, ['a'])).toBe(null)
+    expect(dayPickFor(S, DAY, ['a', 'c'])).toEqual(['a', 'c'])
+    expect(dayPickFor(S, DAY, ['c', 'a'])).toEqual(['c', 'a'])
+    expect(dayPickFor(S, DAY, ['b'])).toEqual(['b'])
+  })
+
+  it('on a date already changed, the weekly plan still clears it', () => {
+    const S = state({ week: { [wd]: ['a'] }, dayPlan: { [DAY]: 'b' } })
+    expect(dayPickFor(S, DAY, ['a'])).toBe(null)
+    expect(dayPickFor(S, DAY, ['b'])).toEqual(['b'])
+    expect(dayPickFor(S, DAY, [])).toBe('rest')
+  })
+
+  it('under a coach week the plan is its next session with the weekday riding along', () => {
+    // A week that starts on DAY answers for DAY (queueNext speaks for one date: today or its start).
+    const q = { ids: ['b', 'c'], since: Date.now(), startsOn: DAY, label: 'W1' }
+    const S = state({ queue: q, week: { [wd]: ['a'] }, dayPlan: { [DAY]: 'c' } })
+    expect(weeklyRoutineIds(S, DAY)).toEqual(['b', 'a'])
+    expect(dayPickFor(S, DAY, ['b', 'a'])).toBe(null)
+    expect(dayPickFor(S, DAY, ['a', 'b'])).toEqual(['a', 'b'])
+    // Picking the other session pins it to the date.
+    expect(dayPickFor(S, DAY, ['c', 'a'])).toEqual(['c', 'a'])
+  })
+
+  it('ticking in the sheet and naming the final list store the same day', () => {
+    const S = state({ week: { [wd]: ['a'] } })
+    // The sheet: tick c beside the weekly a, then untick a (DayOverride's toggle).
+    const sheet = clone(S)
+    for (const id of ['c', 'a']) {
+      const eff = effectiveRoutineIds(sheet, DAY)
+      const next = eff.includes(id) ? eff.filter(x => x !== id) : [...eff, id]
+      setDayPick(sheet, DAY, dayPickFor(sheet, DAY, next))
+    }
+    // set_day_plan: the list the day ends with.
+    const named = clone(S)
+    setDayPick(named, DAY, dayPickFor(named, DAY, ['c']))
+    expect(named.dayPlan).toEqual(sheet.dayPlan)
+    expect(named.dayPlanIds).toEqual(sheet.dayPlanIds)
+    expect(effectiveRoutineIds(named, DAY)).toEqual(['c'])
   })
 })
