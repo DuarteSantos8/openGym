@@ -507,10 +507,10 @@ describe('the routine note (#1742)', () => {
 })
 
 describe('planned backup exercises (subs)', () => {
-  test('create resolves names and ids, deduplicates, and leaves empty [] without a key', () => {
+  test('create resolves names, ids, and {id, name} objects, deduplicates, and leaves empty [] without a key', () => {
     let r = createRoutine(base(), {
       name: 'Chest',
-      exercises: [{ exercise: '0025', backups: ['0289', '0047', '0289'] }],
+      exercises: [{ exercise: '0025', backups: ['0289', { id: '0047', name: 'barbell incline bench press' }, '0289'] }],
     })
     expect(r.problems).toBeUndefined()
     expect(r.routine.ex[0].subs).toEqual(['0289', '0047'])
@@ -518,6 +518,9 @@ describe('planned backup exercises (subs)', () => {
     r = createRoutine(base(), { name: 'Chest 2', exercises: [{ exercise: '0025', backups: [] }] })
     expect(r.problems).toBeUndefined()
     expect('subs' in r.routine.ex[0]).toBe(false)
+
+    r = createRoutine(base(), { name: 'Chest 3', exercises: [{ exercise: '0025', backups: [{}] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].backups[0]'])
   })
 
   test('update keeps backups when omitted, prunes subCfg when narrowed, and clears by value with []', () => {

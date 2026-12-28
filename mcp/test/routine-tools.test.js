@@ -283,6 +283,14 @@ describe('training max, back-off, sets to failure and the routine note (#823-#82
     expect(kept.saved).toBe(true)
     expect(kept.routine.exercises[0].backups).toHaveLength(2)
 
+    // Forwarding {id, name} objects straight from get_routine also passes schema and ignoredFields
+    const roundTrip = { routine_id: made.routine.id, exercises: [{ exercise: '0025', sets: 5, backups: made.routine.exercises[0].backups }] }
+    expect(z.looseObject(updateRoutineTool.schema).safeParse(roundTrip).success).toBe(true)
+    expect(ignoredFields(updateRoutineTool.schema, roundTrip)).toEqual([])
+    const echoed = await updateRoutineTool.handler(roundTrip, { env, fetchImpl })
+    expect(echoed.saved).toBe(true)
+    expect(echoed.routine.exercises[0].backups).toEqual(made.routine.exercises[0].backups)
+
     // Passing [] clears them by value
     const cleared = await updateRoutineTool.handler({ routine_id: made.routine.id, exercises: [{ exercise: '0025', backups: [] }] }, { env, fetchImpl })
     expect(cleared.saved).toBe(true)

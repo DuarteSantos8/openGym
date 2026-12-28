@@ -522,7 +522,10 @@ function applyBackups(S: RoutineProfile, slot: PlanSlot, want: unknown, at: stri
   const ids: string[] = []
   let hadError = false
   want.forEach((item: unknown, k: number) => {
-    const found = resolveExercise(profile, item)
+    const ref = item && typeof item === 'object' && !Array.isArray(item)
+      ? (typeof (item as { id?: unknown }).id === 'string' ? (item as { id: string }).id : '')
+      : item
+    const found = resolveExercise(profile, ref)
     if (found.problem) {
       hadError = true
       problems.push({ field: `${at}[${k}]`, input: item ?? null, problem: found.problem, ...(found.candidates ? { candidates: found.candidates } : {}) })

@@ -100,6 +100,13 @@ const warmupRowSchema = z.looseObject({
 })
 const warmupsSchema = z.union([z.array(warmupRowSchema).max(WARMUP_LIMITS.maxRows), z.enum(['auto', 'none'])])
   .describe(`Warm-up sets before the work sets, lightest first, at most ${WARMUP_LIMITS.maxRows}, each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, as the app's "Keep these warm-ups" does, so they climb with progression. "auto": the app's generated ramp. "none" or []: no warm-ups. Omit to keep what the slot has. Rep exercises only.`)
+const backupItemSchema = z.union([
+  z.string().min(1).max(120),
+  z.looseObject({
+    id: z.string().min(1).max(120),
+    name: z.string().max(120).optional(),
+  }),
+])
 
 const exerciseSchema = z.looseObject({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
@@ -132,7 +139,7 @@ const exerciseSchema = z.looseObject({
   warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   hold_sec: z.number().int().min(0).max(REP_HOLD_MAX).optional().describe(`Hold each rep: seconds every rep stops in the position before going back to rest (1 to ${REP_HOLD_MAX}), as rehab plans write "3 × 10, hold 5 s". Rep exercises only. 0 takes it away; omitted, update_routine keeps what the slot has.`),
-  backups: z.array(z.string().min(1).max(120)).max(MAX_BACKUPS).optional().describe(`Planned backup exercises (names or ids, at most ${MAX_BACKUPS}) offered first when swapping mid-workout if the machine is taken. [] clears them; omitted, update_routine keeps the backups the slot had.`),
+  backups: z.array(backupItemSchema).max(MAX_BACKUPS).optional().describe(`Planned backup exercises (names, ids, or {id, name} objects as returned by get_routine, at most ${MAX_BACKUPS}) offered first when swapping mid-workout if the machine is taken. [] clears them; omitted, update_routine keeps the backups the slot had.`),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
