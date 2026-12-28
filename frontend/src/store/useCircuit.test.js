@@ -57,6 +57,16 @@ describe('the circuit player\'s clock', () => {
     }
     expect(run([[65, 5], [75, 5], [85, 5]])).toEqual([[65, 5], [75, 5], [85, 5], [65, 6], [65, 5]])
     expect(run([[100, 5], [80, 8], [80, 8]])).toEqual([[100, 5], [80, 8], [80, 8], [80, 6], [80, 8]])
+    expect(run([[80, 5], [40, 8], [80, 5]]).slice(3)).toEqual([[40, 6], [40, 8]])
+  })
+
+  it('a set ticked by hand out of order is left as it is', () => {
+    const cfg = { mode: 'circuit', rounds: 2 }
+    seed(cfg, [entry('a', 'g', cfg, [{ w: 50, r: 12, done: false }, { w: 100, r: 5, done: true }, { w: 60, r: 10, done: false }])])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start(); c.done()
+    for (let r = 0; r < 2; r++) { vi.setSystemTime(Date.now() + 30_000); c.done() }
+    expect(useStore.getState().S.active.entries[0].sets.map(x => [x.w, x.r, x.done])).toEqual([[50, 12, true], [100, 5, true], [60, 10, true]])
   })
 
   it('writes each station into the session as the clock runs, and the result at the end', () => {

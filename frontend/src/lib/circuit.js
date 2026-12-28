@@ -163,7 +163,9 @@ export function stationsOf(entries, unit, modeOf) {
       const mine = side ? (rows.find(s => !s.done && s.side === side) || rows.find(s => s.side === side) || null) : null
       const first = mine || rows.find(s => !hasCompletedWork(s)) || rows[0] || {}
       // A pyramid, back-off sets or 5/3/1 ask each round for its own numbers.
-      const rounds = side ? [] : rows.slice(base).map(s => ({ reps: Math.max(0, Math.round(Number(s.r) || 0)), w: Number(s.w) || 0 }))
+      // The run fills the open rows in order, also where a later one was ticked by hand first.
+      const open = side ? [] : rows.map((s, i) => (hasCompletedWork(s) ? -1 : i)).filter(i => i >= 0)
+      const rounds = open.map(i => rows[i]).map(s => ({ reps: Math.max(0, Math.round(Number(s.r) || 0)), w: Number(s.w) || 0 }))
       const vary = rounds.some(x => x.reps !== rounds[0].reps || x.w !== rounds[0].w)
       out.push({
         idx,
@@ -177,6 +179,7 @@ export function stationsOf(entries, unit, modeOf) {
         // Rows already ticked before the clock started (by hand, or a run before this one): the
         // run's rounds are written after them, never over them.
         base,
+        ...(open.some((i, k) => i !== base + k) ? { open } : {}),
         ...(vary ? { rounds } : {}),
         ...(side ? { side } : {}),
         slot,
@@ -444,12 +447,8 @@ export function stopRun(prev, now = Date.now()) {
 }
 
 // Round `r` of a station whose rounds differ. More rounds than planned sets (5/3/1 in a circuit of
-// five) go on at the lighter end of the plan, never at its heaviest set again and again.
-function roundOf(rounds, r) {
-  if (rounds[r]) return rounds[r]
-  const first = rounds[0], last = rounds[rounds.length - 1]
-  return first.w < last.w || (first.w === last.w && first.reps < last.reps) ? first : last
-}
+// five) go on at the lightest set of the plan, never at its heaviest again and again.
+const roundOf = (rounds, r) => rounds[r] || rounds.reduce((a, b) => (b.w < a.w || (b.w === a.w && b.reps < a.reps) ? b : a))
 
 /** What the player shows for station `m` in round `r`: its plan with your changes on the player. */
 export function stationNow(run, m, r = 0) {
@@ -488,7 +487,7 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   if (!Array.isArray(e.sets)) e.sets = []
   const workIdx = () => e.sets.map((s, i) => (isWarmupRow(s) ? -1 : i)).filter(i => i >= 0)
   // A per-side hold has one row per side per round (#1394): left, right, left, right.
-  const at0 = (Number(station.base) || 0) + r * (station.slots || 1) + (station.slot || 0)
+  const at0 = station.open?.[r] ?? (Number(station.base) || 0) + r * (station.slots || 1) + (station.slot || 0)
   let rows = workIdx()
   while (rows.length <= at0) {
     const last = rows.length ? e.sets[rows[rows.length - 1]] : {}
