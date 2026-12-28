@@ -268,6 +268,18 @@ describe('syncWrappedNotification', () => {
     expect(updates()).toBe(0)
   })
 
+  it('keeps an ownerless legacy alarm for a signed-in account after the cutoff', async () => {
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026 }
+    const { store, update } = makeStore(state({ wrapped: { phone: 2026 } }))
+    store.user = { id: 'first' }
+    expect(await syncWrappedNotification(update, new Date(2026, 11, 1, 18, 1))).toBe('none')
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+  })
+
   it('cancels a current-year alarm after the cutoff when the profile is no longer eligible', async () => {
     cap.pending = [NOTIFY_ID]
     cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: null }

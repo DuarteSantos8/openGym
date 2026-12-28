@@ -1026,6 +1026,11 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
       const sourceClaims = isMap(source.wrappedPhones) ? source.wrappedPhones : null
       const scalarStamp = Number(isMap(source.edited) ? source.edited.wrapped : 0) || 0
       const scalarOnlyUpdate = scalarStamp > 0 && scalarStamp > latestClaimEdit(source)
+      // If the source's own map still names this year while the merged map no longer does, the
+      // other copy removed it and that map entry is stale. Do not migrate the scalar back: an
+      // older client rescheduling only through `wrapped.phone` while carrying the stale entry is
+      // indistinguishable from a recap-only edit here, and the removal wins until old clients
+      // provide scheduling provenance.
       const sourceHoldsYear = sourceClaims != null && Object.values(sourceClaims).includes(legacyYear)
       if (legacyYear != null && !sourceHoldsYear && (sourceClaims == null || scalarOnlyUpdate)
         && !Object.values(claims).includes(legacyYear)) {

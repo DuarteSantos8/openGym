@@ -557,13 +557,15 @@ async function syncOnce(update, now) {
       }
       // After Dec 1 18:00 there is nothing new to plan, but an alarm already due can still be
       // waiting for an inexact delivery. Keep it when it is this year's reminder and this account
-      // planned it; an abandoned alarm, an older year, another account's alarm, or a profile no
-      // longer eligible is still taken back.
+      // planned it, or when this phone's verified legacy claim backs it; an abandoned alarm, an
+      // older year, another account's alarm, or a profile no longer eligible is still taken back.
       const current = useStore.getState().S
       const w = wrappedOf(current)
       const ownedLegacyYear = legacyOwnedByAlarm(current, alarm, owner)
-      const ownAlarmGone = alarm.extra?.wrapped === w.phone && (alarm.extra?.owner ?? null) === owner
-      if (granted && alarm.extra?.wrapped === reminderYear(current, now) && alarm.extra?.owner === owner) {
+      const ownerOwned = alarm.extra?.owner === owner
+      const ownedAlarm = ownerOwned || (alarm.extra?.owner == null && ownedLegacyYear != null)
+      const ownAlarmGone = alarm.extra?.wrapped === w.phone && ownedAlarm
+      if (granted && alarm.extra?.wrapped === reminderYear(current, now) && ownedAlarm) {
         if (!sameAccount()) return 'none'
         if (await rememberPlan(update, alarm.extra.wrapped, owner, ownedLegacyYear)) {
           clearReleaseFor(alarm.extra.wrapped, owner)
