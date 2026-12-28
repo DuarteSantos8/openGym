@@ -57,6 +57,17 @@ describe('liftRecords', () => {
     expect(by(S, ASSIST)).toMatchObject({ weight: 20, reps: 6, e1rm: null })
     samePage(S)
   })
+  it('picks the set by the reps it shows, not by every rep of a cluster set or of both sides', () => {
+    const cluster = { w: 90, r: 9, done: true, type: 'restpause', cluster: true, clusters: [{ r: 3 }, { r: 3 }, { r: 3 }] }
+    const sides = (l, r) => ({ w: 20, r: l + r, done: true, sides: { L: { w: 20, r: l, done: true }, R: { w: 20, r, done: true } } })
+    const S = state([
+      W('2026-10-01', E(BENCH, [[90, 8]]), { id: DB, target: { id: DB, side: true }, sets: [sides(12, 6)] }),
+      W('2026-10-08', { id: BENCH, target: { id: BENCH }, sets: [cluster] }, { id: DB, target: { id: DB, side: true }, sets: [sides(9, 10)] }),
+      W('2026-10-15', E(BENCH, [[90, 8]])),
+    ])
+    expect(by(S, BENCH)).toMatchObject({ weight: 90, reps: 8, d: '2026-10-01' })
+    expect(by(S, DB)).toMatchObject({ weight: 20, reps: 12, d: '2026-10-01' })
+  })
   it('counts the reps of a lift without a load, and leaves out holds and warm-ups', () => {
     const S = state([W('2026-10-01', E(PULLUP, [[0, 9], [0, 12]]), { id: PLANK, target: { id: PLANK, mode: 'time' }, sets: [{ sec: 90, w: 0, done: true }] }, E(BENCH, [[60, 5], [200, 1, { phase: 'warmup' }]]))])
     expect(by(S, PULLUP)).toMatchObject({ weight: 0, reps: 12, e1rm: null })
