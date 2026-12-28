@@ -98,6 +98,9 @@ export interface RestStep {
   skip?: Millis
 }
 
+/** The set a rest belongs to: its exercise and its row. */
+export interface RestOwner { forIdx: number; forSet: number }
+
 /** The rest timer's store (store/useUI.js), what the watch link calls on it. */
 export interface RestUI {
   getState (): {
@@ -105,7 +108,7 @@ export interface RestUI {
     putRest (t: RestTimer): void
     stopRest (): void
     skipRest (at: Millis): void
-    alignRest (endsAt: Millis): void
+    alignRest (endsAt: Millis, owner?: RestOwner): void
     addRest (sec: number): void
   }
   subscribe (fn: (s: { timer: RestTimer | null }, prev: { timer: RestTimer | null }) => void): () => void

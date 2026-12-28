@@ -2629,7 +2629,7 @@ function ActiveWorkout() {
       // since (lib/watch-sync.js watchTickRest). A watch that does not say: the lag rule, and only
       // for a rest this tick started here.
       const wid = useStore.getState().S.active?.id
-      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at, restEnd, restAt: restAtFor(wid) }), { wid, at: at || Date.now() })
+      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at, restEnd, restAt: restAtFor(wid) }), { wid, at: at || Date.now(), owner: { forIdx: idx, forSet: i } })
       const watchRest = () => { if (restEnd !== undefined) { const tm = useUI.getState().timer; restFor(tm, tm) } }
       if (wasDone && at && setStamp(now) > at) {
         if (hr) mutEntry(idx, en => { if (en.sets[i]) en.sets[i].hr = hr })

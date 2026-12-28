@@ -67,7 +67,7 @@ import type { HistoryState } from '../types/history.ts'
 import type { MuscleEx } from '../types/library.ts'
 import type { ISODate, Millis } from '../types/model.ts'
 import type {
-  LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
+  LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestOwner, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
   WatchAppActions, WatchBest, WatchBridgeLink, WatchClip, WatchEntry, WatchEvent, WatchLinkStatus, WatchProfile, WatchReady,
   WatchScreenActions, WatchSet, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
 } from '../types/watch.ts'
@@ -169,8 +169,9 @@ export function watchTickRest ({ before = null, timer = null, at = null, restEnd
  * Does `step` (watchTickRest's, or a watch's `rest` event: { skip: at }, { align }, { end }) to
  * the phone's rest through the timer's own actions (`ui`: the store/useUI.js store, or the
  * simulator's), and, unless it kept what was there, stamps the rest with `at` for workout `wid`.
+ * `owner`: the set the watch ticked, whose rest it is when none ran here.
  */
-export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now() }: { wid?: string | null; at?: number | null } = {}): void {
+export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now(), owner }: { wid?: string | null; at?: number | null; owner?: RestOwner } = {}): void {
   if (!ui?.getState) return
   const s = () => ui.getState()
   if (step && 'keep' in step) {
@@ -180,7 +181,7 @@ export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | n
   }
   if (step?.skip) s().skipRest(step.skip)
   else if (step?.end) s().stopRest()
-  else if (num(step?.align)) s().alignRest(step!.align!)
+  else if (num(step?.align)) s().alignRest(step!.align!, owner)
   else if (num(step?.lag)) s().addRest(-step!.lag!)
   if (wid) writeRestClock({ wid, at: Math.max(num(at) || Date.now(), 1), shape: restShape(s().timer) })
 }

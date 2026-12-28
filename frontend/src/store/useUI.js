@@ -493,15 +493,17 @@ export const useUI = create((set, get) => ({
   },
   // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
   // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
+  // to `endsAt` from here; with none running (or its Ready), one starts for the set the watch ticked
+  // (`owner`: { forIdx, forSet }), or else for the exercise on screen.
   // One that would end now is over.
-  alignRest(endsAt) {
+  alignRest(endsAt, owner) {
     const now = Date.now()
     if (!(endsAt > now + 500)) { get().stopRest(); return }
     const left = Math.max(1, Math.round((endsAt - now) / 1000))
     const tm = get().timer
     if (!tm || tm.ready) {
-      get().startRest(Math.min(left, REST_MAX), tm ? tm.forIdx : useStore.getState().S.active?.cur, tm ? { forSet: tm.forSet, rest: tm.rk } : {})
+      const of = owner || tm
+      get().startRest(Math.min(left, REST_MAX), of ? of.forIdx : useStore.getState().S.active?.cur, { forSet: of?.forSet, rest: tm?.rk })
       const t = get().timer
       if (!t) return
       set({ timer: { ...t, endsAt, left } })

@@ -12,6 +12,12 @@ import { api } from '../lib/api.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), chime: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
+// What the watch does to this screen, without a watch: the actions the screen hands to it.
+let watch
+vi.mock('../lib/watch-sync.ts', async importOriginal => {
+  const real = await importOriginal()
+  return { ...real, bindWatchActions: a => { watch = a; return real.bindWatchActions(a) } }
+})
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const T0 = new Date('2026-12-28T10:00:00Z').getTime()
@@ -189,5 +195,30 @@ it('keeps the rest with its set when a set becomes a warm-up, and back', () => {
   tick(2)
   expect(timer()).toMatchObject({ forSet: 1 })
   tick(1)
+  expect(timer()).toBeNull()
+})
+
+it('knows the set of a rest the watch started for a set already ticked here', () => {
+  mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
+  tick(3)
+  act(() => useUI.getState().stopRest())
+  later(5)
+  act(() => watch.setDone(1, 0, { at: Date.now(), restEnd: Date.now() + 60_000 }))
+  expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 0 })
+  tick(3)
+  expect(timer()).toBeNull()
+})
+
+it('gives a rest that only shows Ready to the set the watch ticks next', () => {
+  mount([{ id: '0025', ...reps(3) }])
+  tick(0)
+  tick(1)
+  later(95)
+  expect(timer()).toMatchObject({ ready: true, forSet: 1 })
+  act(() => watch.setDone(0, 0, { at: Date.now(), restEnd: Date.now() + 60_000 }))
+  expect(timer()).toMatchObject({ left: 60, forIdx: 0, forSet: 0 })
+  tick(1)
+  expect(timer()).toMatchObject({ forSet: 0 })
+  tick(0)
   expect(timer()).toBeNull()
 })
