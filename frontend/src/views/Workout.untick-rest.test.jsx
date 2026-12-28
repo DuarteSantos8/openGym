@@ -9,6 +9,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
+import { applyEvents, bindWatchAppActions, ensureWatchSet, startWatchSync, _resetWatchSync, _setWatchPluginForTest } from '../lib/watch-sync.ts'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), chime: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -221,4 +222,33 @@ it('gives a rest that only shows Ready to the set the watch ticks next', () => {
   expect(timer()).toMatchObject({ forSet: 0 })
   tick(0)
   expect(timer()).toBeNull()
+})
+
+it('knows the set of a rest the watch started for a row taken out here', async () => {
+  // The tests before this one leave the time of their last rest, which is later than this one's tick.
+  _resetWatchSync()
+  _setWatchPluginForTest({
+    status: async () => ({ paired: true, installed: true }), sendSnapshot: async () => ({ sent: true }), sendClips: async () => ({}),
+    drain: async () => ({ events: [] }), ack: async () => ({}), addListener: async () => ({ remove() {} }),
+  })
+  let stop
+  await act(async () => { stop = await startWatchSync({ useStore, useUI }) })
+  const unbind = bindWatchAppActions({
+    ensureSet: (where, fields) => useStore.getState().update(s => { ensureWatchSet(s, where, () => null, fields) }),
+  })
+  try {
+    mount([{ id: '0025', ...reps(3) }, { id: '0043', ...reps(2) }])
+    later(5)
+    act(() => { applyEvents([{ id: 'e1', type: 'setDone', wid: 'w1', exId: '0043', entryIdx: 1, setIdx: 2, sid: 'gone', w: 20, r: 5, at: Date.now(), restEnd: Date.now() + 60_000 }], useStore.getState) })
+    expect(doneOf(1)).toEqual([false, false, true])
+    expect(timer()).toMatchObject({ left: 60, forIdx: 1, forSet: 2 })
+    tick(5)
+    expect(doneOf(1)).toEqual([false, false, false])
+    expect(timer()).toBeNull()
+  } finally {
+    unbind()
+    stop?.()
+    _resetWatchSync()
+    _setWatchPluginForTest(null)
+  }
 })

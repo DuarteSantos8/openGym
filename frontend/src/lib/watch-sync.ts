@@ -865,7 +865,10 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
           // The rest the watch started for it is the phone's too, as for a set the screen ticks.
           if (uiRef && (ev.restEnd === 0 || num(ev.restEnd))) {
             const t = uiRef.getState().timer
-            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now })
+            // `A` is the workout from before the row went in.
+            const live = getState()?.S?.active
+            const row = live && rowOf(live, ev)
+            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now, ...(row ? { owner: { forIdx: row[0], forSet: row[1] } } : {}) })
           }
         }
       } else if (ev.type === 'rest' && ours) {
