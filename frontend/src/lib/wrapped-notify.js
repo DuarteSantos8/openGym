@@ -412,8 +412,10 @@ async function releaseOnce(update, now) {
     // A profile from before owners cannot say whose alarm this is. Its shared marker is this
     // account's claim, so an unowned alarm on that profile is still this sign-out's to remove.
     const unowned = alarm && alarm.extra?.owner == null && !claims && wrappedOf(current).phone != null
-    if (alarm && (alarm.extra?.owner === owner || unowned)) {
-      const legacy = legacyOwnedByAlarm(current, alarm, owner)
+    // An ownerless alarm that provably backs a legacy claim is this sign-out's to take back too,
+    // even when the claims map has no device claim for this phone.
+    const legacy = legacyOwnedByAlarm(current, alarm, owner)
+    if (alarm && (alarm.extra?.owner === owner || unowned || legacy != null)) {
       const claimYear = claimYearOf(current)
       await cancelAlarm(LocalNotifications, claimYear, true, owner, legacy)
       if (ownerNow() !== owner) return false
@@ -567,8 +569,13 @@ async function syncOnce(update, now) {
       const ownAlarmGone = alarm.extra?.wrapped === w.phone && ownedAlarm
       if (granted && alarm.extra?.wrapped === reminderYear(current, now) && ownedAlarm) {
         if (!sameAccount()) return 'none'
-        if (await rememberPlan(update, alarm.extra.wrapped, owner, ownedLegacyYear)) {
-          clearReleaseFor(alarm.extra.wrapped, owner)
+        // An ownerless alarm from before owners cannot carry new owner metadata. Converting its
+        // legacy claim to a device claim would erase the only evidence tying the alarm to that
+        // claim, so leave the verified legacy claim as it is and keep the pending alarm.
+        if (!(alarm.extra?.owner == null && ownedLegacyYear != null)) {
+          if (await rememberPlan(update, alarm.extra.wrapped, owner, ownedLegacyYear)) {
+            clearReleaseFor(alarm.extra.wrapped, owner)
+          }
         }
         return 'none'
       }
