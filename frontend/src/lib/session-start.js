@@ -480,7 +480,11 @@ export function buildSessionEntries(st, r, { day = null } = {}) {
   const entries = (r ? r.ex : []).map((cfg, i) => {
     const base = own ? saved.ex[own[i]] || null : undefined
     const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg, own: base })
-    if (edit) built.dayEdit = dayMark(edit.at, dayDiff(base, cfg, r, profileRule(st)), base, cfg)
+    if (edit) {
+      // An EMOM's sets as each group shares them out: taking an exercise out changes the others' too.
+      const [was, is] = [base && onEmom(base, saved), onEmom(cfg, r)]
+      built.dayEdit = dayMark(edit.at, dayDiff(was, is, r, profileRule(st)), was, is)
+    }
     // A programme's deload week stays out of progression, as a deload routine does.
     return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
   })

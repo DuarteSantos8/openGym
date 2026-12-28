@@ -76,6 +76,23 @@ describe('an EMOM with uneven intervals', () => {
     expect(built.planned.sets).toBe(3)
   })
 
+  it('sets a day without one of the exercises apart, so its extra sets are not asked for again', () => {
+    const r = routineOf(['0025', '0027', '0043'].map(id => lift(id, { prog: 'triple', sets: 3, reps: 10, repsMin: 8, setsMax: 6 })))
+    const d = '2026-11-02'
+    const S = { ...original.S, unit: 'kg', routines: [r], workouts: [], dayEdits: { [d]: { r1: { ex: r.ex.slice(1), at: 1 } } } }
+    const entries = buildSessionEntries(S, r, { day: d })
+    expect(entries.map(e => e.target.sets)).toEqual([5, 5])
+    expect(entries.every(e => e.dayEdit.apart && e.dayEdit.plan.sets === 5)).toBe(true)
+    const start = Date.UTC(2026, 10, 2, 9)
+    vi.setSystemTime(start + 3_600_000)
+    entries.forEach(e => { e.sets = e.sets.map(s => ({ ...s, r: 8, done: true })) })
+    const done = { ...buildCompletedWorkout({ id: 'w', name: 'EMOM', routineId: 'r1', start, d, entries }, { end: Date.now() }), d }
+    expect(done.entries[0].dayEdit).toMatchObject({ apart: true })
+    const after = buildSessionEntries({ ...S, dayEdits: {}, workouts: [done] }, r)
+    expect(after.map(e => e.sets.length)).toEqual([4, 3, 3])
+    expect(after[1].target.rowReps?.length ?? 3).toBe(3)
+  })
+
   it('counts from the order the exercises are in now', () => {
     const r = routineOf([lift('0027', { sets: 3 }), lift('0025', { sets: 4 }), lift('0043', { sets: 3 })])
     expect(session(r, [], 0).asked.map(a => a.sets)).toEqual([4, 3, 3])
