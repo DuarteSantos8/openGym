@@ -9,7 +9,7 @@
  * Rules, by field:
  *   - scalars and settings, `week`, `dayPlan` (and its `dayPlanIds`), `wc`, `reminder`, `queue`, `rotation`, …: each from
  *     the copy that changed it last by its own stamp in `edited` (stampEdits; `week`, `dayPlan`,
- *     exNotes and barWeights per day or per exercise, `programmes` per programme, `modules` per module), from the copy with the newer `_ts` when
+ *     exNotes and barWeights per day or per exercise, `programmes` per programme, `modules` per module, `wrappedPhones` per phone), from the copy with the newer `_ts` when
  *     neither side stamped it or on a tie
  *   - equipProfiles, gymCards: union by id; of an id that both have, field by field as below
  *   - workouts, routines, customEx, equipProfiles, gymCards: of an id that both have, each field
@@ -55,14 +55,14 @@
  *     relabels the other copy instead of converting it. A copy converted to lb on one device used
  *     to meet the other device's kg copy and come back as kg with lb numbers under it.
  *   - Reset. "Reset everything" stamps the empty copy with `resetAt` and with `resetIds`: the keys
- *     of every entry it wiped — workouts, routines, custom exercises, weigh-ins (day and entry
- *     time), gym cards, equipment profiles, favourites, notes, bar weights and the stamped
- *     settings maps — of this device's copy and of the server's (resetIdsOf). A copy that has not
- *     seen that reset (an older or no `resetAt`) loses exactly those entries and keeps everything
- *     else, whatever its dates say: a CSV or Apple Health import of old sessions, a device whose
- *     clock runs behind, an entry with no date at all (sinceReset). Only a reset stamped before
- *     `resetIds` existed falls back to judging by time. The reset copy's settings and plan win
- *     whatever the `_ts`. `resetAt` only ever moves forward: the merge keeps the later one (with
+ *     of every entry it wiped, namely workouts, routines, custom exercises, weigh-ins (day and
+ *     entry time), gym cards, equipment profiles, favourites, notes, bar weights, notification
+ *     claims and the stamped settings maps, of this device's copy and of the server's (resetIdsOf).
+ *     A copy that has not seen that reset (an older or no `resetAt`) loses exactly those entries
+ *     and keeps everything else, whatever its dates say: a CSV or Apple Health import of old
+ *     sessions, a device whose clock runs behind, an entry with no date at all (sinceReset). Only
+ *     a reset stamped before `resetIds` existed falls back to judging by time. The reset copy's
+ *     settings and plan win whatever the `_ts`. `resetAt` only ever moves forward: the merge keeps the later one (with
  *     its ids; the union of both for the same reset; with `prefer`, the preferred side's), and so do a replace in
  *     the store and the server's PUT — a restored backup that carried no stamp would otherwise be
  *     taken for a copy older than the reset and wiped again. Before, a device with an unsent
@@ -240,6 +240,28 @@ export function stampWorkout<W extends SyncEntry | null | undefined>(w: W, now: 
 
 const stampOf = (v: unknown): number => (v && typeof v === 'object' ? Number((v as SyncEntry)._ts) || 0 : 0)
 const isMap = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v)
+// The newest claimed year in a phone claims map (`wrappedPhones`), as lib/wrapped.js
+// wrappedPhoneYear reads it. Copied rather than imported: wrapped.js pulls in modules and history,
+// which import this file.
+const newestClaimYear = (phones: Bag): number | null => {
+  let year: number | null = null
+  for (const v of Object.values(phones)) {
+    if (typeof v === 'number' && Number.isInteger(v) && (year == null || v > year)) year = v
+  }
+  return year
+}
+// The claims map key for a shared year an older profile cannot attribute to a phone, as
+// lib/wrapped-notify.js keeps it when a phone first claims its alarm.
+const LEGACY_CLAIM = ':legacy'
+// The latest stamp of any per-phone claim change in a copy (`edited.wrappedPhones.<phone>`).
+const latestClaimEdit = (S: SyncDoc): number => {
+  const ed: Stamps = isMap(S.edited) ? S.edited : {}
+  let at = 0
+  for (const [k, v] of Object.entries(ed)) {
+    if (k === 'wrappedPhones' || k.startsWith('wrappedPhones.')) at = Math.max(at, Number(v) || 0)
+  }
+  return at
+}
 
 // ---- The Coach's history (`coach.chat`, `coach.log`, `coach.snapshots`) -----------------------
 //
@@ -503,7 +525,7 @@ const RESET_LISTS: Record<string, (x: Item) => unknown> = {
   workouts: workoutKey, routines: x => x?.id, customEx: x => x?.id, bodyweight: bodyweightKey,
   measurements: bodyweightKey, gymCards: x => x?.id, equipProfiles: x => x?.id, favEx: x => x,
 }
-const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'bandEx', ...STAMPED_MAPS]
+const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'bandEx', 'wrappedPhones', ...STAMPED_MAPS]
 /** An entry's name in resetIds: a workout's id (or day and start), a weigh-in's day and time, … */
 export const entryKey = (field: string, x: Item): string => String(RESET_LISTS[field]!(x))
 // Per field, the most names a reset keeps — far more workouts than anyone logs, and a bound on
@@ -567,6 +589,7 @@ export function sinceReset(S: SyncDoc, at: number, ids: ResetIds | null | undefi
     out.programmes = {}
     out.barWeights = {}
     out.bandEx = {}
+    out.wrappedPhones = {}
     for (const f of STAMPED_MAPS) {
       out[f] = Object.fromEntries(Object.entries(isMap(S[f]) ? S[f] : {}).filter(([, v]) => after(stampOf(v))))
     }
@@ -731,9 +754,11 @@ const OWN_MERGE = new Set<string>([
 // `modules` (lib/modules.js): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
 // bandEx (lib/bands.js): which exercises use bands, per exercise like exNotes.
+// wrappedPhones (lib/wrapped-notify.js): one December notification claim per phone, so a cancel
+// on one phone leaves the year another phone planned.
 // dayPlanIds (lib/day-pick.ts): a date's combined pick, per date like dayPlan, which one pick
 // writes in the same change, so both carry one stamp and the same copy wins both.
-const PER_KEY = new Set<string>(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
+const PER_KEY = new Set<string>(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx', 'wrappedPhones'])
 // The order of the routines, as the list shows them, is a choice of its own (`edited.routineOrder`):
 // a reorder on one device was lost to the other's whole copy whenever that one was newer.
 export const ORDER_KEY = 'routineOrder'
@@ -803,9 +828,10 @@ export function mergeEdits(a: Stamps | null | undefined, b: Stamps | null | unde
 /**
  * Into `out` (a merge built from `n`, the newer copy), every stamped field and plan day from the
  * copy that changed it last, removal included. A tie (but one an Undo wins, undoPick) or a field
- * nobody stamped stays as it is.
+ * nobody stamped stays as it is. When given, `sources` records the copy each applied setting came
+ * from, for a caller that needs the origin and not only the value.
  */
-function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
+function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc, sources?: Record<string, SyncDoc>): Stamps {
   const en: Stamps = isMap(n.edited) ? n.edited : {}, eo: Stamps = isMap(o.edited) ? o.edited : {}
   const bumps: Stamps = {}
   for (const k of new Set([...Object.keys(en), ...Object.keys(eo)])) {
@@ -820,6 +846,7 @@ function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
     if (dot < 0) {
       if (OWN_MERGE.has(k) || PER_KEY.has(k)) continue
       if (k in src) out[k] = clone(src[k]); else delete out[k]
+      if (sources) sources[k] = src
       continue
     }
     const f = k.slice(0, dot), s = k.slice(dot + 1)
@@ -964,6 +991,8 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }
+  // A local alarm belongs to the profile that planned it, not the profile adopting its workouts.
+  if (!prefer && (n.wrappedPhones || o.wrappedPhones)) out.wrappedPhones = clone({ ...(o.wrappedPhones || {}), ...(n.wrappedPhones || {}) })
   // The plate-loading choices (lib/plates.js) are stamped the same way: an exercise's loading and
   // a unit's plate inventory are each one choice, made on one device, that a later set logged on
   // the other must not undo.
@@ -973,7 +1002,44 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
-    const bumps = applyEdits(out, n, o)
+    const editSources: Record<string, SyncDoc> = {}
+    const bumps = applyEdits(out, n, o, editSources)
+    // The claims map decides which phones hold a wrapped alarm, so the shared marker follows it: a
+    // per-phone cancel can leave `wrappedPhones` empty while the whole-setting merge still holds the
+    // older `wrapped.phone`, and a newer claim from either copy can outrank the marker's year. Keep
+    // it in step with the merged claims, as lib/wrapped.js writes both together. A profile without a
+    // claims map keeps its scalar `phone`.
+    if (isMap(out.wrappedPhones)) {
+      const claims = out.wrappedPhones
+      const wrapped = isMap(out.wrapped) ? out.wrapped : {}
+      // A copy from an older app plans the alarm with only the scalar `wrapped.phone`. It may have
+      // no claims map, or carry one without changing it; when applyEdits keeps that scalar, the
+      // year is a shared claim the map cannot name. Keep it as `:legacy` before recomputing the
+      // marker, the way lib/wrapped-notify.js does when a phone first records its alarm. A source
+      // without a map always migrates; a source with a map migrates only when its own `wrapped`
+      // stamp is newer than every claim edit there, so a newer map change keeps authority and a
+      // stale scalar is cleared by the recompute below. A year already claimed under another key
+      // is not duplicated. If `:legacy` already holds another year, the larger one stays (the same
+      // newest-claim rule as newestClaimYear), so a valid newer claim is never downgraded.
+      const source = editSources.wrapped || n
+      const legacyYear = Number.isInteger(wrapped.phone) ? wrapped.phone as number : null
+      const sourceClaims = isMap(source.wrappedPhones) ? source.wrappedPhones : null
+      const scalarStamp = Number(isMap(source.edited) ? source.edited.wrapped : 0) || 0
+      const scalarOnlyUpdate = scalarStamp > 0 && scalarStamp > latestClaimEdit(source)
+      // If the source's own map still names this year while the merged map no longer does, the
+      // other copy removed it and that map entry is stale. Do not migrate the scalar back: an
+      // older client rescheduling only through `wrapped.phone` while carrying the stale entry is
+      // indistinguishable from a recap-only edit here, and the removal wins until old clients
+      // provide scheduling provenance.
+      const sourceHoldsYear = sourceClaims != null && Object.values(sourceClaims).includes(legacyYear)
+      if (legacyYear != null && !sourceHoldsYear && (sourceClaims == null || scalarOnlyUpdate)
+        && !Object.values(claims).includes(legacyYear)) {
+        const held = claims[LEGACY_CLAIM]
+        claims[LEGACY_CLAIM] = Number.isInteger(held) ? Math.max(held as number, legacyYear) : legacyYear
+      }
+      const phone = newestClaimYear(claims)
+      if (wrapped.phone !== phone) out.wrapped = { ...wrapped, phone }
+    }
     const edited = mergeEdits(n.edited, o.edited)
     if (edited) { Object.assign(edited, bumps); out.edited = edited } else delete out.edited
     // An Undo's markers that still describe the merged stamp of their setting.

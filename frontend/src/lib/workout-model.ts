@@ -426,7 +426,10 @@ export function modeForLoggedSet(set: unknown, target: unknown = {}): SetMode {
 export function modeForEntry(entry: unknown, fallback: unknown = null): SetMode | null {
   const source = objectOf(entry)
   const target = objectOf(source.target || source)
-  const sets = Array.isArray(source.sets) ? source.sets : []
+  // Malformed rows (null, strings, arrays) carry no evidence: leaving them in would let the
+  // default 'reps' of modeForSet make a cardio entry look mixed, and a mixed entry counts as
+  // strength. Drop them before reading anything.
+  const sets = Array.isArray(source.sets) ? source.sets.filter(isRow) : []
   const work = sets.filter(set => !isWarmupRow(set))
   const observed = work.length ? work : sets
   const modes = [...new Set(observed.map(set => modeForSet(set, target)))]

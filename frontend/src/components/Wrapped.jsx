@@ -116,7 +116,6 @@ export default function Wrapped() {
   const foodDays = mRange && food && food.show.story !== false ? daysIn(food, mRange.from, mRange.to) : null
   const extras = useMemo(() => (month ? monthExtras(S, month, foodDays) : null), [month, S.activities, S.unit, food?.at, food?.show?.story]) // eslint-disable-line react-hooks/exhaustive-deps
   const cards = useMemo(() => (month ? monthCards(st, S, extras) : wrappedCards(st, S)), [st, lang, extras]) // eslint-disable-line react-hooks/exhaustive-deps
-  const open = month || year
   const label = month ? monthLabel(month) : String(year)
   const [i, setI] = useState(0)
   const [dir, setDir] = useState(1)
@@ -130,22 +129,23 @@ export default function Wrapped() {
   const back = useRef(null)
   const idx = Math.min(i, Math.max(0, cards.length - 1))
   const card = cards[idx]
+  const shown = Boolean((month || year) && st && card)
 
   // Opened once is enough for the Home card to go (lib/wrapped.js homeCardYear).
   useEffect(() => {
-    if (!year || !st || month) return
+    if (!shown || !year || month) return
     if (!wrappedOf(S).opened.includes(year)) update(s => { s.wrapped = withYear(s, 'opened', year) })
-  }, [year, !!st]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, year]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setI(0) }, [year, month])
   // Focus moves in, the page under it stops scrolling, and focus goes back where it was after.
   useEffect(() => {
-    if (!open) return
+    if (!shown) return
     back.current = document.activeElement
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev; try { back.current?.focus?.() } catch (e) { /* gone */ } }
-  }, [open])
-  useEffect(() => { stage.current?.focus?.({ preventScroll: true }) }, [idx, open])
+  }, [shown])
+  useEffect(() => { if (shown) stage.current?.focus?.({ preventScroll: true }) }, [idx, shown])
 
   const go = d => {
     setDir(d)
@@ -162,7 +162,7 @@ export default function Wrapped() {
   // own: Back spends it and closes; × or Escape take it back so no stray entry stays behind.
   // A sheet opened on top (Share) has its own entry above this one and closes first.
   useEffect(() => {
-    if (!open) return undefined
+    if (!shown) return undefined
     const idx = history.state?.idx
     history.pushState(typeof idx === 'number' ? { openGymStory: true, idx: idx + 1 } : { openGymStory: true }, '')
     let live = true, from = location.href
@@ -178,9 +178,9 @@ export default function Wrapped() {
       setOverlayBack(null)
       if (live && location.href === from && history.state?.openGymStory) history.back()
     }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!open) return
+    if (!shown) return
     const onKey = e => {
       if (sheetOpen()) return
       if (e.key === 'Escape') { e.preventDefault(); close() }
@@ -207,7 +207,7 @@ export default function Wrapped() {
     atStart ? prev() : next()
   }
 
-  if (!open || !st || !card) return null
+  if (!shown) return null
   const share = c => {
     const body = S.body
     useUI.getState().openSheet(closeSheet => <ShareCardSheet title={t('Share this card')} close={closeSheet} toast={m => useUI.getState().toast(m)}

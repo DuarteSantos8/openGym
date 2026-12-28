@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  yearStats, wrappedYears, workoutsOfYear, seasonYear, homeCardYear, notificationPlan, withYear, wrappedOf,
-  comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR,
+  yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, reminderYear, withYear, wrappedOf, wrappedPhonesOf, wrappedPhoneYear,
+  comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR, isWrappedWorkout,
 } from './wrapped.js'
+import { sessionType } from './health-connect.js'
 import { LB_KG } from './units.js'
 
 const BENCH = '0025'      // barbell bench press (chest)
@@ -47,10 +48,147 @@ describe('the year: local calendar days', () => {
     expect(workoutsOfYear(S([w]), 2027)).toHaveLength(1)
   })
 
+  it('reads a workout without a usable day in the zone it was finished in, wherever the phone is', () => {
+    // The record kept the zone Finish wrote (`tz`). 02:00 UTC on Jan 1 is 2027 in UTC and still
+    // 2026 in Fortaleza; with `d` unusable, the zone decides, and the server reads it the same way.
+    const start = Date.parse('2027-01-01T02:00:00Z')
+    const utc = { id: 'z', d: '31/12/2026', start, end: start + 3600000, tz: 'UTC', entries: [{ id: BENCH, sets: [set(50, 5)] }] }
+    const fortaleza = { ...utc, id: 'f', tz: 'America/Fortaleza' }
+    process.env.TZ = 'Asia/Tokyo'
+    expect(workoutsOfYear(S([utc]), 2027)).toHaveLength(1)
+    expect(workoutsOfYear(S([utc]), 2026)).toHaveLength(0)
+    expect(workoutsOfYear(S([fortaleza]), 2026)).toHaveLength(1)
+    expect(workoutsOfYear(S([fortaleza]), 2027)).toHaveLength(0)
+    // A zone that does not exist is not evidence: it falls back to the device's clock.
+    process.env.TZ = 'Asia/Tokyo'
+    expect(workoutsOfYear(S([{ ...utc, tz: 'Mars/Olympus' }]), 2027)).toHaveLength(1)
+  })
+
   it('takes the time of day from the start, on this device’s clock', () => {
     process.env.TZ = 'Asia/Tokyo'
     const ws = [1, 2, 3, 4, 5].map(n => W(`2026-03-0${n}`, '06:30', 50, [[BENCH, [set(60, 8)]]]))
     expect(yearStats(S(ws), 2026).daypart).toEqual({ part: 'morning', n: 5 })
+  })
+})
+
+describe('what counts as a Wrapped workout', () => {
+  const walk = W('2026-03-10', '08:00', 20, [[CARDIO, [{ min: 20, speed: 5, done: true }]]])
+
+  it('counts strength sessions and leaves cardio-only sessions out of the Wrapped', () => {
+    const lift = W('2026-03-10', '07:00', 45, [[BENCH, [set(60, 5)]]])
+    const st = S([lift, walk])
+    expect(workoutsOfYear(st, 2026)).toHaveLength(2)
+    expect(wrappedWorkoutsOfYear(st, 2026).map(w => w.id)).toEqual([lift.id])
+    const stats = yearStats(st, 2026)
+    expect(stats.workouts).toBe(1)
+    expect(stats.days).toBe(1)
+    expect(stats.ms).toBe(45 * 60000)
+    expect(st.workouts).toHaveLength(2)
+  })
+
+  it('does not make a year of only cardio a Wrapped year', () => {
+    const st = S([walk])
+    expect(yearStats(st, 2026)).toBeNull()
+    expect(wrappedYears(st)).toEqual([])
+    expect(homeCardYear(st, new Date(2026, 11, 5, 12))).toBeNull()
+    expect(notificationPlan(st, new Date(2026, 10, 15, 9), { granted: true }).action).toBe('none')
+  })
+
+  it('counts a mixed strength and cardio session once', () => {
+    const mixed = W('2026-04-01', '07:00', 60, [[BENCH, [set(60, 5)]], [CARDIO, [{ min: 20, speed: 5, done: true }]]])
+    expect(yearStats(S([mixed]), 2026).workouts).toBe(1)
+  })
+
+  it('still counts strength work beside null and malformed entries, and ignores broken rows', () => {
+    const lift = W('2026-03-10', '07:00', 45, [[BENCH, [set(60, 5)]]])
+    lift.entries.unshift(null, 'garbage', { id: BENCH, sets: null }, [])
+    const mixed = W('2026-03-11', '07:00', 60, [[BENCH, [set(60, 5)]], [CARDIO, [{ min: 20, speed: 5, done: true }]]])
+    mixed.entries.push(null, { id: CARDIO, sets: 'oops' }, { id: BENCH, sets: undefined })
+    const walkWithStray = { ...walk, entries: [...walk.entries, null, { id: BENCH, sets: null }, { sets: {} }] }
+    const broken = { id: 'broken', d: '2026-03-12', entries: [null, 'nope', { id: BENCH, sets: null }] }
+
+    expect(sessionType(lift)).toBe('strength_training')
+    expect(sessionType(mixed)).toBe('strength_training')
+    expect(sessionType(walkWithStray)).toBe('mixed_cardio')
+    expect(sessionType(broken)).toBe('other_workout')
+    const st = S([lift, mixed, walkWithStray, broken])
+    expect(wrappedWorkoutsOfYear(st, 2026).map(w => w.id)).toEqual([lift.id, mixed.id])
+    expect(wrappedYears(st)).toEqual([2026])
+    expect(hasWrappedYear(st, 2026)).toBe(true)
+    expect(hasWrappedYear(st, 2025)).toBe(false)
+    expect(hasWrappedYear(S([walkWithStray]), 2026)).toBe(false)
+    expect(hasWrappedYear(st, '2026')).toBe(false)
+    const stats = yearStats(st, 2026)
+    expect(stats.workouts).toBe(2)
+    expect(stats.sets).toBe(3)
+    expect(stats.volume).toBe(600)
+    expect(stats.load.chest).toBeGreaterThan(0)
+  })
+
+  it('leaves out a session whose sets are all incomplete or warm-ups only', () => {
+    const incomplete = W('2026-05-04', '07:00', 30, [[BENCH, [set(60, 5, false)]]])
+    const warmupOnly = W('2026-05-05', '07:00', 30, [[BENCH, [{ w: 40, r: 8, done: true, phase: 'warmup' }]]])
+    const st = S([incomplete, warmupOnly])
+    // The session type still reads the finished warm-up row; Wrapped asks for finished work on top.
+    expect(sessionType(incomplete)).toBe('other_workout')
+    expect(sessionType(warmupOnly)).toBe('strength_training')
+    expect(isWrappedWorkout(warmupOnly)).toBe(false)
+    expect(wrappedWorkoutsOfYear(st, 2026)).toEqual([])
+    expect(yearStats(st, 2026)).toBeNull()
+    // One finished work set beside the warm-up makes the session count.
+    const both = W('2026-05-06', '07:00', 30, [[BENCH, [{ w: 40, r: 8, done: true, phase: 'warmup' }, set(60, 5)]]])
+    expect(isWrappedWorkout(both)).toBe(true)
+    expect(yearStats(S([both]), 2026).sets).toBe(1)
+  })
+
+  it('needs the completed strength work on the strength entry itself', () => {
+    // The finished squat warm-up makes the session read as strength; the cardio entry holds the work.
+    const stray = W('2026-05-07', '07:00', 40, [
+      [SQUAT, [{ w: 40, r: 8, done: true, phase: 'warmup' }]],
+      [CARDIO, [{ min: 20, done: true }]],
+    ])
+    expect(sessionType(stray)).toBe('strength_training')
+    expect(isWrappedWorkout(stray)).toBe(false)
+    expect(hasWrappedYear(S([stray]), 2026)).toBe(false)
+    // A strength entry with completed work still carries a mixed session.
+    const mixed = W('2026-05-08', '07:00', 40, [
+      [SQUAT, [set(60, 5)]],
+      [CARDIO, [{ min: 20, done: true }]],
+    ])
+    expect(isWrappedWorkout(mixed)).toBe(true)
+  })
+
+  it('counts the real sets of an entry that also holds null or malformed rows', () => {
+    const messy = W('2026-06-01', '07:00', 45, [[BENCH, [null, 'oops', 7, [], set(60, 5), set(60, 5)]]])
+    const st = S([messy])
+    expect(sessionType(messy)).toBe('strength_training')
+    // The stray rows are skipped, not thrown on: the two completed sets are the year's work.
+    expect(yearStats(st, 2026).sets).toBe(2)
+    expect(yearStats(st, 2026).volume).toBe(600)
+  })
+
+  it('does not let a stray row turn a cardio entry into strength work', () => {
+    // A custom exercise with no target and no catalogue entry is read by its mode. The malformed
+    // row carries no evidence, so it is dropped before the mode is inferred: with it, the row used
+    // to be read as reps and the entry as mixed, and a mixed custom entry counts as strength.
+    const entry = { id: 'custom-9', target: {}, sets: [{ min: 10, done: true }, null] }
+    const w = { id: 'stray', d: '2026-07-01', start: Date.parse('2026-07-01T10:00:00Z'), entries: [entry] }
+    expect(sessionType(w)).toBe('other_workout')
+    expect(hasWrappedYear(S([w]), 2026)).toBe(false)
+    // The same entry with a real rep row beside it is still mixed, and a mixed one counts.
+    expect(sessionType({ ...w, entries: [{ ...entry, sets: [{ min: 10, done: true }, set(40, 8)] }] })).toBe('strength_training')
+  })
+
+  it('classifies a mixed category-less entry by the rows that are finished', () => {
+    // The entry type still follows the mixed modes, but Wrapped asks for completed strength work.
+    // An open rep row cannot turn a finished cardio row into a strength year.
+    const entry = { id: 'custom-9', target: {}, sets: [{ min: 10, done: true }, set(40, 8, false)] }
+    const w = { id: 'mixed-open', d: '2026-07-02', start: Date.parse('2026-07-02T10:00:00Z'), entries: [entry] }
+    expect(sessionType(w)).toBe('strength_training')
+    expect(isWrappedWorkout(w)).toBe(false)
+    expect(hasWrappedYear(S([w]), 2026)).toBe(false)
+    // The same entry with the rep row finished holds the strength work it counts.
+    expect(isWrappedWorkout({ ...w, entries: [{ ...entry, sets: [{ min: 10, done: true }, set(40, 8)] }] })).toBe(true)
   })
 })
 
@@ -276,5 +414,43 @@ describe('the phone’s December notification: once a year', () => {
   })
   it('is taken back when switched off', () => {
     expect(notificationPlan({ ...st, wrappedNotify: false }, nov, { granted: true }).action).toBe('cancel')
+  })
+  it('is taken back when the year loses its last strength workout, with or without permission', () => {
+    const walk = W('2026-03-11', '08:00', 20, [[CARDIO, [{ min: 20, speed: 5, done: true }]]])
+    const pending = { ...S([walk]), wrapped: { phone: 2026 } }
+    expect(notificationPlan(pending, nov, { granted: true }).action).toBe('cancel')
+    expect(notificationPlan(pending, nov, { granted: false }).action).toBe('cancel')
+    expect(notificationPlan({ ...st, wrapped: { phone: 2026 } }, nov, { granted: true }).action).toBe('schedule')
+    expect(notificationPlan({ ...st, wrapped: { phone: 2025 } }, nov, { granted: true }).action).toBe('schedule')
+  })
+  it('tracks one claim per phone and rolls the newest year into the shared marker', () => {
+    expect(wrappedPhonesOf({ wrappedPhones: { 'device-a': 2026, 'device-b': 2025, 'device-c': '2026', 'device-d': null } }))
+      .toEqual({ 'device-a': 2026, 'device-b': 2025 })
+    expect(wrappedPhonesOf({ wrappedPhones: [] })).toEqual({})
+    expect(wrappedPhonesOf({})).toEqual({})
+    expect(wrappedPhoneYear({ 'device-a': 2026, 'device-b': 2024 })).toBe(2026)
+    expect(wrappedPhoneYear({ 'device-a': 2025 })).toBe(2025)
+    expect(wrappedPhoneYear({})).toBeNull()
+  })
+  it('is taken back when a phone claim still holds the year after the last strength workout goes', () => {
+    const walk = W('2026-03-11', '08:00', 20, [[CARDIO, [{ min: 20, speed: 5, done: true }]]])
+    const pending = { ...S([walk]), wrapped: { phone: null }, wrappedPhones: { 'device-b': 2026 } }
+    expect(notificationPlan(pending, nov, { granted: true }).action).toBe('cancel')
+    expect(notificationPlan(pending, new Date(2026, 11, 2, 9), { granted: true }).action).toBe('cancel')
+    expect(notificationPlan({ ...pending, wrappedPhones: {} }, nov, { granted: true }).action).toBe('none')
+  })
+  it('stops planning a pending alert after Dec 1 18:00 when the year still has no strength workout', () => {
+    const pending = { ...S([]), wrapped: { phone: 2026 } }
+    expect(notificationPlan(pending, new Date(2026, 11, 2, 9), { granted: true }).action).toBe('cancel')
+    expect(notificationPlan({ ...S([]), wrapped: { phone: null } }, nov, { granted: true }).action).toBe('none')
+  })
+  it('keeps naming a reminder year after the cutoff, only while the season has a Wrapped workout', () => {
+    expect(reminderYear(st, nov)).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 11, 1, 18, 0))).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 11, 20))).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 8, 1))).toBeNull()
+    expect(reminderYear({ ...st, wrappedNotify: false }, nov)).toBeNull()
+    expect(reminderYear(S([]), nov)).toBeNull()
+    expect(reminderYear(st, new Date(2027, 0, 5))).toBeNull()
   })
 })

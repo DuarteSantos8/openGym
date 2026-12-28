@@ -42,7 +42,7 @@ describe('tour sandbox', () => {
     expect(useStore.getState().tourSandbox).toBe(true)
     expect(useStore.getState().S.active.tour).toBe(true)
     // the screens edit it like any session: ticking a set, renaming, finishing
-    useStore.getState().update(s => { s.active.name = 'Renamed'; s.workouts.push({ id: 'w-tour', d: '2026-10-26', entries: [] }) })
+    expect(useStore.getState().update(s => { s.active.name = 'Renamed'; s.workouts.push({ id: 'w-tour', d: '2026-10-26', entries: [] }) })).toBe(false)
     await useStore.getState().pushState()
     await useStore.getState().pullState()
 

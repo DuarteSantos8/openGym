@@ -5,10 +5,11 @@
  * It is an ES module rather than JSON on purpose: bare node needs createRequire for JSON, Vite
  * needs an import attribute, and this file has to load under both without either knowing.
  */
-import { EXERCISES, TIER_STARTS } from './library-data.js';
+import { EXERCISES, TIER_STARTS, EXALIAS as EXALIAS_RAW } from './library-data.js';
 
 export const LIBRARY = EXERCISES;
 export const LIB_BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
+export const EXALIAS = EXALIAS_RAW;
 // The catalogue's order in tiers (scripts/build-coach-assets.mjs): the classic exercises, then
 // the newer lifts, then stretches, mobility, yoga and the like. 0 / 1 / 2.
 const TIER_OF = new Map(LIBRARY.map((e, i) => [e.id, i < (TIER_STARTS?.[0] ?? Infinity) ? 0 : i < (TIER_STARTS?.[1] ?? Infinity) ? 1 : 2]));

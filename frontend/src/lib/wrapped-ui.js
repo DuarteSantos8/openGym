@@ -7,8 +7,10 @@ const YM = /^\d{4}-\d{2}$/
 export const useWrappedUI = create(set => ({
   year: null,
   month: null,
-  open: year => set({ year: Number.isInteger(year) ? year : null, month: null }),
-  openMonth: ym => set({ month: YM.test(String(ym)) ? ym : null, year: null }),
+  // Every open bumps this so a request waiting on adoption can tell a newer story replaced it.
+  opens: 0,
+  open: year => set(s => ({ year: Number.isInteger(year) ? year : null, month: null, opens: s.opens + 1 })),
+  openMonth: ym => set(s => ({ month: YM.test(String(ym)) ? ym : null, year: null, opens: s.opens + 1 })),
   close: () => set({ year: null, month: null }),
 }))
 export const openWrapped = year => useWrappedUI.getState().open(year)

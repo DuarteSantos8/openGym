@@ -534,7 +534,8 @@ export const useStore = create((set, get) => {
      `pending`: a change is owed and the last attempt did not land. `lastSynced`: when this device
      and the server last held the same copy. `lastError`: { status, code } of the failure behind
      'auth', 'offline' or 'error' (status 0 without an HTTP answer). `server`: the base URL this
-     device syncs with, or null on a phone that has none. */
+     device syncs with, or null on a phone that has none. `adopting`: a sign-in's adoption is
+     still running, even after the hold closed, so what it may restore is not decided yet. */
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
   const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
@@ -598,6 +599,8 @@ export const useStore = create((set, get) => {
     pushAgain = false
     pulling = null
     adopting = null
+    // An adoption still running for the old session must not leave the screens waiting.
+    setSync({ adopting: false })
   }
   // The session of the account and server this device syncs with now. Every way to another
   // account starts one on its own (newSession: setUser, the owner changing in another tab, a new
@@ -719,9 +722,11 @@ export const useStore = create((set, get) => {
     if (hasData(S)) keepAside(S, t('This device, before signing in'), staleUid).catch(() => {})
     return true
   }
+  // Returns whether the copy reached storage, so a caller that must retry a removal can tell.
   const persist = (S, push = true, stamp = true) => {
-    if (sandbox) { set({ S }); return }
-    if (refuseStale(S)) return
+    // The tour's copy never reaches storage: a caller retrying a write cannot treat it as saved.
+    if (sandbox) { set({ S }); return false }
+    if (refuseStale(S)) return false
     const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
     const joined = joinSaved(S, get()?.S)
     if (joined) S = joined
@@ -783,10 +788,11 @@ export const useStore = create((set, get) => {
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
-      if (!get().ready) { pushPending = true; return }
+      if (!get().ready) { pushPending = true; return saved }
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
+    return saved
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
@@ -917,7 +923,7 @@ export const useStore = create((set, get) => {
         r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
       }
       // Answered for an account or a server this device has left: none of it is this copy's.
-      if (!isCurrent(tok)) return
+      if (!isCurrent(tok)) return false
       // A server from before revisions answers without one — then there is nothing to hold the
       // next push to, and the marker must not pretend otherwise.
       if (r.rev == null) dropSync()
@@ -932,9 +938,10 @@ export const useStore = create((set, get) => {
         offlineChanges = false
         import('./useUI.js').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
       }
+      return true
     } catch (e) {
       // Nor is a refusal: above all, a 409's server copy is that account's, never merged here.
-      if (!isCurrent(tok)) return
+      if (!isCurrent(tok)) return false
       if (e.status === 409 && e.data && attempt < 2) {
         // Another device wrote since this one last read. The server sent its document along;
         // merge and push once more against that revision. A second refusal in a row leaves the
@@ -963,6 +970,7 @@ export const useStore = create((set, get) => {
           .then(({ useUI }) => useUI.getState().toast(t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.')))
           .catch(() => {})
       }
+      return false
     }
   }
 
@@ -1126,6 +1134,40 @@ export const useStore = create((set, get) => {
     await get().pushState()   // never throws — an owed copy stays owed when it does not land
     while (pushing) await pushing
     await settleMedia(get().S)
+  }
+
+  // The phone's December notification is account-owned, so signing out takes it and this phone's
+  // claim back while the session can still push that change. Best effort: a sign-out never fails
+  // because the alarm or the network did.
+  const releaseWrapped = async () => {
+    if (!MOBILE) return false
+    try {
+      const { releaseWrappedNotification } = await import('../lib/wrapped-notify.js')
+      return await releaseWrappedNotification(get().update)
+    } catch (e) { return false /* the next sync can still take back what is left */ }
+  }
+  // The release record is durable work until the server accepted the profile that removed the
+  // claim. Only call this after that acknowledgement (or when the account itself is gone).
+  const ackWrapped = async () => {
+    if (!MOBILE) return
+    try {
+      const { ackWrappedNotificationRelease } = await import('../lib/wrapped-notify.js')
+      ackWrappedNotificationRelease()
+    } catch (e) { /* a leftover record is reconciled by the next sync */ }
+  }
+  // A "sign out everywhere" that the server refused left this account signed in; put the exact
+  // alarm the release took back and its claim back, even after the cutoff.
+  const restoreWrapped = async () => {
+    if (!MOBILE) return
+    try {
+      const mod = await import('../lib/wrapped-notify.js')
+      const restored = await mod.restoreWrappedNotification(get().update)
+      // With no released alarm to put back, let the ordinary plan restore what it can before the
+      // cutoff, without creating one for a delivered reminder after it. A failed rollback keeps
+      // its release record and does not trigger a second path that could clear it.
+      if (restored == null) await mod.syncWrappedNotification(get().update)
+      await get().pushState()
+    } catch (e) { /* the next sync can still plan it */ }
   }
 
   // Forget where this device stood with the server — a different account, a sign-out. The copy
@@ -1556,7 +1598,7 @@ export const useStore = create((set, get) => {
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold, adopting: false }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -1610,8 +1652,9 @@ export const useStore = create((set, get) => {
       set({ coachLocal: coachDeviceSettings(await saveCoachDevice(patch)) })
     },
 
-    // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
-    // touched carries the time of it, for a conflict to keep the version edited last.
+    // Mutate a draft of S via producer fn, then persist + schedule sync. Returns whether the copy
+    // reached storage. Every routine the change touched carries the time of it, for a conflict to
+    // keep the version edited last.
     // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
     // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
@@ -1640,7 +1683,7 @@ export const useStore = create((set, get) => {
       // (lib/sync-merge.js stampChange).
       S._ts = stampChange(prev, S, now)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
-      persist(S, push)
+      const saved = persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
       // finishing wrote went before the finish screen's pictures (autoBackupNow). Not a removal,
       // nor a workout deleted: the day's copy then still holds what was taken off, as a backup should.
@@ -1648,6 +1691,7 @@ export const useStore = create((set, get) => {
         clearTimeout(backupTm)
         backupTm = setTimeout(() => { backupTm = null; get().autoBackupNow() }, AUTO_BACKUP_SOON_MS)
       }
+      return saved
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by
@@ -1918,15 +1962,21 @@ export const useStore = create((set, get) => {
 
     // One PUT at a time: a push asked for while one is in flight runs after it (once, however
     // many asked), and the promise returned covers that follow-up too, so a caller that awaits
-    // before signing out knows the last change is on the server.
+    // before signing out knows the last change is on the server. Resolves true only when the
+    // latest copy this call asked for reached the server.
     async pushState() {
-      if (!get().user) return
-      if (sandbox) { sandbox.owesPush = true; return }
+      if (!get().user) return false
+      if (sandbox) { sandbox.owesPush = true; return false }
       clearTimeout(pushTm)
       pushTm = null
-      if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
+      if (adoptHold) return false   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
-      if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
+      if (pushing) {
+        pushAgain = true
+        // The push that is running belongs to the session that asked for it. If another account
+        // took the store before it settled, this caller must not adopt the new session's push.
+        return pushing.then(() => (tok === syncSession ? pushing : false))
+      }
       pushing = doPush(tok).finally(() => {
         // A session started since has let go of this push already (newSession), and its own
         // push in flight, if any, is not this one's to clear or to follow up.
@@ -2084,13 +2134,18 @@ export const useStore = create((set, get) => {
       const tok = currentSession()   // first: a session another account left drops its adoption
       if (adopting) return adopting
       setHold(true)
+      setSync({ adopting: true })
       // Whatever throws on the way (the server, the question itself): a sign-in that marked it
       // stays held, and the next check or "Sync now" runs it again; a bare call has nothing to
       // hold for and lets go.
       adopting = runAdopt(ask, opts, tok)
         .then(r => { if (isCurrent(tok)) claimSaved(); return r })
         .catch(e => { if (isCurrent(tok) && !adoptOwed()) releaseAdopt(); throw e })
-        .finally(() => { if (tok === syncSession) adopting = null })
+        .finally(() => {
+          if (tok !== syncSession) return
+          adopting = null
+          setSync({ adopting: false })
+        })
       return adopting
     },
     // The adoption a sign-in still owes — the app was closed with its question open, or the server
@@ -2124,6 +2179,11 @@ export const useStore = create((set, get) => {
       await stopTimers()
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
+      if (MOBILE) {
+        const released = await releaseWrapped()
+        const pushed = await get().pushState()   // the claim leaves the account while the session is still valid
+        if (released && pushed) await ackWrapped()
+      }
       // The device is signed out either way. A request that did not get through leaves the cookie
       // behind, still valid, so the logout is owed until the server answers it (see boot).
       let out = null
@@ -2194,7 +2254,20 @@ export const useStore = create((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await api('/api/logout/all', { method: 'POST', body: '{}' })
+      let released = false
+      let wrappedPushed = false
+      if (MOBILE) {
+        released = await releaseWrapped()
+        wrappedPushed = await get().pushState()   // the claim leaves the account while the session is still valid
+      }
+      try {
+        await api('/api/logout/all', { method: 'POST', body: '{}' })
+      } catch (e) {
+        await restoreWrapped()
+        throw e
+      }
+      // The rollback window is closed: only now may the sign-out release be acknowledged.
+      if (MOBILE && released && wrappedPushed) await ackWrapped()
       await dropPush()   // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -2213,6 +2286,8 @@ export const useStore = create((set, get) => {
       const uid = get().user?.id
       await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
       await stopTimers()
+      await releaseWrapped()   // no account remains to push to; take the phone's alarm back locally
+      await ackWrapped()       // the account is gone, so no server claim can be left behind
       const all = await readStashes()
       const key = stashKey(serverBase(), uid)
       if (all[key]) { delete all[key]; await writeStashes(all) }

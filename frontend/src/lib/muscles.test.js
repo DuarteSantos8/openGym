@@ -57,6 +57,15 @@ describe('multi-muscle exercise metadata', () => {
       sets: [{ done: true }]
     }] }])).toEqual({ chest: 1, triceps: 1 })
   })
+
+  it('ignores null and malformed entries while loading the valid work in the session', () => {
+    expect(loadOfWorkouts([{
+      entries: [null, 'garbage', { id: 'deleted-custom', sets: null }, {
+        id: 'deleted-custom', muscleGroups: ['chest', 'chest', 'triceps'], sets: [{ done: true }]
+      }, { id: '0025', sets: 'oops' }]
+    }])).toEqual({ chest: 1, triceps: 1 })
+    expect(loadOfWorkouts([{ entries: null }, null])).toEqual({})
+  })
 })
 
 describe('explicit muscle weights', () => {

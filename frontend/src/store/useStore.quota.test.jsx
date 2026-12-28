@@ -53,6 +53,17 @@ beforeEach(() => {
 afterEach(() => { localStorage.clear() })
 
 describe('a full storage never lets the marker run ahead of the saved copy', () => {
+  it('reports whether an update reached storage', async () => {
+    const m = await openApp()
+    const update = m.useStore.getState().update
+    expect(update(s => { s.restSec = 45 }, false)).toBe(true)
+    full = true
+    expect(update(s => { s.restSec = 50 }, false)).toBe(false)
+    full = false
+    expect(update(s => { s.restSec = 55 }, false)).toBe(true)
+    expect(m.useStore.getState().S.restSec).toBe(55)
+  })
+
   it('a restart after a pull that could not be saved merges, and the other device\'s workouts stay', async () => {
     let m = await openApp()
     const DEF = m.DEF

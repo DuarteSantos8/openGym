@@ -106,7 +106,9 @@ function typeOf(entries) {
 
 /** The type of a finished workout, from the exercises with something done in them. */
 export function sessionType(w) {
-  return typeOf((w?.entries || []).filter(e => (e.sets || []).some(hasCompletedWork)))
+  const entries = Array.isArray(w?.entries) ? w.entries : []
+  return typeOf(entries.filter(e => e && typeof e === 'object' && !Array.isArray(e)
+    && Array.isArray(e.sets) && e.sets.some(hasCompletedWork)))
 }
 
 /**

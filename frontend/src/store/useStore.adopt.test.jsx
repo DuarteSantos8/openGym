@@ -53,6 +53,38 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(r).toEqual({ adopted: true, added: false })
   })
 
+  it('flags an adoption in flight on sync until it settles', async () => {
+    signedIn(clone(guest))
+    let release
+    api.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    api.mockResolvedValueOnce({ ok: true, rev: 1 })
+    const run = useStore.getState().adoptProfile(async () => false)
+    await Promise.resolve()
+    expect(useStore.getState().sync.held).toBe(true)
+    expect(useStore.getState().sync.adopting).toBe(true)
+    release({ state: null, rev: 0 })
+    await run
+    expect(useStore.getState().sync.held).toBe(false)
+    expect(useStore.getState().sync.adopting).toBe(false)
+  })
+
+  it('clears the in-flight flag when the session changes under an adoption', async () => {
+    signedIn(clone(guest))
+    let release
+    api.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    const run = useStore.getState().adoptProfile(async () => false)
+    await Promise.resolve()
+    expect(useStore.getState().sync.adopting).toBe(true)
+    // Another account signs in while the first adoption is still waiting on the server.
+    useStore.getState().setUser({ id: 'user-2', name: 'Two' })
+    expect(useStore.getState().sync.adopting).toBe(false)
+    release({ state: clone(server), rev: 4 })
+    await run
+    expect(useStore.getState().sync.adopting).toBe(false)
+    // The stale adoption never wrote the first account's copy into the second one.
+    expect(useStore.getState().S.unit).toBe('kg')
+  })
+
   it('adds the device\'s entries to the profile when asked to, keeping the profile\'s settings and plan', async () => {
     signedIn(clone(guest))
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
