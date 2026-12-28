@@ -221,6 +221,13 @@ describe('a token that reads Plans but not Workouts', () => {
     expect('2026-12-15' in s.doc.dayPlan).toBe(false)
   })
 
+  test('set_coach_week replacing a week gives no sessions_left it cannot count', async () => {
+    const { env, fetchImpl } = stub(plansOnly({ queue: running }))
+    const r = await setCoachWeekTool.handler({ sessions: ['r1'], replace: true }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: true, replaced: { label: 'W1', rotation: false } })
+    expect('sessions_left' in r.replaced).toBe(false)
+  })
+
   test('set_coach_week and set_week_plan say the history was not readable', async () => {
     const coach = stub(plansOnly())
     expect(await setCoachWeekTool.handler({ sessions: ['r1'] }, { env: coach.env, fetchImpl: coach.fetchImpl })).toMatchObject({ saved: true, history: 'not_readable' })
@@ -359,6 +366,15 @@ describe('set_week_plan', () => {
     const { s, env, fetchImpl } = stub(doc({ workouts: [done], queue: { ids: ['r1'], since: NOW - 86400000, startsOn: '2026-12-07', label: 'W0' } }))
     const r = await setWeekPlanTool.handler({ days: { monday: ['r2'] } }, { env, fetchImpl })
     expect(r.problems[0]).toMatchObject({ field: 'days', problem: expect.stringMatching(/finished.*set_coach_week with end: true/) })
+    expect(s.puts).toHaveLength(0)
+  })
+
+  test('under a finished coach week with Rotation chosen, the refusal says Use Fixed Week is needed too', async () => {
+    const done = { id: 'w1', d: '2026-12-07', start: NOW - 86400000 + 1000, end: NOW - 86400000 + 3600000, name: 'Push', routineId: 'r1', entries: [] }
+    const { s, env, fetchImpl } = stub(doc({ scheduleMode: 'rotation', workouts: [done], queue: { ids: ['r1'], since: NOW - 86400000, startsOn: '2026-12-07', label: 'W0' } }))
+    const r = await setWeekPlanTool.handler({ days: { monday: ['r2'] } }, { env, fetchImpl })
+    expect(r.problems[0].problem).toMatch(/end: true.*Use Fixed Week/)
+    expect(r.problems[0].problem).not.toMatch(/puts the weekly plan back/)
     expect(s.puts).toHaveLength(0)
   })
 

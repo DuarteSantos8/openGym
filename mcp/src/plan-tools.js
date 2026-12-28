@@ -118,7 +118,9 @@ export function setCoachWeek(S, p, now, today) {
   // never stores `active` (api/server.js commitState drops it), so no read here ever holds one,
   // and a workout under way when the week is written does not count for it.
   S.queue = { ids: [...ids], since, startsOn, label: String(p.label ?? '').trim(), ...(startsOn === today ? { strict: true } : {}) }
-  return { replaced: cur ? { label: cur.label || '', rotation: !!cur.rotationId, sessions_left: left.length, cleared } : null, what: `coach week from ${startsOn} (${ids.length} sessions)` }
+  // Without the history every session reads as not done, so no count is given (as in the refusal above).
+  const leftOf = historyReadable(S) ? { sessions_left: left.length } : {}
+  return { replaced: cur ? { label: cur.label || '', rotation: !!cur.rotationId, ...leftOf, cleared } : null, what: `coach week from ${startsOn} (${ids.length} sessions)` }
 }
 
 export const setCoachWeekTool = {
@@ -195,7 +197,7 @@ export const setDayPlanTool = {
   name: 'set_day_plan',
   description: [
     'Change what one date holds, as the app\'s day sheet does, whatever the schedule (weekly plan, coach week or rotation): routine ids (list_routines) to train that day, several for a combined day; "rest" for a rest day; "clear" to go back to the plan.',
-    'Giving the routines the plan already has for that day clears the change. A coach-week session given a date is pinned to it: the week then runs its other sessions on the other days.',
+    'Giving the routines the plan already has for that day clears the change, except under a coach week with a token that cannot read workouts: it cannot tell which sessions are done, so the routines given are stored for that date. A coach-week session given a date is pinned to it: the week then runs its other sessions on the other days.',
     'Today or later, at most a year ahead. Read get_week_plan first and pass its revision as expected_revision; dry_run: true shows the day without saving.',
   ].join(' '),
   schema: {
@@ -221,7 +223,10 @@ export function setWeekPlan(S, p, today) {
     // A planner's week that is through still holds the schedule until it is ended.
     const cur = queueOf(R)
     const through = cur && !cur.rotationId && historyReadable(S) && !queueRemaining(R, today).length
-    return problem('days', 'This profile trains by a coach week or a rotation, which has no weekdays, so nothing was changed. Change the week with set_coach_week, or one date with set_day_plan.' + (through ? ' The coach week is finished: set_coach_week with end: true, once the user agrees, puts the weekly plan back in charge.' : ''))
+    // Ending a week keeps the profile's "How you train" choice (stopPass): with Rotation chosen,
+    // the weekly plan is back in charge only once the user picks Use Fixed Week in Plan.
+    const after = R?.scheduleMode === 'rotation' ? ' ends it; the weekly plan is back in charge once the user also picks Use Fixed Week in Plan.' : ' puts the weekly plan back in charge.'
+    return problem('days', 'This profile trains by a coach week or a rotation, which has no weekdays, so nothing was changed. Change the week with set_coach_week, or one date with set_day_plan.' + (through ? ' The coach week is finished: set_coach_week with end: true, once the user agrees,' + after : ''))
   }
   const given = isMap(p.days) ? p.days : {}
   // A misspelt weekday is refused with the rest of the call: saving the others would look done.
