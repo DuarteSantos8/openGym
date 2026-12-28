@@ -300,6 +300,14 @@ export const daysBetween = (a, b) => {
   const n = (Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000
   return isFinite(n) && n > 0 && n < 2 ? n : 0
 }
+/**
+ * The same, backwards too, for our own file: it writes the workout's day where it was done and the
+ * start and end on the exporting device's clock, which after a trip can be the day before or after.
+ */
+const dayOffset = (a, b) => {
+  const n = Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000)
+  return Math.abs(n) <= 2 ? n : 0
+}
 // A date only counts when it is one: a real calendar day (no 31 February, no month 13), not
 // before 1900 and not in the future. A day of slack covers a file written in a time zone
 // ahead of this one. Anything else is a broken cell, and filed as a workout it would sit
@@ -435,10 +443,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const name = cell(r, 'exercise')
     let when = parseWhen(cell(r, dateCol), us)
     if (!name || !when) { skipped++; continue }
-    // Ours writes the day and the start apart, so a session that ran past midnight keeps its day.
+    // Ours writes the day and the start apart, so a session that ran past midnight keeps its day,
+    // and one from a trip keeps its moment.
     if (own && map.startTime !== undefined) {
       const st = parseWhen(cell(r, 'startTime'), us)
-      if (st && st.t != null) when = { d: when.d, t: st.t }
+      if (st && st.t != null) when = { d: when.d, t: st.t + dayOffset(when.d, st.d) * 86400000 }
     }
     const order = cell(r, 'setNo').toLowerCase()
     if (order === 'rest timer') continue
@@ -626,7 +635,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!day.note && keepNotes) day.note = workoutNote
     // The end is kept as time since the start day's midnight, so a session that runs past
     // midnight ends on the next day's clock plus 24 h rather than before it began.
-    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime'), us); if (e && e.t != null) day.end = e.t + daysBetween(when.d, e.d) * 86400000 }
+    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime'), us); if (e && e.t != null) day.end = e.t + (own ? dayOffset : daysBetween)(when.d, e.d) * 86400000 }
     else if ((map.workoutDuration !== undefined || map.workoutDurationSec !== undefined) && day.end == null) {
       const len = map.workoutDurationSec !== undefined
         ? num(cell(r, 'workoutDurationSec')) / 60
@@ -760,8 +769,16 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     // tag is not a superset (the same rule history.js's cleanupSg applies).
     entries.forEach((e, i) => { if (e.sg && entries[i - 1]?.sg !== e.sg && entries[i + 1]?.sg !== e.sg) delete e.sg })
     const base = new Date(d + 'T00:00:00').getTime()
-    const start = base + (day.start ?? 18 * 3600000)
-    const end = day.end != null ? base + day.end : start
+    // Our own file's times are clock times: read as such, not as hours since midnight, they hold on
+    // a day the clocks change.
+    const at = own ? t => {
+      const x = new Date(d + 'T12:00:00')
+      x.setDate(x.getDate() + Math.floor(t / 86400000))
+      const min = Math.floor((((t % 86400000) + 86400000) % 86400000) / 60000)
+      return x.setHours(Math.floor(min / 60), min % 60, 0, 0)
+    } : t => base + t
+    const start = at(day.start ?? 18 * 3600000)
+    const end = day.end != null ? at(day.end) : start
     const w = {
       id: importId('iw', JSON.stringify([source, d, start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
       routineId: null, name: day.name || 'Imported', entries, prs: [],

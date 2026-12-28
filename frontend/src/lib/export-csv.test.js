@@ -363,3 +363,25 @@ describe('per-side timed holds in the workout CSV', () => {
     expect(sets[1].sides).toBeUndefined()
   })
 })
+
+describe('a workout from another time zone', () => {
+  // Its day is the one where it was done; the exporting device's clock can be on the day before or after.
+  const back = (d, start, end) => parseWorkoutCSV(workoutsCSV(state({
+    workouts: [{ id: 't', d, start, end, name: 'Trip', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }],
+  })), { unit: 'kg' }).workouts[0]
+  it.each([
+    ['an evening further west', at('2026-03-10', 1, 30), at('2026-03-10', 2, 30)],
+    ['a morning further east', at('2026-03-08', 23, 30), at('2026-03-09', 0, 30)],
+    ['a morning further east, over before midnight here', at('2026-03-08', 21), at('2026-03-08', 22)],
+    ['past midnight at home', at('2026-03-09', 23, 30), at('2026-03-10', 0, 30)],
+  ])('%s keeps its day, start and length', (_, start, end) => {
+    expect(back('2026-03-09', start, end)).toMatchObject({ d: '2026-03-09', start, end })
+  })
+  // The days the clocks change in Europe and in New York; an ordinary day in other zones.
+  it.each(['2026-03-29', '2026-10-25', '2026-03-08', '2026-11-01'])('holds around a clock change on %s', d => {
+    const next = d.slice(0, 8) + String(+d.slice(8) + 1).padStart(2, '0')
+    for (const [day, s, e] of [[d, at(d, 18), at(d, 19)], [d, at(next, 5), at(next, 6)], [next, at(d, 18), at(d, 19)]]) {
+      expect(back(day, s, e)).toMatchObject({ d: day, start: s, end: e })
+    }
+  })
+})
