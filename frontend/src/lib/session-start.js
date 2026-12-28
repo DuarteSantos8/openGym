@@ -14,6 +14,7 @@ import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
 import { todayISO } from './format.ts'
+import { emomSets } from './circuit.js'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
 import { targetsFor, withSessionTarget } from './session-targets.js'
@@ -106,11 +107,21 @@ function carriedWarmups(st, cfg, routine, noProg) {
  * then opens exactly as typed, and what it left alone as the routine would open it.
  */
 export function buildPlannedEntry(stored, cfg, routine, { noProg = false, own } = {}) {
+  cfg = onEmom(cfg, routine)
+  if (own) own = onEmom(own, routine)
   if (own === undefined) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg }))
   const { typed, changed } = dayDiff(own, cfg, routine, profileRule(stored))
   // Nothing about its numbers changed: the routine's own exercise, built as on any other day.
   if (own && !changed) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg }))
   return inExUnit(stored, cfg, own, (st, c, o) => planEntry(st, c, routine, { noProg, own: o, typed }))
+}
+
+// In an EMOM the clock decides how many sets each exercise gets (lib/circuit.js), so they are counted
+// from the group as it is now: a routine saved with the first one's sets on every exercise, or
+// reordered since, would ask for a set that never comes up, and the session would read as missed.
+function onEmom(cfg, routine) {
+  const sets = Array.isArray(cfg?.pyramid) && cfg.pyramid.length ? null : emomSets(routine?.ex, cfg, modeOf)
+  return sets == null || sets === cfg.sets ? cfg : { ...cfg, sets }
 }
 
 // What the prescription is asked about on an edited day: the routine's own numbers, so it answers
