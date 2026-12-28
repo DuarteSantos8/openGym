@@ -510,16 +510,23 @@ function baselineWhy(S: State, id: string | undefined): Why {
 // built with (`target.rowReps`), and the next one is read off that and what was lifted.
 // Without a `setsMax` above the base sets it is double progression with per-set aims.
 export const MAX_TRIPLE_SETS = 10
+// In a circuit, an EMOM or intervals the clock has the rounds (lib/circuit.js): a set added on top of
+// them is never offered, so the sets stay the plan's and the reps and the weight do the moving. An
+// AMRAP goes round until time is up, so there a set more can be done.
+export function setsOnClock(cfg: ExerciseCfg | null | undefined): boolean {
+  const circuit = cfg?.sgCircuit as { mode?: string } | null | undefined
+  return !!circuit && circuit.mode !== 'amrap'
+}
 export function tripleSetsOf(cfg: ExerciseCfg | null | undefined): { setsMin: number; setsMax: number } {
   const setsMin = Math.max(1, Math.round(Number(cfg?.sets)) || 1)
-  const setsMax = Math.max(setsMin, Math.min(MAX_TRIPLE_SETS, Math.round(Number(cfg?.setsMax)) || setsMin))
+  const setsMax = setsOnClock(cfg) ? setsMin : Math.max(setsMin, Math.min(MAX_TRIPLE_SETS, Math.round(Number(cfg?.setsMax)) || setsMin))
   return { setsMin, setsMax }
 }
 // The per-set aim a session was asked for. A session from before triple (or a policy switch with
 // no plan stamped to tell) has only its flat target: that many sets at those reps.
-function tripleRowsOf(session: SessionRead | null | undefined, setsMin: number, setsMax: number, range: { reps: number; repsMin: number }): number[] {
+function tripleRowsOf(session: SessionRead | null | undefined, setsMin: number, setsMax: number, range: { reps: number; repsMin: number }, onClock: boolean): number[] {
   const own = session?.target?.rowReps
-  if (Array.isArray(own) && own.length) return own.map(r => Math.max(0, Number(r) || 0))
+  if (Array.isArray(own) && own.length) return (onClock ? own.slice(0, setsMax) : own).map(r => Math.max(0, Number(r) || 0))
   const n = Math.min(setsMax, Math.max(setsMin, session?.target?.sets || setsMin))
   const reps = Math.min(range.reps, Math.max(range.repsMin, session?.target?.reps || session?.goal || range.repsMin))
   return Array(n).fill(reps)
@@ -815,7 +822,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // that stamped its plan can say so — this plan, or it would have restarted above. An older
     // one's target may hold a set count from a plan cut since, and it would be kept for good.
     const planSets = Math.max(1, cfg.sets || 1)
-    const reached = last.planned ? Math.max(planSets, (last.target && last.target.sets) || 0) : planSets
+    const reached = last.planned && !setsOnClock(cfg) ? Math.max(planSets, (last.target && last.target.sets) || 0) : planSets
     const keep = reached > planSets ? { sets: reached } : {}
     if (!last.ok || rawGoal <= 0) return { policy, kind: 'hold', weight: 0, reps: goal || undefined, ...keep, why: ['Bodyweight: same target again until every set is clean.'] }
     // A ceiling turns "+1 rep forever" into a plan (issue #33). Past the top of the range the
@@ -826,7 +833,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       const sets = reached + 1
       const rawBottom = Math.max(1, Math.min(cfg.reps || top, top))
       const bottom = step > 1 ? Math.max(step, snapReps(rawBottom, step)) : rawBottom
-      if (sets <= MAX_BW_SETS) return { policy, kind: 'up', weight: 0, reps: bottom, sets, why: ['{0} reps in every set! Add a set and go back to {1}.', rawGoal, bottom] }
+      if (sets <= MAX_BW_SETS && !setsOnClock(cfg)) return { policy, kind: 'up', weight: 0, reps: bottom, sets, why: ['{0} reps in every set! Add a set and go back to {1}.', rawGoal, bottom] }
       // Out of sets worth adding: more volume is no longer the answer, load or a harder
       // variation is — and that is a decision for a person, not a policy.
       return { policy, kind: 'hold', weight: 0, reps: goal, ...keep, why: ['{0} sets of {1}. Time to add weight or try a harder variation.', sets - 1, goal] }
@@ -898,7 +905,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     const bottom = range3!.repsMin
     const { setsMin, setsMax } = sets3!
     const step = repStep(cfg)
-    const rows = tripleRowsOf(last, setsMin, setsMax, range3!).map(r => (step > 1 ? Math.max(bottom, Math.min(top, snapReps(r, step))) : r))
+    const rows = tripleRowsOf(last, setsMin, setsMax, range3!, setsOnClock(cfg)).map(r => (step > 1 ? Math.max(bottom, Math.min(top, snapReps(r, step))) : r))
     const out = (kind: Prescription['kind'], weight: number, next: number[], why: Why): Prescription => ({ policy, kind, weight, reps: next[0], sets: next.length, rowReps: next, why })
     if (stalls >= deloadAt) {
       // Back to the start of a cycle at a lighter load. Epley picks it: the estimated max from
