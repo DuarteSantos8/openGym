@@ -11,6 +11,7 @@ import { insertChronological, backfillStart } from './backfill.js'
 import { bestWeightForEntry, entryExcluded } from './history.ts'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
+import { isoOf } from './format.ts'
 import { deviceZone } from './finish-workout.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
 import type { ISODate, Millis, Workout } from '../types/model.ts'
@@ -59,6 +60,13 @@ export const startTimeOf = (w: (WorkoutKeyed & { tz?: string | null }) | null | 
   if (Number.isFinite(wall)) return new Date(wall).toISOString().slice(11, 16)
   const d = new Date(w?.start || 0)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+// The day it is now in `zone`: the last one a workout done there can be moved to. This device's day
+// without a zone, or with one it does not know.
+export const todayIn = (zone?: string | null, now: Millis = Date.now()): ISODate => {
+  const wall = zone ? wallClock(now, zone) : NaN
+  return Number.isFinite(wall) ? new Date(wall).toISOString().slice(0, 10) : isoOf(new Date(now))
 }
 
 // Which workout an edit is about. Ids are the identity everywhere else, but a legacy record
