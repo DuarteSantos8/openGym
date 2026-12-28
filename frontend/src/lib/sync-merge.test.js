@@ -1099,6 +1099,70 @@ describe('settings and plan days keep the change made last', () => {
     expect(mergeStates(mapCopy, legacyApp).wrapped).toEqual({ phone: null, opened: [2025] })
   })
 
+  it('migrates a scalar-only update from an old app that still carries a claims map', () => {
+    const start = base({ _ts: 100, wrapped: { phone: 2020, opened: [2025] }, wrappedPhones: { 'device-a': 2020 } })
+    const removed = clone(start)
+    removed.wrappedPhones = {}
+    removed.wrapped = { phone: null, opened: [2025] }
+    removed._ts = 200
+    stampEdits(start, removed, 200)
+    const oldApp = clone(removed)
+    oldApp.wrapped = { phone: 2026, opened: [2025] }
+    oldApp._ts = 300
+    stampEdits(removed, oldApp, 300)
+    for (const m of [mergeStates(removed, oldApp), mergeStates(oldApp, removed)]) {
+      expect(m.wrappedPhones).toEqual({ ':legacy': 2026 })
+      expect(m.wrapped).toEqual({ phone: 2026, opened: [2025] })
+    }
+    // A map with an older claim and no claim edits of its own keeps that claim beside the
+    // scalar-only year the old app added.
+    const withClaim = base({ _ts: 100, wrapped: { phone: 2024, opened: [2025] }, wrappedPhones: { 'device-b': 2024 } })
+    const legacy = clone(withClaim)
+    legacy.wrapped = { phone: 2026, opened: [2025] }
+    legacy._ts = 300
+    stampEdits(withClaim, legacy, 300)
+    for (const m of [mergeStates(withClaim, legacy), mergeStates(legacy, withClaim)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-b': 2024, ':legacy': 2026 })
+      expect(m.wrapped).toEqual({ phone: 2026, opened: [2025] })
+    }
+  })
+
+  it('migrates a scalar-only map update chosen by its wrapped edit stamp', () => {
+    const start = base({ _ts: 100, wrapped: { phone: 2020, opened: [2025] }, wrappedPhones: { 'device-a': 2020 } })
+    const currentMap = clone(start)
+    currentMap.wrappedPhones = {}
+    currentMap.wrapped = { phone: null, opened: [2025] }
+    currentMap._ts = 400
+    stampEdits(start, currentMap, 200)
+    const oldApp = clone(currentMap)
+    oldApp._ts = 200
+    oldApp.wrapped = { phone: 2026, opened: [2025] }
+    stampEdits(currentMap, oldApp, 300)
+    for (const m of [mergeStates(currentMap, oldApp), mergeStates(oldApp, currentMap)]) {
+      expect(m.wrappedPhones).toEqual({ ':legacy': 2026 })
+      expect(m.wrapped).toEqual({ phone: 2026, opened: [2025] })
+    }
+  })
+
+  it('does not migrate a scalar older than the map change in its source copy', () => {
+    const current = base({
+      _ts: 300, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: {},
+      edited: { wrapped: 100, 'wrappedPhones.device-a': 200 },
+    })
+    for (const m of [mergeStates(current, clone(current)), mergeStates(clone(current), current)]) {
+      expect(m.wrappedPhones).toEqual({})
+      expect(m.wrapped).toEqual({ phone: null, opened: [2025] })
+    }
+    const withClaim = base({
+      _ts: 300, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: { 'device-b': 2027 },
+      edited: { wrapped: 100, 'wrappedPhones.device-b': 200 },
+    })
+    for (const m of [mergeStates(withClaim, clone(withClaim)), mergeStates(clone(withClaim), withClaim)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-b': 2027 })
+      expect(m.wrapped).toEqual({ phone: 2027, opened: [2025] })
+    }
+  })
+
   it('a later change of the same day wins, a removal included', () => {
     const a = onA()
     const next = clone(a)

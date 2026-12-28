@@ -1971,7 +1971,12 @@ export const useStore = create((set, get) => {
       pushTm = null
       if (adoptHold) return false   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
-      if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
+      if (pushing) {
+        pushAgain = true
+        // The push that is running belongs to the session that asked for it. If another account
+        // took the store before it settled, this caller must not adopt the new session's push.
+        return pushing.then(() => (tok === syncSession ? pushing : false))
+      }
       pushing = doPush(tok).finally(() => {
         // A session started since has let go of this push already (newSession), and its own
         // push in flight, if any, is not this one's to clear or to follow up.

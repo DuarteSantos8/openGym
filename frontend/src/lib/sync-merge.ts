@@ -253,6 +253,15 @@ const newestClaimYear = (phones: Bag): number | null => {
 // The claims map key for a shared year an older profile cannot attribute to a phone, as
 // lib/wrapped-notify.js keeps it when a phone first claims its alarm.
 const LEGACY_CLAIM = ':legacy'
+// The latest stamp of any per-phone claim change in a copy (`edited.wrappedPhones.<phone>`).
+const latestClaimEdit = (S: SyncDoc): number => {
+  const ed: Stamps = isMap(S.edited) ? S.edited : {}
+  let at = 0
+  for (const [k, v] of Object.entries(ed)) {
+    if (k === 'wrappedPhones' || k.startsWith('wrappedPhones.')) at = Math.max(at, Number(v) || 0)
+  }
+  return at
+}
 
 // ---- The Coach's history (`coach.chat`, `coach.log`, `coach.snapshots`) -----------------------
 //
@@ -1003,17 +1012,21 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
     if (isMap(out.wrappedPhones)) {
       const claims = out.wrappedPhones
       const wrapped = isMap(out.wrapped) ? out.wrapped : {}
-      // A copy from an older app plans the alarm with only the scalar `wrapped.phone`, no claims
-      // map. When applyEdits keeps that value for a profile that does have a map, the scalar is a
-      // shared claim the map cannot name: keep it as `:legacy` before recomputing the marker, the
-      // way lib/wrapped-notify.js does when a phone first records its alarm. Only a source copy
-      // without a map migrates; from a copy that has one the map is authoritative and a stale
-      // scalar is cleared by the recompute below. A year already claimed under some other key is
-      // not duplicated. If `:legacy` already holds another year, the larger one stays (the same
+      // A copy from an older app plans the alarm with only the scalar `wrapped.phone`. It may have
+      // no claims map, or carry one without changing it; when applyEdits keeps that scalar, the
+      // year is a shared claim the map cannot name. Keep it as `:legacy` before recomputing the
+      // marker, the way lib/wrapped-notify.js does when a phone first records its alarm. A source
+      // without a map always migrates; a source with a map migrates only when its own `wrapped`
+      // stamp is newer than every claim edit there, so a newer map change keeps authority and a
+      // stale scalar is cleared by the recompute below. A year already claimed under another key
+      // is not duplicated. If `:legacy` already holds another year, the larger one stays (the same
       // newest-claim rule as newestClaimYear), so a valid newer claim is never downgraded.
       const source = editSources.wrapped || n
       const legacyYear = Number.isInteger(wrapped.phone) ? wrapped.phone as number : null
-      if (legacyYear != null && !isMap(source.wrappedPhones) && !Object.values(claims).includes(legacyYear)) {
+      const sourceMap = isMap(source.wrappedPhones)
+      const scalarStamp = Number(isMap(source.edited) ? source.edited.wrapped : 0) || 0
+      const scalarOnlyUpdate = scalarStamp > 0 && scalarStamp > latestClaimEdit(source)
+      if (legacyYear != null && (!sourceMap || scalarOnlyUpdate) && !Object.values(claims).includes(legacyYear)) {
         const held = claims[LEGACY_CLAIM]
         claims[LEGACY_CLAIM] = Number.isInteger(held) ? Math.max(held as number, legacyYear) : legacyYear
       }

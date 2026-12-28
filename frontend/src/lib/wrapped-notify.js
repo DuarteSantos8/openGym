@@ -59,6 +59,10 @@ const RELEASE_KEY = 'og_wrapped_release'
 // everywhere" rollback. The profile record stays durable until the server acknowledges it; this
 // keeps the notification's own details for the rollback after the 18:00 cutoff.
 let releasedNotification = null
+// Claims whose last profile write was refused: the copy is in memory with the claim, but a later
+// call that sees it already there must try storage again instead of treating it as saved.
+const pendingClaimSaves = new Map()
+const claimSaveKey = (owner, device, year) => `${owner}|${device ?? ''}|${year}`
 const ownerNow = () => useStore.getState().user?.id ?? null
 const validRelease = v => v && typeof v === 'object' && !Array.isArray(v)
   && (Number.isInteger(v.claimYear) || Number.isInteger(v.legacyYear))
@@ -144,9 +148,16 @@ async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
   const phone = wrappedOf(current).phone
   const wanted = device ? wrappedPhoneYear({ ...(claims || {}), [device]: year }) : year
   const dropsLegacy = !!claims && ownedLegacyYear != null && claims[LEGACY_CLAIM] === ownedLegacyYear
+  const pendingKey = claimSaveKey(owner, device, year)
   if (device
     ? claims && Object.hasOwn(claims, device) && claims[device] === year && phone === wanted && !dropsLegacy
-    : phone === year) return true
+    : phone === year) {
+    if (!pendingClaimSaves.has(pendingKey)) return true
+    const saved = await update(() => {})
+    if (saved === false) return false
+    pendingClaimSaves.delete(pendingKey)
+    return true
+  }
   const saved = await update(s => {
     const w = wrappedOf(s)
     if (device) {
@@ -163,7 +174,12 @@ async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
       s.wrapped = { ...w, phone: year }
     }
   })
-  return saved !== false
+  if (saved === false) {
+    pendingClaimSaves.set(pendingKey, true)
+    return false
+  }
+  pendingClaimSaves.delete(pendingKey)
+  return true
 }
 
 /**
@@ -246,6 +262,11 @@ async function recoverRelease(update, now) {
   const owner = ownerNow()
   const mine = ownReleases(owner)
   if (!mine.length) return false
+  // A sign-in adoption has not read the server copy yet: the claim this release is meant to
+  // remove may be on its way here. Keep the record as the marker; the next sync after the
+  // adoption settles can match it against the merged claim.
+  const syncState = useStore.getState().sync
+  if (syncState?.held || syncState?.adopting) return false
   const current = useStore.getState().S
   const claims = claimsOf(current)
   const claim = claimYearOf(current)

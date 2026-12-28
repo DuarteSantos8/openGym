@@ -68,7 +68,7 @@ const strength = { id: 's', d: '2026-03-10', start: 1, end: 2, entries: [{ id: '
 // The store as this module sees it: the profile through getState, the write through update, which
 // hands the profile itself the way the real one does. `updates()` counts the writes asked for.
 function makeStore(S) {
-  const store = { S, user: null, getState: () => ({ S: store.S, user: store.user }) }
+  const store = { S, user: null, sync: undefined, getState: () => ({ S: store.S, user: store.user, sync: store.sync }) }
   let updates = 0
   const update = fn => { updates += 1; fn(store.S); return true }
   cap.store = store
@@ -1374,7 +1374,7 @@ describe('releaseWrappedNotification', () => {
     expect(updates()).toBe(0)
   })
 
-  it('keeps the release record when the restored claim cannot be saved', async () => {
+  it('retries a restored claim whose profile write was refused before clearing the release', async () => {
     const at = new Date(2026, 11, 1, 18, 0, 0, 0)
     const now = new Date(2026, 11, 1, 18, 1, 0, 0)
     cap.pending = [NOTIFY_ID]
@@ -1386,7 +1386,12 @@ describe('releaseWrappedNotification', () => {
     }))
     m.store.user = { id: 'first' }
     let saves = 0
-    const update = fn => { saves += 1; m.update(fn); return saves === 1 }
+    let allowWrite = false
+    const update = fn => {
+      saves += 1
+      m.update(fn)
+      return saves === 1 || allowWrite
+    }
     // The release's profile write succeeds; the restored claim's write is refused.
     expect(await releaseWrappedNotification(update, now)).toBe(true)
     expect(cap.pending).toEqual([])
@@ -1394,7 +1399,34 @@ describe('releaseWrappedNotification', () => {
     expect(cap.pending).toEqual([NOTIFY_ID])
     expect(cap.scheduled).toHaveLength(1)
     expect(localStorage.getItem('og_wrapped_release')).not.toBeNull()
-    ackWrappedNotificationRelease()
+    // The claim is already in memory. The next attempt must retry storage instead of treating it
+    // as saved, and only then may the release record go.
+    const beforeRetry = saves
+    allowWrite = true
+    expect(await restoreWrappedNotification(update, now)).toBe(true)
+    expect(saves).toBe(beforeRetry + 1)
+    expect(localStorage.getItem('og_wrapped_release')).toBeNull()
+  })
+
+  it('keeps an interrupted-cancel release record while a sign-in adoption is open', async () => {
+    const now = new Date(2026, 11, 1, 18, 10)
+    const m = makeStore(state({ wrapped: { phone: null }, wrappedPhones: {} }))
+    m.store.user = { id: 'first' }
+    localStorage.setItem('og_wrapped_release', JSON.stringify([
+      { claimYear: 2026, legacyYear: null, ownAlarmGone: true, cancelled: true, owner: 'first', device: 'device-a' },
+    ]))
+    for (const open of [{ held: true }, { adopting: true }]) {
+      m.store.sync = open
+      expect(await syncWrappedNotification(m.update, now)).toBe('none')
+      expect(localStorage.getItem('og_wrapped_release')).not.toBeNull()
+      expect(m.updates()).toBe(0)
+    }
+    // The adoption has merged the server's claim: now recovery can match and remove it.
+    m.store.sync = { adopting: false }
+    m.store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    expect(await syncWrappedNotification(m.update, now)).toBe('none')
+    expect(m.store.S.wrappedPhones).toEqual({})
+    expect(m.store.S.wrapped.phone).toBeNull()
     expect(localStorage.getItem('og_wrapped_release')).toBeNull()
   })
 })

@@ -356,3 +356,25 @@ describe('one account, nothing switched: sync as before', () => {
     expect(marker().rev).toBe(6)
   })
 })
+
+describe('a coalesced push across an account switch', () => {
+  it('does not adopt the next account\'s push success', async () => {
+    asA()
+    useStore.getState().update(s => { s.restSec = 61 })
+    const first = useStore.getState().pushState()
+    await flush()
+    const putA = call('PUT')
+    const waiting = useStore.getState().pushState()   // A's coalesced caller while A's PUT is held
+    useStore.getState().setUser(B)
+    useStore.getState().update(s => { s.restSec = 62 })
+    const second = useStore.getState().pushState()
+    await flush()
+    const putB = pending().find(c => c.method === 'PUT' && c !== putA)
+    expect(putB).toBeTruthy()
+    answer(putB, { ok: true, rev: 41 })
+    expect(await second).toBe(true)
+    answer(putA, { ok: true, rev: 5 })
+    expect(await first).toBe(false)
+    expect(await waiting).toBe(false)
+  })
+})
