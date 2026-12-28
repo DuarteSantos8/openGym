@@ -1,5 +1,10 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "自定义跑走交替",
+  "Add run/walk intervals": "添加跑走间歇",
+  "Cool-down walk": "放松步行",
+  "Total time": "总时间",
+  "Each round ends with a walk.": "每轮都以步行结束。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,10 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "Власний режим бігу й ходьби",
+  "Add run/walk intervals": "Додати інтервали бігу й ходьби",
+  "Cool-down walk": "Ходьба для заминки",
+  "Total time": "Загальний час",
+  "Each round ends with a walk.": "Кожен раунд закінчується ходьбою.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

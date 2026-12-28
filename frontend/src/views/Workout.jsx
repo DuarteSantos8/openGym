@@ -34,7 +34,7 @@ import { filmSetSheet, SetVideoBadge, ActiveSetVideo } from '../components/SetVi
 import { setVideoOf, filmTarget } from '../lib/set-videos.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { supersetMeta } from '../lib/superset-meta.js'
-import { circuitOf } from '../lib/circuit.js'
+import { canLinkStations, circuitOf } from '../lib/circuit.js'
 import { circuitLine } from '../lib/circuit-copy.js'
 import CircuitCard from '../components/CircuitCard.jsx'
 import { useCircuit } from '../store/useCircuit.js'
@@ -1758,6 +1758,7 @@ function ActiveWorkout() {
   // The set-number menu's Remove and the swipe both go through deleteActiveSet, Undo and all.
   const removeSetAt = (idx, i, onFocusProgress) => deleteActiveSet(idx, i, { editing, onExerciseDone: k => exerciseDoneByRemoval(k, onFocusProgress) })
   const pairAt = (first, second) => update(s => {
+    if (!canLinkStations(s.active.entries[first], s.active.entries[second])) return
     if (focusMode) focusPointerEpoch.current++
     s.active.entries = pairAdjacent(s.active.entries, first, second)
   })
@@ -1765,8 +1766,9 @@ function ActiveWorkout() {
     if (focusMode) focusPointerEpoch.current++
     s.active.entries = unpairSuperset(s.active.entries, idx)
   })
-  const onPairPrev = !isSuperset && cur > 0 ? () => pairAt(cur - 1, cur) : null
-  const onPairNext = !isSuperset && cur < A.entries.length - 1 ? () => pairAt(cur, cur + 1) : null
+  const pairAction = i => canLinkStations(A.entries[i], A.entries[i + 1]) ? () => pairAt(i, i + 1) : null
+  const onPairPrev = isSuperset ? null : pairAction(cur - 1)
+  const onPairNext = isSuperset ? null : pairAction(cur)
   // `member`: the exercise ⋯ menu's move, which reorders a superset member inside its superset
   // (lib/active-workout-order.js moveActiveWorkoutEntry). The buttons below the exercise move the
   // whole unit. Both return the same index permutation, so everything below remaps the same way.
@@ -3005,8 +3007,8 @@ function ActiveWorkout() {
               </div>
             ) : (
               <ExerciseBlock entryIdx={u[0]} dense={dense} listed
-                onPairPrev={u[0] > 0 ? () => pairAt(u[0] - 1, u[0]) : null}
-                onPairNext={u[0] < A.entries.length - 1 ? () => pairAt(u[0], u[0] + 1) : null}
+                onPairPrev={pairAction(u[0] - 1)}
+                onPairNext={pairAction(u[0])}
                 {...blockProps(u[0])} />
             )}
             </div>
@@ -3042,8 +3044,8 @@ function ActiveWorkout() {
               </div>)}
             </div>
           ) : <ExerciseBlock entryIdx={adjacent[0]}
-            onPairPrev={adjacent[0] > 0 ? () => pairAt(adjacent[0] - 1, adjacent[0]) : null}
-            onPairNext={adjacent[0] < A.entries.length - 1 ? () => pairAt(adjacent[0], adjacent[0] + 1) : null}
+            onPairPrev={pairAction(adjacent[0] - 1)}
+            onPairNext={pairAction(adjacent[0])}
             {...blockProps(adjacent[0])} />
         }}>
       {focusMode ? (

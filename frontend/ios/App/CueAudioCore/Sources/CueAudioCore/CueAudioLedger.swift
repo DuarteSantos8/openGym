@@ -152,3 +152,14 @@ public struct CueAudioLedger {
         return min(60, max(3, secs))
     }
 }
+
+/// iOS keeps at most 64 pending notifications per app. Preserve the finish signal even
+/// when the schedule won't fit. Leaving the foreground again refills from the remaining cues.
+public enum CueNotificationBudget {
+    public static func select<T>(_ future: [T], otherPending: Int) -> [T] {
+        let slots = max(0, 64 - max(0, otherPending))
+        guard slots > 0, let finish = future.last else { return [] }
+        if future.count <= slots { return future }
+        return Array(future.prefix(slots - 1)) + [finish]
+    }
+}

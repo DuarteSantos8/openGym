@@ -1,5 +1,10 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "Vlastní běh a chůze",
+  "Add run/walk intervals": "Přidat intervaly běhu a chůze",
+  "Cool-down walk": "Chůze na zklidnění",
+  "Total time": "Celkový čas",
+  "Each round ends with a walk.": "Každé kolo končí chůzí.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

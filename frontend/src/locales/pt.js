@@ -1,5 +1,10 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "Corrida e caminhada personalizadas",
+  "Add run/walk intervals": "Adicionar intervalos de corrida e caminhada",
+  "Cool-down walk": "Caminhada de retorno à calma",
+  "Total time": "Tempo total",
+  "Each round ends with a walk.": "Cada ronda termina com uma caminhada.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treina dentro dos teus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

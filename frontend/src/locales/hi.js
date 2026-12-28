@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Custom run/walk": "अपनी पसंद से दौड़ और चाल",
+  "Add run/walk intervals": "दौड़ने और चलने के अंतराल जोड़ें",
+  "Cool-down walk": "कूल-डाउन के लिए चलें",
+  "Total time": "कुल समय",
+  "Each round ends with a walk.": "हर राउंड चलने के साथ खत्म होता है।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

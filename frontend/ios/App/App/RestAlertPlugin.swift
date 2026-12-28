@@ -36,9 +36,9 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     ]
 
     static let requestId = "opengym.rest"
-    /// Timed holds that run themselves (lib/auto-holds.js): the alerts after the rest's, each its own
-    /// notification. At most this many, and all of them taken back with the rest's.
-    static let maxCues = 16
+    /// 50 run/walk pairs plus warm-up and cool-down, matching lib/rest-alert.js.
+    static let maxCues = 102
+    private var booking = 0
     static let cueIds: [String] = (1...RestAlertPlugin.maxCues).map { "\(RestAlertPlugin.requestId).c\($0)" }
 
     /** One alert after the first: `dt` seconds after it. */
@@ -125,7 +125,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let given: [JSObject] = call.getArray("cues", JSObject.self) ?? []
         let cues: [Cue] = given.prefix(RestAlertPlugin.maxCues).compactMap { c in
             let raw = c["dt"]
-            guard let dt = (raw as? Double) ?? (raw as? NSNumber)?.doubleValue ?? (raw as? Int).map(Double.init), dt.isFinite, dt >= 0, dt < 86_400_000,
+            guard let dt = (raw as? Double) ?? (raw as? NSNumber)?.doubleValue ?? (raw as? Int).map(Double.init), dt.isFinite, dt >= 0, dt <= Double(RestAlertPlugin.maxCues) * 3_600_000,
                   let title = c["title"] as? String else { return nil }
             return Cue(dt: dt / 1000, title: title)
         }
@@ -514,7 +514,29 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         // The rest's own alert, then each of the chain's at its time after it (the ones still ahead).
         let alerts: [(String, Date, String)] = [(RestAlertPlugin.requestId, p.at, p.title)]
             + p.cues.enumerated().map { (RestAlertPlugin.cueIds[$0.offset], p.at.addingTimeInterval($0.element.dt), $0.element.title) }
-        for (id, at, title) in alerts where at > Date() {
+        booking &+= 1
+        let token = booking
+        // Keep the normal single alarm synchronous. For long chains, account for reminders
+        // already booked by other features. A pause or new workout invalidates late replies.
+        if alerts.count == 1 {
+            schedule(alerts, otherPending: 0)
+            return
+        }
+        UNUserNotificationCenter.current().getPendingNotificationRequests { [weak self] requests in
+            DispatchQueue.main.async {
+                guard let self = self, self.booking == token else { return }
+                let own = Set([RestAlertPlugin.requestId] + RestAlertPlugin.cueIds)
+                let other = requests.filter { !own.contains($0.identifier) }.count
+                self.schedule(alerts, otherPending: other)
+            }
+        }
+    }
+
+    private func schedule(_ alerts: [(String, Date, String)], otherPending: Int) {
+        guard let p = pending else { return }
+        let now = Date()
+        let future = alerts.filter { $0.1 > now }
+        for (id, at, title) in CueNotificationBudget.select(future, otherPending: otherPending) {
             let content = UNMutableNotificationContent()
             content.title = title
             if p.sound {
@@ -531,6 +553,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     }
 
     private func withdraw(_ ids: [String] = [RestAlertPlugin.requestId] + RestAlertPlugin.cueIds) {
+        booking &+= 1
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)

@@ -1,4 +1,9 @@
 export default {
+  "Custom run/walk": "自訂跑走交替",
+  "Add run/walk intervals": "新增跑走間歇",
+  "Cool-down walk": "緩和步行",
+  "Total time": "總時間",
+  "Each round ends with a walk.": "每一輪都以步行結束。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

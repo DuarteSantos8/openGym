@@ -480,3 +480,13 @@ describe('the Android rest end in a process the page never reached', () => {
     expect(java).toMatch(/lastSound = o\.optBoolean\("sound", lastSound\)/)
   })
 })
+
+it('iOS accepts the full custom interval chain before budgeting pending notifications', async () => {
+  const { buildRestAlert } = await import('./rest-alert.js')
+  const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
+  const cues = Array.from({ length: 103 }, (_, i) => ({ dt: (i + 1) * 3600000, title: 'Walk' }))
+  const limit = Number(swift.match(/static let maxCues = (\d+)/)?.[1])
+  expect(limit).toBe(102)
+  expect(buildRestAlert({ at: 2000, now: 1000, cues }).cues).toHaveLength(limit)
+  expect(swift).toContain('CueNotificationBudget.select(future, otherPending: otherPending)')
+})

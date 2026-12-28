@@ -3,7 +3,8 @@
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
+import { circuitOf, runWalkPlan } from './circuit.js'
+import { supersetUnits, buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
 import { dropGrid } from './plates.ts'
@@ -223,6 +224,18 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
     && stepped.some(s => !isWarmupRow(s) && s.r !== cfg.reps)
   // `planned` is what the routine asked for, kept apart from the target the prescription moved,
   // so the next session can tell an edited plan from a progressed one (nextPrescription).
+  // Interval durations come from the timer, even when other exercises use last session's rows.
+  if (cfg.sgCircuit?.program === 'runwalkCustom' && cfg.sg && modeOf(cfg) === 'cardio') {
+    const list = routine?.ex || []
+    const unit = supersetUnits(list).find(u => list[u[0]].sg === cfg.sg && u.some(i => list[i].id === cfg.id))
+    const c = circuitOf(list, unit)
+    if (c?.program === 'runwalkCustom') {
+      const { minutes } = runWalkPlan(c, cfg.id)
+      const timed = minutes.map((min, i) => ({ ...(sets[i] || sets.at(-1)), min, done: false }))
+      sets.splice(0, sets.length, ...timed)
+      target.sets = timed.length
+    }
+  }
   return { target, plan, sets, planned: plannedOf(cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
 }
 

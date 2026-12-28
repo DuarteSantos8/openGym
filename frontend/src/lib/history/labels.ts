@@ -38,6 +38,11 @@ const EXPLICIT_MODES: Set<string | undefined> = new Set(['reps', 'time', 'cardio
 export function setLabel(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit))
 }
+// Keep the familiar decimal minutes where exact, otherwise show the clock's seconds.
+function cardioDuration(min: number): string {
+  return Number.isInteger(min * 10) ? `${min} min` : fmtSec(min * 60)
+}
+
 function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   // The id is the caller's when the config does not carry one: a freestyle target is built
   // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
@@ -56,9 +61,9 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
-    return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+    return [cardioDuration(s.min || 0), fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
   }
-  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+  if (mode === 'cardio') return `${cardioDuration(s.min || 0)} @ ${fmtSpeed(s.speed || 0, speedUnit)}` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
   // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
   // the history, the text export and the set menu all read it from here.
   const fail = isFailureSet(s) ? ' ' + t('F') : ''
@@ -150,7 +155,7 @@ export function setsRepsOf(cfg: ExerciseCfg): string {
 function setsRepsText(cfg: ExerciseCfg): string {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min`
+  if (mode === 'cardio') return `${n} × ${cardioDuration(cfg.min || 20)}`
   if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}`
   if (mode === 'distance') return `${n} × ${fmtMetres(cfg.m || 20)}`
   if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid)
@@ -261,7 +266,7 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
+  if (mode === 'cardio') return `${n} × ${cardioDuration(cfg.min || 20)} @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.
   // "+" after the reps (or the time) when every set goes to failure, "(+)" when some do: the

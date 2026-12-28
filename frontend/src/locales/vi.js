@@ -1,5 +1,10 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Custom run/walk": "Chạy/đi bộ tùy chỉnh",
+  "Add run/walk intervals": "Thêm khoảng chạy và đi bộ",
+  "Cool-down walk": "Đi bộ thả lỏng",
+  "Total time": "Tổng thời gian",
+  "Each round ends with a walk.": "Mỗi vòng kết thúc bằng đi bộ.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Custom run/walk": "Corrida e caminhada personalizadas",
+  "Add run/walk intervals": "Adicionar intervalos de corrida e caminhada",
+  "Cool-down walk": "Caminhada de desaquecimento",
+  "Total time": "Tempo total",
+  "Each round ends with a walk.": "Cada rodada termina com uma caminhada.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

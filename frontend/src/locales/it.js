@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Custom run/walk": "Corsa e camminata personalizzate",
+  "Add run/walk intervals": "Aggiungi intervalli di corsa e camminata",
+  "Cool-down walk": "Camminata di defaticamento",
+  "Total time": "Tempo totale",
+  "Each round ends with a walk.": "Ogni giro termina camminando.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---
