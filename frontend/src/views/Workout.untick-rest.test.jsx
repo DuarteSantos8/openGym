@@ -288,3 +288,39 @@ it('keeps the rest with its set when the watch takes out or adds a set above it'
   tick(2)
   expect(timer()).toBeNull()
 }))
+
+it('stops the hold of a set the watch takes out, and leaves the next set alone', () => withWatch(send => {
+  mount([{ id: '0025', target: { sets: 3, mode: 'time', sec: 30 }, sets: ['a', 'b', 'c'].map(sid => ({ sec: 30, done: false, sid })) }])
+  act(() => host.querySelectorAll('.setgo')[0].click())
+  expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 0 } })
+  later(5)
+  send({ id: 'e1', type: 'removeSet', sid: 'a' })
+  expect(useUI.getState().work).toBeNull()
+  later(60)
+  expect(useStore.getState().S.active.entries[0].sets).toMatchObject([{ sid: 'b', sec: 30, done: false }, { sid: 'c', sec: 30, done: false }])
+  expect(timer()).toBeNull()
+}))
+
+it('keeps the hold with its set when the watch takes out a set above it', () => withWatch(send => {
+  mount([{ id: '0025', target: { sets: 3, mode: 'time', sec: 30 }, sets: ['a', 'b', 'c'].map(sid => ({ sec: 30, done: false, sid })) }])
+  act(() => host.querySelectorAll('.setgo')[1].click())
+  expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 1 } })
+  later(5)
+  send({ id: 'e1', type: 'removeSet', sid: 'a' })
+  expect(useUI.getState().work).toMatchObject({ owner: { idx: 0, i: 0 } })
+  later(30)
+  expect(doneOf(0)).toEqual([true, false])
+  expect(timer()).toMatchObject({ forIdx: 0, forSet: 0 })
+}))
+
+it('stops the rest of a set the watch takes out', () => withWatch(send => {
+  // With the setting off the rest outlives the untick, and an open set can go from the wrist.
+  mount([{ id: '0025', ...withIds(reps(3), ['a', 'b', 'c']) }], { untickStopsRest: false })
+  tick(0)
+  later(5)
+  tick(0)
+  expect(timer()).toMatchObject({ forIdx: 0, forSet: 0 })
+  send({ id: 'e1', type: 'removeSet', sid: 'a' })
+  expect(doneOf(0)).toEqual([false, false])
+  expect(timer()).toBeNull()
+}))

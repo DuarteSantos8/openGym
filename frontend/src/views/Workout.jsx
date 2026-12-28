@@ -1198,8 +1198,21 @@ const moveRowRefs = (idx, from, to) => mapRowRefs(idx, i => {
   const left = i > from ? i - 1 : i
   return left >= to ? left + 1 : left
 })
+// Stops the hold and the rest that belong to a row being removed (`gone(i)`): left running, they
+// would write to and tick the set that moves up into its place. Returns whether one was counting.
+const stopRowRefs = (idx, gone) => {
+  const ui = useUI.getState()
+  const at = i => i != null && gone(i)
+  let stopped = false
+  const holdHere = ui.work && ((holdAt && holdAt.idx === idx && at(holdAt.i)) || (ui.work.owner && ui.work.owner.idx === idx && at(ui.work.owner.i)))
+  if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
+  const rest = ui.timer
+  if (rest && rest.forIdx === idx && at(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  return stopped
+}
 /** A change the watch makes to the running workout (App.jsx, lib/watch-sync.ts `edit`). A set it adds
- *  or takes out moves the rows below, and a running rest or hold with them. Returns whether it changed. */
+ *  or takes out moves the rows below, and a running rest or hold with them; one that belongs to a set
+ *  it takes out stops. Returns whether it changed. */
 export function editFromWatch(fn) {
   const idsOf = () => (useStore.getState().S.active?.entries || []).map(e => (e.sets || []).map(x => x.sid))
   const before = idsOf()
@@ -1207,10 +1220,11 @@ export function editFromWatch(fn) {
   useStore.getState().update(s => { ok = !!fn(s) })
   if (!ok) return ok
   const after = idsOf()
-  before.forEach((ids, idx) => mapRowRefs(idx, i => {
-    const at = ids[i] ? after[idx]?.indexOf(ids[i]) : -1
-    return at >= 0 ? at : i
-  }))
+  before.forEach((ids, idx) => {
+    const now = i => ids[i] ? (after[idx] || []).indexOf(ids[i]) : i
+    stopRowRefs(idx, i => now(i) < 0)
+    mapRowRefs(idx, now)
+  })
   return ok
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
@@ -1234,12 +1248,7 @@ export function deleteActiveSet(idx, i, { editing = false, onExerciseDone } = {}
   // A timed per-side hold is an L row and an R row that read as one set: both go, and both come back.
   const [start, count] = setSpanAt(e.sets, i)
   if (!editing && e.sets.length <= count) { ui.toast(t('Keep at least one set, champ')); return false }
-  const inSpan = j => j != null && j >= start && j < start + count
-  let stopped = false
-  const holdHere = ui.work && ((holdAt && holdAt.idx === idx && inSpan(holdAt.i)) || (ui.work.owner && ui.work.owner.idx === idx && inSpan(ui.work.owner.i)))
-  if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
-  const rest = ui.timer
-  if (rest && rest.forIdx === idx && inSpan(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  const stopped = stopRowRefs(idx, j => j >= start && j < start + count)
   shiftRowRefs(idx, start + count, -count)
   const n = setNumberAt(e.sets, i)
   const warm = isWarmupRow(row)
