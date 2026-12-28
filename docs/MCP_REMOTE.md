@@ -147,9 +147,13 @@ replacing a week clears its sessions pinned to today or later, as the app does f
 rotation. That includes a date you set by hand to one of the week's routines, so the answer lists
 every date it clears under `cleared`, in the dry run too. A week that starts
 today counts only workouts started after it was written. `set_day_plan` changes one date the way the
-day sheet does, in any schedule, and `set_week_plan` the weekdays of a fixed weekly plan (refused
-under a coach week or a rotation, and a misspelt weekday refuses the whole call). Neither touches
-a programme's own days, `weekFrom` or a routine edited for one day. Each takes the `revision` `get_week_plan` reads as `expected_revision`.
+day sheet does, in any schedule; giving the routines the plan already has clears the change. One
+exception: under a coach week, a token without Workouts cannot see which sessions are done, so it
+stores the routines given as that date's change, which pins them to it. `set_week_plan` changes the
+weekdays of a fixed weekly plan (refused under a coach week or a rotation, and a misspelt weekday
+refuses the whole call). While a programme runs, its schedule is the weekly plan: a change holds
+until the programme ends, when the plan from before it comes back. Neither tool changes a
+programme's stored days, `weekFrom` or a routine edited for one day. Each takes the `revision` `get_week_plan` reads as `expected_revision`.
 
 Activities (a run, a ride, a match) are listed, logged and corrected with `list_activities`,
 `log_activity` and `update_activity`, at most 31 days per list. The same session twice (same day,
