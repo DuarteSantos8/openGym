@@ -747,6 +747,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   // By day, and within a day by start, the order the history keeps (sync-merge byDayStart).
   const days = [...byDate.values()].sort((a, b) => (a.d === b.d ? (a.start ?? 0) - (b.start ?? 0) : a.d < b.d ? -1 : 1))
   const dates = days.map(day => day.d)
+  const ids = new Set()
   const workouts = days.map(day => {
     const d = day.d
     const entries = day.entries.map(({ id, sets: ss, notes, sg }) => {
@@ -780,8 +781,13 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     // The id leaves out the days between the date and the start, and the clock change: an import made
     // before those were counted has the same one, so two devices don't end up with a copy each.
     const idStart = base + (((day.start ?? 18 * 3600000) % 86400000) + 86400000) % 86400000
+    const idFor = at => importId('iw', JSON.stringify([source, d, at, day.name || '', entries.map(e => [e.id, e.sets])]))
+    // Two alike that start a day apart would share it: the second one goes by its real start.
+    let id = idFor(own ? idStart : start)
+    if (own && ids.has(id)) id = idFor(start)
+    ids.add(id)
     const w = {
-      id: importId('iw', JSON.stringify([source, d, own ? idStart : start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
+      id, d, start, end: end > start ? end : start,
       routineId: null, name: day.name || 'Imported', entries, prs: [],
       ...(day.note ? { note: day.note } : {}),
     }

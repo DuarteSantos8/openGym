@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.js'
-import { parseCSV, parseWorkoutCSV, parseBodyweight, parseImport, mergeImport } from './import-csv.js'
+import { parseCSV, parseWorkoutCSV, parseBodyweight, parseImport, mergeImport, importId } from './import-csv.js'
 
 // Local times, the way the app stores a workout's start and end.
 const at = (d, h, m = 0) => new Date(`${d}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
@@ -395,5 +395,14 @@ describe('a workout from another time zone', () => {
     const home = back('2026-03-09', at('2026-03-09', 1, 30), at('2026-03-09', 2, 30))
     expect(trip.id).toBe(home.id)
     expect(trip.start).not.toBe(home.start)
+    const { id, sets } = home.entries[0]
+    expect(home.id).toBe(importId('iw', JSON.stringify(['openGym', '2026-03-09', at('2026-03-09', 1, 30), 'Trip', [[id, sets]]])))
+  })
+  it('gives two alike that start a day apart an id each', () => {
+    const one = (id, start) => ({ id, d: '2026-03-09', start, end: start + 3600000, name: 'Trip', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] })
+    const csv = workoutsCSV(state({ workouts: [one('a', at('2026-03-09', 1, 30)), one('b', at('2026-03-10', 1, 30))] }))
+    const got = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
+    expect(got).toHaveLength(2)
+    expect(new Set(got.map(w => w.id)).size).toBe(2)
   })
 })
