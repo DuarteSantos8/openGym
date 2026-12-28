@@ -105,6 +105,27 @@ describe('the Customize sheet', () => {
     act(() => sh.querySelector(`[aria-label="Move ${name} down"]`).click())
     expect(order()).not.toEqual(before)
   })
+
+  it('keeps the grip column for a single-card group so its label lines up with reorderable rows', () => {
+    function OneCard() {
+      const S = useStore(s => s.S)
+      return <Arranged page="home" S={S} items={[
+        { id: 'recap', node: null },
+        { id: 'recovery', node: null },
+        { id: 'deload', node: null },
+        { id: 'challenges', node: null },
+        { id: 'checkin', node: null },
+        { id: 'bodyweight', node: null },
+        { id: 'measurements', node: null },
+        { id: 'streak', node: <Card text="Streak" /> },
+      ]} />
+    }
+    render(<OneCard />)
+    const sh = openSheet()
+    expect(rows(sh)).toEqual(['streak'])
+    const grip = sh.querySelector('.lay-row .lay-grip')
+    expect(grip?.getAttribute('aria-hidden')).toBe('true')
+  })
 })
 
 // #1833: Stats' parts move as a whole, by the same hold-and-drag as the cards.
