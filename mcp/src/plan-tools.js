@@ -7,14 +7,14 @@
    scoped token that holds Plans at "Change directly"; get_week_plan's `revision` is what
    expected_revision takes. */
 import { z } from 'zod'
-import { isoDate, getWeekPlan } from './tools.js'
+import { isoDate, getWeekPlan, HISTORY_NOT_READABLE, scopeReads } from './tools.js'
 import { localUid, withProfile, currentProfile } from './state.js'
 import { writePlan } from './routine-tools.js'
 import { queueOf, queueRemaining } from '../../frontend/src/lib/queue.ts'
-import { setDayPick } from '../../frontend/src/lib/day-pick.ts'
+import { setDayPick, dayPick, dayPicks } from '../../frontend/src/lib/day-pick.ts'
 import { dayPickFor, weeklyRoutineIds, effectiveRoutineIds, dayOverridden } from '../../frontend/src/lib/history.ts'
 import { dayEditedIds } from '../../frontend/src/lib/day-edit.ts'
-import { scheduleModeOf } from '../../frontend/src/lib/rotation.js'
+import { scheduleModeOf, stopPass } from '../../frontend/src/lib/rotation.js'
 import { programmeStatus } from '../../frontend/src/lib/programmes.js'
 import { WEEKDAYS } from '../../frontend/src/lib/routine-write.ts'
 
@@ -46,6 +46,11 @@ function keepCleared(had, S, keys) {
 export const readable = S => ({ ...S, routines: list(S.routines), workouts: list(S.workouts), week: isMap(S.week) ? S.week : {}, dayPlan: isMap(S.dayPlan) ? S.dayPlan : {} })
 export const unknownIds = (S, ids) => ids.filter(id => !list(S.routines).some(r => r && r.id === id))
 export const problem = (field, text) => ({ problems: [{ field, problem: text }] })
+// Whether the history is there to read: the document holds it and the token may read it (a read
+// can fill in an empty list, state.js, so the scopes tell too).
+export const historyReadable = S => Array.isArray(S.workouts) && scopeReads('workouts')
+// Said in every plan tool's answer when the token reads no workouts, as get_week_plan says it.
+export const historyOf = S => (historyReadable(S) ? {} : HISTORY_NOT_READABLE)
 
 // The plan as get_week_plan reads it, from the document just built.
 export function weekView(S) {
@@ -65,11 +70,27 @@ export function weekView(S) {
 export function setCoachWeek(S, p, now, today) {
   const R = readable(S)
   const cur = queueOf(R)
+  // The old week's pins dated today or later go with it, as the app's stopPass and startNewPass
+  // sweep them (lib/rotation.js): left behind, they read as plain overrides of those dates. The
+  // sweep takes any date holding one of the week's routines, a day the user set by hand included,
+  // so what it took is returned (`cleared`) for the assistant to show.
+  const drop = () => {
+    const had = new Set(Object.keys(S))
+    const before = dayPicks(S).filter(([iso]) => iso >= today)
+    stopPass(S, today)
+    keepCleared(had, S, ['dayPlan', 'dayPlanIds'])
+    return before.map(([date, ids]) => {
+      const gone = ids.filter(id => !dayPick(S, date).includes(id))
+      return { date, routine_ids: gone, routine_names: gone.map(id => nameOf(S, id)) }
+    }).filter(c => c.routine_ids.length).sort((a, b) => (a.date < b.date ? -1 : 1))
+  }
   if (p.end === true) {
-    if (p.sessions?.length) return problem('end', 'end takes no sessions: end the running week, or write a new one with sessions')
+    const extra = ['sessions', 'starts_on', 'label'].filter(k => p[k] !== undefined)
+    if (extra.length) return problem('end', `end takes no ${extra.join(', ')}: end the running week, or write a new one without end`)
     if (!cur) return problem('end', 'no coach week is running')
-    S.queue = null
-    return { ended: { label: cur.label || '', rotation: !!cur.rotationId }, what: 'coach week ended' }
+    if (cur.rotationId && p.replace !== true) return problem('replace', 'The user\'s own rotation is running. Nothing was changed: ending it stops the rotation until they start it again in the app, so call again with end: true and replace: true once they agree.')
+    const cleared = drop()
+    return { ended: { label: cur.label || '', rotation: !!cur.rotationId, cleared }, what: 'coach week ended' }
   }
   const ids = list(p.sessions)
   if (!ids.length) return problem('sessions', 'the week\'s sessions: routine ids from list_routines, in the order they are done')
@@ -81,14 +102,23 @@ export function setCoachWeek(S, p, now, today) {
   if (startsOn > plusDays(today, WAIT_DAYS)) return problem('starts_on', `at most ${WAIT_DAYS} days ahead`)
   const left = cur ? queueRemaining(R, today) : []
   if (cur && (cur.rotationId || left.length) && p.replace !== true) {
-    const what = cur.rotationId ? 'The user\'s own rotation is running' : `The coach week${cur.label ? ` "${cur.label}"` : ''} has ${left.length} session(s) still to do`
+    // Without the history every session reads as not done: no count it cannot know.
+    const todo = historyReadable(S) ? `has ${left.length} session(s) still to do` : 'may have sessions still to do (this token cannot see workouts)'
+    const what = cur.rotationId ? 'The user\'s own rotation is running' : `The coach week${cur.label ? ` "${cur.label}"` : ''} ${todo}`
     return problem('replace', `${what}. Nothing was changed: show the user what it has left (get_week_plan), and call again with replace: true once they agree to replace it.`)
   }
+  const cleared = cur ? drop() : []
   // A session is done by a workout started from `since` on (lib/queue.ts, DONE RULE): a week that
   // starts later counts from the start of its first day, so training before it is not one of its sessions.
   const since = Math.max(now, new Date(startsOn + 'T00:00:00').getTime())
-  S.queue = { ids: [...ids], since, startsOn, label: String(p.label ?? '').trim() }
-  return { replaced: cur ? { label: cur.label || '', rotation: !!cur.rotationId, sessions_left: left.length } : null, what: `coach week from ${startsOn} (${ids.length} sessions)` }
+  // A week from today starts now, so a workout logged earlier today under a session's name is not
+  // one of its sessions (`strict`, as the app's startNewPass). A later start keeps the name clause:
+  // the server's midnight need not be the user's. startNewPass also counts a live workout on one of
+  // the pass's routines, started before now, from its start (S.active). This cannot: the server
+  // never stores `active` (api/server.js commitState drops it), so no read here ever holds one,
+  // and a workout under way when the week is written does not count for it.
+  S.queue = { ids: [...ids], since, startsOn, label: String(p.label ?? '').trim(), ...(startsOn === today ? { strict: true } : {}) }
+  return { replaced: cur ? { label: cur.label || '', rotation: !!cur.rotationId, sessions_left: left.length, cleared } : null, what: `coach week from ${startsOn} (${ids.length} sessions)` }
 }
 
 export const setCoachWeekTool = {
@@ -97,15 +127,16 @@ export const setCoachWeekTool = {
     'Write the user\'s coach week: the week\'s sessions as an ordered list of routine ids (list_routines). openGym runs them in order on whatever days the user trains: the first one not done is the session of the next day they train, and the user can still move a session to a date in the app. This is the way to plan a week around a life that moves (shifts, travel, a sport on fixed evenings).',
     'Their own weekly plan stays beside it: routines they planned on a weekday ride along with the session.',
     'A week can start later (starts_on, up to 28 days ahead): it waits, and Home shows it as next week.',
-    'A running coach week with sessions left, or the user\'s own rotation, is only replaced with replace: true, after the user agrees. end: true ends the running week.',
+    'A running coach week with sessions left, or the user\'s own rotation, is only replaced with replace: true, after the user agrees. end: true ends the running week (the user\'s own rotation only with replace: true too); its sessions pinned to dates ahead are cleared with it.',
+    'That sweep clears today or later any date holding one of the old week\'s routines, a day the user set by hand included: show the user the dates in `cleared` (in `ended` or `replaced`) before they agree.',
     'Read get_week_plan first and pass its revision as expected_revision; call with dry_run: true, show the user the week, and save once they agree.',
   ].join(' '),
   schema: {
     sessions: z.array(z.string().min(1)).max(COACH_WEEK_MAX).optional().describe(`The week's sessions, routine ids in the order they are done, at most ${COACH_WEEK_MAX}, each once.`),
     label: z.string().max(LABEL_MAX).optional().describe('A short title for the week, shown on Home\'s progress row (e.g. "Base W1").'),
     starts_on: isoDate().optional().describe('YYYY-MM-DD the week starts; defaults to today. Not in the past, at most 28 days ahead.'),
-    replace: z.boolean().optional().describe('Replace a running coach week that has sessions left, or the user\'s own rotation. Only after the user agrees.'),
-    end: z.boolean().optional().describe('End the running coach week instead (no sessions with it).'),
+    replace: z.boolean().optional().describe('Replace a running coach week that has sessions left, or the user\'s own rotation; with end, end the user\'s own rotation. Only after the user agrees.'),
+    end: z.boolean().optional().describe('End the running coach week instead (no sessions, starts_on or label with it).'),
     expected_revision: z.number().int().min(0).optional().describe('The revision get_week_plan read: if the profile moved since, nothing is saved and you get a conflict to read again.'),
     dry_run: z.boolean().optional(),
   },
@@ -114,7 +145,7 @@ export const setCoachWeekTool = {
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null, reread: REREAD,
       change: S => setCoachWeek(S, p, now, today),
-      view: (S, out) => ({ ...weekView(S), ...(out.replaced ? { replaced: out.replaced } : {}), ...(out.ended ? { ended: out.ended } : {}) }),
+      view: (S, out) => ({ ...weekView(S), ...(out.replaced ? { replaced: out.replaced } : {}), ...(out.ended ? { ended: out.ended } : {}), ...historyOf(S) }),
     })
   },
 }
@@ -133,7 +164,9 @@ export function setDayPlan(S, p, today) {
     if (repeated(ids)) return problem('plan', REPEATED)
     const missing = unknownIds(S, ids)
     if (missing.length) return problem('plan', `no routine with id ${missing.join(', ')}: use the ids list_routines gives`)
-    pick = dayPickFor(readable(S), iso, ids, today)
+    // Without the history a coach week's done sessions read as not done, so the plan dayPickFor
+    // compares against can be the wrong one: store the routines as given.
+    pick = !historyReadable(S) && queueOf(readable(S)) ? ids : dayPickFor(readable(S), iso, ids, today)
   }
   const had = new Set(Object.keys(S))
   setDayPick(S, iso, pick)
@@ -144,6 +177,7 @@ export function setDayPlan(S, p, today) {
 const dayView = (S, iso, today) => {
   const R = readable(S)
   const ids = effectiveRoutineIds(R, iso, today)
+  const edited = dayEditedIds(R, iso).filter(id => ids.includes(id))
   return {
     day: {
       date: iso, routine_ids: ids, routine_names: ids.map(id => nameOf(R, id)), rest: !ids.length,
@@ -151,8 +185,9 @@ const dayView = (S, iso, today) => {
       weekly_plan: weeklyRoutineIds(R, iso, today).map(id => nameOf(R, id)),
       // Routines whose exercises the user changed for this date only ("Edit for this day",
       // lib/day-edit.ts), as get_week_plan's edited_for_day: they start that day as edited.
-      ...(() => { const e = dayEditedIds(R, iso).filter(id => ids.includes(id)); return e.length ? { edited_for_day: e } : {} })(),
+      ...(edited.length ? { edited_for_day: edited } : {}),
     },
+    ...historyOf(S),
   }
 }
 
@@ -182,7 +217,12 @@ export const setDayPlanTool = {
 /** Weekdays of the weekly plan into `S` (mutated), as Plan's weekday sheet stores them, or { problems }. */
 export function setWeekPlan(S, p, today) {
   const R = readable(S)
-  if (scheduleModeOf(R) === 'rotation') return problem('days', 'This profile trains by a coach week or a rotation, which has no weekdays, so nothing was changed. Change the week with set_coach_week, or one date with set_day_plan.')
+  if (scheduleModeOf(R) === 'rotation') {
+    // A planner's week that is through still holds the schedule until it is ended.
+    const cur = queueOf(R)
+    const through = cur && !cur.rotationId && historyReadable(S) && !queueRemaining(R, today).length
+    return problem('days', 'This profile trains by a coach week or a rotation, which has no weekdays, so nothing was changed. Change the week with set_coach_week, or one date with set_day_plan.' + (through ? ' The coach week is finished: set_coach_week with end: true, once the user agrees, puts the weekly plan back in charge.' : ''))
+  }
   const given = isMap(p.days) ? p.days : {}
   // A misspelt weekday is refused with the rest of the call: saving the others would look done.
   const odd = Object.keys(given).find(d => !WEEKDAYS.includes(d))
@@ -215,7 +255,7 @@ export const setWeekPlanTool = {
   name: 'set_week_plan',
   description: [
     'Set weekdays of the user\'s weekly plan, as Plan\'s weekday sheet does: for each weekday given, the routine ids (list_routines) to train that day, several for a combined day, or "rest". Weekdays not given stay as they are.',
-    'Only for a profile on a fixed weekly plan: under a coach week or a rotation it is refused (use set_coach_week, or set_day_plan for one date).',
+    'Only for a profile on a fixed weekly plan: under a coach week or a rotation it is refused (use set_coach_week, or set_day_plan for one date), and the weekdays that ride along with its sessions are changed in the app.',
     'While a programme runs (get_programme) its schedule is the weekly plan: a change holds until the programme ends, when the plan from before it comes back.',
     'Read get_week_plan first and pass its revision as expected_revision; dry_run: true shows the week without saving.',
   ].join(' '),
@@ -233,6 +273,7 @@ export const setWeekPlanTool = {
         weekdays: weekView(S).weekdays,
         ...(out.programme ? { programme_running: out.programme, note: 'A programme is running: these weekdays hold until it ends, and then the weekly plan from before it comes back.' } : {}),
         ...(Object.keys(out.countsFrom).length ? { counts_from: out.countsFrom } : {}),
+        ...historyOf(S),
       }),
     })
   },

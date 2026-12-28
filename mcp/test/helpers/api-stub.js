@@ -1,5 +1,8 @@
 // The api as the write tools see it: whose token, the profile, and PUT over a revision. The first
-// `conflicts` PUTs answer 409 with the current document, as the server does.
+// `conflicts` PUTs answer 409 with the current document, as the server does; a function instead
+// gets the stub's state on each PUT (another device can change `s.doc` there) and answers 409 when
+// it returns true. It does not model the server's mergeScoped (keys a writer leaves out are kept)
+// or its stamping: planning.e2e.test.js, against the real api, covers those end to end.
 export function stub(d, { conflicts = 0 } = {}) {
   const s = { doc: structuredClone(d), rev: 4, puts: [] }
   const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
@@ -10,7 +13,7 @@ export function stub(d, { conflicts = 0 } = {}) {
       const b = JSON.parse(opts.body)
       s.puts.push(b)
       s.rev++
-      if (s.puts.length <= conflicts) return json(409, { error: 'conflict', state: s.doc, rev: s.rev })
+      if (typeof conflicts === 'function' ? conflicts(s) : s.puts.length <= conflicts) return json(409, { error: 'conflict', state: s.doc, rev: s.rev })
       s.doc = b.state
       return json(200, { ok: true, rev: s.rev })
     }

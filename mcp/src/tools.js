@@ -2,7 +2,7 @@
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
 import { z } from 'zod'
-import { getState, getUser } from './state.js'
+import { getState, getUser, currentProfile } from './state.js'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.js'
 import { setTagCell } from '../../frontend/src/lib/set-tags.js'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
@@ -396,6 +396,21 @@ export const getRoutine = {
 
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */
 const DAY_NAMES = t('weekday_names')
+/** Whether the token in hand may read `category` (api/tokens.js TOKEN_CATEGORIES). A read through
+ *  the api fills in what the token was not handed with empty defaults (state.js shaped), so the
+ *  document alone cannot tell "none" from "not readable"; the scopes can. No scopes (the data
+ *  folder, a paired session): everything. */
+export const scopeReads = category => {
+  const scopes = currentProfile()?.scopes
+  return !scopes || scopes[category] === 'view' || scopes[category] === 'apply'
+}
+
+// What get_week_plan and the plan tools (plan-tools.js) add when the token reads no workouts.
+export const HISTORY_NOT_READABLE = {
+  history: 'not_readable',
+  history_note: 'This token cannot read workouts, so every coach-week session reads as not done here; the app may show some as done. Give the token Workouts: See to match it.',
+}
+
 export const getWeekPlan = {
   name: 'get_week_plan',
   description: t('tool_get_week_plan'),
@@ -456,6 +471,7 @@ export const getWeekPlan = {
         sessions: view.items.map(i => ({ routine_id: i.id, routine_name: i.name, state: i.state, pinned_to: i.on ?? null }))
       } : null,
       days,
+      ...(Array.isArray(got.workouts) && scopeReads('workouts') ? {} : HISTORY_NOT_READABLE),
       weekdays: [0, 1, 2, 3, 4, 5, 6].map(d => {
         const ids = weekdayIds(d)
         // Surface today's override only (not the whole dayPlan dict — usually empty, but might

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { setCoachWeekTool, setDayPlanTool, setWeekPlanTool } from '../src/plan-tools.js'
 import { _resetWriteWindow } from '../src/write-tools.js'
 import { stub } from './helpers/api-stub.js'
+import { withProfile } from '../src/state.js'
 import { setDayPick } from '../../frontend/src/lib/day-pick.ts'
 import { dayPickFor } from '../../frontend/src/lib/history.ts'
 
@@ -27,7 +28,21 @@ describe('set_coach_week', () => {
     expect(r.coach_week.sessions.map(x => [x.routine_id, x.state])).toEqual([['r1', 'next'], ['r2', 'later'], ['r3', 'later']])
     expect(r.days[0]).toMatchObject({ date: '2026-12-08', routine_ids: ['r1'], planned_by: 'coach' })
     expect(s.puts[0].baseRev).toBe(4)
-    expect(s.doc.queue).toEqual({ ids: ['r1', 'r2', 'r3'], since: NOW, startsOn: '2026-12-08', label: 'W1' })
+    expect(s.doc.queue).toEqual({ ids: ['r1', 'r2', 'r3'], since: NOW, startsOn: '2026-12-08', label: 'W1', strict: true })
+  })
+
+  test('a week from today does not count a same-name workout logged earlier today (strict, as startNewPass)', async () => {
+    const morning = { id: 'w1', d: '2026-12-08', start: NOW - 3 * 3600000, end: NOW - 2 * 3600000, name: 'Push', routineId: 'r1', entries: [] }
+    const { s, env, fetchImpl } = stub(doc({ workouts: [morning] }))
+    const r = await setCoachWeekTool.handler({ sessions: ['r1', 'r2'] }, { env, fetchImpl })
+    expect(r.coach_week.sessions[0]).toMatchObject({ routine_id: 'r1', state: 'next' })
+    expect(s.doc.queue.strict).toBe(true)
+  })
+
+  test('the label is trimmed', async () => {
+    const { s, env, fetchImpl } = stub(doc())
+    await setCoachWeekTool.handler({ sessions: ['r1'], label: '  Base W1  ' }, { env, fetchImpl })
+    expect(s.doc.queue.label).toBe('Base W1')
   })
 
   test('a week that starts later waits, and counts from the start of its first day', async () => {
@@ -35,6 +50,8 @@ describe('set_coach_week', () => {
     const r = await setCoachWeekTool.handler({ sessions: ['r2', 'r1'], starts_on: '2026-12-14' }, { env, fetchImpl })
     expect(r.coach_week).toMatchObject({ starts_on: '2026-12-14', waiting: true })
     expect(s.doc.queue).toMatchObject({ ids: ['r2', 'r1'], startsOn: '2026-12-14', since: new Date('2026-12-14T00:00:00').getTime(), label: '' })
+    // A later start keeps the name clause: the server's midnight is not the user's.
+    expect('strict' in s.doc.queue).toBe(false)
   })
 
   test('a dry run saves nothing and shows the week', async () => {
@@ -67,12 +84,81 @@ describe('set_coach_week', () => {
     expect((await setCoachWeekTool.handler({ sessions: ['r3'] }, { env: own.env, fetchImpl: own.fetchImpl })).problems[0].problem).toMatch(/rotation/)
   })
 
-  test('end: true ends the running week', async () => {
-    const { s, env, fetchImpl } = stub(doc({ queue: { ids: ['r1'], since: NOW - 1000, startsOn: '2026-12-08', label: 'W0' } }))
+  test('a finished planner week is replaced without replace; one not started yet needs it', async () => {
+    const done = { id: 'w1', d: '2026-12-07', start: NOW - 86400000 + 1000, end: NOW - 86400000 + 3600000, name: 'Push', routineId: 'r1', entries: [] }
+    const finished = stub(doc({ workouts: [done], queue: { ids: ['r1'], since: NOW - 86400000, startsOn: '2026-12-07', label: 'W0' } }))
+    expect(await setCoachWeekTool.handler({ sessions: ['r2'] }, { env: finished.env, fetchImpl: finished.fetchImpl })).toMatchObject({ saved: true, replaced: { label: 'W0', sessions_left: 0 } })
+    const waiting = stub(doc({ queue: { ids: ['r1'], since: new Date('2026-12-14T00:00:00').getTime(), startsOn: '2026-12-14', label: 'Next' } }))
+    expect((await setCoachWeekTool.handler({ sessions: ['r2'] }, { env: waiting.env, fetchImpl: waiting.fetchImpl })).problems[0].field).toBe('replace')
+    expect(waiting.s.puts).toHaveLength(0)
+  })
+
+  test('a replace sweeps the old week\'s pins dated ahead, and an emptied map goes as {}', async () => {
+    const running = { ids: ['r1', 'r2'], since: NOW - 86400000, startsOn: '2026-12-07', label: 'W0' }
+    const { s, env, fetchImpl } = stub(doc({ queue: running, dayPlan: { '2026-12-05': 'r2', '2026-12-10': 'r2', '2026-12-11': 'r2' }, dayPlanIds: { '2026-12-11': ['r2', 'r3'] } }))
+    const r = await setCoachWeekTool.handler({ sessions: ['r3'], replace: true }, { env, fetchImpl })
+    expect(r.saved).toBe(true)
+    // The past date is history and stays; 12-10 is gone; 12-11 keeps the routine that was not the week's.
+    expect(s.puts[0].state.dayPlan).toEqual({ '2026-12-05': 'r2', '2026-12-11': 'r3' })
+    expect(s.puts[0].state.dayPlanIds).toEqual({})
+    expect(s.doc.queue.ids).toEqual(['r3'])
+  })
+
+  test('end: true ends the running week, and sweeps its pins dated ahead', async () => {
+    const { s, env, fetchImpl } = stub(doc({ queue: { ids: ['r1'], since: NOW - 1000, startsOn: '2026-12-08', label: 'W0' }, dayPlan: { '2026-12-10': 'r1' } }))
     const r = await setCoachWeekTool.handler({ end: true }, { env, fetchImpl })
     expect(r).toMatchObject({ saved: true, ended: { label: 'W0' }, coach_week: null })
     expect(s.doc.queue).toBe(null)
+    expect(s.puts[0].state.dayPlan).toEqual({})
+    // Thursday reads the weekly plan again, not the old pin as an override.
+    expect(r.days.find(d => d.date === '2026-12-10')).toMatchObject({ routine_ids: ['r2'], planned_by: 'weekday' })
     expect((await setCoachWeekTool.handler({ end: true }, { env, fetchImpl })).problems[0].field).toBe('end')
+  })
+
+  test('end takes nothing else: sessions, starts_on and label are refused with the reason', async () => {
+    const { s, env, fetchImpl } = stub(doc({ queue: { ids: ['r1'], since: NOW - 1000, startsOn: '2026-12-08', label: 'W0' } }))
+    for (const extra of [{ sessions: ['r2'] }, { starts_on: '2026-12-09' }, { label: 'W1' }]) {
+      const r = await setCoachWeekTool.handler({ end: true, ...extra }, { env, fetchImpl })
+      expect(r.problems[0], JSON.stringify(extra)).toMatchObject({ field: 'end', problem: expect.stringContaining(Object.keys(extra)[0]) })
+    }
+    expect(s.puts).toHaveLength(0)
+  })
+
+  test('ending the user\'s own rotation needs replace: true; then it ends and sweeps the loop\'s pins', async () => {
+    const rot = { rotation: { id: 'rot1', sequence: ['r1', 'r2', 'r3'] }, queue: { ids: ['r1', 'r2'], since: NOW - 1000, startsOn: '2026-12-08', label: 'Loop', rotationId: 'rot1' }, dayPlan: { '2026-12-12': 'r3' } }
+    const { s, env, fetchImpl } = stub(doc(rot))
+    const no = await setCoachWeekTool.handler({ end: true }, { env, fetchImpl })
+    expect(no.problems[0]).toMatchObject({ field: 'replace', problem: expect.stringMatching(/rotation/) })
+    expect(s.puts).toHaveLength(0)
+    const yes = await setCoachWeekTool.handler({ end: true, replace: true }, { env, fetchImpl })
+    expect(yes).toMatchObject({ saved: true, ended: { label: 'Loop', rotation: true } })
+    expect(s.doc.queue).toBe(null)
+    expect(s.doc.dayPlan).toEqual({})
+  })
+
+  test('end and replace list every date the sweep clears, a user\'s own date past the 7 days shown too, in the dry run and the save', async () => {
+    // Legs on 12-28 was the user's own override before the coach week held it.
+    const week = { ids: ['r1', 'r2', 'r3'], since: NOW - 1000, startsOn: '2026-12-08', label: 'W0' }
+    const plan = { dayPlan: { '2026-12-05': 'r3', '2026-12-11': 'r2', '2026-12-28': 'r3' }, dayPlanIds: { '2026-12-11': ['r2', 'r1x'] } }
+    const routines = [...doc().routines, { id: 'r1x', name: 'Core', ex }]
+    const cleared = [
+      { date: '2026-12-11', routine_ids: ['r2'], routine_names: ['Pull'] },
+      { date: '2026-12-28', routine_ids: ['r3'], routine_names: ['Legs'] },
+    ]
+    const end = stub(doc({ routines, queue: week, ...plan }))
+    const dry = await setCoachWeekTool.handler({ end: true, dry_run: true }, { env: end.env, fetchImpl: end.fetchImpl })
+    expect(dry.would_save.ended.cleared).toEqual(cleared)
+    expect(dry.would_save.days.some(d => d.date === '2026-12-28')).toBe(false)
+    const saved = await setCoachWeekTool.handler({ end: true }, { env: end.env, fetchImpl: end.fetchImpl })
+    expect(saved).toMatchObject({ saved: true, ended: { label: 'W0', cleared } })
+    expect(end.s.doc.dayPlan).toEqual({ '2026-12-05': 'r3', '2026-12-11': 'r1x' })
+    const rep = stub(doc({ routines, queue: week, ...plan }))
+    const dryRep = await setCoachWeekTool.handler({ sessions: ['r1'], replace: true, dry_run: true }, { env: rep.env, fetchImpl: rep.fetchImpl })
+    expect(dryRep.would_save.replaced.cleared).toEqual(cleared)
+    expect(await setCoachWeekTool.handler({ sessions: ['r1'], replace: true }, { env: rep.env, fetchImpl: rep.fetchImpl })).toMatchObject({ saved: true, replaced: { cleared } })
+    // Nothing swept is an empty list, not a missing key.
+    const bare = stub(doc({ queue: week }))
+    expect((await setCoachWeekTool.handler({ end: true }, { env: bare.env, fetchImpl: bare.fetchImpl })).ended.cleared).toEqual([])
   })
 
   test('expected_revision: a profile that moved is a conflict to read again, never a retry', async () => {
@@ -88,6 +174,72 @@ describe('set_coach_week', () => {
     const r = await setCoachWeekTool.handler({ sessions: ['r1'] }, { env, fetchImpl })
     expect(r).toMatchObject({ saved: true, revision: 6 })
     expect(s.puts.map(p => p.baseRev)).toEqual([4, 5])
+  })
+
+  test('another device writes a coach week in between: the retry meets the replace guard', async () => {
+    const theirs = { ids: ['r2', 'r3'], since: NOW - 1000, startsOn: '2026-12-08', label: 'Theirs' }
+    const { s, env, fetchImpl } = stub(doc(), { conflicts: st => { if (st.puts.length > 1) return false; st.doc = { ...st.doc, queue: theirs }; return true } })
+    const r = await setCoachWeekTool.handler({ sessions: ['r1'] }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: false, problems: [{ field: 'replace', problem: expect.stringContaining('Theirs') }] })
+    expect(s.puts).toHaveLength(1)
+    expect(s.doc.queue).toEqual(theirs)
+  })
+
+  test('a profile that keeps changing gives up after three attempts (ECONFLICT)', async () => {
+    const { s, env, fetchImpl } = stub(doc(), { conflicts: 3 })
+    await expect(setCoachWeekTool.handler({ sessions: ['r1'] }, { env, fetchImpl })).rejects.toMatchObject({ code: 'ECONFLICT' })
+    expect(s.puts).toHaveLength(3)
+  })
+})
+
+describe('a token that reads Plans but not Workouts', () => {
+  const plansOnly = over => { const d = doc(over); delete d.workouts; return d }
+  const running = { ids: ['r2', 'r3'], since: NOW - 2 * 86400000, startsOn: '2026-12-06', label: 'W1' }
+
+  test('set_day_plan stores the routines given, since it cannot know what is done', async () => {
+    const { s, env, fetchImpl } = stub(plansOnly({ queue: running }))
+    const r = await setDayPlanTool.handler({ date: '2026-12-08', plan: ['r2'] }, { env, fetchImpl })
+    expect(r).toMatchObject({ saved: true, history: 'not_readable', history_note: expect.stringMatching(/Workouts/) })
+    expect(s.doc.dayPlan['2026-12-08']).toBe('r2')
+    expect('workouts' in s.puts[0].state).toBe(false)
+  })
+
+  test('set_day_plan goes by the token\'s scopes too, as the answer does: an empty history it cannot read is not none done', async () => {
+    const { s, env, fetchImpl } = stub(doc({ queue: running, workouts: [] }))
+    const r = await withProfile({ state: null, user: { id: 'u1', name: 'Test' }, scopes: { plans: 'apply' } }, () => setDayPlanTool.handler({ date: '2026-12-08', plan: ['r2', 'r1'] }, { env, fetchImpl }))
+    expect(r).toMatchObject({ saved: true, history: 'not_readable' })
+    // Read as none done, ['r2', 'r1'] is today's plan (the session and Tuesday's routine) and the
+    // sheet's rule would store nothing; stored as given, it holds whatever the history says.
+    expect(s.doc.dayPlan['2026-12-08']).toBe('r2')
+    expect(s.doc.dayPlanIds['2026-12-08']).toEqual(['r2', 'r1'])
+  })
+
+  test('set_day_plan without a coach week still clears a pick equal to the weekly plan', async () => {
+    const { s, env, fetchImpl } = stub(plansOnly({ dayPlan: { '2026-12-15': 'rest' } }))
+    const r = await setDayPlanTool.handler({ date: '2026-12-15', plan: ['r1'] }, { env, fetchImpl })
+    expect(r.history).toBe('not_readable')
+    expect('2026-12-15' in s.doc.dayPlan).toBe(false)
+  })
+
+  test('set_coach_week and set_week_plan say the history was not readable', async () => {
+    const coach = stub(plansOnly())
+    expect(await setCoachWeekTool.handler({ sessions: ['r1'] }, { env: coach.env, fetchImpl: coach.fetchImpl })).toMatchObject({ saved: true, history: 'not_readable' })
+    const week = stub(plansOnly())
+    expect(await setWeekPlanTool.handler({ days: { monday: ['r1'] }, dry_run: true }, { env: week.env, fetchImpl: week.fetchImpl })).toMatchObject({ would_save: { history: 'not_readable' } })
+  })
+
+  test('the replace refusal states no count of sessions left it cannot know', async () => {
+    const { s, env, fetchImpl } = stub(plansOnly({ queue: running }))
+    const r = await setCoachWeekTool.handler({ sessions: ['r1'] }, { env, fetchImpl })
+    expect(r.problems[0].field).toBe('replace')
+    expect(r.problems[0].problem).not.toMatch(/\d+ session/)
+    expect(r.problems[0].problem).toMatch(/may have sessions still to do.*cannot see workouts/)
+    expect(s.puts).toHaveLength(0)
+  })
+
+  test('with workouts readable none of them says so', async () => {
+    const { env, fetchImpl } = stub(doc())
+    expect((await setDayPlanTool.handler({ date: '2026-12-10', plan: 'rest' }, { env, fetchImpl })).history).toBeUndefined()
   })
 })
 
@@ -200,6 +352,14 @@ describe('set_week_plan', () => {
     const rot = stub(doc({ scheduleMode: 'rotation' }))
     expect((await setWeekPlanTool.handler({ days: { monday: ['r1'] } }, { env: rot.env, fetchImpl: rot.fetchImpl })).problems[0].field).toBe('days')
     expect(coach.s.puts.length + rot.s.puts.length).toBe(0)
+  })
+
+  test('under a finished coach week the refusal says end: true puts the weekly plan back', async () => {
+    const done = { id: 'w1', d: '2026-12-07', start: NOW - 86400000 + 1000, end: NOW - 86400000 + 3600000, name: 'Push', routineId: 'r1', entries: [] }
+    const { s, env, fetchImpl } = stub(doc({ workouts: [done], queue: { ids: ['r1'], since: NOW - 86400000, startsOn: '2026-12-07', label: 'W0' } }))
+    const r = await setWeekPlanTool.handler({ days: { monday: ['r2'] } }, { env, fetchImpl })
+    expect(r.problems[0]).toMatchObject({ field: 'days', problem: expect.stringMatching(/finished.*set_coach_week with end: true/) })
+    expect(s.puts).toHaveLength(0)
   })
 
   test('an unknown routine, no weekday, or a key that is no weekday is refused, and nothing is saved', async () => {
