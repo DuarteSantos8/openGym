@@ -689,4 +689,33 @@ describe('deleting a routine of the running round (refillAfterRemoval)', () => {
     expect(s.queue.ids).toEqual(['a'])
     expect(s.queue.startsOn).toBe('2026-09-13')   // the day after the last session, then its rest day
   })
+  it('starts the next stretch when the routine was the only one in this one', () => {
+    const s = loop(['a', REST, 'b', REST], ['a'], { at: 0 })
+    expect(refillAfterRemoval(s, 'a', drop(s, 'a'), TODAY, NOW)).toBe(true)
+    expect(s.queue.ids).toEqual(['b'])
+    expect(s.queue.startsOn).toBe(TODAY)   // nothing was trained, so no rest day first
+    expect(effectiveRoutineIds(s, TODAY, TODAY)).toEqual(['b'])
+  })
+  it('goes on after the old end of the round when the loop has no repeats left', () => {
+    const s = loop(['a', 'b', 'c', 'b', 'own'], ['a', 'b', 'c'], { at: 0, workouts: [w('a', '2026-09-10'), w('c', '2026-09-11')] })
+    expect(refillAfterRemoval(s, 'b', drop(s, 'b'), TODAY, NOW)).toBe(true)
+    expect(s.queue.ids).toEqual(['own', 'a', 'c'])
+    expect(queueRemaining(s, TODAY)).toEqual(['own', 'a', 'c'])
+    // and it is a round the next finish can refill
+    s.workouts.push(...['own', 'a', 'c'].map(id => ({ ...w(id, TODAY), start: s.queue.since + 1 })))
+    expect(refillIfComplete(s, TODAY, NOW + 1000)).toBe(true)
+  })
+  it('goes on from the right place when the routine came before the round as well', () => {
+    const s = loop(['b', 'a', 'c', 'b', 'own'], ['b', 'own'], { at: 3, workouts: [w('own', '2026-09-11')] })
+    expect(refillAfterRemoval(s, 'b', drop(s, 'b'), TODAY, NOW)).toBe(true)
+    expect(s.queue.ids).toEqual(['a', 'c', 'own'])
+  })
+  it('leaves the loop and its place alone while the round has something to do, or nothing is left of it', () => {
+    const open = loop(['c', 'a', REST, 'b', 'c', 'a', REST], ['b', 'c', 'a'], { at: 3, workouts: [w('b', '2026-09-11')] })
+    const was = structuredClone([open.rotation, open.queue])
+    expect(refillAfterRemoval(open, 'c', drop(open, 'c'), TODAY, NOW)).toBe(false)
+    expect([open.rotation, open.queue]).toEqual(was)
+    const only = loop(['a', REST], ['a'], { at: 0 })
+    expect(refillAfterRemoval(only, 'a', drop(only, 'a'), TODAY, NOW)).toBe(false)
+  })
 })
