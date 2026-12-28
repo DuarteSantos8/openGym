@@ -10,9 +10,11 @@ import { TOOLS } from './tools.js'
 import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
 import { BODYWEIGHT_TOOLS } from './bodyweight-tools.js'
+import { PLAN_TOOLS } from './plan-tools.js'
+import { ACTIVITY_TOOLS } from './activity-tools.js'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...BODYWEIGHT_TOOLS]
+export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...BODYWEIGHT_TOOLS, ...PLAN_TOOLS, ...ACTIVITY_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -31,9 +33,15 @@ export const TOOL_NEEDS = {
   // Workouts and Plans alike; this tool asks for Plans, where making exercises belongs).
   create_exercise: ['plans', 'apply'],
   log_bodyweight: ['bodyweight', 'apply'],
+  // The calendar (#116): the coach week, a date, the weekdays. Plans, like the routines they name.
+  set_coach_week: ['plans', 'apply'], set_day_plan: ['plans', 'apply'], set_week_plan: ['plans', 'apply'],
+  // Sport outside the gym sits with the workouts (api/tokens.js KEY_CATEGORY: activities), and so
+  // does the recovery they feed.
+  list_activities: ['workouts', 'view'], get_recovery: ['workouts', 'view'],
+  log_activity: ['workouts', 'apply'], update_activity: ['workouts', 'apply'],
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', 'create_exercise', 'log_bodyweight'])
+const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', 'create_exercise', 'log_bodyweight', 'set_coach_week', 'set_day_plan', 'set_week_plan', 'log_activity', 'update_activity'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
@@ -49,11 +57,13 @@ export function toolAllowed(name, scopes) {
    so Claude, ChatGPT or Gemini plan with the library's ids and ask before they write. */
 export const INSTRUCTIONS = [
   'openGym is the user\'s own gym tracker: their routines, weekly plan, logged workouts and body weight.',
-  'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, list_favourites for the exercises the user starred, get_bodyweight and get_measurements for the body.',
+  'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, list_favourites for the exercises the user starred, get_bodyweight and get_measurements for the body, get_recovery for what is still tired.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'An exercise the library lacks is added as the user\'s own with create_exercise (or create_custom on a routine\'s exercise), once they confirm the name.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'Routines can sit in folders in Plan (a programme, a training block): list_routines has the folders in use and each routine\'s own, and `folder` on create_routine or update_routine files one. Put a new routine beside the ones it belongs with, and ask when it is not clear which folder. A folder named Archive (or that word in the user\'s language) is for routines no longer in use: it stays folded and its routines are left off the watch, so file nothing there the user still trains with.',
+  'To put a plan on the calendar, read get_week_plan first and pass its revision as expected_revision: set_coach_week writes the week\'s sessions in order (openGym runs them on whatever days the user trains), set_day_plan changes one date (routines, rest, or back to the plan), set_week_plan the weekdays of a fixed weekly plan. Preview with dry_run and save after the user agrees.',
+  'Sport outside the gym is an activity: list_activities, log_activity, update_activity. get_recovery says which muscles are still tired, activities included, and when they will be ready.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything); a weigh-in, log_bodyweight.',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',
