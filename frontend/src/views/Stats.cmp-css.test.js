@@ -29,6 +29,12 @@ describe('Stats show-more arrows', () => {
   })
 })
 
+describe('Stats Recent workouts keeps a card-like gap when reordered', () => {
+  it('gives the Recent workouts wrapper the same bottom margin as a card', () => {
+    expect(rule(strip('src/index.css'), '.stats-recent')).toMatch(/margin-bottom:12px/)
+  })
+})
+
 describe('Stats rows and the fatigue bar on a narrow phone', () => {
   const css = strip('src/index.css')
   it('a row with the Exercises chip wraps it rather than squeezing the name away', () => {

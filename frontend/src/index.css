@@ -4147,6 +4147,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .effort-foot{margin-top:12px;line-height:var(--lh-small)}
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
+.stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on

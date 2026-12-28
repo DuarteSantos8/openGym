@@ -82,6 +82,13 @@ describe('Stats redesign: Overview', () => {
     expect(mocks.nav).toHaveBeenCalledWith('/history')
   })
 
+  it('wraps Recent workouts in a spaced block, so the next card does not touch it when reordered', () => {
+    mount(Object.assign(clone(DEF), buildDemoState()))
+    const recent = card('#stats-overview [data-card="recent"] > .stats-recent')
+    expect(recent).toBeTruthy()
+    expect(recent.querySelectorAll('[data-workout-row]')).toHaveLength(3)
+  })
+
   it('offers Progress photos before the first workout, so the first photo can be taken', () => {
     mount(Object.assign(clone(DEF), { workouts: [] }))
     const titles = [...host.querySelectorAll('[data-stats-links] .lrow-t')].map(t => t.textContent)
