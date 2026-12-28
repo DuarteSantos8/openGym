@@ -90,6 +90,32 @@ test('a malformed d, entry id, mode or custom exercise id does not throw away th
   assert.deepEqual(safeWrappedSummary(custom), wrappedSummary(custom));
 });
 
+test('array values the app stringifies are read as text, and poison objects still do not throw', () => {
+  const poison = () => ({ toString: null, valueOf: null });
+  const summary = (workouts, customEx) => wrappedSummary({ workouts, customEx }).years;
+  // An id in an array names the same exercise to the API as it does to the app.
+  assert.deepEqual(summary([{ d: '2026-03-04', entries: [{ id: ['3666'], sets: [{ min: 20, done: true }] }] }]), []);
+  assert.deepEqual(summary(
+    [{ d: '2026-03-04', entries: [{ id: ['custom-yoga'], sets: [{ done: true }] }] }],
+    [{ id: 'custom-yoga', cat: 'yoga' }],
+  ), []);
+  // A custom exercise whose stored id is an array shadows the catalogue under that same name.
+  assert.deepEqual(summary(
+    [{ d: '2026-03-04', entries: [{ id: 'custom-array-cardio', target: { mode: 'reps' }, sets: [{ done: true }] }] }],
+    [{ id: ['custom-array-cardio'], cat: 'cardio' }],
+  ), []);
+  // A mode in an array reads as amrap, which is reps, so a custom entry without a category counts.
+  assert.deepEqual(summary(
+    [{ d: '2026-03-04', entries: [{ id: 'custom-mystery', target: {}, sets: [{ min: 10, mode: ['amrap'], done: true }] }] }],
+    [{ id: 'custom-mystery' }],
+  ), [2026]);
+  // A day in an array is read instead of a start in another year.
+  assert.deepEqual(summary([{ d: ['2025-03-04'], start: new Date(2026, 5, 1, 10).getTime(), entries: [lift] }]), [2025]);
+  // A value that cannot be converted still reads as empty rather than throwing.
+  assert.deepEqual(summary([{ d: poison(), start: new Date(2026, 2, 4, 10).getTime(), entries: [lift] }]), [2026]);
+  assert.deepEqual(summary([{ d: '2026-03-04', entries: [{ id: poison(), sets: [{ w: 60, r: 5, done: true }] }] }]), [2026]);
+});
+
 test('one workout that throws while being read is skipped, not the whole summary', () => {
   const boom = { d: '2026-03-04' };
   Object.defineProperty(boom, 'entries', { enumerable: true, get() { throw new Error('boom'); } });

@@ -17,6 +17,8 @@ const CUSTOM = [
   { id: 'custom-stretch', cat: 'stretching', custom: true },
   { id: 'custom-mobility', cat: 'mobility', custom: true },
   { id: 'custom-mystery', custom: true },
+  // A custom exercise whose stored id is an array: the app keys it and the entry id by String(id).
+  { id: ['custom-array-cardio'], cat: 'cardio', custom: true },
   // Custom exercises shadow catalogue ids on the frontend and in the server mirror.
   { id: '0025', cat: 'cardio', custom: true },
   { id: '3666', cat: 'strength', custom: true },
@@ -42,8 +44,11 @@ const CASES = [
   ['catalogue isometric counts as strength', workout(entry('3297')), true],
   ['custom strength', workout(entry('custom-strength')), true],
   ['custom cardio', workout(entry('custom-cardio')), false],
+  ['custom cardio with its entry id in an array', workout(entry(['custom-cardio'])), false],
   ['custom plyometrics', workout(entry('custom-plyo')), false],
   ['custom yoga', workout(entry('custom-yoga')), false],
+  ['custom yoga with its entry id in an array', workout(entry(['custom-yoga'])), false],
+  ['custom exercise stored with a cardio id in an array', workout(entry('custom-array-cardio')), false],
   ['custom stretching', workout(entry('custom-stretch')), false],
   ['custom mobility', workout(entry('custom-mobility')), false],
   ['custom without a category defaults by its mode', workout(entry('custom-mystery')), true],
@@ -51,10 +56,12 @@ const CASES = [
   ['custom without a category infers cardio from minutes', workout(entry('custom-mystery', [{ min: 10, done: true }], {})), false],
   ['custom cardio shadowing a built-in strength id', workout(entry('0025')), false],
   ['CARDIO_TYPES wins over a custom strength shadow', workout(entry('3666')), false],
+  ['catalogue cardio entry id in an array still names the cardio type', workout(entry(['3666'])), false],
   ['unknown exercise with reps counts as strength', workout(entry('ghost-123')), true],
   ['unknown exercise with cardio mode does not', workout(entry('ghost-123', [{ done: true }], { mode: 'cardio' })), false],
   ['ambiguous custom modes are not classified as cardio', workout(entry('custom-mystery', [done(), { sec: 20, done: true }], {})), true],
   ['custom without a category with only the cardio row done', workout(entry('custom-mystery', [{ min: 10, done: true }, done({ w: 40, r: 8, done: false })], {})), false],
+  ['custom without a category with amrap mode in an array counts as strength', workout(entry('custom-mystery', [{ min: 10, mode: ['amrap'], done: true }], {})), true],
   ['custom without a category with the rep row done and cardio left open', workout(entry('custom-mystery', [{ min: 10, done: false }, done()], {})), true],
   ['custom without a category counts a truthy tick on its cardio row', workout(entry('custom-mystery', [{ min: 10, done: true }, { r: 8, done: 1 }], {})), true],
   ['incomplete strength work only', workout(entry('0043', [done({ done: false })])), false],
@@ -104,6 +111,7 @@ const YEAR_CASES = [
   ['a missing day read in the zone it was finished in', lift({ d: undefined, start: Date.parse('2027-01-01T02:00:00Z'), tz: 'UTC' }), 2027],
   ['a missing day read in Fortaleza, where it is still December', lift({ d: undefined, start: Date.parse('2027-01-01T02:00:00Z'), tz: 'America/Fortaleza' }), 2026],
   ['a missing day and no zone, read by the clock of whoever reads it', lift({ d: undefined, start: Date.parse('2026-06-15T12:00:00Z') }), 2026],
+  ['a day in an array wins over a start in another year', lift({ d: ['2026-03-04'], start: Date.parse('2027-01-15T10:00:00Z') }), 2026],
   ['a zone the runtime does not know is not evidence', lift({ d: undefined, start: Date.parse('2026-06-15T12:00:00Z'), tz: 'Mars/Olympus' }), 2026],
 ];
 

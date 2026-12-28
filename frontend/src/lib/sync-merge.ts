@@ -250,6 +250,9 @@ const newestClaimYear = (phones: Bag): number | null => {
   }
   return year
 }
+// The claims map key for a shared year an older profile cannot attribute to a phone, as
+// lib/wrapped-notify.js keeps it when a phone first claims its alarm.
+const LEGACY_CLAIM = ':legacy'
 
 // ---- The Coach's history (`coach.chat`, `coach.log`, `coach.snapshots`) -----------------------
 //
@@ -816,9 +819,10 @@ export function mergeEdits(a: Stamps | null | undefined, b: Stamps | null | unde
 /**
  * Into `out` (a merge built from `n`, the newer copy), every stamped field and plan day from the
  * copy that changed it last, removal included. A tie (but one an Undo wins, undoPick) or a field
- * nobody stamped stays as it is.
+ * nobody stamped stays as it is. When given, `sources` records the copy each applied setting came
+ * from, for a caller that needs the origin and not only the value.
  */
-function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
+function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc, sources?: Record<string, SyncDoc>): Stamps {
   const en: Stamps = isMap(n.edited) ? n.edited : {}, eo: Stamps = isMap(o.edited) ? o.edited : {}
   const bumps: Stamps = {}
   for (const k of new Set([...Object.keys(en), ...Object.keys(eo)])) {
@@ -833,6 +837,7 @@ function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
     if (dot < 0) {
       if (OWN_MERGE.has(k) || PER_KEY.has(k)) continue
       if (k in src) out[k] = clone(src[k]); else delete out[k]
+      if (sources) sources[k] = src
       continue
     }
     const f = k.slice(0, dot), s = k.slice(dot + 1)
@@ -988,15 +993,31 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
-    const bumps = applyEdits(out, n, o)
+    const editSources: Record<string, SyncDoc> = {}
+    const bumps = applyEdits(out, n, o, editSources)
     // The claims map decides which phones hold a wrapped alarm, so the shared marker follows it: a
     // per-phone cancel can leave `wrappedPhones` empty while the whole-setting merge still holds the
     // older `wrapped.phone`, and a newer claim from either copy can outrank the marker's year. Keep
     // it in step with the merged claims, as lib/wrapped.js writes both together. A profile without a
     // claims map keeps its scalar `phone`.
     if (isMap(out.wrappedPhones)) {
-      const phone = newestClaimYear(out.wrappedPhones)
+      const claims = out.wrappedPhones
       const wrapped = isMap(out.wrapped) ? out.wrapped : {}
+      // A copy from an older app plans the alarm with only the scalar `wrapped.phone`, no claims
+      // map. When applyEdits keeps that value for a profile that does have a map, the scalar is a
+      // shared claim the map cannot name: keep it as `:legacy` before recomputing the marker, the
+      // way lib/wrapped-notify.js does when a phone first records its alarm. Only a source copy
+      // without a map migrates; from a copy that has one the map is authoritative and a stale
+      // scalar is cleared by the recompute below. A year already claimed under some other key is
+      // not duplicated. If `:legacy` already holds another year, the larger one stays (the same
+      // newest-claim rule as newestClaimYear), so a valid newer claim is never downgraded.
+      const source = editSources.wrapped || n
+      const legacyYear = Number.isInteger(wrapped.phone) ? wrapped.phone as number : null
+      if (legacyYear != null && !isMap(source.wrappedPhones) && !Object.values(claims).includes(legacyYear)) {
+        const held = claims[LEGACY_CLAIM]
+        claims[LEGACY_CLAIM] = Number.isInteger(held) ? Math.max(held as number, legacyYear) : legacyYear
+      }
+      const phone = newestClaimYear(claims)
       if (wrapped.phone !== phone) out.wrapped = { ...wrapped, phone }
     }
     const edited = mergeEdits(n.edited, o.edited)

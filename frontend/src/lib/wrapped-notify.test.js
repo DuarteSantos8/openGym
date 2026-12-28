@@ -12,6 +12,7 @@ const cap = vi.hoisted(() => ({
   cancelled: [],
   pending: [],
   pendingExtras: {},
+  pendingDetails: {},
   order: [],
   failSchedule: false,
   failCancel: false,
@@ -57,12 +58,12 @@ vi.mock('@capacitor/local-notifications', () => ({
     getPending: async () => {
       if (cap.pendingEnter) cap.pendingEnter()
       if (cap.pendingGate) await cap.pendingGate
-      return { notifications: cap.pending.map(id => ({ id, extra: cap.pendingExtras[id] })) }
+      return { notifications: cap.pending.map(id => ({ ...(cap.pendingDetails[id] || {}), id, extra: cap.pendingExtras[id] })) }
     },
   },
 }))
 
-const { releaseWrappedNotification, syncWrappedNotification } = await import('./wrapped-notify.js')
+const { ackWrappedNotificationRelease, releaseWrappedNotification, restoreWrappedNotification, syncWrappedNotification } = await import('./wrapped-notify.js')
 const strength = { id: 's', d: '2026-03-10', start: 1, end: 2, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }
 // The store as this module sees it: the profile through getState, the write through update, which
 // hands the profile itself the way the real one does. `updates()` counts the writes asked for.
@@ -85,6 +86,7 @@ beforeEach(() => {
   cap.cancelled = []
   cap.pending = []
   cap.pendingExtras = {}
+  cap.pendingDetails = {}
   cap.order = []
   cap.failSchedule = false
   cap.failCancel = false
@@ -1168,6 +1170,9 @@ describe('releaseWrappedNotification', () => {
     expect(store.S.wrappedPhones).toEqual({ 'device-b': 2026 })
     expect(store.S.wrapped.phone).toBe(2026)
     expect(updates()).toBe(1)
+    // The release stays durable until the caller confirms the server received the profile.
+    expect(localStorage.getItem('og_wrapped_release')).not.toBeNull()
+    ackWrappedNotificationRelease()
     expect(localStorage.getItem('og_wrapped_release')).toBeNull()
   })
 
@@ -1201,14 +1206,14 @@ describe('releaseWrappedNotification', () => {
     expect(updates()).toBe(1)
   })
 
-  it('clears the shared claim of a profile from before per-phone claims', async () => {
+  it('preserves the shared claim of a profile from before per-phone claims when no own alarm is pending', async () => {
     const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
     store.user = { id: 'first' }
-    expect(await releaseWrappedNotification(update, nov)).toBe(true)
+    expect(await releaseWrappedNotification(update, nov)).toBe(false)
     expect(cap.cancelled).toEqual([])
-    expect(store.S.wrapped.phone).toBeNull()
+    expect(store.S.wrapped.phone).toBe(2026)
     expect(store.S.wrappedPhones).toBeUndefined()
-    expect(updates()).toBe(1)
+    expect(updates()).toBe(0)
   })
 
   it('removes the legacy claim that this account\'s pending alarm backs', async () => {
@@ -1224,18 +1229,19 @@ describe('releaseWrappedNotification', () => {
     expect(store.S.wrappedPhones).toEqual({ 'device-b': 2026 })
     expect(store.S.wrapped.phone).toBe(2026)
     expect(updates()).toBe(1)
+    ackWrappedNotificationRelease()
   })
 
-  it('leaves an alarm another account owns when a shared profile is signed out', async () => {
+  it('leaves another account\'s alarm and the shared claim when a shared profile is signed out', async () => {
     cap.pending = [NOTIFY_ID]
     cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second', device: 'device-b' }
     const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
     store.user = { id: 'first' }
-    expect(await releaseWrappedNotification(update, nov)).toBe(true)
+    expect(await releaseWrappedNotification(update, nov)).toBe(false)
     expect(cap.cancelled).toEqual([])
     expect(cap.pending).toEqual([NOTIFY_ID])
-    expect(store.S.wrapped.phone).toBeNull()
-    expect(updates()).toBe(1)
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
   })
 
   it('takes back an unowned alarm that a shared profile claims for this account', async () => {
@@ -1247,6 +1253,7 @@ describe('releaseWrappedNotification', () => {
     expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
     expect(store.S.wrapped.phone).toBeNull()
     expect(updates()).toBe(1)
+    ackWrappedNotificationRelease()
   })
 
   it('does nothing for a signed-out copy', async () => {
@@ -1271,6 +1278,99 @@ describe('releaseWrappedNotification', () => {
     expect(await releaseWrappedNotification(update, nov)).toBe(false)
     expect(cap.cancelled).toEqual([])
     expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(updates()).toBe(0)
+  })
+
+  it('keeps a delivered or ambiguous device claim after the cutoff without cancellation evidence', async () => {
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { 'device-a': 2026 },
+    }))
+    store.user = { id: 'first' }
+    expect(await releaseWrappedNotification(update, new Date(2026, 11, 1, 18, 10))).toBe(false)
+    expect(cap.cancelled).toEqual([])
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('releases a device claim after the cutoff when a confirmed cancellation is on record', async () => {
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { 'device-a': 2026 },
+    }))
+    store.user = { id: 'first' }
+    localStorage.setItem('og_wrapped_release', JSON.stringify([
+      { claimYear: 2026, legacyYear: null, ownAlarmGone: false, cancelled: true, owner: 'first', device: 'device-a' },
+    ]))
+    expect(await releaseWrappedNotification(update, new Date(2026, 11, 1, 18, 10))).toBe(true)
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    expect(updates()).toBe(1)
+    expect(localStorage.getItem('og_wrapped_release')).not.toBeNull()
+  })
+
+  it('waits for an in-flight sync before taking the alarm back', async () => {
+    const { store, update } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { 'device-a': 2026 },
+    }))
+    store.user = { id: 'first' }
+    let unlock
+    cap.gate = new Promise(resolve => { unlock = resolve })
+    let entered
+    const atSchedule = new Promise(resolve => { entered = resolve })
+    cap.enter = entered
+    const syncing = syncWrappedNotification(update, nov)
+    await atSchedule
+    const releasing = releaseWrappedNotification(update, nov)
+    // The sync is paused inside the native schedule; the release must still be waiting for it.
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(cap.cancelled).toEqual([])
+    unlock()
+    expect(await syncing).toBe('schedule')
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(await releasing).toBe(true)
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrappedPhones).toEqual({})
+    ackWrappedNotificationRelease()
+  })
+
+  it('restores a due alarm released on sign-out when the server flow later fails', async () => {
+    const at = new Date(2026, 11, 1, 18, 0, 0, 0)
+    const now = new Date(2026, 11, 1, 18, 1, 0, 0)
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first', device: 'device-a' }
+    cap.pendingDetails[NOTIFY_ID] = { title: 'Your 2026 in openGym', body: 'A year in numbers.', schedule: { at, allowWhileIdle: true } }
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026, opened: [2025] },
+      wrappedPhones: { 'device-a': 2026 },
+    }))
+    store.user = { id: 'first' }
+    expect(await releaseWrappedNotification(update, now)).toBe(true)
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    expect(await restoreWrappedNotification(update, now)).toBe(true)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(cap.scheduled).toHaveLength(1)
+    expect(cap.scheduled[0].title).toBe('Your 2026 in openGym')
+    expect(cap.scheduled[0].body).toBe('A year in numbers.')
+    expect(cap.scheduled[0].schedule.at).toBe(at)
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(store.S.wrapped.opened).toEqual([2025])
+    expect(updates()).toBe(2)
+    expect(localStorage.getItem('og_wrapped_release')).toBeNull()
+  })
+
+  it('does not create an alarm when sign-out released none', async () => {
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: null }, wrappedPhones: {} }))
+    store.user = { id: 'first' }
+    expect(await restoreWrappedNotification(update, new Date(2026, 11, 1, 18, 10))).toBe(false)
+    expect(cap.scheduled).toEqual([])
+    expect(cap.pending).toEqual([])
     expect(updates()).toBe(0)
   })
 })

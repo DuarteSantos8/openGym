@@ -28,9 +28,15 @@ const MAX_PHONES = 16;
 
 /** Format a Date as YYYY-MM-DD in local time (mirrors frontend lib/format.ts isoOf). */
 const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-/** A text field, without trusting an object's toString/valueOf: a broken one must not throw. */
-const safeText = (value) => typeof value === 'string' ? value
-  : (typeof value === 'number' || typeof value === 'boolean') ? String(value) : '';
+/** A text field, coerced the way the app does with String(): null and undefined read as '', and a conversion that throws also reads as ''. */
+const safeText = (value) => {
+  if (value == null) return '';
+  try {
+    return String(value);
+  } catch (e) {
+    return '';
+  }
+};
 /** Extract a finite timestamp from a workout's start field (mirrors frontend lib/history/volume.ts timestampOf). */
 const timestampOf = (value) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;

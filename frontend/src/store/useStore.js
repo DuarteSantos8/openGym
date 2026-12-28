@@ -923,7 +923,7 @@ export const useStore = create((set, get) => {
         r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
       }
       // Answered for an account or a server this device has left: none of it is this copy's.
-      if (!isCurrent(tok)) return
+      if (!isCurrent(tok)) return false
       // A server from before revisions answers without one — then there is nothing to hold the
       // next push to, and the marker must not pretend otherwise.
       if (r.rev == null) dropSync()
@@ -938,9 +938,10 @@ export const useStore = create((set, get) => {
         offlineChanges = false
         import('./useUI.js').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
       }
+      return true
     } catch (e) {
       // Nor is a refusal: above all, a 409's server copy is that account's, never merged here.
-      if (!isCurrent(tok)) return
+      if (!isCurrent(tok)) return false
       if (e.status === 409 && e.data && attempt < 2) {
         // Another device wrote since this one last read. The server sent its document along;
         // merge and push once more against that revision. A second refusal in a row leaves the
@@ -969,6 +970,7 @@ export const useStore = create((set, get) => {
           .then(({ useUI }) => useUI.getState().toast(t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.')))
           .catch(() => {})
       }
+      return false
     }
   }
 
@@ -1138,19 +1140,32 @@ export const useStore = create((set, get) => {
   // claim back while the session can still push that change. Best effort: a sign-out never fails
   // because the alarm or the network did.
   const releaseWrapped = async () => {
-    if (!MOBILE) return
+    if (!MOBILE) return false
     try {
       const { releaseWrappedNotification } = await import('../lib/wrapped-notify.js')
-      await releaseWrappedNotification(get().update)
-    } catch (e) { /* the next sync can still take back what is left */ }
+      return await releaseWrappedNotification(get().update)
+    } catch (e) { return false /* the next sync can still take back what is left */ }
   }
-  // A "sign out everywhere" that the server refused left this account signed in; put its alarm
-  // back if the release above reached the system before the request failed.
+  // The release record is durable work until the server accepted the profile that removed the
+  // claim. Only call this after that acknowledgement (or when the account itself is gone).
+  const ackWrapped = async () => {
+    if (!MOBILE) return
+    try {
+      const { ackWrappedNotificationRelease } = await import('../lib/wrapped-notify.js')
+      ackWrappedNotificationRelease()
+    } catch (e) { /* a leftover record is reconciled by the next sync */ }
+  }
+  // A "sign out everywhere" that the server refused left this account signed in; put the exact
+  // alarm the release took back and its claim back, even after the cutoff.
   const restoreWrapped = async () => {
     if (!MOBILE) return
     try {
-      const { syncWrappedNotification } = await import('../lib/wrapped-notify.js')
-      await syncWrappedNotification(get().update)
+      const mod = await import('../lib/wrapped-notify.js')
+      const restored = await mod.restoreWrappedNotification(get().update)
+      // No alarm was released (or it was already back): let the ordinary plan restore what it can
+      // before the cutoff, without creating one for a delivered reminder after it.
+      if (!restored) await mod.syncWrappedNotification(get().update)
+      await get().pushState()
     } catch (e) { /* the next sync can still plan it */ }
   }
 
@@ -1946,13 +1961,14 @@ export const useStore = create((set, get) => {
 
     // One PUT at a time: a push asked for while one is in flight runs after it (once, however
     // many asked), and the promise returned covers that follow-up too, so a caller that awaits
-    // before signing out knows the last change is on the server.
+    // before signing out knows the last change is on the server. Resolves true only when the
+    // latest copy this call asked for reached the server.
     async pushState() {
-      if (!get().user) return
-      if (sandbox) { sandbox.owesPush = true; return }
+      if (!get().user) return false
+      if (sandbox) { sandbox.owesPush = true; return false }
       clearTimeout(pushTm)
       pushTm = null
-      if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
+      if (adoptHold) return false   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
       if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
       pushing = doPush(tok).finally(() => {
@@ -2158,8 +2174,9 @@ export const useStore = create((set, get) => {
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
       if (MOBILE) {
-        await releaseWrapped()
-        await get().pushState()   // the claim leaves the account while the session is still valid
+        const released = await releaseWrapped()
+        const pushed = await get().pushState()   // the claim leaves the account while the session is still valid
+        if (released && pushed) await ackWrapped()
       }
       // The device is signed out either way. A request that did not get through leaves the cookie
       // behind, still valid, so the logout is owed until the server answers it (see boot).
@@ -2231,9 +2248,11 @@ export const useStore = create((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
+      let released = false
+      let wrappedPushed = false
       if (MOBILE) {
-        await releaseWrapped()
-        await get().pushState()   // the claim leaves the account while the session is still valid
+        released = await releaseWrapped()
+        wrappedPushed = await get().pushState()   // the claim leaves the account while the session is still valid
       }
       try {
         await api('/api/logout/all', { method: 'POST', body: '{}' })
@@ -2241,6 +2260,8 @@ export const useStore = create((set, get) => {
         await restoreWrapped()
         throw e
       }
+      // The rollback window is closed: only now may the sign-out release be acknowledged.
+      if (MOBILE && released && wrappedPushed) await ackWrapped()
       await dropPush()   // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -2260,6 +2281,7 @@ export const useStore = create((set, get) => {
       await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
       await stopTimers()
       await releaseWrapped()   // no account remains to push to; take the phone's alarm back locally
+      await ackWrapped()       // the account is gone, so no server claim can be left behind
       const all = await readStashes()
       const key = stashKey(serverBase(), uid)
       if (all[key]) { delete all[key]; await writeStashes(all) }
