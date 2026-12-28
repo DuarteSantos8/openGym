@@ -884,7 +884,13 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
       } else if ((ev.type === 'addSet' || ev.type === 'removeSet') && ours) {
         // The watch's set menu (#1139, #1185), by the set's id (#1162).
         if (!appHandlers?.edit) break
-        if (!A!.editingWorkoutId) appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
+        if (!A!.editingWorkoutId) {
+          const running = restShape(uiRef?.getState().timer)
+          appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
+          // The rest of a set taken out stopped with it: stamped by this event, so an older change of
+          // that rest arriving after it does not start it again.
+          if (running && !restShape(uiRef?.getState().timer)) writeRestClock({ wid: A!.id!, at: Math.max(num(ev.at) || now, restAtFor(A!.id)), shape: '' })
+        }
       } else if (ev.type === 'workoutNote' && ours) {
         // The Overview's "Add note": the running workout's own note (A.note), the phone's text wins a clash.
         if (!appHandlers?.edit) break

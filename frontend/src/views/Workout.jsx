@@ -69,7 +69,7 @@ import { hasConsent } from '../lib/coach.js'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
-import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp } from '../lib/watch-sync.ts'
+import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp, needsSetIds, ensureSetIds } from '../lib/watch-sync.ts'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
@@ -1214,6 +1214,8 @@ const stopRowRefs = (idx, gone) => {
  *  or takes out moves the rows below, and a running rest or hold with them; one that belongs to a set
  *  it takes out stops. Returns whether it changed. */
 export function editFromWatch(fn) {
+  // Rows are followed by their ids, and a workout restored at the start may have some without.
+  if (needsSetIds(useStore.getState().S.active)) useStore.getState().update(s => { ensureSetIds(s.active) }, false)
   const idsOf = () => (useStore.getState().S.active?.entries || []).map(e => (e.sets || []).map(x => x.sid))
   const before = idsOf()
   let ok = false
@@ -1778,6 +1780,8 @@ function ActiveWorkout() {
     // A timed per-side set is an L and an R row: the span is one set, open if either half is.
     const [start, count] = setSpanAt(rows, rows.length - 1)
     const open = rows.length > count && rows.slice(start, start + count).some(x => !x.done)
+    const left = removeLastSet(rows).length
+    stopRowRefs(idx, i => i >= left)
     mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
     if (open && !editing && (useStore.getState().S.active?.entries?.[idx]?.sets || []).every(x => x.done)) exerciseDoneByRemoval(idx)
   }
