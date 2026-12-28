@@ -27,6 +27,38 @@ describe('the circuit player\'s clock', () => {
     expect(circuitUnitAt(useStore.getState().S.active, 2)).toBe(null)
   })
 
+  it('each round keeps its own reps and weight, and a change stays in its round', () => {
+    const cfg = { mode: 'circuit', rounds: 3 }
+    const plan = [[50, 12], [55, 10], [60, 8]]
+    seed(cfg, [entry('a', 'g', cfg, plan.map(([w, r]) => ({ w, r, done: false }))), entry('b', 'g', cfg, rows(3, { w: 20 }))])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start(); c.done()
+    for (let r = 0; r < 3; r++) {
+      if (r === 1) { c.adjust(0, { reps: 9 }, 1); c.adjust(1, { reps: 11 }, 1) }
+      vi.setSystemTime(Date.now() + 30_000); c.done()
+      vi.setSystemTime(Date.now() + 30_000); c.done()
+    }
+    const [a, b] = useStore.getState().S.active.entries
+    expect(a.sets.map(x => [x.w, x.r])).toEqual([[50, 12], [55, 9], [60, 8]])
+    expect(b.sets.map(x => [x.w, x.r])).toEqual([[20, 10], [20, 11], [20, 11]])
+  })
+
+  it('rounds past the planned sets go on at the lighter end, not at the top set', () => {
+    const cfg = { mode: 'circuit', rounds: 5 }
+    const run = plan => {
+      seed(cfg, [entry('a', 'g', cfg, plan.map(([w, r]) => ({ w, r, done: false })))])
+      const c = useCircuit.getState()
+      c.reset(); c.openAt(0); c.start(); c.done()
+      for (let r = 0; r < 5; r++) {
+        if (r === 3) c.adjust(0, { reps: 6 }, 3)
+        vi.setSystemTime(Date.now() + 30_000); c.done()
+      }
+      return useStore.getState().S.active.entries[0].sets.map(x => [x.w, x.r])
+    }
+    expect(run([[65, 5], [75, 5], [85, 5]])).toEqual([[65, 5], [75, 5], [85, 5], [65, 6], [65, 5]])
+    expect(run([[100, 5], [80, 8], [80, 8]])).toEqual([[100, 5], [80, 8], [80, 8], [80, 6], [80, 8]])
+  })
+
   it('writes each station into the session as the clock runs, and the result at the end', () => {
     const cfg = { mode: 'emom', every: 60, count: 2 }
     seed(cfg, [entry('a', 'g', cfg, rows(1)), entry('b', 'g', cfg, rows(1))])

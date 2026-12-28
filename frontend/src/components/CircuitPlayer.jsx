@@ -162,7 +162,7 @@ function Running({ S, run, close }) {
   if (!step) return null
   const end = stepEndsAt(run)
   const left = leftOf(run, now)
-  const st = stationNow(run, step.m)
+  const st = stationNow(run, step.m, step.r)
   const base = run.stations[step.m]
   const emomDone = step.emom && run.split
   const phase = step.k === 'prep' ? 'prep' : step.k === 'rest' || emomDone ? 'rest' : 'work'
@@ -172,7 +172,7 @@ function Running({ S, run, close }) {
   // In a rest (an EMOM interval you finished counts as one) the screen is about what comes next.
   const ahead = showRest
   const focus = ahead ? upNext || step : step
-  const focusSt = stationNow(run, focus.m)
+  const focusSt = stationNow(run, focus.m, focus.r)
   const ex = EXIDX[focusSt?.id]
   const after = ahead ? (upNext ? nextWorkAfter(run.cfg, run.stations, stepIndexOf(run, upNext)) : null) : upNext
   const total = step.sec
@@ -208,9 +208,9 @@ function Running({ S, run, close }) {
       {ex && <div className="cp-media"><Media ex={ex} compact /></div>}
       <h2 className="cp-name">{nameOf(focusSt?.id)}</h2>
       {repsStation ? <div className="cp-reps">
-        <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 })}><Icon name="minus" /></button>
+        <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 }, step.r)}><Icon name="minus" /></button>
         <span className="cp-target">{targetLine(S, base, st)}</span>
-        <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 })}><Icon name="plus" /></button>
+        <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 }, step.r)}><Icon name="plus" /></button>
       </div> : <span className="cp-target">{focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps' ? fmtClock(focus.sec) : targetLine(S, run.stations[focus.m], focusSt)}</span>}
       {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
     </section>

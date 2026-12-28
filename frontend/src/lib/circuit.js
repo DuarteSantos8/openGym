@@ -162,6 +162,9 @@ export function stationsOf(entries, unit, modeOf) {
     sides.forEach((side, slot) => {
       const mine = side ? (rows.find(s => !s.done && s.side === side) || rows.find(s => s.side === side) || null) : null
       const first = mine || rows.find(s => !hasCompletedWork(s)) || rows[0] || {}
+      // A pyramid, back-off sets or 5/3/1 ask each round for its own numbers.
+      const rounds = side ? [] : rows.slice(base).map(s => ({ reps: Math.max(0, Math.round(Number(s.r) || 0)), w: Number(s.w) || 0 }))
+      const vary = rounds.some(x => x.reps !== rounds[0].reps || x.w !== rounds[0].w)
       out.push({
         idx,
         id: e.id,
@@ -174,6 +177,7 @@ export function stationsOf(entries, unit, modeOf) {
         // Rows already ticked before the clock started (by hand, or a run before this one): the
         // run's rounds are written after them, never over them.
         base,
+        ...(vary ? { rounds } : {}),
         ...(side ? { side } : {}),
         slot,
         slots: sides.length,
@@ -341,7 +345,7 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   const from = run.at
   // EMOM: the work ended at Done (the split), the rest of the minute was rest.
   const to = step.emom && run.split ? run.split : at
-  const now = stationNow(run, step.m) || {}
+  const now = stationNow(run, step.m, step.r) || {}
   const entry = { i: run.i, m: step.m, r: step.r, from, to, reps: now.reps || 0, ...(now.w ? { w: now.w } : {}), ...(skipped ? { skipped: true } : {}) }
   run.log.push(entry)
   events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round((to - from) / 1000)) })
@@ -439,12 +443,35 @@ export function stopRun(prev, now = Date.now()) {
   return { run, events }
 }
 
-/** What the player shows for station `m` this round: its plan with your changes on the player. */
-export function stationNow(run, m) {
+// Round `r` of a station whose rounds differ. More rounds than planned sets (5/3/1 in a circuit of
+// five) go on at the lighter end of the plan, never at its heaviest set again and again.
+function roundOf(rounds, r) {
+  if (rounds[r]) return rounds[r]
+  const first = rounds[0], last = rounds[rounds.length - 1]
+  return first.w < last.w || (first.w === last.w && first.reps < last.reps) ? first : last
+}
+
+/** What the player shows for station `m` in round `r`: its plan with your changes on the player. */
+export function stationNow(run, m, r = 0) {
   const s = run?.stations?.[m]
   if (!s) return null
-  const a = run.adj?.[m] || {}
-  return { ...s, ...(a.reps != null ? { reps: a.reps } : {}), ...(a.w != null ? { w: a.w } : {}) }
+  // Where the rounds differ, so do the changes: they are kept per round (adjustStation).
+  const a = (s.rounds ? run.adj?.[m]?.[r] : run.adj?.[m]) || {}
+  return { ...s, ...(s.rounds ? roundOf(s.rounds, r) : {}), ...(a.reps != null ? { reps: a.reps } : {}), ...(a.w != null ? { w: a.w } : {}) }
+}
+
+/**
+ * Reps or weight changed on the player: for the station's rounds from now on, or for round `r` alone
+ * where every round has numbers of its own. The run, copied.
+ */
+export function adjustStation(run, m, r, patch) {
+  const clean = {
+    ...(patch.reps != null ? { reps: Math.max(0, Math.min(999, Math.round(patch.reps))) } : {}),
+    ...(patch.w != null ? { w: Math.max(0, Math.round(patch.w * 100) / 100) } : {}),
+  }
+  const was = run.adj?.[m] || {}
+  const now = run.stations[m]?.rounds ? { ...was, [r]: { ...was[r], ...clean } } : { ...was, ...clean }
+  return { ...run, adj: { ...run.adj, [m]: now } }
 }
 
 /* ---------- writing it into the session ---------- */
@@ -637,7 +664,7 @@ export function stationSuggestions(run, entries) {
   if (!run || run.ended === 'stopped') return out
   run.stations.forEach((s, m) => {
     const rows = (entries?.[s.idx]?.sets || []).filter(x => !isWarmupRow(x) && x.done)
-    if (!rows.length) return
+    if (!rows.length || s.rounds) return
     if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every(x => (Number(x.r) || 0) >= s.reps)) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + (rows.some(isSideSet) ? 2 : 1) })
     else if (s.mode === 'time' && s.sec > 0 && ['circuit', 'amrap'].includes(run.cfg.mode) && rows.every(x => (Number(x.sec) || 0) >= s.sec)) out.push({ idx: s.idx, id: s.id, field: 'sec', from: s.sec, to: s.sec + 5 })
   })
