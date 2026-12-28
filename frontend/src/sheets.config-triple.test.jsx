@@ -77,6 +77,12 @@ describe('exercise settings: triple progression', () => {
     expect(labels(open({ ...triple, sgCircuit: { mode: 'amrap', cap: 600 } }))).toContain('Sets up to')
   })
 
+  it('in a circuit bodyweight work is not promised an added set', () => {
+    const bw = { bodyweight: true, weight: 0, repsMax: 12, sg: 'g' }
+    expect(open({ ...bw, sgCircuit: { mode: 'circuit', rounds: 3 } }).textContent).not.toContain('a set is added')
+    expect(open({ ...bw, sgCircuit: { mode: 'amrap', cap: 600 } }).textContent).toContain('a set is added')
+  })
+
   it('is not offered on bodyweight work with nothing added, which climbs reps and sets already', () => {
     const host = open({ bodyweight: true, weight: 0 })
     expect(pickRule(host, 'nothing')).not.toContain('Triple progression')
