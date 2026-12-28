@@ -296,12 +296,12 @@ const BODYWEIGHT_EQ: Set<string | undefined> = new Set(['body weight', 'band', '
 export const isBodyweightEq = (idOrEx: ExOrId): boolean =>
   BODYWEIGHT_EQ.has(exerciseOf(idOrEx)?.eq)
 
-// Equipment that is a load in its own right: a bar, a bell, a stack, a sled, a weight. A set on
-// one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
+// Equipment that is a load in its own right: a bar, a bell, a stack, a sled, a plate, a sandbag.
+// A set on one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
 // bodyweight — an ab wheel, a stability ball, a bosu, a rope, a roller, the "assisted" straps —
 // often has no load to enter at all, so 0 there is the honest number and progression moves the
 // reps instead (lib/progression.js).
-const LOADED_EQ: Set<string | undefined> = new Set(['barbell', 'ez barbell', 'olympic barbell', 'trap bar', 'dumbbell', 'kettlebell', 'clubbell', 'macebell', 'cable', 'leverage machine', 'smith machine', 'sled machine', 'weighted'])
+const LOADED_EQ: Set<string | undefined> = new Set(['barbell', 'ez barbell', 'olympic barbell', 'trap bar', 'dumbbell', 'kettlebell', 'clubbell', 'macebell', 'cable', 'leverage machine', 'smith machine', 'sled machine', 'weighted', 'weight plate', 'landmine', 'sandbag'])
 export const isLoadedEq = (idOrEx: ExOrId): boolean =>
   LOADED_EQ.has(exerciseOf(idOrEx)?.eq)
 
