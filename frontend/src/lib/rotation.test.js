@@ -702,6 +702,12 @@ describe('deleting a routine of the running round (refillAfterRemoval)', () => {
     expect(s.queue.startsOn).toBe('2026-09-13')
     expect(queueRemaining(s, TODAY)).toEqual(['b'])
   })
+  it('keeps a start that is further off', () => {
+    const s = loop(['a', REST, 'b', REST], ['a'], { at: 0, workouts: [w('b', TODAY, NOW + 1000)] })
+    s.queue.startsOn = '2026-09-17'
+    expect(refillAfterRemoval(s, 'a', drop(s, 'a'), TODAY, NOW)).toBe(true)
+    expect(s.queue.startsOn).toBe('2026-09-17')
+  })
   it('goes on after the old end of the round when the loop has no repeats left', () => {
     const s = loop(['a', 'b', 'c', 'b', 'own'], ['a', 'b', 'c'], { at: 0, workouts: [w('a', '2026-09-10'), w('c', '2026-09-11')] })
     expect(refillAfterRemoval(s, 'b', drop(s, 'b'), TODAY, NOW)).toBe(true)

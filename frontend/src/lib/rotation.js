@@ -483,6 +483,9 @@ export function refillAfterRemoval(s, id, remove, today = todayISO(), now = Date
   const startsOn = emptied ? (q.startsOn > today ? q.startsOn : today) : addDays(last ? dayAfter(last) : today, rest)
   s.queue = newPass(ids, s.rotation.label || '', s.rotation.id, startsOn, sinceAfter(s, q, now))
   // A routine of the next stretch trained today already would tick it on the spot: that starts tomorrow.
-  if (queueView(s, today)?.complete) s.queue = { ...s.queue, startsOn: dayAfter(lastCreditDay(s, today) || today) }
+  if (queueView(s, today)?.complete) {
+    const next = dayAfter(lastCreditDay(s, today) || today)
+    if (next > startsOn) s.queue = { ...s.queue, startsOn: next }
+  }
   return true
 }
