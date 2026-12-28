@@ -2231,6 +2231,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'ক্রম বদলাতে টেনে সরান। একটি বের করতে মাইনাসে ট্যাপ করুন।',
   'Trained out of order? Just pick another routine on Home.': 'ক্রমের বাইরে ট্রেন করেছেন? হোমে শুধু অন্য একটি রুটিন বেছে নিন।',
   'Start the loop over': 'লুপ আবার শুরু করুন',
+  'Today starts with the routine you pick.': 'আজ আপনার বেছে নেওয়া রুটিন দিয়ে শুরু হবে।',
   'Start the loop': 'লুপ শুরু করুন',
   'Also on fixed days': 'নির্দিষ্ট দিনেও',
   'These count on top of the loop. Tap a day to change or clear it.': 'এগুলো লুপের বাইরে আলাদাভাবে গোনা হয়। বদলাতে বা মুছতে একটি দিনে ট্যাপ করুন।',

@@ -2192,6 +2192,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Húzd az átrendezéshez. Koppints a mínuszra, ha egyet kivennél.',
   'Trained out of order? Just pick another routine on Home.': 'Nem sorrendben edzettél? Válassz egyszerűen másik rutint a Kezdőlapon.',
   'Start the loop over': 'Kör újrakezdése',
+  'Today starts with the routine you pick.': 'A mai nap a választott rutinnal kezdődik.',
   'Start the loop': 'Kör indítása',
   'Also on fixed days': 'Fix napokon is',
   'These count on top of the loop. Tap a day to change or clear it.': 'Ezek a kör mellett számítanak. Koppints egy napra a módosításhoz vagy törléshez.',

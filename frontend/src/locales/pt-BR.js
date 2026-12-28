@@ -2043,6 +2043,7 @@ export const PT_BR_OVERRIDES = {
   'Use this rotation': 'Usar esta rotação',
   'Use this rotation?': 'Usar esta rotação?',
   'Your own loop gets replaced.': 'Seu próprio ciclo é substituído.',
+  'Today starts with the routine you pick.': 'Hoje começa com a rotina que você escolher.',
   'Your coach gives up control of this week: openGym owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.': 'Seu treinador abre mão do controle desta semana: o openGym passa a ser dono da fila a partir de agora e repete essas sessões sozinho assim que todas estiverem concluídas. Uma nova semana vinda do aplicativo do seu treinador substituiria esta rotação.',
   'Start new pass': 'Iniciar nova passagem',
   'This rotation couldn’t be read. Another device may have written it.': 'Não foi possível ler esta rotação. Talvez outro dispositivo tenha gravado essa rotação.',

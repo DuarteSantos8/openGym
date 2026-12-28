@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Sıralamak için sürükle. Birini çıkarmak için eksiye dokun.',
   'Trained out of order? Just pick another routine on Home.': 'Sırasız mı çalıştın? Ana sayfada başka bir rutin seçmen yeterli.',
   'Start the loop over': 'Döngüyü baştan başlat',
+  'Today starts with the routine you pick.': 'Bugün seçtiğin rutinle başlar.',
   'Start the loop': 'Döngüyü başlat',
   'Also on fixed days': 'Ayrıca sabit günlerde',
   'These count on top of the loop. Tap a day to change or clear it.': 'Bunlar döngüye ek olarak sayılır. Değiştirmek ya da boşaltmak için bir güne dokun.',

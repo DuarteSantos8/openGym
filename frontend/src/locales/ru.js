@@ -2193,6 +2193,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Перетащите, чтобы изменить порядок. Нажмите минус, чтобы убрать одну.',
   'Trained out of order? Just pick another routine on Home.': 'Тренировались не по порядку? Просто выберите другую программу на Главной.',
   'Start the loop over': 'Начать круг заново',
+  'Today starts with the routine you pick.': 'Сегодня начнётся с выбранной вами программы.',
   'Start the loop': 'Начать круг',
   'Also on fixed days': 'Также в фиксированные дни',
   'These count on top of the loop. Tap a day to change or clear it.': 'Они идут сверх круга. Нажмите на день, чтобы изменить или очистить его.',

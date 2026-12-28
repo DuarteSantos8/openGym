@@ -2182,6 +2182,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': '拖曳可調整順序。點減號可移除一個。',
   'Trained out of order? Just pick another routine on Home.': '沒照順序練？在首頁選另一個課表就好。',
   'Start the loop over': '重新開始循環',
+  'Today starts with the routine you pick.': '今天從你選擇的訓練開始。',
   'Start the loop': '開始循環',
   'Also on fixed days': '固定日也有安排',
   'These count on top of the loop. Tap a day to change or clear it.': '這些在循環之外另計。點某一天可更改或清空。',

@@ -181,6 +181,19 @@ describe('editing the sequence', () => {
     startNewPass(s, TODAY, NOW)
     expect(s.dayPlan).toEqual({ '2026-09-11': 'a' })   // dated before today: left alone, already stale on its own
   })
+
+  it('Start the loop over from a chosen routine: the pass begins with it and keeps refilling in loop order', () => {
+    const s = S({ rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' }, queue: pass(['a', 'b', 'c'], { rotationId: 'r1' }) })
+    startNewPass(s, TODAY, NOW, 2)
+    expect(s.queue).toMatchObject({ ids: ['c', 'a', 'b'], startsOn: TODAY, since: NOW, strict: true })
+    expect(queueNext(s, TODAY, TODAY)).toBe('c')
+    s.workouts = [w('c', TODAY, NOW + 1), w('a', TODAY, NOW + 2), w('b', TODAY, NOW + 3)]
+    expect(refillAfter(s, s.workouts[2], TODAY, NOW + 4)).toBe(true)
+    expect(s.queue.ids).toEqual(['c', 'a', 'b'])
+    // a place outside the sequence is the start, as before
+    startNewPass(s, TODAY, NOW + 5, 9)
+    expect(s.queue.ids).toEqual(['a', 'b', 'c'])
+  })
 })
 
 describe('stopPass', () => {
@@ -647,6 +660,27 @@ describe('rest days and repeats (#536)', () => {
     startNewPass(s, TODAY, NOW + 5)
     expect(s.rotation.at).toBe(0)
     expect(s.queue).toMatchObject({ ids: ['a', 'b'], strict: true })
+  })
+
+  it('Start the loop over from a chosen place: segments run on from there, rests and the wrap included', () => {
+    // The loop Core A, rest, B C, rest: Core was trained outside it, so A is where it really is.
+    const s = loop(['own', 'a', REST, 'b', 'c', REST], { rotation: { at: 3 } })
+    startPass(s, '2026-09-10', NOW - 2 * 86400000)
+    startNewPass(s, TODAY, NOW, 1)
+    expect(s.rotation.at).toBe(1)
+    expect(s.queue).toMatchObject({ ids: ['a'], startsOn: TODAY, strict: true })
+    s.workouts = [w('a', TODAY, NOW + 1)]
+    expect(refillAfter(s, s.workouts[0], TODAY, NOW + 2)).toBe(true)
+    expect(s.queue).toMatchObject({ ids: ['b', 'c'], startsOn: '2026-09-14' })   // one rest day
+    // mid-segment: only what is left of it, then the loop goes on
+    startNewPass(s, TODAY, NOW + 3, 4)
+    expect(s.queue.ids).toEqual(['c'])
+    s.workouts.push(w('c', TODAY, NOW + 4))
+    expect(refillAfter(s, s.workouts[1], TODAY, NOW + 5)).toBe(true)
+    expect(s.queue.ids).toEqual(['own', 'a'])
+    // a rest picked is the session after it
+    startNewPass(s, TODAY, NOW + 6, 2)
+    expect(s.queue.ids).toEqual(['b', 'c'])
   })
 
   it('a loop of only rests and deleted routines starts nothing', () => {

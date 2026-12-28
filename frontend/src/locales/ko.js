@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': '드래그해서 순서를 바꾸세요. 빼려면 마이너스를 탭하세요.',
   'Trained out of order? Just pick another routine on Home.': '순서와 다르게 운동했나요? 홈에서 다른 루틴을 고르면 돼요.',
   'Start the loop over': '순환 처음부터 다시',
+  'Today starts with the routine you pick.': '오늘은 선택한 루틴부터 시작합니다.',
   'Start the loop': '순환 시작',
   'Also on fixed days': '고정 요일에도',
   'These count on top of the loop. Tap a day to change or clear it.': '이 요일들은 순환과 별도로 더해져요. 요일을 탭해서 바꾸거나 비우세요.',

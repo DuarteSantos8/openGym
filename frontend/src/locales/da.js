@@ -2218,6 +2218,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "Træk for at ændre rækkefølge. Tryk på minus for at tage én ud.",
   "Trained out of order? Just pick another routine on Home.": "Trænet i forkert rækkefølge? Vælg bare en anden rutine på Hjem.",
   "Start the loop over": "Start loopet forfra",
+  "Today starts with the routine you pick.": "I dag starter med den rutine, du vælger.",
   "Start the loop": "Start loopet",
   "Also on fixed days": "Også på faste dage",
   "These count on top of the loop. Tap a day to change or clear it.": "Disse tæller oven i loopet. Tryk på en dag for at ændre eller rydde den.",

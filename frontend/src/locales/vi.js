@@ -2160,6 +2160,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Kéo để đổi thứ tự. Nhấn dấu trừ để loại bỏ.',
   'Trained out of order? Just pick another routine on Home.': 'Tập không theo thứ tự? Chỉ cần chọn lịch tập khác ở Trang chủ.',
   'Start the loop over': 'Bắt đầu lại vòng lặp',
+  'Today starts with the routine you pick.': 'Hôm nay bắt đầu với lịch tập bạn chọn.',
   'Start the loop': 'Bắt đầu vòng lặp',
   'Also on fixed days': 'Cũng vào các ngày cố định',
   'These count on top of the loop. Tap a day to change or clear it.': 'Các buổi này được tính thêm ngoài vòng lặp. Nhấn vào một ngày để thay đổi hoặc xóa bỏ.',

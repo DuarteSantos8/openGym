@@ -2217,6 +2217,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "Tarik untuk menyusun ulang. Ketuk tanda minus untuk mengambil satu.",
   "Trained out of order? Just pick another routine on Home.": "Urutan latihan tidak sesuai jadwal? Pilih saja rutinitas lain di Beranda.",
   "Start the loop over": "Mulai ulang rotasi",
+  "Today starts with the routine you pick.": "Hari ini dimulai dengan rutinitas yang kamu pilih.",
   "Start the loop": "Mulai rotasi",
   "Also on fixed days": "Juga pada hari-hari tertentu",
   "These count on top of the loop. Tap a day to change or clear it.": "Jadwal ini berjalan di luar rotasi. Ketuk hari untuk mengubah atau menghapusnya.",

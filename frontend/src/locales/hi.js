@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'क्रम बदलने के लिए खींचें। किसी को हटाने के लिए माइनस पर टैप करें।',
   'Trained out of order? Just pick another routine on Home.': 'क्रम से अलग ट्रेन किया? बस होम पर कोई और रूटीन चुन लें।',
   'Start the loop over': 'चक्र फिर से शुरू करें',
+  'Today starts with the routine you pick.': 'आज आपकी चुनी हुई रूटीन से शुरू होगा।',
   'Start the loop': 'चक्र शुरू करें',
   'Also on fixed days': 'नियत दिनों पर भी',
   'These count on top of the loop. Tap a day to change or clear it.': 'ये चक्र के अलावा गिने जाते हैं। बदलने या खाली करने के लिए किसी दिन पर टैप करें।',

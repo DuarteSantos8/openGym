@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Arrastra para reordenar. Toca el signo menos para quitar una.',
   'Trained out of order? Just pick another routine on Home.': '¿Entrenaste fuera de orden? Elige otra rutina en Inicio y listo.',
   'Start the loop over': 'Empezar el bucle de nuevo',
+  'Today starts with the routine you pick.': 'Hoy empieza con la rutina que elijas.',
   'Start the loop': 'Empezar el bucle',
   'Also on fixed days': 'También en días fijos',
   'These count on top of the loop. Tap a day to change or clear it.': 'Cuentan además del bucle. Toca un día para cambiarlo o dejarlo libre.',

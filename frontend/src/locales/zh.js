@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': '拖动可调整顺序。点减号可移除一个。',
   'Trained out of order? Just pick another routine on Home.': '没按顺序练？在首页选另一个训练日就行。',
   'Start the loop over': '重新开始循环',
+  'Today starts with the routine you pick.': '今天从你选择的训练开始。',
   'Start the loop': '开始循环',
   'Also on fixed days': '固定日也有安排',
   'These count on top of the loop. Tap a day to change or clear it.': '这些在循环之外另算。点某一天可更改或清空。',

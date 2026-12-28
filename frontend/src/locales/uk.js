@@ -2186,6 +2186,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Перетягни, щоб змінити порядок. Натисни мінус, щоб прибрати одну.',
   'Trained out of order? Just pick another routine on Home.': 'Тренувався не по черзі? Просто вибери іншу програму на Головній.',
   'Start the loop over': 'Почати коло заново',
+  'Today starts with the routine you pick.': 'Сьогодні почнеться з вибраної вами програми.',
   'Start the loop': 'Почати коло',
   'Also on fixed days': 'Також у фіксовані дні',
   'These count on top of the loop. Tap a day to change or clear it.': 'Вони йдуть понад коло. Натисни на день, щоб змінити або очистити його.',

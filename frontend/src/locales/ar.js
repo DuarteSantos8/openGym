@@ -2244,6 +2244,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'اسحب لإعادة الترتيب. اضغط علامة الناقص لإزالة واحد.',
   'Trained out of order? Just pick another routine on Home.': 'تمرنت بغير الترتيب؟ فقط اختر روتينًا آخر في الرئيسية.',
   'Start the loop over': 'ابدأ الدورة من جديد',
+  'Today starts with the routine you pick.': 'يبدأ اليوم بالروتين الذي تختاره.',
   'Start the loop': 'ابدأ الدورة',
   'Also on fixed days': 'أيضًا في أيام ثابتة',
   'These count on top of the loop. Tap a day to change or clear it.': 'تُحسب هذه إضافة إلى الدورة. اضغط على يوم لتغييره أو إفراغه.',

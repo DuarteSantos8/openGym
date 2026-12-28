@@ -2211,6 +2211,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "Järjestä vetämällä. Poista napauttamalla miinusta.",
   "Trained out of order? Just pick another routine on Home.": "Treenasitko eri järjestyksessä? Valitse vain toinen ohjelma Koti-näkymästä.",
   "Start the loop over": "Aloita kierto alusta",
+  "Today starts with the routine you pick.": "Tänään alkaa valitsemallasi rutiinilla.",
   "Start the loop": "Aloita kierto",
   "Also on fixed days": "Myös kiinteinä päivinä",
   "These count on top of the loop. Tap a day to change or clear it.": "Nämä lasketaan kierron lisäksi. Muuta tai tyhjennä napauttamalla päivää.",
