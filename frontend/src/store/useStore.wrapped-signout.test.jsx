@@ -155,4 +155,51 @@ describe('signing out on a phone releases the Wrapped notification', () => {
     expect(restoreWrappedNotification).not.toHaveBeenCalled()
     expect(ackWrappedNotificationRelease).not.toHaveBeenCalled()
   })
+
+  it('sign out everywhere: a failed rollback does not fall through to ordinary sync', async () => {
+    api.mockImplementation(async path => {
+      state.calls.push(path)
+      if (path === '/api/logout/all') throw new Error('offline')
+      return { ok: true }
+    })
+    restoreWrappedNotification.mockImplementationOnce(async () => { state.calls.push('restore'); return false })
+    await expect(useStore.getState().signOutAll({ force: true })).rejects.toThrow('offline')
+    before('/api/logout/all', 'restore')
+    expect(syncWrappedNotification).not.toHaveBeenCalled()
+    expect(ackWrappedNotificationRelease).not.toHaveBeenCalled()
+  })
+
+  it('sign out: a profile push already running finishes before logout and acknowledgement', async () => {
+    let unlock
+    const gate = new Promise(resolve => { unlock = resolve })
+    let started
+    const firstStarted = new Promise(resolve => { started = resolve })
+    let puts = 0
+    api.mockImplementation(async path => {
+      state.calls.push(path)
+      if (path !== '/api/data') return { ok: true }
+      puts += 1
+      if (puts === 1) {
+        started()
+        await gate
+      }
+      return { ok: true, rev: puts }
+    })
+    const first = useStore.getState().pushState()
+    await firstStarted
+    const signing = useStore.getState().signOut({ force: true })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    // The in-flight profile push holds the sign-out before it touches the alarm or the session.
+    expect(state.calls).not.toContain('release')
+    expect(state.calls).not.toContain('/api/logout')
+    expect(state.calls).not.toContain('ack')
+    unlock()
+    expect(await first).toBe(true)
+    expect(await signing).toEqual({ owed: false })
+    expect(puts).toBeGreaterThanOrEqual(2)
+    const lastPush = state.calls.lastIndexOf('/api/data')
+    expect(state.calls.indexOf('/api/logout')).toBeGreaterThan(lastPush)
+    expect(state.calls.lastIndexOf('ack')).toBeGreaterThan(lastPush)
+    expect(ackWrappedNotificationRelease).toHaveBeenCalledTimes(1)
+  })
 })

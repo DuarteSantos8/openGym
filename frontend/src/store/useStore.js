@@ -1162,9 +1162,10 @@ export const useStore = create((set, get) => {
     try {
       const mod = await import('../lib/wrapped-notify.js')
       const restored = await mod.restoreWrappedNotification(get().update)
-      // No alarm was released (or it was already back): let the ordinary plan restore what it can
-      // before the cutoff, without creating one for a delivered reminder after it.
-      if (!restored) await mod.syncWrappedNotification(get().update)
+      // With no released alarm to put back, let the ordinary plan restore what it can before the
+      // cutoff, without creating one for a delivered reminder after it. A failed rollback keeps
+      // its release record and does not trigger a second path that could clear it.
+      if (restored == null) await mod.syncWrappedNotification(get().update)
       await get().pushState()
     } catch (e) { /* the next sync can still plan it */ }
   }

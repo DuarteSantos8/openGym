@@ -131,7 +131,11 @@ const legacyOwnedByAlarm = (S, alarm, owner) => {
   return claimsOf(S) && claimYearOf(S) != null ? null : legacy
 }
 
-/** Adds this phone's claim for `year` and keeps S.wrapped.phone as the newest claimed year. */
+/**
+ * Adds this phone's claim for `year` and keeps S.wrapped.phone as the newest claimed year.
+ * Returns false when the account changed or the profile write was refused, so a caller that
+ * depends on the claim being durable does not mistake it for saved.
+ */
 async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
   if ((useStore.getState().user?.id ?? null) !== owner) return false
   const device = deviceId()
@@ -142,8 +146,8 @@ async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
   const dropsLegacy = !!claims && ownedLegacyYear != null && claims[LEGACY_CLAIM] === ownedLegacyYear
   if (device
     ? claims && Object.hasOwn(claims, device) && claims[device] === year && phone === wanted && !dropsLegacy
-    : phone === year) return false
-  await update(s => {
+    : phone === year) return true
+  const saved = await update(s => {
     const w = wrappedOf(s)
     if (device) {
       const cur = claimsOf(s)
@@ -159,7 +163,7 @@ async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
       s.wrapped = { ...w, phone: year }
     }
   })
-  return true
+  return saved !== false
 }
 
 /**
@@ -425,7 +429,8 @@ async function releaseOnce(update, now) {
  * Undoes a sign-out release when "sign out everywhere" was refused and the account stays signed
  * in. It puts back the exact alarm the release cancelled, including one that is already due and
  * would no longer be planned by the ordinary post-cutoff rule, then records the claim again.
- * Without a released alarm of this account there is nothing to restore.
+ * Returns true when the alarm and its claim are back, false when a released alarm could not be
+ * restored or its claim could not be saved, and null when this phone released no alarm.
  */
 export function restoreWrappedNotification(update, now = wrappedNow()) {
   return queueNotification(() => restoreOnce(update, now))
@@ -437,7 +442,8 @@ async function restoreOnce(update, now) {
     const owner = ownerNow()
     const released = releasedNotification
     if (owner == null || !released || released.owner !== owner
-      || released.device !== (deviceId() ?? null) || !Number.isInteger(released.year)) return false
+      || released.device !== (deviceId() ?? null)) return null
+    if (!Number.isInteger(released.year)) return false
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     const pending = await LocalNotifications.getPending()
     if (ownerNow() !== owner) return false
@@ -459,7 +465,7 @@ async function restoreOnce(update, now) {
     }
     // The alarm is back on the phone, so its claim is current again. The release it came from is
     // undone, not pending, and the ordinary plan must not create a second one.
-    await rememberPlan(update, released.year, owner, released.legacyYear)
+    if (!await rememberPlan(update, released.year, owner, released.legacyYear)) return false
     clearRelease(owner, released.device)
     releasedNotification = null
     return true
@@ -534,8 +540,9 @@ async function syncOnce(update, now) {
       const ownAlarmGone = alarm.extra?.wrapped === w.phone && (alarm.extra?.owner ?? null) === owner
       if (granted && alarm.extra?.wrapped === reminderYear(current, now) && alarm.extra?.owner === owner) {
         if (!sameAccount()) return 'none'
-        await rememberPlan(update, alarm.extra.wrapped, owner, ownedLegacyYear)
-        clearReleaseFor(alarm.extra.wrapped, owner)
+        if (await rememberPlan(update, alarm.extra.wrapped, owner, ownedLegacyYear)) {
+          clearReleaseFor(alarm.extra.wrapped, owner)
+        }
         return 'none'
       }
       await cancelAlarm(LocalNotifications, releaseClaim(), ownAlarmGone, owner, ownedLegacyYear)
@@ -584,9 +591,8 @@ async function syncOnce(update, now) {
       const alarmYear = alarm.extra?.wrapped
       const alarmOwner = alarm.extra?.owner
       if (alarmYear === plan.year && alarmOwner === owner) {
-        await rememberPlan(update, plan.year, owner,
-          legacyOwnedByAlarm(useStore.getState().S, alarm, owner))
-        clearReleaseFor(plan.year, owner)
+        const yearLegacy = legacyOwnedByAlarm(useStore.getState().S, alarm, owner)
+        if (await rememberPlan(update, plan.year, owner, yearLegacy)) clearReleaseFor(plan.year, owner)
       }
       return 'none'
     }
@@ -598,8 +604,7 @@ async function syncOnce(update, now) {
       await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       return 'none'
     }
-    await rememberPlan(update, plan.year, owner, ownedLegacyYear)
-    clearRelease(owner)
+    if (await rememberPlan(update, plan.year, owner, ownedLegacyYear)) clearRelease(owner)
     return 'schedule'
   } catch (e) { return 'none' }
 }

@@ -1368,9 +1368,33 @@ describe('releaseWrappedNotification', () => {
   it('does not create an alarm when sign-out released none', async () => {
     const { store, update, updates } = makeStore(state({ wrapped: { phone: null }, wrappedPhones: {} }))
     store.user = { id: 'first' }
-    expect(await restoreWrappedNotification(update, new Date(2026, 11, 1, 18, 10))).toBe(false)
+    expect(await restoreWrappedNotification(update, new Date(2026, 11, 1, 18, 10))).toBeNull()
     expect(cap.scheduled).toEqual([])
     expect(cap.pending).toEqual([])
     expect(updates()).toBe(0)
+  })
+
+  it('keeps the release record when the restored claim cannot be saved', async () => {
+    const at = new Date(2026, 11, 1, 18, 0, 0, 0)
+    const now = new Date(2026, 11, 1, 18, 1, 0, 0)
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first', device: 'device-a' }
+    cap.pendingDetails[NOTIFY_ID] = { title: 'Your 2026 in openGym', body: 'A year in numbers.', schedule: { at, allowWhileIdle: true } }
+    const m = makeStore(state({
+      wrapped: { phone: 2026, opened: [2025] },
+      wrappedPhones: { 'device-a': 2026 },
+    }))
+    m.store.user = { id: 'first' }
+    let saves = 0
+    const update = fn => { saves += 1; m.update(fn); return saves === 1 }
+    // The release's profile write succeeds; the restored claim's write is refused.
+    expect(await releaseWrappedNotification(update, now)).toBe(true)
+    expect(cap.pending).toEqual([])
+    expect(await restoreWrappedNotification(update, now)).toBe(false)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(cap.scheduled).toHaveLength(1)
+    expect(localStorage.getItem('og_wrapped_release')).not.toBeNull()
+    ackWrappedNotificationRelease()
+    expect(localStorage.getItem('og_wrapped_release')).toBeNull()
   })
 })
