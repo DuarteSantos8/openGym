@@ -163,3 +163,31 @@ it('gives the gap again after an earlier set was unticked too', () => {
   tick(1)
   expect(timer()).toMatchObject({ total: 20, forIdx: 0, forSet: 1 })
 })
+
+it('keeps the rest with its set when a set becomes a warm-up, and back', () => {
+  mount([{ id: '0025', ...reps(3) }])
+  const pick = (row, label) => {
+    act(() => host.querySelectorAll('button.n')[row].click())
+    const { sections } = useUI.getState().sheets.at(-1).render(() => {}).props
+    const items = sections.flatMap(x => [...(x.items || []), ...(x.more || []).flatMap(m => m.items)])
+    act(() => items.find(it => it && it.label === label).onClick())
+    act(() => useUI.setState({ sheets: [] }))
+  }
+  tick(0)
+  tick(1)
+  expect(timer()).toMatchObject({ forSet: 1 })
+  // The set that is resting goes to the top, and its rest with it.
+  pick(1, 'Make it a warm-up set')
+  expect(timer()).toMatchObject({ forIdx: 0, forSet: 0 })
+  // Another set goes up past it, then back: each time the rest stays with the set that started it.
+  pick(2, 'Make it a warm-up set')
+  expect(doneOf(0)).toEqual([true, false, true])
+  expect(timer()).toMatchObject({ forSet: 0 })
+  pick(0, 'Count it as a working set')
+  expect(doneOf(0)).toEqual([false, true, true])
+  expect(timer()).toMatchObject({ forSet: 1 })
+  tick(2)
+  expect(timer()).toMatchObject({ forSet: 1 })
+  tick(1)
+  expect(timer()).toBeNull()
+})

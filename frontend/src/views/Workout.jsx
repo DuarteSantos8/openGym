@@ -245,10 +245,16 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // A row as it is now in the store (not the render's copy), in the exercise's unit.
   const liveRow = i => { const st = useStore.getState().S; return viewEntry(st, st.active?.entries[entryIdx])?.sets[i] }
   // Warm-up or work is the row's phase; switching it moves the row to the edge of the warm-ups.
-  const setPhaseAt = (i, warm) => update(s => {
-    const e = s.active.entries[entryIdx]
-    e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
-  }, true)
+  // Both ways it lands where the work sets begin.
+  const setPhaseAt = (i, warm) => {
+    const others = (useStore.getState().S.active?.entries[entryIdx]?.sets || []).filter((_, j) => j !== i)
+    const firstWork = others.findIndex(x => !isWarmupRow(x))
+    moveRowRefs(entryIdx, i, firstWork === -1 ? others.length : firstWork)
+    update(s => {
+      const e = s.active.entries[entryIdx]
+      e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
+    }, true)
+  }
   const toggleFailureAt = i => update(s => {
     const e = s.active.entries[entryIdx]
     const [start, count] = setSpanAt(e.sets, i)
@@ -1177,14 +1183,21 @@ let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
 const setUI = patch => useUI.setState?.(patch)
-const shiftRowRefs = (idx, from, by) => {
-  if (holdAt && holdAt.idx === idx && holdAt.i >= from) holdAt = { ...holdAt, i: holdAt.i + by }
+const mapRowRefs = (idx, to) => {
+  if (holdAt && holdAt.idx === idx && to(holdAt.i) !== holdAt.i) holdAt = { ...holdAt, i: to(holdAt.i) }
   // The hold's saved owner (useUI.work.owner, what a reload brings it back to) moves with it.
   const wk = useUI.getState().work
-  if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
+  if (wk?.owner && wk.owner.idx === idx && to(wk.owner.i) !== wk.owner.i) setUI({ work: { ...wk, owner: { ...wk.owner, i: to(wk.owner.i) } } })
   const rest = useUI.getState().timer
-  if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
+  if (rest && rest.forIdx === idx && rest.forSet != null && to(rest.forSet) !== rest.forSet) setUI({ timer: { ...rest, forSet: to(rest.forSet) } })
 }
+const shiftRowRefs = (idx, from, by) => mapRowRefs(idx, i => i >= from ? i + by : i)
+// One row taken out at `from` and put back at `to`; the rows between them close up.
+const moveRowRefs = (idx, from, to) => mapRowRefs(idx, i => {
+  if (i === from) return to
+  const left = i > from ? i - 1 : i
+  return left >= to ? left + 1 : left
+})
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
 export function setNumberAt(sets, i) {
