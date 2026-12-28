@@ -296,6 +296,29 @@ function Schedule({ S, update, nav, mode }) {
     confirmText: t('Use this rotation'),
     onConfirm: () => update(s => saveRotation(s, seq, '')),
   })
+  // "Start the loop over" asks where: the loop's first session, or wherever you really are after
+  // training one outside it (startNewPass's `from`, a place in the saved sequence). The session
+  // up next now is marked, so the usual restart is still one tap away.
+  const startOver = () => {
+    const places = fullSeq.map((id, i) => i).filter(i => fullSeq[i] !== REST)
+    if (places.length < 2) { update(s => startNewPass(s)); return }
+    const nextItem = qv ? qv.items.findIndex(x => x.state === 'next') : -1
+    const nextAt = nextItem < 0 ? -1 : seg ? seg.start + nextItem : fullSeq.indexOf(qv.items[nextItem].id)
+    menuSheet({
+      title: t('Start the loop over'),
+      subtitle: t('Today starts with the routine you pick.'),
+      items: places.map(i => {
+        const r = routineOf(fullSeq[i])
+        const name = r?.name ?? fullSeq[i]
+        return {
+          icon: glyphOf(r?.emoji),
+          label: fullSeq.filter(x => x === fullSeq[i]).length > 1 ? `${i + 1}. ${name}` : name,
+          sub: i === nextAt ? t('Up next') : undefined,
+          onClick: () => update(s => startNewPass(s, todayISO(), Date.now(), i)),
+        }
+      }),
+    })
+  }
 
   const ws = weekStartOf(S)
   const todayDow = new Date().getDay()
@@ -410,10 +433,10 @@ function Schedule({ S, update, nav, mode }) {
       </p>}
       <div className="row" style={{ gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
         {external && <Button size="sm" variant="tinted" aria-label={t('Use this rotation')} onClick={adopt}>{t('Use this rotation')}</Button>}
-        {/* Throws the current round away and starts the saved loop again today; nothing logged
-            before this moment counts for it (startNewPass, the strict pass). */}
+        {/* Throws the current round away and starts the saved loop again today, from the session
+            you pick; nothing logged before this moment counts for it (startNewPass, the strict pass). */}
         {!!liveQ && !external && <Button size="sm" icon="reset" aria-label={t('Start the loop over')}
-          onClick={() => update(s => startNewPass(s))}>{t('Start the loop over')}</Button>}
+          onClick={startOver}>{t('Start the loop over')}</Button>}
         {/* Rotation chosen and a loop saved, but no round running (it was stopped elsewhere). */}
         {!liveQ && !recovery && seq.length > 0 && <Button size="sm" variant="tinted" icon="play" aria-label={t('Start the loop')}
           onClick={() => update(s => startPass(s))}>{t('Start the loop')}</Button>}

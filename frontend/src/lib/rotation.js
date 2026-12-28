@@ -285,14 +285,19 @@ const lastCreditDay = (s, today) => {
  * now. Today is its first day, so Home, Start and the day sheet all name its first session as
  * today's, and nothing logged before this moment counts for it (`strict`, queue.js): a session
  * done earlier today was the old pass's, even under the same routine name.
+ *
+ * `from` is the place in sequenceOf(s) the new pass starts at, so the loop can pick up where
+ * you really are after a session trained outside it. A loop with rest days or repeats (#536)
+ * runs from there as segments, as a refill would; a simple loop is rotated to begin with that
+ * routine. A rest or a place outside the sequence starts at the next session, or the first.
  */
-export function startNewPass(s, today = todayISO(), now = Date.now()) {
+export function startNewPass(s, today = todayISO(), now = Date.now(), from = 0) {
   if (!s.rotation) return
-  // A loop with rest days or repeats starts over from its first segment (#536).
   const seq = sequenceOf(s)
-  const loop = seq.length && !isSimpleSequence(seq) ? segmentAt(seq, 0) : null
+  const first = seq.length ? segmentAt(seq, from).start : 0
+  const loop = seq.length && !isSimpleSequence(seq) ? segmentAt(seq, first) : null
   if (loop) s.rotation = { ...s.rotation, at: loop.start }
-  const ids = loop ? loop.ids : rotationIds(s)
+  const ids = loop ? loop.ids : [...seq.slice(first), ...seq.slice(0, first)]
   if (!ids.length) return
   const q = queueOf(s)
   if (q) sweepPins(s, ownedIds(s, q), today)

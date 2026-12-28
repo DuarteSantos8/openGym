@@ -2160,6 +2160,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Přetažením změníš pořadí. Klepnutím na minus sestavu vyřadíš.',
   'Trained out of order? Just pick another routine on Home.': 'Cvičíš mimo pořadí? Stačí na obrazovce Domů vybrat jinou sestavu.',
   'Start the loop over': 'Začít rotaci znovu',
+  'Today starts with the routine you pick.': 'Dnešek začne rutinou, kterou vyberete.',
   'Start the loop': 'Spustit rotaci',
   'Also on fixed days': 'Navíc v pevné dny',
   'These count on top of the loop. Tap a day to change or clear it.': 'Počítají se navíc k rotaci. Klepnutím na den ho změníš nebo vymažeš.',

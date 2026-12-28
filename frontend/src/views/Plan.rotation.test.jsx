@@ -244,15 +244,31 @@ describe('Plan — the loop', () => {
     expect(mocks.S.queue.label).toBe('')
   })
 
-  it('Start the loop over rewinds the current round, strictly from now', () => {
+  it('Start the loop over asks where to start, then rewinds the current round strictly from now', () => {
     mount({
       queue: live({ since: Date.now() - 5 * 86400000, startsOn: '2026-09-01', rotationId: 'r1' }),
       rotation: saved,
     })
     click(byLabel('Start the loop over'))
+    const { items } = menuSheet.mock.calls.at(-1)[0]
+    expect(items.map(i => [i.label, i.sub])).toEqual([['A', 'Up next'], ['B', undefined]])
+    act(() => items[1].onClick())
     expect(mocks.S.queue.startsOn).toBe(todayISO())
-    expect(mocks.S.queue.ids).toEqual(['a', 'b'])
+    expect(mocks.S.queue.ids).toEqual(['b', 'a'])
     expect(mocks.S.queue.strict).toBe(true)
+  })
+
+  it('Start the loop over in a loop with rest days lists its sessions only, repeats by their place', () => {
+    mount({
+      queue: live({ ids: ['a'], rotationId: 'r1' }),
+      rotation: { ...saved, sequence: ['a', 'rest', 'b', 'a'], at: 0 },
+    })
+    click(byLabel('Start the loop over'))
+    const { items } = menuSheet.mock.calls.at(-1)[0]
+    expect(items.map(i => i.label)).toEqual(['1. A', 'B', '4. A'])
+    act(() => items[1].onClick())
+    expect(mocks.S.queue.ids).toEqual(['b', 'a'])
+    expect(mocks.S.rotation.at).toBe(2)
   })
 
   it('a round waiting on its first day ends its sentence before the hint', () => {

@@ -2200,6 +2200,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'ลากเพื่อจัดลำดับ แตะเครื่องหมายลบเพื่อเอาออกหนึ่งรายการ',
   'Trained out of order? Just pick another routine on Home.': 'ฝึกไม่ตามลำดับ? แค่เลือกรูทีนอื่นที่หน้าหลัก',
   'Start the loop over': 'เริ่มวนรอบใหม่',
+  'Today starts with the routine you pick.': 'วันนี้จะเริ่มด้วยรูทีนที่คุณเลือก',
   'Start the loop': 'เริ่มวนรอบ',
   'Also on fixed days': 'มีในวันคงที่ด้วย',
   'These count on top of the loop. Tap a day to change or clear it.': 'วันเหล่านี้นับเพิ่มจากการวนรอบ แตะวันเพื่อเปลี่ยนหรือล้าง',

@@ -2211,6 +2211,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "גרירה לשינוי הסדר. הקשה על המינוס מוציאה אחת.",
   "Trained out of order? Just pick another routine on Home.": "התאמנת לא לפי הסדר? פשוט בוחרים שגרה אחרת במסך הבית.",
   "Start the loop over": "התחלת הסבב מחדש",
+  "Today starts with the routine you pick.": "היום מתחיל בשגרה שתבחרו.",
   "Start the loop": "התחלת הסבב",
   "Also on fixed days": "גם בימים קבועים",
   "These count on top of the loop. Tap a day to change or clear it.": "אלה נספרים בנוסף לסבב. הקשה על יום משנה או מנקה אותו.",

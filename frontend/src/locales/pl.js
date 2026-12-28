@@ -2189,6 +2189,7 @@ export default {
   'Drag to reorder. Tap the minus to take one out.': 'Przeciągnij, aby zmienić kolejność. Dotknij minusa, aby jeden usunąć.',
   'Trained out of order? Just pick another routine on Home.': 'Trenujesz nie po kolei? Po prostu wybierz inny plan na ekranie Start.',
   'Start the loop over': 'Zacznij pętlę od nowa',
+  'Today starts with the routine you pick.': 'Dziś zaczynasz od wybranej rutyny.',
   'Start the loop': 'Rozpocznij pętlę',
   'Also on fixed days': 'Także w stałe dni',
   'These count on top of the loop. Tap a day to change or clear it.': 'Liczą się dodatkowo do pętli. Dotknij dnia, aby go zmienić lub wyczyścić.',

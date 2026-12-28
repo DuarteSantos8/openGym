@@ -2188,6 +2188,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "برای تغییر ترتیب بکشید. برای حذف، روی منفی بزنید.",
   "Trained out of order? Just pick another routine on Home.": "خارج از ترتیب تمرین کردید؟ کافی است در خانه روتین دیگری را انتخاب کنید.",
   "Start the loop over": "حلقه را دوباره شروع کنید",
+  "Today starts with the routine you pick.": "امروز با روتینی که انتخاب می‌کنید شروع می‌شود.",
   "Start the loop": "حلقه را شروع کنید",
   "Also on fixed days": "همچنین در روزهای ثابت",
   "These count on top of the loop. Tap a day to change or clear it.": "این جلسه‌ها علاوه بر چرخه حساب می‌شوند. برای تغییر یا پاک کردن، روی روز بزنید.",

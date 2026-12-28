@@ -1881,6 +1881,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "ドラッグで並べ替え、マイナスをタップして外します。",
   "Trained out of order? Just pick another routine on Home.": "順番を変えてトレーニングしましたか？ホームで別のルーティンを選べます。",
   "Start the loop over": "ローテーションを最初からやり直す",
+  "Today starts with the routine you pick.": "今日は選んだルーティンから始まります。",
   "Start the loop": "ローテーションを開始",
   "Also on fixed days": "曜日固定の予定も追加",
   "These count on top of the loop. Tap a day to change or clear it.": "これらはローテーションに加えて行う予定です。曜日をタップして変更や解除ができます。",

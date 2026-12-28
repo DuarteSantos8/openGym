@@ -2161,6 +2161,7 @@ export default {
   "Drag to reorder. Tap the minus to take one out.": "Vilkite, kad pakeistumėte tvarką. Paspauskite minusą, kad pašalintumėte vieną.",
   "Trained out of order? Just pick another routine on Home.": "Treniravotės kita tvarka? Pradžios ekrane tiesiog pasirinkite kitą programą.",
   "Start the loop over": "Pradėti ciklą iš naujo",
+  "Today starts with the routine you pick.": "Šiandien pradedama nuo jūsų pasirinktos rutinos.",
   "Start the loop": "Pradėti ciklą",
   "Also on fixed days": "Taip pat fiksuotomis dienomis",
   "These count on top of the loop. Tap a day to change or clear it.": "Šios skaičiuojamos virš ciklo. Paspauskite dieną, kad pakeistumėte arba išvalytumėte.",
