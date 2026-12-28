@@ -232,7 +232,7 @@ test('importCoachChat does not re-import the old chat after the session is delet
   assert.equal(sessions.list(u).length, 0);
 });
 
-test('trim writes the summary of the boundary it cut at, not the newest one', () => {
+test('trim cuts at the newest compaction boundary, keeping what the model could still see', () => {
   const u = 'trim-summary-u';
   const sid = sessions.create(u, { kind: 'coach' });
   const big = n => 'x'.repeat(n);
@@ -244,11 +244,12 @@ test('trim writes the summary of the boundary it cut at, not the newest one', ()
   sessions.appendCompacted(u, sid, Math.max(...s.lines.map(l => l.ordinal)), 'S2');
   assert.ok(fs.statSync(s.path).size > sessions.TRIM_BYTES);
   const res = sessions.trimIfNeeded(u, sid);
-  assert.ok(res, 'trim ran at the older boundary');
+  assert.ok(res, 'trim ran');
   const after = sessions.readSession(u, sid);
   assert.equal(after.lines[1].type, 'compacted');
-  assert.equal(after.lines[1].payload.summary, 'S1', 'the boundary it kept starts at S1, so S1 is what it knows');
-  assert.deepEqual(sessions.modelHistory(u, sid).map(m => m.text.slice(0, 3)), ['t8 ', 't9 ', 't10', 't11']);
+  assert.equal(after.lines[1].payload.summary, 'S2', 'the newest summary still covers everything dropped');
+  assert.deepEqual(sessions.modelHistory(u, sid), [], 'no turn that S2 already covered comes back');
+  assert.deepEqual(sessions.uiHistory(u, sid).filter(m => m.kind !== 'compacted'), []);
 });
 
 test('trim leaves a session alone while a job holds its ordinals', () => {

@@ -238,6 +238,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (Array.isArray(body.actions) && body.actions.length) payload.actions = body.actions.slice(0, 6);
       if (Array.isArray(body.sources) && body.sources.length) payload.sources = body.sources.slice(0, 8);
       sessionStore.append(user.id, req.sessionId, [{ type: 'ui_message', payload }]);
+      // Every write runs the lazy cleanup (archive / TTL / trim); a no-op when nothing is due.
+      try { sessionStore.cleanup(user.id); } catch { /* never fails the append */ }
       json(res, 200, { ok: true, id: payload.id });
     },
 
@@ -298,6 +300,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const s = sessionStore.readSession(user.id, req.sessionId);
       if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
       sessionStore.appendTitle(user.id, req.sessionId, String(body.title || '').slice(0, 120));
+      try { sessionStore.cleanup(user.id); } catch { /* never fails the append */ }
       json(res, 200, { ok: true });
     },
 

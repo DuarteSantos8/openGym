@@ -325,10 +325,17 @@ function turnBoundaries(lines) {
 }
 
 /**
- * Once a session file passes TRIM_BYTES, drop the oldest compacted stretches at a compaction
- * boundary until ~TRIM_KEEP_RATIO of the file remains, renumber, and rewrite the file
- * (atomicWrite). The dropped chunk goes to trash/<sid>.<seq>.jsonl (deleted 20 days later by
- * cleanup; or never looked at again).
+ * Once a session file passes TRIM_BYTES, drop everything up to the newest compacted boundary
+ * (what the model and the UI already treat as summarised — nothing it can still see), renumber,
+ * and rewrite the file (atomicWrite). The dropped chunk goes to trash/<sid>.<seq>.jsonl
+ * (deleted 20 days later by cleanup; or never looked at again).
+ *
+ * Cutting only at the newest boundary is what keeps the trimmed file's model/UI history the
+ * same as before the trim: an older boundary's summary does not cover the turns between it and
+ * the newest one, and keeping that summary would bring back turns the newest summary already
+ * covers. A file that reached the threshold with no boundary yet is cut at a turn end instead
+ * and gets a digest of the dropped turns as its first summary — a last resort, so a long
+ * tool-heavy conversation cannot grow without bound.
  */
 export function trimIfNeeded(uid, sid) {
   if (isBusy(uid, sid)) return null;                 // a running job still holds these ordinals
@@ -343,20 +350,21 @@ export function trimIfNeeded(uid, sid) {
   const compacts = lines.filter(l => l.type === T.COMPACTED);
   const target = Math.floor(st.size * TRIM_KEEP_RATIO);
   const sizeOf = ls => ls.reduce((n, l) => n + JSON.stringify(l).length + 1, 0);
-  // Cut at a compaction boundary. A file that reached the threshold with no boundary yet is
-  // cut at a turn end instead and gets a digest of the dropped turns as its first summary —
-  // a last resort, so a long tool-heavy conversation cannot grow without bound.
-  const boundaries = compacts.length
-    ? compacts.map(c => ({
-      upTo: Number.isFinite(c.payload && c.payload.up_to) ? c.payload.up_to : -1,
-      summary: String((c.payload && c.payload.summary) || '')
-    }))
-    : turnBoundaries(lines);
   let chosen = null;
-  for (const b of boundaries) {
-    const kept = lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > b.upTo);
-    chosen = { ...b, kept, size: sizeOf(kept) };
-    if (chosen.size <= target) break;
+  if (compacts.length) {
+    const c = compacts[compacts.length - 1];
+    const upTo = Number.isFinite(c.payload && c.payload.up_to) ? c.payload.up_to : -1;
+    chosen = {
+      upTo,
+      summary: String((c.payload && c.payload.summary) || ''),
+      kept: lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > upTo)
+    };
+  } else {
+    for (const b of turnBoundaries(lines)) {
+      const kept = lines.filter(l => !Number.isFinite(l.ordinal) || l.ordinal > b.upTo);
+      chosen = { ...b, kept };
+      if (sizeOf(kept) <= target) break;
+    }
   }
   if (!chosen) return null;
   const kept = chosen.kept;
@@ -364,15 +372,15 @@ export function trimIfNeeded(uid, sid) {
     && l.type !== T.META && l.type !== T.COMPACTED && l.type !== T.TITLE && l.type !== T.WORLD);
   if (!droppable.length) return null;                // already trimmed at this boundary
   let summary = chosen.summary;
-  if (!compacts.length && !summary) {
+  if (!compacts.length) {
     summary = digestConversation(
       modelEntries(lines.filter(l => Number.isFinite(l.ordinal) && l.ordinal <= chosen.upTo)),
       CONVERSATION_SUMMARY_TOKENS
     );
   }
 
-  // Renumber: session_meta 0 → compacted 1 (up_to 1, the boundary's own summary) → optional
-  // title 2 → kept items from 3.
+  // Renumber: session_meta 0 → compacted 1 (up_to 1, the newest summary) → optional title 2 →
+  // kept items from 3.
   let ord = 0;
   const out = [];
   const ts = nowISO();
