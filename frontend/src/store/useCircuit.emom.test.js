@@ -4,7 +4,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { useCircuit } from './useCircuit.js'
-import { buildSessionEntries } from '../lib/session-start.js'
+import { buildPlannedEntry, buildSessionEntries } from '../lib/session-start.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { readSession } from '../lib/progression.ts'
 import { modeOf } from '../lib/history.ts'
@@ -63,8 +63,17 @@ describe('an EMOM with uneven intervals', () => {
   })
 
   it('keeps triple progression moving', () => {
-    const run = weeks(old({ prog: 'triple', reps: 10, repsMin: 10, setsMax: 3 }), 5)
+    const run = weeks(old({ prog: 'triple', reps: 10, repsMin: 10, setsMax: 6 }), 5)
+    expect(run.every(s => s.asked.map(a => a.sets).join() === '4,3,3')).toBe(true)
     expect(run[4].asked.every(a => a.w > 40)).toBe(true)
+  })
+
+  it('an exercise taken out for one day leaves the plan of the others as saved', () => {
+    const r = routineOf(['0025', '0027', '0043'].map(id => lift(id)))
+    const day = { ...r, ex: r.ex.slice(1) }
+    const built = buildPlannedEntry({ ...original.S, unit: 'kg', routines: [r], workouts: [] }, day.ex[0], day, { own: r.ex[1] })
+    expect(built.target.sets).toBe(5)
+    expect(built.planned.sets).toBe(3)
   })
 
   it('counts from the order the exercises are in now', () => {

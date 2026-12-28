@@ -108,7 +108,8 @@ function carriedWarmups(st, cfg, routine, noProg) {
  */
 export function buildPlannedEntry(stored, cfg, routine, { noProg = false, own } = {}) {
   cfg = onEmom(cfg, routine)
-  if (own) own = onEmom(own, routine)
+  // The routine's own slot is counted in the routine as saved, not in a group edited for the day.
+  if (own) own = onEmom(own, (stored?.routines || []).find(r => r.id === routine?.id) || routine)
   if (own === undefined) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg }))
   const { typed, changed } = dayDiff(own, cfg, routine, profileRule(stored))
   // Nothing about its numbers changed: the routine's own exercise, built as on any other day.
@@ -121,7 +122,10 @@ export function buildPlannedEntry(stored, cfg, routine, { noProg = false, own } 
 // reordered since, would ask for a set that never comes up, and the session would read as missed.
 function onEmom(cfg, routine) {
   const sets = Array.isArray(cfg?.pyramid) && cfg.pyramid.length ? null : emomSets(routine?.ex, cfg, modeOf)
-  return sets == null || sets === cfg.sets ? cfg : { ...cfg, sets }
+  if (sets == null) return cfg
+  // Triple progression's ceiling too: a set added on top would have no interval either.
+  const over = cfg.setsMax > sets
+  return sets === cfg.sets && !over ? cfg : { ...cfg, sets, ...(over ? { setsMax: sets } : {}) }
 }
 
 // What the prescription is asked about on an edited day: the routine's own numbers, so it answers
