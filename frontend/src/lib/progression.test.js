@@ -1252,3 +1252,24 @@ describe('per-side even rep rounding after asymmetric sets', () => {
     expect(rowOut[0].sides.R.r).toBe(8)
   })
 })
+
+describe('a set ticked with 0 reps', () => {
+  const session = (sets, target) => ({ unit: 'kg', routines: [], workouts: [{ id: 'w1', d: '2026-12-01', start: 1, entries: [{ id: '0025', target, planned: target, sets: sets.map(([w, r]) => ({ w, r, done: true })) }] }] })
+  for (const prog of ['linear', 'double', 'triple', 'steady']) {
+    const cfg = { id: '0025', sets: 3, reps: 10, ...(prog === 'linear' ? {} : { repsMin: 6 }), weight: 40, prog }
+    const next = sets => nextPrescription(session(sets, cfg), cfg)
+    it(`${prog}: a failed or skipped set does not set the next weight, and the session still counts as short`, () => {
+      expect(next([[40, 10], [40, 10], [60, 0]])).toMatchObject({ kind: 'hold', weight: 40 })
+      expect(next([[40, 10], [40, 10], [40, 0]])).toMatchObject({ kind: 'hold', weight: 40 })
+      // Nothing lifted at all: the weight that was tried, never more.
+      expect(next([[100, 0], [100, 0], [100, 0]])).toMatchObject({ kind: 'hold', weight: 100 })
+      // One rep is a lift: read as before.
+      expect(next([[40, 10], [40, 10], [60, 1]])).toMatchObject({ kind: 'hold', weight: 60 })
+    })
+  }
+  it('a failed top set before back-off sets stays the top weight', () => {
+    const cfg = { id: '0025', sets: 3, reps: 5, weight: 100, prog: 'linear', backoff: true, inc: 10 }
+    const S = session([[100, 0], [90, 5], [80, 5]], { ...cfg, backoffStep: 10 })
+    expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', weight: 100 })
+  })
+})

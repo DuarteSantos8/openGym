@@ -17,6 +17,7 @@
 // So a session that fell apart can never advance the load as though it had succeeded.
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, trainedApart, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
+import { isZeroReps } from './history/metrics.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, nextSideSet, setPlannedSideWeight, movedSideWeight, isRestPauseSet, activationReps } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
@@ -327,6 +328,14 @@ export function planChanged(planned: Planned | null | undefined, cfg: ExerciseCf
  * entry without its own target is judged against `fallback`, the exercise's current plan,
  * which is exactly what the app's old weight hint compared against.
  */
+// Ticked with 0 reps: a failed try or a set that was skipped. It keeps the session short of its
+// target, but the weight on it was not lifted, so the sets that got reps say what the load was.
+// With no rep in any of them there is only the weight that was tried.
+const liftedSets = (sets: SetRow[]): SetRow[] => {
+  const lifted = sets.filter(s => !(s.done && isZeroReps(s)))
+  return lifted.some(s => s.done) ? lifted : sets
+}
+
 // The load the session is judged by. On an assistance machine less is harder, so the set that
 // counts is the one with the least help — and a 0 there means "no load logged", not "best ever"
 // (issue #232).
@@ -442,7 +451,8 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   }
   return {
     mode, target, goal, reps,
-    weight: loadOf(entry, sets),
+    // Back-off and training-max rows each have a planned weight: a failed top set is still the top.
+    weight: loadOf(entry, mode === 'reps' && !(top > 0) && !rowW ? liftedSets(sets) : sets),
     count: reps.length,                                   // the dimension bodyweight work grows (#33)
     low: reps.length ? Math.min(...reps) : 0,
     amrap: reps.length ? reps[reps.length - 1] : 0,       // Greyskull's final set
