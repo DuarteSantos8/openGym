@@ -25,6 +25,12 @@ const MAX_ATTEMPTS = 3
 // forgot is a handful; a client looping on the tool is not, and each save is a full profile write
 // on the server that every device pulls. The server counts a scoped token's writes too.
 export const WRITE_LIMIT = 20
+export function writeLimitOf(env = process.env) {
+  const raw = String(env?.MCP_WRITES_PER_HOUR ?? '').trim()
+  if (!raw) return WRITE_LIMIT
+  const n = Number(raw)
+  return Number.isSafeInteger(n) && n >= 1 ? n : WRITE_LIMIT
+}
 const WINDOW_MS = 60 * 60000
 const savesBy = new Map()
 export const _resetWriteWindow = () => { savesBy.clear() }
@@ -160,8 +166,9 @@ export const logWorkout = {
     const now = Date.now()
     const paths = profilePaths(cfg)
     const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
-    if (!params.dry_run && saves.length >= WRITE_LIMIT) {
-      throw fail('ERATE', `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`)
+    const limit = writeLimitOf(env)
+    if (!params.dry_run && saves.length >= limit) {
+      throw fail('ERATE', `log_workout already saved ${limit} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`)
     }
     const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
 

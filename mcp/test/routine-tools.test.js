@@ -261,4 +261,15 @@ describe('training max, back-off, sets to failure and the routine note (#823-#82
     expect(out.routine.note).toBeNull()
     expect(s.doc.routines[0].note).toBe('')
   })
+
+  test('MCP_WRITES_PER_HOUR caps routine saves through writePlan', async () => {
+    const { env, fetchImpl } = stub({ unit: 'kg', workouts: [], routines: [] })
+    const capped = { ...env, MCP_WRITES_PER_HOUR: '2' }
+    expect((await createRoutineTool.handler({ name: 'A', exercises: [{ exercise: '0025' }] }, { env: capped, fetchImpl })).saved).toBe(true)
+    expect((await createRoutineTool.handler({ name: 'B', exercises: [{ exercise: '0025' }] }, { env: capped, fetchImpl })).saved).toBe(true)
+    const err = await createRoutineTool.handler({ name: 'C', exercises: [{ exercise: '0025' }] }, { env: capped, fetchImpl }).catch(e => e)
+    expect(err).toMatchObject({ code: 'ERATE', message: expect.stringContaining('already 2 saves') })
+    // dry_run still works past the limit
+    expect((await createRoutineTool.handler({ name: 'C', exercises: [{ exercise: '0025' }], dry_run: true }, { env: capped, fetchImpl })).dry_run).toBe(true)
+  })
 })
