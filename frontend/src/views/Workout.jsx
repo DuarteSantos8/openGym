@@ -13,6 +13,7 @@ import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
+import { setNumberAt } from '../lib/workout-model.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
@@ -1197,14 +1198,6 @@ const shiftRowRefs = (idx, from, by) => {
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
-}
-/** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
- *  timed per-side L/R pair as one set. */
-export function setNumberAt(sets, i) {
-  const s = sets[i]
-  const warm = isWarmupRow(s)
-  const phaseNum = sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-  return s?.side ? Math.ceil(phaseNum / 2) : phaseNum
 }
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
  *  always stays (removeRowAt); the editor of a saved workout may take them all.

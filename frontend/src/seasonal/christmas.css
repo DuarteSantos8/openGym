@@ -544,17 +544,11 @@
 .xm-wlights .xm-bulb{width:4px;height:6px;margin-left:-2px;animation-iteration-count:8}
 .xm-wlights.xm-still .xm-bulb{animation:none}
 
-/* The star that rides the rest bar's progress: its middle on the bar's 3 px line, over the bar.
-   Its top stands above the timer's top edge, so while it shows the timer does not clip, and the
-   bar clips itself to the timer's top corners instead (16 px floating, 22 px docked, as in
-   index.css; the shape runs 40 px below the bar, or its corners would shrink to fit 3 px). As a
-   rest starts or ends, the star waits where the middle of the line meets the corner's curve
-   (--xm-star-in: 9 px in from the edge with 16 px corners, 14 px with 22 px), so it stays on the
-   line, and on the screen when the docked bar runs edge to edge. It steps back with the bar when
-   the rest is paused, and goes once the bar is empty (Ready). */
+/* The star is the rest bar's progress: it glides along the bar's top edge as the time runs. Its top
+   stands above that edge, so while it shows the timer does not clip. As a rest starts or ends, it
+   waits where the edge meets the corner's curve (--xm-star-in). It steps back when the rest is
+   paused, and goes once the rest is over (Ready). */
 [data-season="christmas"] #timer:has(> .xm-reststar){overflow:visible}
-[data-season="christmas"] #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-lg) var(--r-lg) 0 0)}
-[data-season="christmas"] body.no-tabbar #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-xl) var(--r-xl) 0 0)}
 #timer > .xm-reststar{position:absolute;left:0;right:0;top:-4.5px;height:12px;z-index:1;pointer-events:none;--xm-star-in:9px;
   transform:translateX(clamp(var(--xm-star-in) - 6px, var(--rest-p, 1) * 100% - 6px, 100% - var(--xm-star-in) - 6px));transition:transform 1s linear}
 body.no-tabbar #timer > .xm-reststar{--xm-star-in:14px}

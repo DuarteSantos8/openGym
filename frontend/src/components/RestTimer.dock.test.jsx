@@ -186,3 +186,41 @@ describe('the docked rest bar', () => {
     expect(useUI.getState().timer).toMatchObject({ left: 60, paused: true })
   })
 })
+
+// What the rest is for, behind the handle.
+describe('what comes next, on the rest bar', () => {
+  const row = (w, r, done) => ({ w, r, done })
+  const start = entries => act(() => {
+    useStore.setState({ S: { ...useStore.getState().S, unit: 'kg', workouts: [], active: { id: 'x', d: '2026-12-29', start: Date.now(), cur: 0, entries } } })
+    useUI.getState().startRest(90, 0)
+  })
+  const bench = sets => ({ id: '0025', target: { sets: sets.length, reps: 8, mode: 'reps' }, sets })
+
+  it('opens the next set with its load, and stays open for the next rest', () => {
+    start([bench([row(60, 8, true), row(62.5, 8, false)])])
+    mount()
+    expect(host.querySelector('.rest-next')).toBeNull()
+    act(() => host.querySelector('.rest-handle').click())
+    expect(host.querySelector('.rest-handle').getAttribute('aria-expanded')).toBe('true')
+    expect(host.querySelector('.un-t').textContent).toContain('Set 2')
+    expect(host.querySelector('.un-v').textContent.replace(/[\u2066-\u2069]/g, '')).toBe('62.5 kg × 8')
+    act(() => useUI.getState().stopRest())
+    act(() => useUI.getState().startRest(90, 0))
+    expect(host.querySelector('.rest-next')).toBeTruthy()
+  })
+
+  it('lists every member of a superset round, the ticked ones stepped back', () => {
+    const a = { ...bench([row(60, 8, true), row(60, 8, true)]), sg: 'A' }, b = { ...bench([row(20, 12, true), row(20, 12, false)]), id: '0334', sg: 'A' }
+    start([a, b])
+    mount()
+    act(() => host.querySelector('.rest-handle').click())
+    expect([...host.querySelectorAll('.un-row')].map(el => el.className)).toEqual(['un-row done', 'un-row'])
+  })
+
+  it('has no handle outside a workout', () => {
+    act(() => useStore.setState({ S: { ...useStore.getState().S, active: null } }))
+    act(() => useUI.getState().startRest(90, 0))
+    mount()
+    expect(host.querySelector('.rest-handle')).toBeNull()
+  })
+})

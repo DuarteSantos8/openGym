@@ -327,7 +327,7 @@ body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-
 body.resting #app{padding-bottom:calc(166px + var(--sab))}
 /* The workout screen has no tab bar (App.jsx): only the docked rest bar, when it is there. */
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
-body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
+body.no-tabbar.resting #app{padding-bottom:calc(124px + var(--sab))}
 .workout-end-spacer{height:0}
 /* The end of a workout (Workout.jsx, P3): Add exercise and the session note as one inset list. */
 .wk-end{margin-top:2px}
@@ -2296,10 +2296,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (max-width:359px){.cfgrow:not(.cfgrow-4) .stp button{width:min(22px, calc(30px / var(--text-k, 1)))}}
 
 /* --- rest timer --- */
-/* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
-   thin line along the top edge, so it takes no width from them. On the workout screen, which has
-   no tab bar (body.no-tabbar, App.jsx), the bar is docked to the bottom edge; anywhere else it
-   sits just above the tab bar. */
+/* One row: the clock (a button, tap to set the time left), then the controls. It floats just above the bottom edge on the workout screen, which has no tab bar (body.no-tabbar, App.jsx), else above the tab bar. */
 #timer{
   position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
   /* nearly opaque: the set rows underneath were reading through the old 82% and made the
@@ -2307,14 +2304,22 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 97%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
   border-radius:var(--r-lg);padding:12px 12px 10px;overflow:hidden;
-  display:flex;align-items:center;gap:10px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 12px 34px -8px rgba(0,0,0,.55);
   animation:slideup var(--med) var(--ease);
 }
 @keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-#timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
-#timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
-[dir="rtl"] #timer .bar i{transform-origin:right center}
+/* The handle, and what it opens: the next set (RestTimer.jsx UpNext). The handle is a thumb's width
+   across and reaches the bar's top edge; what it opens scrolls inside the bar when it is long. */
+#timer .rest-handle{flex:1 0 100%;height:20px;margin:-12px 0 -2px;display:grid;place-items:center;position:relative}
+#timer .rest-handle::before{content:'';position:absolute;inset:0 0 -4px}
+#timer .rest-handle i{width:36px;height:4px;border-radius:2px;background:var(--label-4)}
+#timer .rest-next{flex:1 0 100%;min-width:0;max-height:45vh;overflow-y:auto;padding:4px 2px 10px;overflow-wrap:anywhere}
+#timer .un-row{margin-top:4px;font-variant-numeric:tabular-nums}
+#timer .un-row+.un-row{margin-top:10px}
+#timer .un-row.done{opacity:.6}
+#timer .un-t{font-weight:600}
+#timer .un-v{font-size:var(--fs-title2);font-weight:600;letter-spacing:var(--ls-title);line-height:1.35}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
    gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the
    clock fills the clock's width but does not widen it. */
@@ -2332,7 +2337,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 #timer .lbl .icn{font-size:.625rem;flex:none;opacity:.8}
-#timer .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0}
+#timer .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 0;min-width:0}   /* from 0, so the row never breaks in two: Skip gives way instead */
 #timer .acts .btn{padding-top:11px;padding-bottom:11px}   /* sweaty hands, mid-set */
 #timer .acts .adj{padding-inline:9px;gap:2px}
 #timer .acts .btn.plain{background:var(--surface-2);color:var(--label)}
@@ -2351,7 +2356,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 #timer .acts .skip > .skip-probe > span{display:block;width:max-content;white-space:nowrap}
 #timer .acts .skip.icon-only{min-width:0}
 /* A paused rest reads as held: the clock and the bar step back until it runs again. */
-#timer.rest.paused .t,#timer.rest.paused .bar{opacity:.5}
+#timer.rest.paused .t{opacity:.5}
 /* work timer (issue #16): the same bar doing the opposite job — outlined and tinted so a
    glance tells "you are holding this" apart from "you are recovering". */
 #timer.working{box-shadow:inset 0 0 0 var(--hair) var(--acc),0 12px 34px -8px rgba(0,0,0,.55)}
@@ -2363,14 +2368,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    buttons keep theirs; the time itself still never shrinks (the label adds no minimum). */
 #timer.working .tclock{flex:1 1 0;min-width:auto}
 #timer.working .acts{flex:none}
-/* Docked on the workout screen: edge to edge, flush with the bottom, the home indicator's inset
-   inside it. */
-body.no-tabbar #timer{
-  inset-inline-start:0;inset-inline-end:0;bottom:0;
-  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
-  box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
-}
-body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
+/* On the workout screen: clear of the bottom edge and of the home indicator. */
+body.no-tabbar #timer{inset-inline-start:8px;inset-inline-end:8px;bottom:calc(8px + var(--sab));border-radius:var(--r-xl)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
   #timer .acts .adj{padding-inline:6px;gap:1px}
@@ -2385,7 +2384,7 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* Timed holds that run themselves (lib/auto-holds.js): the chain's controls are a second row
    under the clock (RestTimer.jsx AutoRow), three equal buttons a thumb finds mid-plank. Labels
    give way before the buttons do, so a long language on a 320 px phone still gets three targets. */
-#timer.auto{flex-wrap:wrap;row-gap:10px}
+#timer.auto{row-gap:10px}
 #timer .autorow{flex:1 0 100%;display:flex;gap:6px;min-width:0}
 #timer .autorow .btn{flex:1 1 0;min-width:0;min-height:44px;background:var(--surface-2);color:var(--label)}
 #timer .autorow .btn:active{background:var(--surface-3)}
@@ -2395,11 +2394,10 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 #timer .autorow.next .btn{flex:none}
 /* The count-in: a big number in the accent, which pops on each second (still under reduced motion). */
 #timer.countin{box-shadow:inset 0 0 0 var(--hair) var(--acc),0 12px 34px -8px rgba(0,0,0,.55)}
-body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 #timer.countin .tclock{flex:1 1 0;min-width:0}
 #timer.countin .t{font-size:2.5rem;color:var(--acc-ink);animation:countpop .35s var(--ease)}
 #timer.countin .lbl{display:block}
-#timer.countin.paused .t,#timer.countin.paused .bar,#timer.working.paused .t,#timer.working.paused .bar{opacity:.5}
+#timer.countin.paused .t,#timer.working.paused .t{opacity:.5}
 #timer.countin.paused .t{animation:none}
 @keyframes countpop{from{transform:scale(1.25)}to{transform:none}}
 @media (max-width:359px){
@@ -3114,7 +3112,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 #toast .toast-x:active{background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent)}
 #toast .toast-x .icn{font-size:var(--fs-subhead)}
 body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
-body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
+body.no-tabbar.resting #toast{bottom:calc(120px + var(--sab))}
 
 /* --- back to top (components/ScrollTopButton.jsx) --- */
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
