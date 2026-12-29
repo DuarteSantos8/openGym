@@ -53,7 +53,7 @@ RUN npm ci --omit=dev --omit=optional && npm cache clean --force
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js watch-relay.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js shutdown.js ./
+COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js watch-relay.js media.js queue.js sync-stamps.js durable.js admin-socket.js home-assistant.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js shutdown.js ./
 COPY coach ./coach
 COPY library ./library
 COPY oidc ./oidc
@@ -62,6 +62,10 @@ COPY trainers ./trainers
 COPY sources ./sources
 ENV NODE_ENV=production
 ENV PORT=3000
+# Home Assistant mode (docs/HOME_ASSISTANT.md): off unless .env or `docker run -e` says on. To build
+# an image that has it on already: docker build --build-arg HOME_ASSISTANT=on ./api
+ARG HOME_ASSISTANT=off
+ENV HOME_ASSISTANT=$HOME_ASSISTANT
 EXPOSE 3000
 CMD ["node", "server.js"]
 

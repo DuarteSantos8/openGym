@@ -29,6 +29,7 @@ import { handleFor } from './handle.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
+import { promptNotes, removeNotes } from './notes.js';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
 // live in ./core now, where the phone can import them too. Re-exported so nothing that
@@ -89,6 +90,7 @@ export function clearUser(uid) {
  *  compare-with-others switch) goes with it, today's count too, and any job of its stops. */
 export function removeUser(uid) {
   clearUser(uid);
+  removeNotes(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing kept */ }
 }
 
@@ -410,6 +412,8 @@ async function execute(job) {
 
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      // This profile's own notes, never another's; null outside Home Assistant mode.
+      notes: promptNotes(job.uid),
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
       invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
