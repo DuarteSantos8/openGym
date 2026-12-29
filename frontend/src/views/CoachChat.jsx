@@ -158,18 +158,21 @@ export default function CoachChat() {
   const live = pending && !(coach.log || []).some(l => l.proposalId === pending.id) ? pending : null
   const community = !!config?.coach?.community && !DEMO && !(MOBILE && coachMode === 'byok')
 
+  const sendText = async msg => {
+    // A message about a proposed plan refines it. With no plan at all — the first attempt
+    // failed, or nothing was ever built — the message asks for one; a review would only
+    // answer that there is no workout to look at, which is how people got stuck. Anything else
+    // is a question, answered in words (`ask`): "how long should I rest?" is not a request to
+    // review the whole plan. A review is the chip and the menu's, as it always was.
+    if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
+    else await askCoach(msg)
+  }
   const send = async () => {
     const msg = text.trim()
     if (!msg || busy) return
     setBusy(true)
     try {
-      // A message about a proposed plan refines it. With no plan at all — the first attempt
-      // failed, or nothing was ever built — the message asks for one; a review would only
-      // answer that there is no workout to look at, which is how people got stuck. Anything else
-      // is a question, answered in words (`ask`): "how long should I rest?" is not a request to
-      // review the whole plan. A review is the chip and the menu's, as it always was.
-      if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
-      else await askCoach(msg)
+      await sendText(msg)
       update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
       setText('')
       setExpanded(false)
@@ -183,24 +186,34 @@ export default function CoachChat() {
     setBusy(false)
   }
 
-  const ask = async (fn, line) => {
+  // What a chip or the menu asks for. `how` ({ k, id }) goes into the thread with its line, so Retry
+  // can ask for the same thing again, after a restart too.
+  const start = how => how.k === 'debrief' ? requestDebrief(how.id || null)
+    : how.k === 'plan' ? requestPlan(coach.profile)
+      : how.k === 'routine' ? requestReview(t('Focus only on my routine “{0}”. Improve it: exercise choice, order, sets and reps, rep ranges, progression. Leave the other routines alone.', (S.routines || []).find(r => r.id === how.id)?.name || how.name))
+        : requestReview('')
+  // `line` null: a retry, whose line is in the thread already.
+  const ask = async (fn, line, how) => {
     setBusy(true)
     try {
       await fn()
-      update(s => appendChat(s, { role: 'user', kind: 'text', text: line }))
+      if (line) update(s => appendChat(s, { role: 'user', kind: 'text', text: line, how }))
       refresh()
     } catch (e) { if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || t('Could not ask the Coach')) }
     setBusy(false)
   }
-  const askReview = () => ask(() => requestReview(''), t('Have a look at my training and tell me what you would change.'))
+  const askFor = (how, line) => ask(() => start(how), line, how)
+  const askReview = () => askFor({ k: 'review' }, t('Have a look at my training and tell me what you would change.'))
   const lastWorkout = (S.workouts || []).filter(w => w && w.d).at(-1) || null
-  const askDebrief = () => ask(() => requestDebrief(lastWorkout?.id || null), lastWorkout?.name
+  const askDebrief = () => askFor({ k: 'debrief', id: lastWorkout?.id || null }, lastWorkout?.name
     ? t('How did my {0} session go?', lastWorkout.name)
     : t('How did my last workout go?'))
-  const askNewPlan = () => ask(() => requestPlan(coach.profile), t('Build me a fresh plan from my answers.'))
-  const askImprove = r => ask(
-    () => requestReview(t('Focus only on my routine “{0}”. Improve it: exercise choice, order, sets and reps, rep ranges, progression. Leave the other routines alone.', r.name)),
-    t('Improve my routine “{0}”.', r.name))
+  const askNewPlan = () => askFor({ k: 'plan' }, t('Build me a fresh plan from my answers.'))
+  const askImprove = r => askFor({ k: 'routine', id: r.id, name: r.name }, t('Improve my routine “{0}”.', r.name))
+
+  // The last thing asked, when the answer to it was an error (#2335).
+  const failed = (coach.chat || []).at(-1)?.kind === 'error' ? coach.chat.filter(m => m.role === 'user').at(-1) : null
+  const retry = () => ask(() => failed.kind === 'intake' ? requestPlan(coach.profile) : failed.how ? start(failed.how) : sendText(failed.text), null)
 
   const pickRoutine = () => openSheet(close => <div className="chat-menu">
     <h3>{t('Improve which routine?')}</h3>
@@ -278,6 +291,8 @@ export default function CoachChat() {
       <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
 
       {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
+
+      {failed && !job && <div className="msg coach"><Button size="sm" icon="reset" disabled={busy} onClick={retry}>{t('Retry')}</Button></div>}
 
       {job && <Typing S={S} kind={job.kind} coachLocal={coachLocal} config={config} />}
 
