@@ -4372,7 +4372,7 @@
     ]
   },
   "1702": {
-    "name": "toc dempeus a una cama"
+    "name": "toc de peu a una cama"
   },
   "1703": {
     "name": "inclinació transversal a una cama"
@@ -8774,16 +8774,16 @@
     "name": "estirament de peus i turmells de costat a costat"
   },
   "3248": {
-    "name": "toc de punta dempeus frontal"
+    "name": "toc de punta de peus frontal"
   },
   "3249": {
-    "name": "toc d'ambdues puntes dempeus frontal"
+    "name": "toc d'ambdues puntes dels peus frontal"
   },
   "3250": {
-    "name": "toc de punta dempeus lateral"
+    "name": "toc de punta de peus lateral"
   },
   "3251": {
-    "name": "toc lateral d'ambdues puntes dempeus frontal"
+    "name": "toc lateral d'ambdues puntes dels peus frontal"
   },
   "3253": {
     "name": "flexió lateral dempeus"
@@ -9744,7 +9744,7 @@
     "name": "mobilitat de columna toràcica de genolls"
   },
   "3527": {
-    "name": "gos cap per avall amb toc dempeus"
+    "name": "gos cap per avall amb toc de peus"
   },
   "3528": {
     "name": "mobilitat de columna en gos cap per avall"
@@ -10416,7 +10416,7 @@
     "name": "elevacions laterals amb pit recolçat i manuelles"
   },
   "3686": {
-    "name": "manteniment de genolls a dempeus amb manuella"
+    "name": "manteniment de genolls a dret amb manuella"
   },
   "3687": {
     "name": "curl de bíceps arrossegat amb manuelles"
@@ -10800,7 +10800,7 @@
     "name": "abdominal estrella (principiant)"
   },
   "3814": {
-    "name": "planxa frontal amb toc dempeus"
+    "name": "planxa frontal amb toc de peus"
   },
   "3821": {
     "name": "abdominal (braços rectes)"
@@ -11080,7 +11080,7 @@
     "name": "cercle de cama estirat de costat"
   },
   "3927": {
-    "name": "esquat en puntes dempeus"
+    "name": "esquat de puntetes"
   },
   "3928": {
     "name": "pes mort a una cama amb pes corporal"
@@ -11167,7 +11167,7 @@
     "name": "al voltant del món pla amb manuelles"
   },
   "3969": {
-    "name": "abdominal encongit dempeus"
+    "name": "abdominal encongit de peus"
   },
   "3970": {
     "name": "burpee amb salt de tisora i flexió"
@@ -13948,7 +13948,7 @@
     "name": "retracció de mentó assegut"
   },
   "5064": {
-    "name": "manteniment de genolls a dempeus amb manuelles, subjecció neta"
+    "name": "manteniment de genolls a dret amb manuelles, subjecció neta"
   },
   "5065": {
     "name": "rotació interna d'espatlla a 90 d'abducció amb manuella"
@@ -14131,7 +14131,7 @@
     "name": "flexió de pi amb kipping"
   },
   "5152": {
-    "name": "manteniment de genolls a dempeus amb pes corporal"
+    "name": "manteniment de genolls a dret amb pes corporal"
   },
   "5153": {
     "name": "salt de costat a costat"
@@ -16808,7 +16808,7 @@
     "name": "elevació amb gir d'avall a amunt de genolls amb manuella"
   },
   "8533": {
-    "name": "esquat de genolls a dempeus"
+    "name": "esquat de genolls a dret"
   },
   "8536": {
     "name": "elevació de tibial amb suport en paret i pes corporal"
@@ -18002,13 +18002,13 @@
     "name": "cursa ràpida de peus dins i fora"
   },
   "10748": {
-    "name": "toc de punta dempeus a una cama endavant, enrere i als costats"
+    "name": "toc de punta de peus a una cama endavant, enrere i als costats"
   },
   "10749": {
     "name": "caminada amb puntada de peu"
   },
   "10750": {
-    "name": "de genolls a dempeus"
+    "name": "de genolls a dret"
   },
   "10751": {
     "name": "salt de bessons"
@@ -18212,7 +18212,7 @@
     "name": "manteniment de pes mort a una cama amb pes corporal"
   },
   "10916": {
-    "name": "pes mort a una cama amb toc dempeus i pes corporal"
+    "name": "pes mort a una cama amb toc de peus i pes corporal"
   },
   "10917": {
     "name": "press de tibial assegut a una cama v2"
@@ -23044,7 +23044,7 @@
     ]
   },
   "0459": {
-    "name": "picada depeus",
+    "name": "picada de peus",
     "instructions": [
       "Tomba't cap per amunt amb les cames esteses i les mans als costats.",
       "Activa el core i aixeca les cames del terra uns 15 centímetres.",
