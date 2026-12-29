@@ -126,8 +126,8 @@ export async function looksLikeZip(file) {
 }
 
 /**
- * The entries of a store-only zip as [{ name, size, blob }], each blob a slice of `file` (a File
- * or Blob) — nothing is read beyond the headers. Throws ZipError with code 'not-zip',
+ * The entries of a store-only zip as [{ name, size, crc, blob }], each blob a slice of `file` (a
+ * File or Blob) — nothing is read beyond the headers. Throws ZipError with code 'not-zip',
  * 'compressed' (repacked by an archiver), 'encrypted', 'too-many', 'bad-name' or 'too-large'.
  */
 export async function readZip(file) {
@@ -139,13 +139,15 @@ export async function readZip(file) {
     if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) { eocd = i; break }
   }
   if (eocd < 0) throw new ZipError('not-zip')
+  const eocdOffset = tailStart + eocd
   const e = new DataView(tail.buffer, tail.byteOffset + eocd, 22)
   const count = e.getUint16(10, true)
   const cdSize = e.getUint32(12, true)
   const cdOffset = e.getUint32(16, true)
-  if (count === 0xffff || cdOffset === LIMIT_32) throw new ZipError('too-large')   // ZIP64
+  if (count === 0xffff || cdSize === LIMIT_32 || cdOffset === LIMIT_32) throw new ZipError('too-large')   // ZIP64
   if (count > MAX_ENTRIES) throw new ZipError('too-many')
-  if (cdOffset + cdSize > size) throw new ZipError('not-zip')
+  if (e.getUint16(4, true) !== 0 || e.getUint16(6, true) !== 0 || e.getUint16(8, true) !== count ||
+      cdOffset + cdSize > eocdOffset || eocdOffset + 22 + e.getUint16(20, true) > size) throw new ZipError('not-zip')
   const cd = await readBytes(file, cdOffset, cdOffset + cdSize)
   const dv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength)
   const dec = new TextDecoder()
@@ -156,15 +158,19 @@ export async function readZip(file) {
     if (p + 46 > cd.length || dv.getUint32(p, true) !== 0x02014b50) throw new ZipError('not-zip')
     const flags = dv.getUint16(p + 8, true)
     const method = dv.getUint16(p + 10, true)
+    const crc = dv.getUint32(p + 16, true)
     const csize = dv.getUint32(p + 20, true)
     const usize = dv.getUint32(p + 24, true)
     const nameLen = dv.getUint16(p + 28, true)
     const extraLen = dv.getUint16(p + 30, true)
     const commentLen = dv.getUint16(p + 32, true)
+    const diskStart = dv.getUint16(p + 34, true)
     const localOffset = dv.getUint32(p + 42, true)
-    if (p + 46 + nameLen > cd.length) throw new ZipError('not-zip')
-    const name = dec.decode(cd.subarray(p + 46, p + 46 + nameLen))
+    if (p + 46 + nameLen + extraLen + commentLen > cd.length) throw new ZipError('not-zip')
+    const nameBytes = cd.subarray(p + 46, p + 46 + nameLen)
+    const name = dec.decode(nameBytes)
     p += 46 + nameLen + extraLen + commentLen
+    if (diskStart !== 0) throw new ZipError('not-zip')
     if (flags & 1) throw new ZipError('encrypted')
     if (method !== 0) throw new ZipError('compressed')
     if (csize !== usize) throw new ZipError('compressed')
@@ -172,12 +178,18 @@ export async function readZip(file) {
     total += usize
     if (total > MAX_TOTAL) throw new ZipError('too-large')
     if (name.endsWith('/')) continue   // a folder entry holds nothing
-    const lh = await readBytes(file, localOffset, localOffset + 30)
-    const lv = new DataView(lh.buffer, lh.byteOffset, lh.byteLength)
-    if (lh.length < 30 || lv.getUint32(0, true) !== 0x04034b50) throw new ZipError('not-zip')
-    const start = localOffset + 30 + lv.getUint16(26, true) + lv.getUint16(28, true)
-    if (start + usize > size) throw new ZipError('not-zip')
-    out.push({ name, size: usize, blob: file.slice(start, start + usize) })
+    if (localOffset + 30 + nameLen > cdOffset) throw new ZipError('not-zip')
+    const lh = await readBytes(file, localOffset, localOffset + 30 + nameLen)
+    if (lh.length < 30 + nameLen) throw new ZipError('not-zip')
+    const lv = new DataView(lh.buffer, lh.byteOffset, 30)
+    if (lv.getUint32(0, true) !== 0x04034b50) throw new ZipError('not-zip')
+    const lhNameLen = lv.getUint16(26, true)
+    const start = localOffset + 30 + lhNameLen + lv.getUint16(28, true)
+    if (start + usize > cdOffset || lv.getUint16(6, true) !== flags || lv.getUint16(8, true) !== 0 ||
+        lv.getUint32(14, true) !== crc || lv.getUint32(18, true) !== usize || lv.getUint32(22, true) !== usize ||
+        lhNameLen !== nameLen || lh.subarray(30).some((b, i) => b !== nameBytes[i])) throw new ZipError('not-zip')
+    out.push({ name, size: usize, crc, blob: file.slice(start, start + usize) })
   }
+  if (p !== cd.length) throw new ZipError('not-zip')
   return out
 }
