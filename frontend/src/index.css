@@ -5099,15 +5099,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-run .cp-ctrl{padding-top:0}
 .cp-run .cp-media .exmedia{margin-bottom:0}
 .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:var(--cp-pic)}
-.cp-clock{--cp-fit:max(150px,calc(var(--dvh100) - var(--sat) - var(--sab) - 360px - var(--cp-pic,120px)));container-type:inline-size;
-  position:relative;width:min(72vw,40vh,320px,var(--cp-fit));aspect-ratio:1;display:grid;place-items:center;flex:none}
+.cp-clock{--cp-fit:max(150px,calc(var(--dvh100) - var(--sat) - var(--sab) - 360px - var(--cp-pic,120px)));--cp-ring:min(72vw,40vh,320px,var(--cp-fit));
+  position:relative;width:var(--cp-ring);aspect-ratio:1;display:grid;place-items:center;flex:none}
 .cp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .cp-ring circle{fill:none;stroke-width:5}
 .cp-ring-bg{stroke:var(--surface-raised)}
 .cp-ring-fg{stroke:var(--cp-phase);stroke-linecap:round}
 .cp-clock-in{position:relative;max-width:76%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .cp-word{font-size:var(--fs-callout);font-weight:600;color:var(--cp-phase)}
-.cp-time{font-size:min(clamp(3.5rem,19vw,6.5rem),31cqw);font-weight:700;line-height:1;letter-spacing:-.04em}
+.cp-time{font-size:min(clamp(3.5rem,19vw,6.5rem),calc(var(--cp-ring) * .31));font-weight:700;line-height:1;letter-spacing:-.04em}
 .cp-cap{font-size:var(--fs-footnote);color:var(--label-dim);text-align:center}
 .cp-station{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .cp-kicker{font-size:var(--fs-footnote);font-weight:600;color:var(--cp-phase)}
@@ -5157,7 +5157,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-next-h{margin:6px 2px 0;font-size:var(--fs-subhead);font-weight:600;color:var(--label-dim)}
 .cp-result>.btn:last-child{margin-top:auto}
 @media (prefers-reduced-motion: reduce){.cp-screen{animation:none}}
-@media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{width:min(60vw,32vh,var(--cp-fit))}}
+@media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{--cp-ring:min(60vw,32vh,var(--cp-fit))}}
 /* Short landscape screens: keep the clock and station side by side, and size the
    digits against the same short viewport dimension as the ring (#1911). The picture sits beside the
    station's name, the stop button under the clock and the controls are one line high, so every

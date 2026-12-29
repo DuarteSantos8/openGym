@@ -42,7 +42,9 @@ describe('Circuit timer taller than the screen', () => {
   })
   it('shrinks the ring, and the digits with it, before the buttons leave the screen', () => {
     expect(rule('.cp-clock')).toContain('var(--dvh100) - var(--sat) - var(--sab)')
-    expect(rule('.cp-clock')).toContain('width:min(72vw,40vh,320px,var(--cp-fit))')
-    expect(rule('.cp-time')).toContain('font-size:min(clamp(3.5rem,19vw,6.5rem),31cqw)')
+    expect(rule('.cp-clock')).toContain('--cp-ring:min(72vw,40vh,320px,var(--cp-fit))')
+    expect(rule('.cp-clock')).toContain('width:var(--cp-ring)')
+    // Not in container units: iOS 15 has none, and would drop the whole size.
+    expect(rule('.cp-time')).toContain('font-size:min(clamp(3.5rem,19vw,6.5rem),calc(var(--cp-ring) * .31))')
   })
 })
