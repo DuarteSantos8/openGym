@@ -20,6 +20,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { privateDir, socketDir } from './admin-socket.js';
 
@@ -62,7 +63,9 @@ export function homeAssistantRoutes(d) {
         user = { id: crypto.randomBytes(12).toString('base64url'), name, created: new Date().toISOString(), ha };
         d.claimFirstAdmin(req, user);
         users.push(user);
-        d.saveDb();
+        // Not on disk means not made: kept in memory, the next request would find it and sign them
+        // in to a profile that a restart loses.
+        try { d.saveDb(); } catch (e) { users.splice(users.indexOf(user), 1); throw e; }
         d.audit(req, 'auth.register.ok', { user, msg: 'ha-ingress' });
       }
       // A disabled profile stays disabled and gets no session: an admin's lock is not the
@@ -98,13 +101,20 @@ export function homeAssistantRoutes(d) {
   };
 }
 
+/** Whether a server still answers on this socket, or only its file is left. */
+const answers = file => new Promise((resolve, reject) => {
+  const conn = net.connect(file);
+  conn.on('connect', () => { conn.destroy(); resolve(true); });
+  conn.on('error', e => (e.code === 'ECONNREFUSED' || e.code === 'ENOENT' ? resolve(false) : reject(e)));
+});
+
 /**
- * Starts the listener, or returns null when Home Assistant mode is off. Call it before the public
+ * Starts the listener, or resolves with null when Home Assistant mode is off. Call it before the public
  * server listens, so that by the time that one is up (its boot line, /api/health) this one is too.
  * Throws when the socket cannot go where it was asked to: with the mode on, a server without it
  * would sign nobody in, and saying so at boot beats a sidebar that stays empty.
  */
-export function startHomeAssistant({ env = process.env, log = console, ...deps }) {
+export async function startHomeAssistant({ env = process.env, log = console, ...deps }) {
   if (!homeAssistantOn(env)) return null;
   if (process.platform === 'win32') { log.error('home assistant: needs a Unix socket, not started on Windows'); return null; }
   const routes = homeAssistantRoutes(deps);
@@ -124,9 +134,12 @@ export function startHomeAssistant({ env = process.env, log = console, ...deps }
   const file = haSocketPath(env);
   if (!env.HA_INTERNAL_SOCKET) privateDir(path.dirname(file));
   // A killed process leaves its socket behind, and listen() refuses a path that exists. Only a
-  // socket is removed: anything else there is a mistake to stop on, not a file to delete.
-  try { if (fs.lstatSync(file).isSocket()) fs.unlinkSync(file); }
-  catch (e) { if (e.code !== 'ENOENT') throw e; }
+  // socket nobody answers on is removed: a second server started by mistake must not cut the
+  // gateway off from the first, and anything else there is not ours to delete.
+  if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSocket()) {
+    if (await answers(file)) throw new Error(`home assistant: another server is already listening on ${file}`);
+    fs.rmSync(file, { force: true });
+  }
   const old = process.umask(0o177);
   try { server.listen(file, () => { fs.chmodSync(file, 0o600); log.log(`home assistant: listening on ${file}`); }); }
   finally { process.umask(old); }

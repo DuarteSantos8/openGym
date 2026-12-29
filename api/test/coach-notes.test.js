@@ -108,4 +108,8 @@ test('deleting the account deletes its notes, and only its own', async () => {
   await withMode(() => jobs.removeUser('uGone'));
   assert.equal(fs.existsSync(path.join(MEM, 'uGone')), false);
   assert.ok(fs.existsSync(path.join(MEM, 'uB', 'MEMORY.md')));
+  // Written while the mode was on, deleted after it was switched off.
+  put('uLater', { 'MEMORY.md': 'x' });
+  jobs.removeUser('uLater');
+  assert.equal(fs.existsSync(path.join(MEM, 'uLater')), false);
 });

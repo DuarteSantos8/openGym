@@ -3836,7 +3836,7 @@ server.requestTimeout = 30 * 60000;
 server.headersTimeout = 60000;
 // HOME_ASSISTANT=on only, null otherwise: a Unix socket the Home Assistant add-on's gateway asks for
 // each user's profile and a one-minute session. Before the public server, so that is up last.
-const homeAssistant = startHomeAssistant({
+const homeAssistant = await startHomeAssistant({
   users: () => db.users, isAdmin, claimFirstAdmin, makeSession, livePresence, handleFor,
   saveDb, audit, json, readBody, text, HttpError
 });

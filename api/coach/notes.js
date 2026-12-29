@@ -25,9 +25,9 @@ const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 /** HA_COACH_MEMORY_DIR, else coach-memory in the data directory. */
 const notesDir = env => env.HA_COACH_MEMORY_DIR || path.join(env.DATA_DIR || '/data', 'coach-memory');
 
-/** This profile's directory, or null with the mode off or for an id that could name anything else. */
+/** This profile's directory, or null for an id that could name anything else. */
 export function profileNotesDir(uid, env = process.env) {
-  if (!homeAssistantOn(env) || typeof uid !== 'string' || !UID.test(uid)) return null;
+  if (typeof uid !== 'string' || !UID.test(uid)) return null;
   return path.join(path.resolve(notesDir(env)), uid);
 }
 
@@ -53,7 +53,7 @@ function readCapped(file, limit) {
 
 /** { memory, soul } of this profile, '' each when there is none (soul also while it is not turned on). */
 export function readNotes(uid, env = process.env) {
-  const dir = profileNotesDir(uid, env);
+  const dir = homeAssistantOn(env) ? profileNotesDir(uid, env) : null;
   if (!dir) return { memory: '', soul: '' };
   let soulOn = false;
   try { soulOn = JSON.parse(readCapped(path.join(dir, 'settings.json'), 1024) || '{}')?.soul === true; } catch { /* off */ }
@@ -84,7 +84,8 @@ export function promptNotes(uid, env = process.env) {
   };
 }
 
-/** The account is deleted: its notes go with it. */
+/** The account is deleted: its notes go with it, with the mode off too, since they may be from
+ *  when it was on. */
 export function removeNotes(uid, env = process.env) {
   const dir = profileNotesDir(uid, env);
   if (dir) try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* nothing kept */ }

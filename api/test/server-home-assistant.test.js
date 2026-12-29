@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { bindHost, homeAssistantOn, haSocketPath } from '../home-assistant.js';
+import { bindHost, homeAssistantOn, homeAssistantRoutes, haSocketPath } from '../home-assistant.js';
 import { assertMode, boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,7 +46,7 @@ async function start(t, { env = {}, users = [], dir } = {}) {
   const childEnv = {
     ...process.env, PORT: '0', DATA_DIR: data, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', FIRST_USER_ADMIN: '1',
     AUDIT_LOG: '1', INVITE_ONLY: '', ADMIN_UIDS: '', ADMIN_SOCKET_DIR: path.join(dir, 'admin'),
-    HOME_ASSISTANT: 'on', HA_INTERNAL_SOCKET: sock, ...env
+    HOME_ASSISTANT: 'on', HA_INTERNAL_SOCKET: sock, HOST: '127.0.0.1', ...env
   };
   const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
   const h = { dir, data, run, sock, env: childEnv, child, log: '' };
@@ -155,6 +155,23 @@ test('ten first requests at once make one profile', { skip }, async t => {
   assert.equal(h.db().users.length, 1);
 });
 
+test('a profile that could not be saved is not kept: the next request makes and saves it', async () => {
+  const users = [];
+  let full = true, out;
+  const route = homeAssistantRoutes({
+    users: () => users, readBody: async () => ({ ha_user_id: 'ana', name: 'Ana' }), text: String,
+    claimFirstAdmin() {}, isAdmin: () => false, audit() {}, makeSession: u => 'session-' + u.id,
+    saveDb() { if (full) throw new Error('disk full'); }, json: (res, code, body) => { out = { code, body }; }
+  })['POST /internal/ha-session'];
+  await assert.rejects(route({}, {}), /disk full/);
+  assert.deepEqual(users, []);
+  assert.equal(out, undefined, 'no session for it');
+  full = false;
+  await route({}, {});
+  assert.equal(out.body.created, true);
+  assert.equal(users.length, 1);
+});
+
 test('a bad id is a 400 and never matches a profile that came from somewhere else', { skip }, async t => {
   const h = await start(t, { users: [person('pk', 'Pat', { admin: true })] });
   for (const id of [undefined, null, '', 'a b', '../etc', 'x'.repeat(129), 42, ['a'], { id: 'a' }]) {
@@ -195,6 +212,12 @@ test('sessions by uid, the list with who is training, and whose Coach handle it 
   assert.deepEqual((await h.internal('POST', '/internal/coach-profile', { handle: handle('u2') })).body, { uid: 'u2' });
   for (const x of [handle('u3'), 'u2']) assert.equal((await h.internal('POST', '/internal/coach-profile', { handle: x })).status, 404);
   assert.equal((await h.internal('POST', '/internal/coach-profile', { handle: 'a/b' })).status, 400);
+});
+
+test('a second server on the same socket does not start, and the first keeps answering', { skip }, async t => {
+  const h = await start(t);
+  await assert.rejects(start(t, { env: { HA_INTERNAL_SOCKET: h.sock } }), /another server is already listening/);
+  assert.equal((await h.internal('GET', '/internal/users')).status, 200);
 });
 
 test('the socket is 0600, one left by a killed server is replaced, and any other file stops the boot', { skip }, async t => {
