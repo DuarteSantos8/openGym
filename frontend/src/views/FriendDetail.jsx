@@ -10,12 +10,15 @@ import { todayISO } from '../lib/format.ts'
 import {
   FRIEND_CATEGORIES, getFriendProfile, getFriendPreview, getFriendsSettings,
   updateFriendScopes, removeFriend, blockFriend, copyFriendRoutineToState,
+  toggleFriendKudos, getFriendChallenges,
   friendConsentWords, friendError,
 } from '../lib/friends-api.ts'
 import TrainerMember from '../components/TrainerMember.jsx'
+import FriendCompare from '../components/FriendCompare.jsx'
+import FriendChallenges, { NewChallengeSheet } from '../components/FriendChallenges.jsx'
 import { FriendScopeSwitches } from './Friends.jsx'
 import { confirmSheet } from '../sheets.jsx'
-import { Section, Button } from '../components/ui.jsx'
+import { Section, Segmented, Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 
 function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved, onPreview }) {
@@ -56,6 +59,16 @@ export default function FriendDetail() {
   const [preview, setPreview] = useState(null)
   const [loading, setLoading] = useState(true)
   const [more, setMore] = useState(false)
+  const [mode, setMode] = useState('profile')
+  const [challenges, setChallenges] = useState([])
+  const [cmpData, setCmpData] = useState(null)
+
+  const loadChallenges = useCallback(() => {
+    if (!id) return
+    getFriendChallenges(todayISO())
+      .then(r => setChallenges((r.challenges || []).filter(c => c.peer?.id === id)))
+      .catch(() => {})
+  }, [id])
 
   const load = useCallback(() => {
     if (!id) return
@@ -64,7 +77,8 @@ export default function FriendDetail() {
       .then(d => setData({ ...d, member: d.friend }))
       .catch(e => { toast(friendError(e)); nav('/friends', { replace: true }) })
       .finally(() => setLoading(false))
-  }, [id, nav, toast])
+    loadChallenges()
+  }, [id, nav, toast, loadChallenges])
 
   useEffect(() => { load() }, [load])
 
@@ -84,6 +98,32 @@ export default function FriendDetail() {
       })
       .catch(e => toast(friendError(e)))
       .finally(() => setMore(false))
+  }
+
+  const onKudos = (workout, kind) => {
+    if (!data) return
+    const wid = String(workout.id)
+    toggleFriendKudos({ friendId: data.friend.id, workoutId: wid, kind })
+      .then(res => {
+        setData(prev => ({
+          ...prev,
+          kudos: { ...(prev?.kudos || {}), [wid]: res.reactions || [] },
+        }))
+      })
+      .catch(e => toast(friendError(e)))
+  }
+
+  const openNewChallenge = () => {
+    if (!data) return
+    openSheet(c => (
+      <NewChallengeSheet
+        friend={data.friend}
+        commonLifts={cmpData?.commonLifts || []}
+        customEx={cmpData?.customEx || data.customEx || []}
+        close={c}
+        done={loadChallenges}
+      />
+    ))
   }
 
   const copyRoutine = routine => {
@@ -165,15 +205,48 @@ export default function FriendDetail() {
   }
 
   return <div className="page">
-    <TrainerMember
+    <div style={{ margin: '0 0 12px' }}>
+      <Segmented
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'profile', label: t('Profile') },
+          { value: 'compare', label: t('Compare') },
+          { value: 'challenges', label: t('Challenges') },
+        ]}
+      />
+    </div>
+    {mode === 'profile' && <TrainerMember
       d={data}
       subtitle={t('Friend')}
       notSharedCategories={FRIEND_CATEGORIES}
       onBack={() => nav('/friends')}
       onCopyRoutine={copyRoutine}
+      onKudos={onKudos}
       onMore={data.workouts?.next ? loadMore : undefined}
       more={more}
-    />
+    />}
+    {mode === 'compare' && <>
+      <div className="ph">
+        <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+        <h1>{data.friend.name}</h1>
+      </div>
+      <FriendCompare friend={data.friend} onData={setCmpData} />
+    </>}
+    {mode === 'challenges' && <>
+      <div className="ph">
+        <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+        <h1>{data.friend.name}</h1>
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <Button variant="primary" icon="trophy" onClick={openNewChallenge}>{t('Challenge {0}', data.friend.name)}</Button>
+      </div>
+      {challenges.length > 0 ? (
+        <FriendChallenges challenges={challenges} onChanged={loadChallenges} />
+      ) : (
+        <p className="tr-empty">{t('No challenges with {0} yet.', data.friend.name)}</p>
+      )}
+    </>}
     <div className="tr-foot-a" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
       <Button variant="tinted" size="sm" icon="shield" onClick={openSharing}>{t('What you share')}</Button>
       <Button variant="plain" size="sm" icon="signOut" className="tr-danger" onClick={doRemove}>{t('Remove friend')}</Button>

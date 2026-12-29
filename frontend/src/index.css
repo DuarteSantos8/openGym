@@ -4351,6 +4351,32 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .fr-optin{text-align:center;padding:16px 8px}
 .fr-optin h2{margin:8px 0 6px}
 .fr-optin p{margin:0 0 16px;color:var(--label-2);line-height:var(--lh-small)}
+/* kudos, compare & friend challenges (Phase 2) */
+.fr-kudos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:var(--hair) solid var(--sep)}
+.fr-kudo{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border:0;border-radius:99px;background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-footnote);cursor:pointer;transition:transform var(--fast) var(--ease)}
+.fr-kudo.on{background:var(--surface-2);background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc-ink);font-weight:600}
+.fr-kudo:active{transform:scale(var(--press-scale))}
+.fr-kudo-n{font-variant-numeric:tabular-nums}
+.fr-cmp-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:10px;font-size:var(--fs-subhead)}
+.fr-cmp-name{font-weight:600;overflow-wrap:anywhere}
+.fr-cmp-name.me{color:var(--acc-ink)}
+.fr-cmp-name.peer{color:var(--orange);text-align:end}
+.fr-cmp-vs{color:var(--label-3);font-size:var(--fs-footnote)}
+.fr-cmp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 0;border-top:var(--hair) solid var(--sep)}
+.fr-cmp-v{font-variant-numeric:tabular-nums;font-weight:500}
+.fr-cmp-v.end{text-align:end}
+.fr-cmp-v.win{font-weight:700;color:var(--green)}
+.fr-cmp-l{font-size:var(--fs-footnote);color:var(--label-2);text-align:center}
+.fr-cmp-best{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--fs-footnote);font-weight:600}
+.fr-cmp-best .me{color:var(--acc-ink)}
+.fr-cmp-best .peer{color:var(--orange)}
+.fr-ch{padding:12px 14px}
+.fr-ch+.fr-ch{border-top:var(--hair) solid var(--sep)}
+.fr-ch-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.fr-ch-t{font-weight:600;font-size:var(--fs-callout)}
+.fr-ch-s{font-size:var(--fs-footnote);color:var(--label-2)}
+.fr-ch-a,.fr-ch-score{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:var(--fs-subhead)}
+.fr-ch-score .win{font-weight:700;color:var(--green)}
 .tr-controls .tr-chips{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .tr-controls .tr-chips::-webkit-scrollbar{display:none}
 .tr-sort{flex:none}

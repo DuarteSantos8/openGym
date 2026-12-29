@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   updateFriendScopes: vi.fn(),
   removeFriend: vi.fn(),
   blockFriend: vi.fn(),
+  toggleFriendKudos: vi.fn(),
+  getFriendCompare: vi.fn(),
+  getFriendChallenges: vi.fn(),
 }))
 
 vi.mock('../store/useStore.js', () => {
@@ -45,6 +48,9 @@ vi.mock('../lib/friends-api.ts', async orig => {
     updateFriendScopes: (...a) => mocks.updateFriendScopes(...a),
     removeFriend: (...a) => mocks.removeFriend(...a),
     blockFriend: (...a) => mocks.blockFriend(...a),
+    toggleFriendKudos: (...a) => mocks.toggleFriendKudos(...a),
+    getFriendCompare: (...a) => mocks.getFriendCompare(...a),
+    getFriendChallenges: (...a) => mocks.getFriendChallenges(...a),
   }
 })
 
@@ -64,7 +70,11 @@ const PROFILE = {
     week: { 1: ['r1'] },
     routines: [{ id: 'r1', name: 'Upper A', ex: [{ id: '0025', sets: 3, reps: 8, weight: 80 }] }],
   },
-  workouts: { list: [], next: null },
+  workouts: {
+    list: [{ id: 'w1', d: '2026-12-28', name: 'Upper A', entries: [], prs: [], volume: 2000, sets: 6, mins: 45 }],
+    next: null,
+  },
+  kudos: { w1: [{ id: 'kd1', fromId: 'u_me', kind: 'fire', mine: true, at: 1 }] },
   customEx: [],
 }
 
@@ -77,6 +87,13 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.getFriendProfile.mockResolvedValue(PROFILE)
   mocks.getFriendsSettings.mockResolvedValue({ consent: { kind: 'friend', v: 1, hash: 'h1', text: 't' } })
+  mocks.getFriendChallenges.mockResolvedValue({ challenges: [] })
+  mocks.getFriendCompare.mockResolvedValue({
+    unit: 'kg', today: '2026-12-29', shared: ['metrics', 'workouts'], friend: { id: 'u2', name: 'Max' },
+    summary: { me: { streak: 2, sessions30d: 8, sessionsWeek: 2, volume30d: 10000, prs30d: 2 }, friend: { streak: 4, sessions30d: 10, sessionsWeek: 3, volume30d: 12000, prs30d: 3 } },
+    commonLifts: [], customEx: [],
+  })
+  mocks.toggleFriendKudos.mockResolvedValue({ ok: true, active: false, workoutId: 'w1', reactions: [] })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -150,5 +167,22 @@ describe('FriendDetail view', () => {
     expect(host.textContent).toContain('This is exactly what they see.')
     act(() => r2.unmount())
     box.remove()
+  })
+
+  it('toggles kudos on workout card and opens Compare mode', async () => {
+    await mount()
+    const woTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Workouts')
+    await act(async () => { woTab.click() })
+    const kudoBtn = host.querySelector('.fr-kudo')
+    expect(kudoBtn).toBeTruthy()
+    await act(async () => { kudoBtn.click() })
+    expect(mocks.toggleFriendKudos).toHaveBeenCalledWith({ friendId: 'u2', workoutId: 'w1', kind: 'fire' })
+
+    const cmpTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Compare')
+    await act(async () => { cmpTab.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.getFriendCompare).toHaveBeenCalledWith('u2', expect.any(String))
+    expect(host.textContent).toContain('Last 30 days')
+    expect(host.textContent).toContain('12,000 kg')
   })
 })

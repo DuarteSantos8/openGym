@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   sendFriendRequest: vi.fn(),
   answerFriendRequest: vi.fn(),
   discoverFriends: vi.fn(),
+  getFriendChallenges: vi.fn(),
   webScanner: vi.fn(),
   scanCode: vi.fn(),
 }))
@@ -60,6 +61,7 @@ vi.mock('../lib/friends-api.ts', async orig => {
     sendFriendRequest: (...a) => mocks.sendFriendRequest(...a),
     answerFriendRequest: (...a) => mocks.answerFriendRequest(...a),
     discoverFriends: (...a) => mocks.discoverFriends(...a),
+    getFriendChallenges: (...a) => mocks.getFriendChallenges(...a),
   }
 })
 
@@ -75,6 +77,7 @@ beforeEach(() => {
   mocks.sheets = []
   vi.clearAllMocks()
   mocks.webScanner.mockResolvedValue(true)
+  mocks.getFriendChallenges.mockResolvedValue({ challenges: [] })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)

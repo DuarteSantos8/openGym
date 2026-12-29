@@ -13,6 +13,13 @@ import Icon from './Icon.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
 
+const KUDOS_UI = [
+  ['fire', 'flame', 'Fire'],
+  ['clap', 'heart', 'Heart'],
+  ['muscle', 'bolt', 'Power'],
+  ['trophy', 'trophy', 'Trophy'],
+]
+
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
 
 export function Avatar({ id, name, size = 40 }) {
@@ -96,9 +103,10 @@ function bestSet(e) {
   return best
 }
 
-function WorkoutCard({ w, d, comments, onComment, onEdit }) {
+function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
   const [open, setOpen] = useState(false)
   const mine = comments.filter(c => c.workoutId === String(w.id))
+  const reactions = onKudos ? (d.kudos?.[String(w.id)] || []) : []
   return <div className="tr-card tr-wo">
     <button className="tr-wo-h" onClick={() => setOpen(!open)} aria-expanded={open}>
       <span className="tr-wo-d">{fmtDate(w.d)}</span>
@@ -122,16 +130,25 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {onComment && <Button variant="plain" size="xs" icon="chat" onClick={() => onComment(w)}>{t('Comment')}</Button>}
       {onEdit && <Button variant="plain" size="xs" icon="pencil" onClick={() => onEdit(w)}>{t('Correct')}</Button>}
     </div>}
+    {onKudos && <div className="fr-kudos" role="group" aria-label={t('Reactions')}>
+      {KUDOS_UI.map(([kind, icon, label]) => {
+        const count = reactions.filter(r => r.kind === kind).length
+        const active = reactions.some(r => r.kind === kind && r.mine)
+        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={label} onClick={() => onKudos(w, kind)}>
+          <Icon name={icon} />{count > 0 && <span className="fr-kudo-n">{count}</span>}
+        </button>
+      })}
+    </div>}
   </div>
 }
 
-function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
+function Workouts({ d, onComment, onEdit, onKudos, onLog, onMore, more, levels }) {
   const list = d.workouts?.list || []
   const log = onLog && <Button variant="tinted" icon="plus" onClick={onLog}>{levels?.workouts === 'apply' ? t('Log a workout') : t('Suggest a workout')}</Button>
   if (!list.length) return <><p className="tr-empty">{t('No workouts yet. Everyone starts somewhere.')}</p>{log}</>
   return <>
     {log}
-    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} />)}
+    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} onKudos={onKudos} />)}
     {d.workouts.next && onMore && <Button onClick={onMore} disabled={more}>{t('Show older')}</Button>}
   </>
 }
@@ -251,7 +268,7 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
-export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
+export default function TrainerMember({ d, onBack, onComment, onEdit, onKudos, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
   const shared = useMemo(() => new Set(d.shared || []), [d])
   const tabs = useMemo(() => [
     { value: 'overview', label: t('Overview') },
@@ -279,7 +296,7 @@ export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onA
     {tabs.length > 1 && <Segmented className="tr-tabs" options={tabs} value={tab} onChange={setTab} />}
     <div className="tr-pane" key={tab}>
       {tab === 'overview' && <Overview d={d} />}
-      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
+      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onKudos={onKudos} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
       {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} onCopyRoutine={onCopyRoutine} levels={levels} />}
       {tab === 'body' && <Body d={d} onWeigh={onWeigh} onMeasure={onMeasure} levels={levels} />}
       {tab === 'notes' && <Notes d={d} />}

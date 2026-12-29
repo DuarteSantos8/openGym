@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractFriendCode, copyFriendRoutineToState, friendsOn, FRIEND_DEFAULTS } from './friends-api.ts'
+import { extractFriendCode, copyFriendRoutineToState, buildCompareChartData, friendsOn, FRIEND_DEFAULTS } from './friends-api.ts'
 
 describe('friends-api helpers', () => {
   it('friendsOn requires signed-in non-guest user and server flag', () => {
@@ -68,5 +68,23 @@ describe('friends-api helpers', () => {
       workouts: 'view',
       bodyweight: 'off',
     })
+  })
+
+  it('buildCompareChartData creates merged multi-series LineChart props', () => {
+    const res = buildCompareChartData(
+      {
+        id: '0025',
+        me: { best: 120, series: [{ d: '2026-12-01', e1rm: 110 }, { d: '2026-12-10', e1rm: 120 }] },
+        friend: { best: 115, series: [{ d: '2026-12-05', e1rm: 105 }, { d: '2026-12-10', e1rm: 115 }] },
+      },
+      'You',
+      'Max',
+    )
+    expect(res.series).toHaveLength(2)
+    expect(res.series[0]!.label).toBe('You')
+    expect(res.series[1]!.label).toBe('Max')
+    expect(res.points.map(p => p.d)).toEqual(['2026-12-01', '2026-12-05', '2026-12-10'])
+    expect(res.points[2]!.note).toContain('You: 120')
+    expect(res.points[2]!.note).toContain('Max: 115')
   })
 })

@@ -87,6 +87,7 @@ export interface FriendCodeInfo {
 export interface FriendsOverview {
   enabled: boolean
   discoverable: boolean
+  notifications?: boolean
   defaults: FriendScopes
   consent: FriendConsent
   friends: FriendEntry[]
@@ -95,6 +96,69 @@ export interface FriendsOverview {
   blocks: FriendBlock[]
   codes: FriendCodeInfo[]
   today: string
+}
+
+export const KUDOS_KINDS = ['fire', 'clap', 'muscle', 'trophy'] as const
+export type KudosKind = (typeof KUDOS_KINDS)[number]
+export const KUDOS_EMOJI: Record<KudosKind, string> = {
+  fire: '🔥',
+  clap: '👏',
+  muscle: '💪',
+  trophy: '🏆',
+}
+
+export interface KudosReaction {
+  id: string
+  fromId: string
+  kind: KudosKind
+  mine: boolean
+  at: number
+}
+
+export interface CompareLiftPoint {
+  d: string
+  e1rm: number
+}
+
+export interface CompareLift {
+  id: string
+  me: { best: number; series: CompareLiftPoint[] }
+  friend: { best: number; series: CompareLiftPoint[] }
+}
+
+export interface FriendCompareData {
+  unit: string
+  today: string
+  shared: string[]
+  friend: FriendPerson
+  summary: {
+    me: { streak: number; sessions30d: number; sessionsWeek: number; volume30d?: number; prs30d?: number } | null
+    friend: { streak: number; sessions30d: number; sessionsWeek: number; volume30d?: number; prs30d?: number } | null
+  }
+  commonLifts: CompareLift[]
+  customEx: FriendCustomEx[]
+}
+
+export type ChallengeMetric = 'sessions' | 'volume' | 'e1rm'
+
+export interface FriendChallenge {
+  id: string
+  fromId: string
+  toId: string
+  peer: FriendPerson
+  isSender: boolean
+  metric: ChallengeMetric
+  exId: string | null
+  title: string
+  startDate: string
+  endDate: string
+  status: 'pending' | 'active' | 'declined' | 'ended'
+  myScore: number
+  peerScore: number
+  unit: string
+  finished: boolean
+  leader: 'me' | 'peer' | null
+  customEx: FriendCustomEx[]
 }
 
 export interface FriendCodePreview {
@@ -140,6 +204,7 @@ export const getFriendsSettings = () => api('/api/friends/settings')
 export const saveFriendsSettings = (patch: {
   enabled?: boolean
   discoverable?: boolean
+  notifications?: boolean
   defaults?: FriendScopes
 }) => send('POST', '/api/friends/settings', patch)
 
@@ -197,6 +262,68 @@ export const getFriendPreview = (id: string, today?: string) => {
   const p = new URLSearchParams({ id })
   if (today) p.set('today', today)
   return api('/api/friends/preview?' + p.toString())
+}
+
+export const toggleFriendKudos = (body: {
+  friendId: string
+  workoutId: string
+  kind: KudosKind
+}): Promise<{ ok: boolean; active: boolean; workoutId: string; reactions: KudosReaction[] }> =>
+  send('POST', '/api/friends/kudos', body)
+
+export const getFriendCompare = (id: string, today?: string): Promise<FriendCompareData> => {
+  const p = new URLSearchParams({ id })
+  if (today) p.set('today', today)
+  return api('/api/friends/compare?' + p.toString())
+}
+
+export const getFriendChallenges = (today?: string): Promise<{ challenges: FriendChallenge[]; today: string; unit: string }> =>
+  api('/api/friends/challenges' + (today ? `?today=${encodeURIComponent(today)}` : ''))
+
+export const createFriendChallenge = (body: {
+  friendId: string
+  metric: ChallengeMetric
+  exId?: string | null
+  title?: string
+  startDate: string
+  endDate: string
+}) => send('POST', '/api/friends/challenges', body)
+
+export const answerFriendChallenge = (id: string, accept: boolean) =>
+  send('POST', '/api/friends/challenges/answer', { id, accept })
+
+export const cancelFriendChallenge = (id: string) =>
+  send('POST', '/api/friends/challenges/cancel', { id })
+
+/** Pure helper: turns a `CompareLift` into multi-series `LineChart` props. */
+export function buildCompareChartData(
+  lift: CompareLift,
+  myLabel: string,
+  friendLabel: string,
+) {
+  const toMs = (d: string) => Date.parse(d + 'T12:00:00Z')
+  const myPts = (lift?.me?.series || []).map(p => ({ t: toMs(p.d), y: p.e1rm, d: p.d }))
+  const peerPts = (lift?.friend?.series || []).map(p => ({ t: toMs(p.d), y: p.e1rm, d: p.d }))
+  const allDates = [...new Set([...myPts.map(p => p.d), ...peerPts.map(p => p.d)])].sort()
+  const myMap = new Map(myPts.map(p => [p.d, p.y]))
+  const peerMap = new Map(peerPts.map(p => [p.d, p.y]))
+  const points = allDates.map(d => {
+    const mv = myMap.get(d)
+    const pv = peerMap.get(d)
+    return {
+      t: toMs(d),
+      y: mv ?? pv ?? 0,
+      d,
+      note: [mv != null ? `${myLabel}: ${mv}` : null, pv != null ? `${friendLabel}: ${pv}` : null].filter(Boolean).join(' · '),
+    }
+  })
+  return {
+    points,
+    series: [
+      { points: myPts, color: 'var(--acc)', label: myLabel },
+      { points: peerPts, color: 'var(--orange)', label: friendLabel },
+    ],
+  }
 }
 
 // Canonical consent text from api/consent.js, written inside t() so check-source-strings finds it.

@@ -12,10 +12,12 @@ import {
   FRIEND_CATEGORIES, FRIEND_DEFAULTS, friendsOn, extractFriendCode,
   getFriends, saveFriendsSettings, discoverFriends, makeFriendCode, revokeFriendCode,
   lookupFriendCode, sendFriendRequest, answerFriendRequest, unblockFriend,
+  getFriendChallenges,
   friendConsentWords, friendCategoryLabel, friendError,
 } from '../lib/friends-api.ts'
 import { Avatar, FlagPill } from '../components/TrainerMember.jsx'
 import { CodeCard } from '../components/TrainerSheets.jsx'
+import FriendChallenges from '../components/FriendChallenges.jsx'
 import CameraScan from '../components/CameraScan.jsx'
 import { confirmSheet } from '../sheets.jsx'
 import { Section, Row, Switch, Button, SearchField, TextField } from '../components/ui.jsx'
@@ -162,6 +164,7 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
 function FriendsSettingsSheet({ data, close, reload }) {
   const toast = useUI(s => s.toast)
   const [discoverable, setDiscoverable] = useState(!!data.discoverable)
+  const [notifications, setNotifications] = useState(data.notifications !== false)
   const [defaults, setDefaults] = useState(data.defaults || FRIEND_DEFAULTS)
   const [busy, setBusy] = useState(false)
   const save = patch => {
@@ -172,6 +175,7 @@ function FriendsSettingsSheet({ data, close, reload }) {
       .finally(() => setBusy(false))
   }
   const toggleDiscover = v => { setDiscoverable(v); save({ discoverable: v }) }
+  const toggleNotify = v => { setNotifications(v); save({ notifications: v }) }
   const changeDefaults = next => { setDefaults(next); save({ defaults: next }) }
   const unblock = u => unblockFriend(u.id).then(() => { toast(t('{0} unblocked', u.name)); reload() }).catch(e => toast(friendError(e)))
   const turnOff = () => {
@@ -192,6 +196,9 @@ function FriendsSettingsSheet({ data, close, reload }) {
     <Section title={t('Privacy')} footer={t('Leave this off if you only want to connect using your QR code.')}>
       <Row icon="search" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Let others find your name in search')}>
         <Switch aria-label={t('Findable on this server')} checked={discoverable} disabled={busy} onChange={toggleDiscover} />
+      </Row>
+      <Row icon="bell" iconTint="var(--orange)" title={t('Friend notifications')} subtitle={t('Requests, kudos and challenge invites')}>
+        <Switch aria-label={t('Friend notifications')} checked={notifications} disabled={busy} onChange={toggleNotify} />
       </Row>
     </Section>
     <Section title={t('Default sharing for new friends')} footer={t('You can adjust this for each friend individually.')}>
@@ -228,6 +235,7 @@ export default function Friends() {
   const toast = useUI(s => s.toast)
 
   const [data, setData] = useState(null)
+  const [challenges, setChallenges] = useState([])
   const [loading, setLoading] = useState(true)
   const [codeInput, setCodeInput] = useState('')
   const [optInDiscover, setOptInDiscover] = useState(false)
@@ -236,14 +244,23 @@ export default function Friends() {
   const enabledOnServer = friendsOn(config, user)
   const today = data?.today || todayISO()
 
+  const loadChallenges = useCallback(() => {
+    if (!enabledOnServer) return
+    getFriendChallenges(todayISO()).then(r => setChallenges(r.challenges || [])).catch(() => {})
+  }, [enabledOnServer])
+
   const load = useCallback(() => {
     if (!enabledOnServer) { setLoading(false); return }
     setLoading(true)
     getFriends(todayISO())
-      .then(setData)
+      .then(res => {
+        setData(res)
+        if (res?.enabled) loadChallenges()
+        else setChallenges([])
+      })
       .catch(e => toast(friendError(e)))
       .finally(() => setLoading(false))
-  }, [enabledOnServer, toast])
+  }, [enabledOnServer, toast, loadChallenges])
 
   useEffect(() => { load() }, [load])
 
@@ -387,6 +404,8 @@ export default function Friends() {
           </div>
         ))}
       </Section>}
+
+      {challenges.length > 0 && <FriendChallenges challenges={challenges} onChanged={loadChallenges} />}
 
       <Section title={t('Your friends')}>
         {!data.friends.length && <p className="muted small" style={{ padding: '12px 14px', margin: 0 }}>{t('No friends yet. Show your QR code or scan theirs to connect.')}</p>}
