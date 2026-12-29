@@ -39,3 +39,11 @@ describe('policy-labelled progression guidance', () => {
     expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: missed })).toEqual({ policyLabel: 'Accumulation / intensification', why: missed })
   })
 })
+
+describe('progression off', () => {
+  it('has nothing to explain, unless the slot opens at a % of a rep max', () => {
+    expect(progressionGuidance({ policy: 'off', kind: 'off' })).toBeNull()
+    const why = ['{0}% of your {1}RM: {2} {3}.', 80, 1, 92.5, 'kg']
+    expect(progressionGuidance({ policy: 'off', kind: 'off', weight: 92.5, why })).toEqual({ policyLabel: 'No automatic progression', why, named: true })
+  })
+})
