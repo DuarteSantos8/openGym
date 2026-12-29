@@ -6348,6 +6348,7 @@ export default {
   "Paper": "Бумага",
   "Hazard": "Тревога",
   "Quest": "Квест",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Цвета для всего приложения. Акцентный цвет остаётся вашим.",
   "This style is always dark.": "Этот стиль всегда тёмный.",
   "This style is always light.": "Этот стиль всегда светлый.",

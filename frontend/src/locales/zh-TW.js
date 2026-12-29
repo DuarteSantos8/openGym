@@ -6337,6 +6337,7 @@ export default {
   "Paper": "紙張",
   "Hazard": "警戒",
   "Quest": "冒險",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "整個 App 的配色。強調色還是你選的那個。",
   "This style is always dark.": "這個風格一律是深色。",
   "This style is always light.": "這個風格一律是淺色。",

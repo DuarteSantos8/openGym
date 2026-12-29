@@ -6355,6 +6355,7 @@ export default {
   "Paper": "กระดาษ",
   "Hazard": "อันตราย",
   "Quest": "ผจญภัย",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "สีสำหรับทั้งแอป สีเน้นยังเป็นของคุณเหมือนเดิม",
   "This style is always dark.": "สไตล์นี้มืดเสมอ",
   "This style is always light.": "สไตล์นี้สว่างเสมอ",

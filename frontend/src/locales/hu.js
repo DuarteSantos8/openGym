@@ -6347,6 +6347,7 @@ export default {
   "Paper": "Papír",
   "Hazard": "Veszély",
   "Quest": "Kaland",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Színek az egész apphoz. A kiemelő színed marad a tiéd.",
   "This style is always dark.": "Ez a stílus mindig sötét.",
   "This style is always light.": "Ez a stílus mindig világos.",

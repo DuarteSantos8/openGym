@@ -6310,6 +6310,7 @@ export default {
   "Paper": "Giấy",
   "Hazard": "Báo động",
   "Quest": "Phiêu lưu",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Màu cho toàn bộ ứng dụng. Màu chủ đạo của bạn vẫn giữ nguyên.",
   "This style is always dark.": "Phong cách này luôn tối.",
   "This style is always light.": "Phong cách này luôn sáng.",

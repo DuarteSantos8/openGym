@@ -6340,6 +6340,7 @@ export default {
   "Paper": "Popierius",
   "Hazard": "Pavojus",
   "Quest": "Nuotykis",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Spalvos visai programėlei. Akcento spalva lieka jūsų.",
   "This style is always dark.": "Šis stilius visada tamsus.",
   "This style is always light.": "Šis stilius visada šviesus.",

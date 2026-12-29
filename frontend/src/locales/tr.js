@@ -6344,6 +6344,7 @@ export default {
   "Paper": "Kâğıt",
   "Hazard": "Tehlike",
   "Quest": "Macera",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Tüm uygulama için renkler. Vurgu rengin yine senin.",
   "This style is always dark.": "Bu stil her zaman koyu.",
   "This style is always light.": "Bu stil her zaman açık.",

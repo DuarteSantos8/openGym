@@ -6309,6 +6309,7 @@ export default {
   "Paper": "Kertas",
   "Hazard": "Bahaya",
   "Quest": "Petualangan",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Warna untuk seluruh aplikasi. Warna aksenmu tetap milikmu.",
   "This style is always dark.": "Gaya ini selalu gelap.",
   "This style is always light.": "Gaya ini selalu terang.",

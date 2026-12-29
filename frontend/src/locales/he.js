@@ -6251,6 +6251,7 @@ export default {
   "Paper": "נייר",
   "Hazard": "אזהרה",
   "Quest": "מסע",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "צבעים לכל האפליקציה. צבע ההדגשה שלך נשאר כמו שהוא.",
   "This style is always dark.": "הסגנון הזה תמיד כהה.",
   "This style is always light.": "הסגנון הזה תמיד בהיר.",

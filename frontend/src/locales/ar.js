@@ -6399,6 +6399,7 @@ export default {
   "Paper": "ورق",
   "Hazard": "إنذار",
   "Quest": "مغامرة",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "ألوان للتطبيق كله. ويبقى لونك المميز كما اخترته.",
   "This style is always dark.": "هذا النمط داكن دائمًا.",
   "This style is always light.": "هذا النمط فاتح دائمًا.",

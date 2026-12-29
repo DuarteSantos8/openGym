@@ -6276,6 +6276,7 @@ export default {
   "Paper": "ペーパー",
   "Hazard": "ハザード",
   "Quest": "クエスト",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "アプリ全体の配色です。アクセントカラーはそのまま。",
   "This style is always dark.": "このスタイルは常にダークです。",
   "This style is always light.": "このスタイルは常にライトです。",

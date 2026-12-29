@@ -6423,6 +6423,7 @@ export default {
   "Paper": "কাগজ",
   "Hazard": "সতর্কতা",
   "Quest": "অভিযান",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "পুরো অ্যাপের রং। আপনার অ্যাকসেন্ট রং আপনারই থাকে।",
   "This style is always dark.": "এই স্টাইল সবসময় ডার্ক।",
   "This style is always light.": "এই স্টাইল সবসময় লাইট।",

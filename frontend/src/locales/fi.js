@@ -6251,6 +6251,7 @@ export default {
   "Paper": "Paperi",
   "Hazard": "Varoitus",
   "Quest": "Seikkailu",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Värit koko sovellukseen. Korostusvärisi pysyy omanasi.",
   "This style is always dark.": "Tämä tyyli on aina tumma.",
   "This style is always light.": "Tämä tyyli on aina vaalea.",
