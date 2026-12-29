@@ -2483,7 +2483,7 @@ export default {
   'Any type': 'Tüm türler',
   'Suggest a fix for this exercise': 'Bu egzersiz için düzeltme öner',
   'Back-off sets': 'Azalan setler',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Her set bir öncekinden bir adım daha hafif. Yukarıdaki ağırlık ilk settir.',
+  "Each set one step lighter than the one before.": "Her set bir öncekinden bir adım daha hafif.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Setler {0} ile başlar. Her set tekrarlarına ulaştığında ilk set artar, diğerleri onu izler.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Her set tekrarlarına ulaştığında ilk set artar, diğerleri onu izler.',
   'All sets at the same weight.': 'Tüm setler aynı ağırlıkta.',
@@ -6191,4 +6191,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Kaydında bu egzersizin 1 ile 12 tekrar arası bir seti henüz yok. 1RM değerinin hesaplanacağı yakın tarihli en iyi setini gir. Onu yalnızca yüzdeler kullanır, planının parçası değildir. 0 bırakırsan 1RM değerini ilk antrenmanın belirler.",
   "Best set: weight ({0})": "En iyi set: ağırlık ({0})",
   "Best set: reps": "En iyi set: tekrar",
+  "Options": "Seçenekler",
 }

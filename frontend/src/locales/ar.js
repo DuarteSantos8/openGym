@@ -2538,7 +2538,7 @@ export default {
   'Any type': 'أي نوع',
   'Suggest a fix for this exercise': 'اقترح تصحيحًا لهذا التمرين',
   'Back-off sets': 'مجموعات تنازلية',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'كل مجموعة أخف بخطوة واحدة من التي قبلها. الوزن أعلاه هو المجموعة الأولى.',
+  "Each set one step lighter than the one before.": "كل مجموعة أخف بخطوة واحدة من التي قبلها.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'تبدأ المجموعات عند {0}. يرتفع وزن المجموعة الأولى عندما تبلغ كل مجموعة تكراراتها، وتتبعها البقية.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'يرتفع وزن المجموعة الأولى عندما تبلغ كل مجموعة تكراراتها، وتتبعها البقية.',
   'All sets at the same weight.': 'كل المجموعات بالوزن نفسه.',
@@ -6246,4 +6246,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "لا توجد في سجلك بعد مجموعة من 1 إلى 12 تكرارًا لهذا التمرين. أدخل أفضل مجموعة حديثة ليُحسب منها 1RM لديك. تستخدمها النسب المئوية فقط، وليست جزءًا من خطتك. اتركها على 0 وسيحدد أول تمرين لك 1RM.",
   "Best set: weight ({0})": "أفضل مجموعة: الوزن ({0})",
   "Best set: reps": "أفضل مجموعة: التكرارات",
+  "Options": "خيارات",
 }

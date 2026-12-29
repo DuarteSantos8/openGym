@@ -2007,7 +2007,7 @@ export default {
   'Any type': 'Qualsevol tipus',
   'Suggest a fix for this exercise': 'Suggereix una correcció per a aquest exercici',
   'Back-off sets': 'Sèries de descens',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Cada sèrie un esglaó més lleugera que l\'anterior. El pes indicat a dalt correspon a la primera sèrie.',
+  "Each set one step lighter than the one before.": "Cada sèrie un esglaó més lleugera que l'anterior.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Les sèries comencen a {0}. La primera sèrie puja quan totes assoleixen les repeticions, i la resta la segueixen.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'La primera sèrie puja quan totes assoleixen les repeticions, i la resta la segueixen.',
   'All sets at the same weight.': 'Totes les sèries amb el mateix pes.',
@@ -6220,4 +6220,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "El teu registre encara no té cap sèrie d’1 a 12 repeticions d’aquest exercici. Introdueix una bona sèrie recent per calcular-ne el teu 1RM. Només la fan servir els percentatges, no forma part del teu pla. Deixa-ho a 0 i el primer entrenament fixarà el teu 1RM.",
   "Best set: weight ({0})": "Millor sèrie: pes ({0})",
   "Best set: reps": "Millor sèrie: repeticions",
+  "Options": "Opcions",
 }

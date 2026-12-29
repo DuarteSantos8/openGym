@@ -2476,7 +2476,7 @@ export default {
   'Any type': '不限類型',
   'Suggest a fix for this exercise': '為此動作提出修正建議',
   'Back-off sets': '遞減組',
-  'Each set one step lighter than the one before. The weight above is the first set.': '每組比上一組輕一個級距。上面的重量是第一組。',
+  "Each set one step lighter than the one before.": "每組比上一組輕一個級距。",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': '各組從 {0} 開始。每組都達到目標次數時，第一組加重，其餘各組隨之調整。',
   'The first set goes up when every set reaches its reps, and the rest follow it.': '每組都達到目標次數時，第一組加重，其餘各組隨之調整。',
   'All sets at the same weight.': '所有組使用相同重量。',
@@ -6184,4 +6184,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "你的紀錄中還沒有這個動作 1 到 12 次的組。輸入一組近期最佳成績來計算你的 1RM。只有百分比會用到它，它不屬於你的計畫。保持為 0，第一次訓練就會定出你的 1RM。",
   "Best set: weight ({0})": "最佳組：重量（{0}）",
   "Best set: reps": "最佳組：次數",
+  "Options": "選項",
 }

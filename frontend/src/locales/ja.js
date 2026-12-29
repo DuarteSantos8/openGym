@@ -2169,7 +2169,7 @@ export default {
   "Any type": "すべての種類",
   "Suggest a fix for this exercise": "この種目の修正を提案",
   "Back-off sets": "バックオフセット",
-  "Each set one step lighter than the one before. The weight above is the first set.": "セットごとに重量を一段階ずつ下げます。上の重量は最初のセットのものです。",
+  "Each set one step lighter than the one before.": "セットごとに重量を一段階ずつ下げます。",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "各セットは{0}から始まります。全セットが目標回数に達すると、最初のセットの重量が上がり、残りのセットもそれに合わせて上がります。",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "全セットが目標回数に達すると、最初のセットの重量が上がり、残りのセットもそれに合わせて上がります。",
   "All sets at the same weight.": "全セットを同じ重量で行います。",
@@ -6123,4 +6123,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "この種目には1〜12回のセットの記録がまだありません。1RMの計算に使う最近のベストセットを入力してください。使うのはパーセントの計算だけで、プランには含まれません。0のままにすると、最初のワークアウトで1RMが決まります。",
   "Best set: weight ({0})": "ベストセット: 重量 ({0})",
   "Best set: reps": "ベストセット: 回数",
+  "Options": "オプション",
 }

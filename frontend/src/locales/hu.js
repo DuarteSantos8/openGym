@@ -2486,7 +2486,7 @@ export default {
   'Any type': 'Bármilyen típus',
   'Suggest a fix for this exercise': 'Javítás javaslata ehhez a gyakorlathoz',
   'Back-off sets': 'Csökkenő sorozatok',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Minden sorozat egy lépéssel könnyebb az előzőnél. A fenti súly az első sorozaté.',
+  "Each set one step lighter than the one before.": "Minden sorozat egy lépéssel könnyebb az előzőnél.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'A sorozatok kezdősúlya: {0}. Az első sorozat akkor nő, ha minden sorozat eléri az ismétlésszámát, és a többi követi.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Az első sorozat akkor nő, ha minden sorozat eléri az ismétlésszámát, és a többi követi.',
   'All sets at the same weight.': 'Minden sorozat ugyanazzal a súllyal.',
@@ -6194,4 +6194,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "A naplódban még nincs 1–12 ismétléses sorozat ebből a gyakorlatból. Adj meg egy friss legjobb sorozatot, amiből az 1RM-ed kiszámolható. Csak a százalékok használják, nem része a tervednek. Hagyd 0-n, és az első edzésed állítja be az 1RM-et.",
   "Best set: weight ({0})": "Legjobb sorozat: súly ({0})",
   "Best set: reps": "Legjobb sorozat: ismétlés",
+  "Options": "Beállítások",
 }

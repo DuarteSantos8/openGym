@@ -2483,7 +2483,7 @@ export default {
   'Any type': 'Cualquier tipo',
   'Suggest a fix for this exercise': 'Sugerir una corrección para este ejercicio',
   'Back-off sets': 'Series back-off',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Cada serie un paso más ligera que la anterior. El peso de arriba es la primera serie.',
+  "Each set one step lighter than the one before.": "Cada serie un paso más ligera que la anterior.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Las series empiezan en {0}. La primera serie sube cuando todas las series alcanzan sus repeticiones, y el resto la sigue.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'La primera serie sube cuando todas las series alcanzan sus repeticiones, y el resto la sigue.',
   'All sets at the same weight.': 'Todas las series con el mismo peso.',
@@ -6191,4 +6191,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Tu registro aún no tiene ninguna serie de 1 a 12 repeticiones de este ejercicio. Introduce tu mejor serie reciente para calcular tu 1RM. Solo la usan los porcentajes, no forma parte de tu plan. Déjala en 0 y tu primer entrenamiento fijará tu 1RM.",
   "Best set: weight ({0})": "Mejor serie: peso ({0})",
   "Best set: reps": "Mejor serie: repeticiones",
+  "Options": "Opciones",
 }

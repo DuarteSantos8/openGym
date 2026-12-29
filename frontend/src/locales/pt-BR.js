@@ -4593,6 +4593,7 @@ export const PT_BR_OVERRIDES = {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Seu registro ainda não tem uma série de 1 a 12 repetições deste exercício. Informe sua melhor série recente para calcular seu 1RM. Só as porcentagens a usam, ela não faz parte do seu plano. Deixe em 0 e seu primeiro treino define seu 1RM.",
   "Best set: weight ({0})": "Melhor série: peso ({0})",
   "Best set: reps": "Melhor série: repetições",
+  "Options": "Opções",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

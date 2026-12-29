@@ -2501,7 +2501,7 @@ export default {
   "Any type": "Kaikki tyypit",
   "Suggest a fix for this exercise": "Ehdota korjausta tähän liikkeeseen",
   "Back-off sets": "Back-off-sarjat",
-  "Each set one step lighter than the one before. The weight above is the first set.": "Jokainen sarja on pykälää kevyempi kuin edellinen. Yllä oleva paino koskee ensimmäistä sarjaa.",
+  "Each set one step lighter than the one before.": "Jokainen sarja on pykälää kevyempi kuin edellinen.",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "Sarjat alkavat painosta {0}. Ensimmäisen sarjan paino nousee, kun jokainen sarja saavuttaa tavoitetoistonsa, ja muiden sarjojen painot seuraavat perässä.",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "Ensimmäisen sarjan paino nousee, kun jokainen sarja saavuttaa tavoitetoistonsa, ja muiden sarjojen painot seuraavat perässä.",
   "All sets at the same weight.": "Kaikki sarjat samalla painolla.",
@@ -6098,4 +6098,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Lokissasi ei ole vielä tästä liikkeestä 1–12 toiston sarjaa. Syötä viimeaikainen paras sarjasi, josta 1RM lasketaan. Vain prosentit käyttävät sitä, se ei ole osa ohjelmaasi. Jätä se arvoon 0, niin ensimmäinen treenisi määrittää 1RM:n.",
   "Best set: weight ({0})": "Paras sarja: paino ({0})",
   "Best set: reps": "Paras sarja: toistot",
+  "Options": "Valinnat",
 }

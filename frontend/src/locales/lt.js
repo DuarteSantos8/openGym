@@ -2447,7 +2447,7 @@ export default {
   "Any type": "Bet koks",
   "Suggest a fix for this exercise": "Pasiūlyti šio pratimo pataisymą",
   "Back-off sets": "Atstatymo serijos",
-  "Each set one step lighter than the one before. The weight above is the first set.": "Kiekviena serija lengvesnė nei prieš tai buvusi. Viršuje nurodytas svoris pirmajai serijai.",
+  "Each set one step lighter than the one before.": "Kiekviena serija lengvesnė nei prieš tai buvusi.",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "Serijos atsidaro esant {0}. Pirmoji serija didėja, kai kiekviena serija pasiekia numatytus pakartojimus, o likusios seka paskui.",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "Pirmoji serija didėja, kai kiekviena serija pasiekia numatytus pakartojimus, o likusios seka paskui.",
   "All sets at the same weight.": "Visos serijos su ta pačia svorio verte.",
@@ -6187,4 +6187,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Tavo žurnale dar nėra šio pratimo serijos su 1–12 pakartojimų. Įvesk neseną geriausią seriją, iš kurios bus apskaičiuotas tavo 1RM. Ją naudoja tik procentai, ji nėra tavo plano dalis. Palik 0, ir 1RM nustatys pirmoji treniruotė.",
   "Best set: weight ({0})": "Geriausia serija: svoris ({0})",
   "Best set: reps": "Geriausia serija: pakartojimai",
+  "Options": "Parinktys",
 }

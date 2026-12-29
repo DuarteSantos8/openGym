@@ -2504,7 +2504,7 @@ export default {
   'Any type': 'Valfri typ',
   'Suggest a fix for this exercise': 'Föreslå en rättelse för den här övningen',
   'Back-off sets': 'Back-off-set',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Varje set ett steg lättare än det föregående. Vikten ovan är det första setet.',
+  "Each set one step lighter than the one before.": "Varje set ett steg lättare än det föregående.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Seten börjar på {0}. Det första setet ökar när alla set når sina reps, och resten följer efter.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Det första setet ökar när alla set når sina reps, och resten följer efter.',
   'All sets at the same weight.': 'Alla set med samma vikt.',
@@ -6238,4 +6238,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Din logg har ännu inget set på 1 till 12 reps av den här övningen. Ange ett bra set från den senaste tiden som ditt 1RM kan räknas ut från. Bara procenten använder det, det ingår inte i din plan. Låt det stå på 0 så sätter ditt första pass ditt 1RM.",
   "Best set: weight ({0})": "Bästa set: vikt ({0})",
   "Best set: reps": "Bästa set: reps",
+  "Options": "Alternativ",
 }

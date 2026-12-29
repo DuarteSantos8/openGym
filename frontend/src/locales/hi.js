@@ -2483,7 +2483,7 @@ export default {
   'Any type': 'कोई भी प्रकार',
   'Suggest a fix for this exercise': 'इस व्यायाम में सुधार सुझाएँ',
   'Back-off sets': 'बैक-ऑफ़ सेट',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'हर सेट पिछले वाले से एक स्टेप हल्का। ऊपर वाला वज़न पहला सेट है।',
+  "Each set one step lighter than the one before.": "हर सेट पिछले वाले से एक स्टेप हल्का।",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'सेट {0} से शुरू होते हैं। जब हर सेट अपने रेप्स पूरे कर ले तो पहला सेट बढ़ता है, और बाकी उसके साथ चलते हैं।',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'जब हर सेट अपने रेप्स पूरे कर ले तो पहला सेट बढ़ता है, और बाकी उसके साथ चलते हैं।',
   'All sets at the same weight.': 'सभी सेट एक ही वज़न पर।',
@@ -6191,4 +6191,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "आपके लॉग में इस व्यायाम का 1 से 12 रेप का कोई सेट अभी नहीं है। अपना 1RM निकालने के लिए हाल का सबसे अच्छा सेट भरें। इसे केवल प्रतिशत इस्तेमाल करते हैं, यह आपके प्लान का हिस्सा नहीं है। इसे 0 रहने दें तो आपका पहला वर्कआउट 1RM तय करेगा।",
   "Best set: weight ({0})": "सबसे अच्छा सेट: वज़न ({0})",
   "Best set: reps": "सबसे अच्छा सेट: रेप",
+  "Options": "विकल्प",
 }

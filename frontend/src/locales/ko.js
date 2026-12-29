@@ -2483,7 +2483,7 @@ export default {
   'Any type': '모든 유형',
   'Suggest a fix for this exercise': '이 운동 수정 제안하기',
   'Back-off sets': '백오프 세트',
-  'Each set one step lighter than the one before. The weight above is the first set.': '각 세트가 이전 세트보다 한 단계 가볍습니다. 위의 무게가 첫 세트입니다.',
+  "Each set one step lighter than the one before.": "각 세트가 이전 세트보다 한 단계 가볍습니다.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': '세트는 {0}(으)로 시작합니다. 모든 세트가 목표 반복수에 도달하면 첫 세트가 올라가고 나머지도 따라갑니다.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': '모든 세트가 목표 반복수에 도달하면 첫 세트가 올라가고 나머지도 따라갑니다.',
   'All sets at the same weight.': '모든 세트를 같은 무게로.',
@@ -6191,4 +6191,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "기록에 이 운동의 1~12회 세트가 아직 없습니다. 1RM을 계산할 최근 최고 세트를 입력하세요. 퍼센트 계산에만 쓰이며 계획에는 포함되지 않습니다. 0으로 두면 첫 운동에서 1RM이 정해집니다.",
   "Best set: weight ({0})": "최고 세트: 무게 ({0})",
   "Best set: reps": "최고 세트: 횟수",
+  "Options": "옵션",
 }

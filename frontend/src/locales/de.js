@@ -2503,7 +2503,7 @@ export default {
   'Any type': 'Alle Typen',
   'Suggest a fix for this exercise': 'Korrektur für diese Übung vorschlagen',
   'Back-off sets': 'Back-off-Sätze',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Jeder Satz eine Stufe leichter als der davor. Das Gewicht oben ist der erste Satz.',
+  "Each set one step lighter than the one before.": "Jeder Satz eine Stufe leichter als der davor.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Sätze starten mit {0}. Der erste Satz steigt, wenn jeder Satz seine Wiederholungen erreicht, und die anderen ziehen mit.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Der erste Satz steigt, wenn jeder Satz seine Wiederholungen erreicht, und die anderen ziehen mit.',
   'All sets at the same weight.': 'Alle Sätze mit demselben Gewicht.',
@@ -6211,4 +6211,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "In deinem Protokoll steht noch kein Satz mit 1 bis 12 Wiederholungen dieser Übung. Gib einen aktuellen Bestsatz ein, aus dem dein 1RM berechnet wird. Nur die Prozentwerte nutzen ihn, er gehört nicht zu deinem Plan. Lass ihn auf 0, dann legt dein erstes Training dein 1RM fest.",
   "Best set: weight ({0})": "Bestsatz: Gewicht ({0})",
   "Best set: reps": "Bestsatz: Wiederholungen",
+  "Options": "Optionen",
 }

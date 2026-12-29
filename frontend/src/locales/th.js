@@ -2494,7 +2494,7 @@ export default {
   'Any type': 'ทุกประเภท',
   'Suggest a fix for this exercise': 'แนะนำการแก้ไขท่านี้',
   'Back-off sets': 'เซ็ตลดน้ำหนัก',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'แต่ละเซ็ตเบากว่าเซ็ตก่อนหน้าหนึ่งขั้น น้ำหนักด้านบนคือเซ็ตแรก',
+  "Each set one step lighter than the one before.": "แต่ละเซ็ตเบากว่าเซ็ตก่อนหน้าหนึ่งขั้น",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'เซ็ตเริ่มที่ {0} เซ็ตแรกจะเพิ่มเมื่อทุกเซ็ตทำครบจำนวนครั้ง และเซ็ตที่เหลือจะเพิ่มตาม',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'เซ็ตแรกจะเพิ่มเมื่อทุกเซ็ตทำครบจำนวนครั้ง และเซ็ตที่เหลือจะเพิ่มตาม',
   'All sets at the same weight.': 'ทุกเซ็ตใช้น้ำหนักเท่ากัน',
@@ -6202,4 +6202,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "บันทึกของคุณยังไม่มีเซต 1 ถึง 12 ครั้งของท่านี้ กรอกเซตที่ดีที่สุดเมื่อไม่นานมานี้เพื่อใช้คำนวณ 1RM ใช้กับเปอร์เซ็นต์เท่านั้น ไม่ใช่ส่วนหนึ่งของแผน ปล่อยเป็น 0 แล้วการฝึกครั้งแรกจะกำหนด 1RM ให้",
   "Best set: weight ({0})": "เซตที่ดีที่สุด: น้ำหนัก ({0})",
   "Best set: reps": "เซตที่ดีที่สุด: จำนวนครั้ง",
+  "Options": "ตัวเลือก",
 }

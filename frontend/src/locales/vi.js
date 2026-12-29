@@ -2446,7 +2446,7 @@ export default {
   'Any type': 'Bất kỳ loại nào',
   'Suggest a fix for this exercise': 'Đề xuất chỉnh sửa bài tập này',
   'Back-off sets': 'Hiệp back-off',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Mỗi hiệp giảm một mức tạ so với hiệp trước. Mức tạ phía trên là của hiệp đầu tiên.',
+  "Each set one step lighter than the one before.": "Mỗi hiệp giảm một mức tạ so với hiệp trước.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Bắt đầu với {0} hiệp. Hiệp đầu tiên sẽ tăng tạ khi tất cả các hiệp đạt đủ số reps, và các hiệp còn lại sẽ tăng theo.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Hiệp đầu tiên sẽ tăng tạ khi tất cả các hiệp đạt đủ số reps, và các hiệp còn lại sẽ tăng theo.',
   'All sets at the same weight.': 'Tất cả các hiệp đều dùng chung mức tạ.',
@@ -6157,4 +6157,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Nhật ký của bạn chưa có hiệp nào từ 1 đến 12 lần lặp cho bài tập này. Nhập một hiệp tốt nhất gần đây để tính 1RM. Chỉ các tỷ lệ phần trăm dùng nó, nó không thuộc kế hoạch của bạn. Để 0 thì buổi tập đầu tiên sẽ xác định 1RM.",
   "Best set: weight ({0})": "Hiệp tốt nhất: mức tạ ({0})",
   "Best set: reps": "Hiệp tốt nhất: số lần lặp",
+  "Options": "Tùy chọn",
 };

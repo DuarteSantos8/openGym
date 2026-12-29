@@ -2446,7 +2446,7 @@ export default {
   'Any type': 'Jakýkoli typ',
   'Suggest a fix for this exercise': 'Navrhnout opravu tohoto cviku',
   'Back-off sets': 'Back-off série',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Každá série o krok lehčí než předchozí. Váha nahoře platí pro první sérii.',
+  "Each set one step lighter than the one before.": "Každá série o krok lehčí než předchozí.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Série začínají na {0}. První série jde nahoru, když všechny série splní svá opakování, a ostatní se posunou s ní.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'První série jde nahoru, když všechny série splní svá opakování, a ostatní se posunou s ní.',
   'All sets at the same weight.': 'Všechny série se stejnou váhou.',
@@ -6157,4 +6157,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "V záznamu zatím není žádná série tohoto cviku s 1 až 12 opakováními. Zadej svou nejlepší nedávnou sérii, ze které se spočítá tvoje 1RM. Používají ji jen procenta, není součástí plánu. Nech 0 a 1RM určí tvůj první trénink.",
   "Best set: weight ({0})": "Nejlepší série: váha ({0})",
   "Best set: reps": "Nejlepší série: opakování",
+  "Options": "Možnosti",
 }

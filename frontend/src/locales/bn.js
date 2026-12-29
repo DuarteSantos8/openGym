@@ -2574,7 +2574,7 @@ export default {
   'Show which muscles this workout trained.': 'এই ওয়ার্কআউটে কোন কোন পেশি ট্রেন হয়েছে তা দেখান।',
   'Preview of the image to share': 'শেয়ার করার ছবির প্রিভিউ',
   'Back-off sets': 'ব্যাক-অফ সেট',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'প্রতিটি সেট আগেরটির চেয়ে এক ধাপ হালকা। উপরের ওজনটি প্রথম সেটের।',
+  "Each set one step lighter than the one before.": "প্রতিটি সেট আগেরটির চেয়ে এক ধাপ হালকা।",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'সেট শুরু হয় {0} থেকে। প্রতিটি সেটে রেপ পূরণ হলে প্রথম সেটের ওজন বাড়ে, বাকিগুলোও সেই অনুযায়ী বাড়ে।',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'প্রতিটি সেটে রেপ পূরণ হলে প্রথম সেটের ওজন বাড়ে, বাকিগুলোও সেই অনুযায়ী বাড়ে।',
   'All sets at the same weight.': 'সব সেট একই ওজনে।',
@@ -6270,4 +6270,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "আপনার লগে এই ব্যায়ামের ১ থেকে ১২ রেপের কোনো সেট এখনও নেই। আপনার 1RM হিসাব করতে সাম্প্রতিক সেরা একটি সেট লিখুন। এটি শুধু শতাংশের জন্য ব্যবহার হয়, আপনার প্ল্যানের অংশ নয়। 0 রেখে দিলে আপনার প্রথম ওয়ার্কআউট থেকেই 1RM ঠিক হবে।",
   "Best set: weight ({0})": "সেরা সেট: ওজন ({0})",
   "Best set: reps": "সেরা সেট: রেপ",
+  "Options": "বিকল্প",
 }

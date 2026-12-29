@@ -2476,7 +2476,7 @@ export default {
   "Any type": "هر نوع",
   "Suggest a fix for this exercise": "پیشنهاد اصلاح این تمرین",
   "Back-off sets": "ست‌های کاهشی",
-  "Each set one step lighter than the one before. The weight above is the first set.": "هر ست یک گام سبک‌تر از قبلی است. وزن بالا اولین ست است.",
+  "Each set one step lighter than the one before.": "هر ست یک گام سبک‌تر از قبلی است.",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "ست‌ها با {0} شروع می‌شوند. وقتی همه ست‌ها به تکرار هدف برسند، وزنه ست اول افزایش می‌یابد و بقیه ست‌ها هم متناسب با آن تغییر می‌کنند.",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "وقتی همه ست‌ها به تکرار هدف برسند، وزنه ست اول افزایش می‌یابد و سایر ست‌ها از آن پیروی می‌کنند.",
   "All sets at the same weight.": "همه ست‌ها با وزن یکسان.",
@@ -6157,4 +6157,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "گزارش شما هنوز ستی با ۱ تا ۱۲ تکرار از این حرکت ندارد. یک ست خوب اخیر را وارد کنید تا 1RM شما از آن محاسبه شود. فقط درصدها از آن استفاده می‌کنند و بخشی از برنامهٔ شما نیست. آن را روی 0 بگذارید تا اولین تمرین، 1RM شما را تعیین کند.",
   "Best set: weight ({0})": "بهترین ست: وزنه ({0})",
   "Best set: reps": "بهترین ست: تکرار",
+  "Options": "گزینه‌ها",
 }

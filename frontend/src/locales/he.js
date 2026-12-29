@@ -2501,7 +2501,7 @@ export default {
   "Any type": "כל סוג",
   "Suggest a fix for this exercise": "הצעת תיקון לתרגיל הזה",
   "Back-off sets": "סטי בק-אוף",
-  "Each set one step lighter than the one before. The weight above is the first set.": "כל סט קל בדרגה אחת מהקודם. המשקל שלמעלה הוא של הסט הראשון.",
+  "Each set one step lighter than the one before.": "כל סט קל בדרגה אחת מהקודם.",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "הסטים מתחילים ב-{0}. הסט הראשון עולה כשכל הסטים מגיעים למספר החזרות, והשאר אחריו.",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "הסט הראשון עולה כשכל הסטים מגיעים למספר החזרות, והשאר אחריו.",
   "All sets at the same weight.": "כל הסטים באותו משקל.",
@@ -6098,4 +6098,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "ביומן שלך עדיין אין סט של 1 עד 12 חזרות בתרגיל הזה. יש להזין סט טוב מהזמן האחרון שממנו יחושב ה־1RM. רק האחוזים משתמשים בו, הוא לא חלק מהתוכנית. אם יישאר 0, האימון הראשון יקבע את ה־1RM.",
   "Best set: weight ({0})": "הסט הטוב: משקל ({0})",
   "Best set: reps": "הסט הטוב: חזרות",
+  "Options": "אפשרויות",
 }

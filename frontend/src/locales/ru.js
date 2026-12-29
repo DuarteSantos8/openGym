@@ -2487,7 +2487,7 @@ export default {
   'Any type': 'Любой тип',
   'Suggest a fix for this exercise': 'Предложить исправление для этого упражнения',
   'Back-off sets': 'Сеты со снижением веса',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Каждый подход на один шаг легче предыдущего. Вес выше — это первый подход.',
+  "Each set one step lighter than the one before.": "Каждый подход на один шаг легче предыдущего.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Подходы начинаются с {0}. Первый подход растёт, когда каждый подход выполнен на все повторения, остальные следуют за ним.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Первый подход растёт, когда каждый подход выполнен на все повторения, остальные следуют за ним.',
   'All sets at the same weight.': 'Все подходы с одним весом.',
@@ -6195,4 +6195,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "В журнале ещё нет подхода этого упражнения на 1–12 повторений. Введи свой лучший недавний подход, по нему рассчитается 1ПМ. Его используют только проценты, в план он не входит. Оставь 0, и 1ПМ определит первая тренировка.",
   "Best set: weight ({0})": "Лучший подход: вес ({0})",
   "Best set: reps": "Лучший подход: повторения",
+  "Options": "Параметры",
 }

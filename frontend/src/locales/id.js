@@ -2505,7 +2505,7 @@ export default {
   "Any type": "Jenis apa pun",
   "Suggest a fix for this exercise": "Sarankan perbaikan untuk latihan ini",
   "Back-off sets": "Back-off set",
-  "Each set one step lighter than the one before. The weight above is the first set.": "Tiap set satu tingkat lebih ringan dari set sebelumnya. Beban di atas adalah untuk set pertama.",
+  "Each set one step lighter than the one before.": "Tiap set satu tingkat lebih ringan dari set sebelumnya.",
   "Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.": "Dibuka pada {0}. Set pertama naik ketika setiap set mencapai repetisinya, dan set lainnya mengikutinya.",
   "The first set goes up when every set reaches its reps, and the rest follow it.": "Set pertama naik ketika setiap set mencapai repetisinya, dan set lainnya mengikutinya.",
   "All sets at the same weight.": "Semua set memiliki berat yang sama.",
@@ -6156,4 +6156,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Catatanmu belum punya set 1 sampai 12 repetisi untuk latihan ini. Isi set terbaikmu baru-baru ini untuk menghitung 1RM. Hanya persentase yang memakainya, ini bukan bagian dari rencanamu. Biarkan 0 dan latihan pertamamu yang menentukan 1RM.",
   "Best set: weight ({0})": "Set terbaik: beban ({0})",
   "Best set: reps": "Set terbaik: repetisi",
+  "Options": "Opsi",
 };

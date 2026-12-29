@@ -2480,7 +2480,7 @@ export default {
   'Any type': 'Будь-який тип',
   'Suggest a fix for this exercise': 'Запропонувати виправлення для цієї вправи',
   'Back-off sets': 'Підходи зі зниженням ваги',
-  'Each set one step lighter than the one before. The weight above is the first set.': 'Кожен підхід на один крок легший за попередній. Вага вище — це перший підхід.',
+  "Each set one step lighter than the one before.": "Кожен підхід на один крок легший за попередній.",
   'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.': 'Підходи починаються з {0}. Перший підхід зростає, коли кожен підхід виконано на всі повтори, решта йдуть за ним.',
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'Перший підхід зростає, коли кожен підхід виконано на всі повтори, решта йдуть за ним.',
   'All sets at the same weight.': 'Усі підходи з однаковою вагою.',
@@ -6188,4 +6188,5 @@ export default {
   "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "У журналі ще немає підходу цієї вправи на 1–12 повторень. Введи свій найкращий нещодавній підхід, з нього обчислиться 1ПМ. Його використовують лише відсотки, до плану він не входить. Залиш 0, і 1ПМ визначить перше тренування.",
   "Best set: weight ({0})": "Найкращий підхід: вага ({0})",
   "Best set: reps": "Найкращий підхід: повторення",
+  "Options": "Параметри",
 }
