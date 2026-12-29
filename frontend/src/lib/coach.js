@@ -542,7 +542,10 @@ const CHANGE_APPLY = {
     // not the prescription. Carrying `side: true` from a lunge onto a leg press would make the
     // app halve a rep count that was never per-side, so an explicit flag is dropped and the new
     // exercise goes back to whatever the catalogue says about it.
-    const { bodyweight, side, ...keep } = old
+    // A target load and the set the percentages are taken of (lib/load-basis.ts) are the old
+    // movement's too, and a weight from the Coach replaces the initial %.
+    const { bodyweight, side, loadGoal, loadRef, ...keep } = old
+    if (a.weight > 0) delete keep.loadStart
     r.ex[i] = { ...keep, id: canonicalExId(a.id), ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
   },
   sets: (s, c) => { need(findExIn(s, c)).sets = c.after },
@@ -555,7 +558,8 @@ const CHANGE_APPLY = {
     if (c.after?.min != null) e.min = c.after.min
     if (c.after?.speed != null) e.speed = c.after.speed
   },
-  inc: (s, c) => { need(findExIn(s, c)).inc = c.after },
+  // The Coach's step replaces one given as a percentage (lib/load-basis.ts).
+  inc: (s, c) => { const e = need(findExIn(s, c)); e.inc = c.after; delete e.loadStep },
   'exercise-prog': (s, c) => { need(findExIn(s, c)).prog = c.after },
   'routine-prog': (s, c) => { need(findRoutine(s, c.target.routineId)).prog = c.after },
   reorder: (s, c) => {

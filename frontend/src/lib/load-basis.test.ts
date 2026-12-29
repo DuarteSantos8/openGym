@@ -44,10 +44,9 @@ describe('loadBasis', () => {
     expect(loadBasis(state([], { unit: 'lb' }), slot({ loadRef: { ...typed, reps: 1 } }))!.oneRm).toBe(220.5)
   })
 
-  it('reads a stamped dumbbell reference in the meaning the slot uses', async () => {
-    const { historyAs } = await import('./dumbbells.ts')
+  it('reads a stamped dumbbell reference in the meaning the slot uses', () => {
     const S = state([day('2026-07-01', 40, 5, { dbLoad: 'total', loadRef: { w: 50, reps: 1, u: 'kg', d: '2026-07-01' } }, '0289')])
-    expect(loadBasis(historyAs(S, '0289', 'each'), slot({ id: '0289', dbLoad: 'each' }))!.oneRm).toBe(25)
+    expect(loadBasis(S, slot({ id: '0289', dbLoad: 'each' }))!.oneRm).toBe(25)
   })
 })
 

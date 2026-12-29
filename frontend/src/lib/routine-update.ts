@@ -31,6 +31,7 @@ import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { uid } from './format.ts'
 import type { Entry, Routine, RoutineSlot, SetRow } from '../types/model.ts'
+import type { LoadRef, LoadShare } from '../types/training.ts'
 
 /** A plan's numbers that a change of reps writes: the reps and range, a hold's seconds, a carry's metres. */
 export interface RepsPlan { reps?: number; repsMin?: number; sec?: number; m?: number }
@@ -42,7 +43,8 @@ export interface SwapChange extends Base { kind: 'swap'; at: number; from: strin
 export interface OrderChange extends Base { kind: 'order' }
 export interface SetsChange extends Base { kind: 'sets'; at: number; id: string; from: number; to: number }
 export interface RepsChange extends Base { kind: 'reps'; at: number; id: string; from: RepsPlan; to: RepsPlan }
-export interface WeightChange extends Base { kind: 'weight'; at: number; id: string; from: number; to: number }
+/** `loadStart`: the slot's initial load stays (or becomes) this %, `wasStart` what it had; `loadRef`: a 1RM set typed with it. */
+export interface WeightChange extends Base { kind: 'weight'; at: number; id: string; from: number; to: number; loadStart?: LoadShare; wasStart?: LoadShare; loadRef?: LoadRef }
 export type RoutineChange = AddChange | RemoveChange | SwapChange | OrderChange | SetsChange | RepsChange | WeightChange
 
 export interface RoutineOffer {
@@ -71,6 +73,7 @@ const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0)
 const pos = (v: unknown): number | undefined => (num(v) > 0 ? num(v) : undefined)
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null)
 const sameW = (a: unknown, b: unknown): boolean => Math.abs(num(a) - num(b)) < SAME_W
+const sameShare = (a: Record<string, unknown>, b: unknown): boolean => num(a.pct) === num(obj(b)?.pct) && (num(a.rm) || 1) === (num(obj(b)?.rm) || 1)
 const done = (e: Entry | null | undefined): boolean => Array.isArray(e?.sets) && e.sets.some(hasCompletedWork)
 
 /** The routine's exercises as one string: an offer applies only while the routine still reads so. */
@@ -153,13 +156,28 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   // is in another meaning than the slot's, so the rows of such a session say nothing about it.
   if (fixed && mode === 'reps' && !target.dbLoad) {
     const was = num(slot.weight)
-    let w: number | null = null
-    if (planned?.weight != null && !sameW(planned.weight, was)) w = num(planned.weight)
+    // A slot that opens at a % of a rep max (lib/load-basis.ts) opened at that, not at its own weight.
+    const opened = (slot.loadStart ? pos(target.weight) : undefined) ?? was
+    let w: number | null = null, from = opened
+    // A weight from the settings sheet is read against the routine's: with a % changed there, the
+    // target was rebuilt at the new load too. An initial % it left or set there is kept as one.
+    const share = obj(target.loadStart)
+    let kept: Partial<WeightChange> = {}
+    if (planned?.weight != null && (!sameW(planned.weight, was) || (share && !sameShare(share, slot.loadStart)))) {
+      w = num(planned.weight); from = was
+      // A reference with no day was typed in; a logged set the slot has ("Update to") stands.
+      const ref = obj(target.loadRef)
+      if (share) kept = {
+        loadStart: target.loadStart as LoadShare,
+        ...(slot.loadStart ? { wasStart: slot.loadStart as LoadShare } : {}),
+        ...(ref?.d === '' && !obj(slot.loadRef)?.d ? { loadRef: target.loadRef as LoadRef } : {}),
+      }
+    }
     else if (doneWork.length && !doneWork.some(isSideSet) && work.some(manual)) {
       const loads = doneWork.map(r => num(r.w))
-      if (loads.every(x => sameW(x, loads[0])) && !sameW(loads[0], was)) w = loads[0]!
+      if (loads.every(x => sameW(x, loads[0])) && !sameW(loads[0], opened)) w = loads[0]!
     }
-    if (w != null && w >= 0) out.push({ key: `weight:${at}`, kind: 'weight', at, id: slot.id, from: was, to: w })
+    if (w != null && w >= 0) out.push({ key: `weight:${at}`, kind: 'weight', at, id: slot.id, from, to: w, ...kept })
   }
   return out
 }
@@ -281,7 +299,13 @@ export function updatedRoutineEx(routine: Routine | null | undefined, offer: Rou
     if (c.kind === 'remove') items[c.at]!.gone = true
     else if (c.kind === 'swap') items[c.at]!.cfg = swapSlot(items[c.at]!.cfg, c.to)
     else if (c.kind === 'sets') items[c.at]!.cfg.sets = c.to
-    else if (c.kind === 'weight') items[c.at]!.cfg.weight = c.to
+    else if (c.kind === 'weight') {
+      const cfg = items[c.at]!.cfg
+      cfg.weight = c.to
+      if (c.loadStart) cfg.loadStart = c.loadStart
+      else delete cfg.loadStart
+      if (c.loadRef) cfg.loadRef = c.loadRef
+    }
     else if (c.kind === 'reps') {
       const cfg = items[c.at]!.cfg
       for (const k of ['reps', 'repsMin', 'sec', 'm'] as const) {

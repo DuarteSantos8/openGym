@@ -5079,7 +5079,12 @@ function routineChangeLine(st, c) {
   if (c.kind === 'sets') return t('{0}: {1} → {2} sets', exNameOf(c.id), c.from, c.to)
   if (c.kind === 'weight') {
     const w = v => fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id)
-    return t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
+    // An initial load changed as a percentage reads as one; the same % at another weight, as weights.
+    const pct = p => ltrRun(`${fmtNum(p.pct)}% ${p.rm || 1}RM`)
+    const moved = c.loadStart && (c.loadStart.pct !== c.wasStart?.pct || (c.loadStart.rm || 1) !== (c.wasStart?.rm || 1))
+    return moved
+      ? t('{0}: {1} → {2}', exNameOf(c.id), c.wasStart ? pct(c.wasStart) : w(c.from), pct(c.loadStart))
+      : t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
   }
   if (c.to.sec != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtSec(c.from.sec || 0), fmtSec(c.to.sec))
   if (c.to.m != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtMetres(c.from.m || 0), fmtMetres(c.to.m))

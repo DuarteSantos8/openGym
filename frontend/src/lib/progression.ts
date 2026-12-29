@@ -24,9 +24,10 @@ import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
+import { dbLoadFor, historyAs, ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
 import { goalLoad, startLoad, stepShare } from './load-basis.ts'
+import { exView, viewTarget } from './ex-unit.js'
 import { isTmPolicy, loadAt, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
@@ -1103,14 +1104,32 @@ export function tmWeekFor(S: State, cfg: ExerciseCfg): { wk?: number } {
  * row and the printout (history.ts exLine `at`): the week or phase and the TM the workout will
  * build on (tmPrescription), so an empty Training max reads as the one derived from your best
  * e1RM or your last session, "3 × 5+ · TM 70 kg". `tmU` is the profile's unit, the TM's own. Just
- * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM).
+ * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM). Any
+ * other rule: what the slot's percentages come to (loadsAtFor).
  */
-export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string } {
-  if (!cfg?.id || !isTmPolicy(String(cfg.prog || '')) || modeOf(cfg) !== 'reps') return {}
+export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string; start?: number; goal?: number } {
+  if (!cfg?.id || modeOf(cfg) !== 'reps') return {}
+  if (!isTmPolicy(String(cfg.prog || ''))) return loadsAtFor(S, cfg)
   let p: Prescription | null = null
   try { p = nextPrescription(S, cfg, routine) } catch { p = null }
   if (!p || !(Number(p.tm) > 0)) return tmWeekFor(S, cfg)
   return { ...(p.wk != null ? { wk: p.wk } : {}), ...(p.ph ? { ph: p.ph } : {}), tm: p.tm, tmU: S.unit || 'kg' }
+}
+
+/**
+ * What a slot's percentage loads (lib/load-basis.ts) come to today, in the exercise's own unit: the
+ * load it opens at, its target and what the next raise adds to the weight last lifted. A load
+ * without a percentage, or without a 1RM to take it of, is left out. With the slot's `routine`, the
+ * weight last lifted is that routine's own, as nextPrescription reads it (sessionsFor).
+ */
+export function loadsAtFor(stored: State, slot: ExerciseCfg, routine?: Pick<Routine, 'id'> | null): { start?: number; goal?: number; step?: number } {
+  if (!slot.id || !(slot.loadGoal || slot.loadStart || slot.loadStep)) return {}
+  const S: State = exView(stored, slot.id), cfg: ExerciseCfg = viewTarget(stored, slot.id, slot)
+  const inc = weightIncrement(cfg, S.unit), owned = isAssisted(cfg) ? null : ownedWeightsFor(S, cfg)
+  const start = startLoad(S, cfg, inc, owned)?.weight, goal = goalLoad(S, cfg, inc, owned)
+  const from = sessionsFor(historyAs(S, slot.id, dbLoadFor(S, cfg)), slot.id, cfg, routine?.id).at(-1)?.weight || start || cfg.weight || 0
+  const step = stepShare(S, cfg, from, goal)
+  return { ...(start ? { start } : {}), ...(goal ? { goal } : {}), ...(step ? { step: Math.max(inc, snapWeight(step, inc)) } : {}) }
 }
 
 // A training-max rule's prescription, or the first session's baseline when there is no TM yet

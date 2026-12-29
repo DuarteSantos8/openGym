@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { buildSessionEntries, plannedConfigOf } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
+import { loadsAtFor } from './progression.ts'
 
 const BENCH = '0025'
 const ASSISTED = '0017'   // assisted pull-up: the weight is the help
@@ -211,6 +212,20 @@ describe('progression by a share', () => {
   it('adds a share of the target or of a rep max', () => {
     expect(from100({ loadStep: { pct: 5, of: 'goal' }, loadGoal: { w: 150, u: 'kg' } })).toEqual([100, 107.5, 115, 122.5])
     expect(from100({ loadStep: { pct: 10, of: 'rm', rm: 5 }, loadRef: REF })).toEqual([100, 110, 120, 130])
+  })
+
+  it('shows the step of the routine’s own last weight, or of any under "Any workout"', () => {
+    const did = (d, routineId, w) => ({ id: d, d, routineId, entries: [{ id: BENCH, rid: routineId, target: { mode: 'reps' }, sets: [{ w, r: 8, done: true }] }] })
+    const st = { unit: 'kg', routines: [], workouts: [did('2026-08-01', 'A', 100), did('2026-08-02', 'B', 200)] }
+    const cfg = plan('linear', { mode: 'reps', loadStep: { pct: 10, of: 'load' } })
+    expect(loadsAtFor(st, cfg, { id: 'A' }).step).toBe(10)
+    expect(loadsAtFor({ ...st, lastFrom: 'any' }, cfg, { id: 'A' }).step).toBe(20)
+    expect(loadsAtFor(st, cfg).step).toBe(20)
+  })
+
+  it('shows the step in the slot’s dumbbell meaning, as the session is built', () => {
+    const st = { unit: 'kg', routines: [], workouts: [{ id: 'w', d: '2026-08-01', entries: [{ id: '0289', target: { mode: 'reps', dbLoad: 'total' }, sets: [{ w: 40, r: 8, done: true }] }] }] }
+    expect(loadsAtFor(st, plan('linear', { id: '0289', mode: 'reps', inc: 2.5, dbLoad: 'each', loadStep: { pct: 20, of: 'load' } })).step).toBe(5)
   })
 
   it('is one step at least, and the plain step while there is nothing to take the share of', () => {
