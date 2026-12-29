@@ -354,6 +354,7 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
   // Now for today; another day starts on the time of its first weigh-in, or 08:00. Once picked
   // by hand, the time stays when the date changes.
   const [time, setTime] = useState(editing ? (editing.at || DEFAULT_TIME) : timeOf(Date.now()))
+  const lastDelete = useRef(0)   // WeighInRow
   const [timeSet, setTimeSet] = useState(!!editing)
   const pickDate = d => { setDate(d); if (!timeSet) setTime(defaultTimeFor(st, d, todayISO())) }
   const save = () => {
@@ -424,7 +425,7 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
     {!editing && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
-        {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} />)}
+        {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} lastDelete={lastDelete} />)}
       </div>
       {allReadings(st.bodyweight).length > recent.length && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}>
         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
@@ -445,7 +446,11 @@ export function bwSheet(opts = {}) {
 // Either way the toast offers Undo (#756): the weigh-in comes back as it was, and the store
 // records it as added back (stampDeletions, or the reading stamped anew), so a device that synced
 // the removal keeps it too. `dayShown` false leaves the date out (it heads the day's group).
-function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
+// A tap on a bin this soon after a one-tap delete is the other half of a double tap: the next row has
+// moved up under the finger, and Undo would only bring that one back. `lastDelete` is the log sheet's
+// ref, not the row's own, since it is another row that gets the second tap.
+const DOUBLE_TAP_MS = 400
+function WeighInRow({ d, r, unit, confirm = false, dayShown = true, lastDelete }) {
   const time = readingTime(r)
   const delEntry = () => {
     let undo = null
@@ -455,6 +460,12 @@ function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
       action: t('Undo'),
       onAction: () => update(s => { restoreWeighIn(s, undo) }),
     })
+  }
+  const delTap = () => {
+    const since = Date.now() - lastDelete.current
+    if (since >= 0 && since < DOUBLE_TAP_MS) return
+    lastDelete.current = Date.now()
+    delEntry()
   }
   const when = [dayShown ? fmtDate(d, true) : '', time].filter(Boolean).join(' · ') || fmtDate(d, true)
   // Where it came from and how long ago (#1647), one muted line under the date: a number that
@@ -474,7 +485,7 @@ function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
       <span className="bw-src-line" data-src={r.src || 'manual'}><Icon name={src.icon} className={'bw-src' + (src.icon === 'heart' ? '' : ' mute')} />{srcLine}</span>
     </button>
     <span className="row" style={{ gap: 12 }}><b>{fmtNum(r.w)} {unit}</b>
-      <button className="iconbtn" data-tour="weighin-del" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 'var(--fs-subhead)', color: 'var(--red)' }} onClick={confirm ? ask : delEntry} aria-label={t('Delete weigh-in') + ', ' + whenSaid}><Icon name="trash" /></button></span>
+      <button className="iconbtn" data-tour="weighin-del" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 'var(--fs-subhead)', color: 'var(--red)' }} onClick={confirm ? ask : delTap} aria-label={t('Delete weigh-in') + ', ' + whenSaid}><Icon name="trash" /></button></span>
   </div>
 }
 

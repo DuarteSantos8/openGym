@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Discord 'Weight': "click on the body weight log to see the weight history and weekly average".
 import React, { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -99,6 +99,20 @@ describe('weigh-ins sheet', () => {
     act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(useStore.getState().S.bodyweight).toHaveLength(4)
+  })
+
+  // The next row moves up under the finger, and Undo only brings back the last one deleted.
+  it('a double tap on a bin deletes one weigh-in, a later tap the next', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000)
+    try {
+      bwSheet()
+      const log = mountTopSheet()
+      const tap = () => act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
+      tap(); now.mockReturnValue(Date.now() + 120); tap()
+      expect(useStore.getState().S.bodyweight.map(b => b.d)).toEqual(['2026-09-01', '2026-09-03', '2026-09-07', '2026-09-09'])
+      now.mockReturnValue(Date.now() + 500); tap()
+      expect(useStore.getState().S.bodyweight.map(b => b.d)).toEqual(['2026-09-01', '2026-09-03', '2026-09-07'])
+    } finally { now.mockRestore() }
   })
 
   it('has an empty state', () => {
