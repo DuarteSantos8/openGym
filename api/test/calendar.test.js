@@ -116,6 +116,10 @@ test('a coach week: a weekday that holds a queued routine shows it, but on the d
   const waiting = { ...Q, queue: { ...Q.queue, startsOn: '2026-11-09' } };
   assert.deepEqual(dayRoutines(waiting, '2026-11-09', '2026-11-04'), ['c']);
   assert.deepEqual(dayRoutines(waiting, '2026-11-16', '2026-11-04'), ['c', 'a']);
+  // a queue with no startsOn begins on the day of its apply time, as the app reads it
+  const undated = { ...Q, reminder: { tz: 'UTC' }, queue: { ids: Q.queue.ids, since: Date.parse('2026-11-09T08:00:00Z') } };
+  assert.deepEqual(dayRoutines(undated, '2026-11-09', '2026-11-04'), ['c']);
+  assert.deepEqual(dayRoutines(undated, '2026-11-16', '2026-11-04'), ['c', 'a']);
 });
 
 test('text and folding by the rules', () => {

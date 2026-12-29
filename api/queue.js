@@ -138,6 +138,8 @@ export function dayPick(S, iso) {
 function queueOf(S) {
   return stateQueue(S)?.queue ?? null;
 }
+// The date the queue becomes active, worked out from `since` when it carries none; null without a queue.
+export const queueStartsOn = S => queueOf(S)?.startsOn ?? null;
 // The reminder tick only ever asks "what's next right now" — there is no separate "today" to
 // preview a different date against, so `today` in the spec's `next(iso, today)` is just `iso`.
 // That collapses `iso === max(today, startsOn)` to the equivalent, simpler `iso >= startsOn`, and
