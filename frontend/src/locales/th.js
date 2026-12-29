@@ -3515,6 +3515,7 @@ export default {
   "“{0}” added": "เพิ่ม “{0}” แล้ว",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "และข้างๆ",
+  "Shows when the widget is wide.": "แสดงเมื่อวิดเจ็ตกว้าง",
   "Best: {0}": "ดีที่สุด: {0}",
   "Every badge collected. Legend.": "สะสมเหรียญครบแล้ว ตำนานชัดๆ",
   "Freezes full. A missed week uses one, no harm done.": "ตัวหยุดเต็มแล้ว สัปดาห์ที่พลาดจะใช้หนึ่งอัน ไม่เป็นไร",

@@ -3507,6 +3507,7 @@ export default {
   "“{0}” added": "„{0}” hozzáadva",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "És mellette",
+  "Shows when the widget is wide.": "Akkor látszik, ha a widget széles.",
   "Best: {0}": "Legjobb: {0}",
   "Every badge collected. Legend.": "Minden jelvény megvan. Legenda.",
   "Freezes full. A missed week uses one, no harm done.": "A fagyasztók megteltek. Egy kihagyott hét elhasznál egyet, semmi gond.",

@@ -3504,6 +3504,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "„openGym“ čia neturi leidimo naudoti NFC.",
   "“{0}” added": "„{0}“ pridėta",
   "And beside it": "Ir šalia jo",
+  "Shows when the widget is wide.": "Rodoma, kai valdiklis platus.",
   "Best: {0}": "Geriausia: {0}",
   "Every badge collected. Legend.": "Surinkti visi žymenys. Legenda.",
   "Freezes full. A missed week uses one, no harm done.": "Užšaldymai pilni. Praleista savaitė sunaudoja vieną, be jokių pasekmių.",

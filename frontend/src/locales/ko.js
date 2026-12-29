@@ -3504,6 +3504,7 @@ export default {
   "“{0}” added": "“{0}” 추가됨",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "그리고 옆에",
+  "Shows when the widget is wide.": "위젯이 넓을 때 표시돼요.",
   "Best: {0}": "최고: {0}",
   "Every badge collected. Legend.": "배지를 모두 모았어요. 전설.",
   "Freezes full. A missed week uses one, no harm done.": "동결권이 가득 찼어요. 빠진 주가 있으면 하나 쓰니 걱정 마세요.",

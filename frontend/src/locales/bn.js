@@ -3583,6 +3583,7 @@ export default {
   "“{0}” added": "“{0}” যোগ হয়েছে",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "আর পাশে",
+  "Shows when the widget is wide.": "উইজেট চওড়া হলে দেখা যায়।",
   "Best: {0}": "সেরা: {0}",
   "Every badge collected. Legend.": "সব ব্যাজ জমা। কিংবদন্তি।",
   "Freezes full. A missed week uses one, no harm done.": "ফ্রিজ পূর্ণ। কোনো সপ্তাহ বাদ গেলে একটি ফ্রিজ খরচ হবে, স্ট্রিক ভাঙবে না।",

@@ -3465,6 +3465,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "openGym ei saa käyttää NFC:tä täällä.",
   "“{0}” added": "”{0}” lisätty",
   "And beside it": "Ja sen vieressä",
+  "Shows when the widget is wide.": "Näkyy, kun widget on leveä.",
   "Best: {0}": "Paras: {0}",
   "Every badge collected. Legend.": "Kaikki merkit kerätty. Legenda.",
   "Freezes full. A missed week uses one, no harm done.": "Jäädytykset täynnä. Väliin jäänyt viikko kuluttaa yhden, ei hätää.",

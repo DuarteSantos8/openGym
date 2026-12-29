@@ -3464,6 +3464,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "ל-openGym אין הרשאה להשתמש ב-NFC כאן.",
   "“{0}” added": "“{0}” נוסף",
   "And beside it": "ולצידו",
+  "Shows when the widget is wide.": "מוצג כשהווידג׳ט רחב.",
   "Best: {0}": "הכי טוב: {0}",
   "Every badge collected. Legend.": "כל התגים נאספו. אגדה.",
   "Freezes full. A missed week uses one, no harm done.": "ההקפאות מלאות. שבוע שהוחמץ ינצל אחת, בלי נזק.",

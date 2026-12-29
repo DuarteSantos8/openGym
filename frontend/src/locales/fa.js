@@ -3479,6 +3479,7 @@ export default {
   'openGym isn’t allowed to use NFC here.': 'openGym اینجا اجازه استفاده از NFC را ندارد.',
   '“{0}” added': '«{0}» اضافه شد',
   'And beside it': 'و کنارش',
+  "Shows when the widget is wide.": "وقتی ویجت پهن باشد نشان داده می‌شود.",
   'Best: {0}': 'بهترین: {0}',
   'Every badge collected. Legend.': 'همه نشان‌ها جمع شد. اسطوره‌اید.',
   'Freezes full. A missed week uses one, no harm done.': 'یخ‌زدگی‌ها پر است. یک هفته جاافتاده یکی را مصرف می‌کند، اتفاقی نمی‌افتد.',

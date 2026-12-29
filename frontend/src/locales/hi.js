@@ -3504,6 +3504,7 @@ export default {
   "“{0}” added": "“{0}” जोड़ा गया",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "और साथ में",
+  "Shows when the widget is wide.": "विजेट चौड़ा होने पर दिखता है।",
   "Best: {0}": "सबसे अच्छी: {0}",
   "Every badge collected. Legend.": "सारे बैज मिल गए। लेजेंड।",
   "Freezes full. A missed week uses one, no harm done.": "फ़्रीज़ भरे हुए हैं। छूटा हफ़्ता एक ले लेगा, कोई बात नहीं।",

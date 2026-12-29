@@ -7,6 +7,11 @@
     <color name="widget_line">#26EBEBF5</color>
     <color name="widget_flame">#FFFF9F0A</color>
     <color name="widget_freeze">#FF64D2FF</color>
+    <color name="widget_page">#FF0E0E10</color>
+    <color name="widget_raised">#FF48484A</color>
+    <color name="widget_track">#3D767680</color>
 
-    <style name="WidgetConfigTheme" parent="@android:style/Theme.Material.Dialog.NoActionBar" />
+    <style name="WidgetConfigTheme" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/widget_page_bg</item>
+    </style>
 </resources>

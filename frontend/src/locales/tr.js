@@ -3504,6 +3504,7 @@ export default {
   "“{0}” added": "“{0}” eklendi",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "Ve yanında",
+  "Shows when the widget is wide.": "Widget genişken görünür.",
   "Best: {0}": "En iyi: {0}",
   "Every badge collected. Legend.": "Tüm rozetler toplandı. Efsane.",
   "Freezes full. A missed week uses one, no harm done.": "Dondurmalar dolu. Kaçan bir hafta birini kullanır, dert değil.",

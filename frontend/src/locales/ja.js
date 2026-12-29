@@ -3127,6 +3127,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "この環境ではopenGymにNFCの使用が許可されていません。",
   "“{0}” added": "「{0}」を追加しました",
   "And beside it": "その隣に表示するもの",
+  "Shows when the widget is wide.": "ウィジェットが横長のときに表示されます。",
   "Best: {0}": "最高記録：{0}",
   "Every badge collected. Legend.": "全バッジ獲得。伝説の達成です。",
   "Freezes full. A missed week uses one, no harm done.": "フリーズは満タンです。トレーニングを休んだ週に1枚使われ、連続記録を守ります。",
