@@ -15,7 +15,8 @@ vi.mock('@capacitor/local-notifications', () => ({
   }
 }))
 vi.mock('./nudge-check.js', () => ({ armNudgeCheck: (...a) => m.arm(...a) }))
-vi.mock('./gym-reminder.js', async orig => ({ ...(await orig()), pushGymStatus: (...a) => m.status(...a) }))
+// Without the real one: that imports mobile.js back, and the circle sometimes handed out the real module.
+vi.mock('./gym-reminder.js', () => ({ pushGymStatus: (...a) => m.status(...a) }))
 vi.mock('./reminder-sounds.js', async orig => ({ ...(await orig()), prepareReminderSounds: async () => m.channel, ensureReminderChannels: async () => m.channel }))
 
 // All here before the first call: two imports of a mocked module at the same time can give one the real one.
