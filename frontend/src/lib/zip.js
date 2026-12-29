@@ -135,19 +135,27 @@ export async function readZip(file) {
   const tailStart = Math.max(0, size - EOCD_SEARCH)
   const tail = await readBytes(file, tailStart, size)
   let eocd = -1
+  let sawZip64 = false
   for (let i = tail.length - 22; i >= 0; i--) {
-    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) { eocd = i; break }
+    if (tail[i] !== 0x50 || tail[i + 1] !== 0x4b || tail[i + 2] !== 0x05 || tail[i + 3] !== 0x06) continue
+    const off = tailStart + i
+    const v = new DataView(tail.buffer, tail.byteOffset + i, 22)
+    if (off + 22 + v.getUint16(20, true) !== size) continue
+    const cnt = v.getUint16(10, true)
+    const csz = v.getUint32(12, true)
+    const coff = v.getUint32(16, true)
+    if (cnt === 0xffff || csz === LIMIT_32 || coff === LIMIT_32) { sawZip64 = true; continue }
+    if (v.getUint16(4, true) !== 0 || v.getUint16(6, true) !== 0 || v.getUint16(8, true) !== cnt ||
+        coff + csz !== off) continue
+    eocd = i
+    break
   }
-  if (eocd < 0) throw new ZipError('not-zip')
-  const eocdOffset = tailStart + eocd
+  if (eocd < 0) throw new ZipError(sawZip64 ? 'too-large' : 'not-zip')
   const e = new DataView(tail.buffer, tail.byteOffset + eocd, 22)
   const count = e.getUint16(10, true)
   const cdSize = e.getUint32(12, true)
   const cdOffset = e.getUint32(16, true)
-  if (count === 0xffff || cdSize === LIMIT_32 || cdOffset === LIMIT_32) throw new ZipError('too-large')   // ZIP64
   if (count > MAX_ENTRIES) throw new ZipError('too-many')
-  if (e.getUint16(4, true) !== 0 || e.getUint16(6, true) !== 0 || e.getUint16(8, true) !== count ||
-      cdOffset + cdSize > eocdOffset || eocdOffset + 22 + e.getUint16(20, true) > size) throw new ZipError('not-zip')
   const cd = await readBytes(file, cdOffset, cdOffset + cdSize)
   const dv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength)
   const dec = new TextDecoder()
@@ -178,6 +186,7 @@ export async function readZip(file) {
     total += usize
     if (total > MAX_TOTAL) throw new ZipError('too-large')
     if (name.endsWith('/')) continue   // a folder entry holds nothing
+    const hasDataDescriptor = (flags & 0x08) !== 0
     if (localOffset + 30 + nameLen > cdOffset) throw new ZipError('not-zip')
     const lh = await readBytes(file, localOffset, localOffset + 30 + nameLen)
     if (lh.length < 30 + nameLen) throw new ZipError('not-zip')
@@ -185,9 +194,26 @@ export async function readZip(file) {
     if (lv.getUint32(0, true) !== 0x04034b50) throw new ZipError('not-zip')
     const lhNameLen = lv.getUint16(26, true)
     const start = localOffset + 30 + lhNameLen + lv.getUint16(28, true)
+    const lhCrc = lv.getUint32(14, true)
+    const lhCsize = lv.getUint32(18, true)
+    const lhUsize = lv.getUint32(22, true)
+    const lhMetaOk = (lhCrc === crc && lhCsize === usize && lhUsize === usize) ||
+      (hasDataDescriptor && lhCrc === 0 && lhCsize === 0 && lhUsize === 0)
     if (start + usize > cdOffset || lv.getUint16(6, true) !== flags || lv.getUint16(8, true) !== 0 ||
-        lv.getUint32(14, true) !== crc || lv.getUint32(18, true) !== usize || lv.getUint32(22, true) !== usize ||
-        lhNameLen !== nameLen || lh.subarray(30).some((b, i) => b !== nameBytes[i])) throw new ZipError('not-zip')
+        !lhMetaOk || lhNameLen !== nameLen || lh.subarray(30).some((b, i) => b !== nameBytes[i])) {
+      throw new ZipError('not-zip')
+    }
+    if (hasDataDescriptor) {
+      const ddOffset = start + usize
+      if (ddOffset + 12 > cdOffset) throw new ZipError('not-zip')
+      const dd = await readBytes(file, ddOffset, Math.min(cdOffset, ddOffset + 16))
+      const ddv = new DataView(dd.buffer, dd.byteOffset, dd.byteLength)
+      const signedOk = dd.length >= 16 && ddv.getUint32(0, true) === 0x08074b50 &&
+        ddv.getUint32(4, true) === crc && ddv.getUint32(8, true) === usize && ddv.getUint32(12, true) === usize
+      const bareOk = dd.length >= 12 &&
+        ddv.getUint32(0, true) === crc && ddv.getUint32(4, true) === usize && ddv.getUint32(8, true) === usize
+      if (!signedOk && !bareOk) throw new ZipError('not-zip')
+    }
     out.push({ name, size: usize, crc, blob: file.slice(start, start + usize) })
   }
   if (p !== cd.length) throw new ZipError('not-zip')
