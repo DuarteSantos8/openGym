@@ -213,6 +213,19 @@ describe('changing the date of a saved workout', () => {
     } finally { vi.useRealTimers() }
   })
 
+  // A mistyped 400 stayed "Best", and the weight the next session opened at, after its workout was gone.
+  it('takes the kept working weight along with the workout it came from', () => {
+    const typo = workout('typo', '2026-08-27', '18:00', 60, [entry('bench', 400)], ['bench'])
+    setHistory([...history(), typo])
+    useStore.setState(st => ({ S: { ...st.S, exWeights: { bench: { w: 400, d: '2026-08-27' }, row: { w: 70, d: '2026-08-01' } } } }))
+    const host = render(() => workoutDetailSheet(typo))
+    const confirm = render(() => workoutOption(host, 'Delete workout').click())
+    act(() => { button(confirm, 'Delete').click() })
+    expect(history().map(w => w.id)).toEqual(['early', 'late'])
+    expect(useStore.getState().S.exWeights.bench).toEqual({ w: 90, d: '2026-08-25' })
+    expect(useStore.getState().S.exWeights.row).toEqual({ w: 70, d: '2026-08-01' })
+  })
+
   it('does nothing when the workout was deleted from another sheet meanwhile', () => {
     const host = render(() => workoutDateSheet(history()[1]))
     setHistory([history()[0]])
