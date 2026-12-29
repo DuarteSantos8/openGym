@@ -93,3 +93,17 @@ describe('Stats: exercise progress date range', () => {
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])
   })
 })
+
+describe('Stats: estimated 1RM spread on the chart', () => {
+  it('gives every Est. 1RM point the range of the formulas, and the top-set line none', () => {
+    mount([session(10, 75), session(3, 80)])
+    const card = exCard()
+    expect(exChart().points.every(p => p.low === undefined)).toBe(true)
+
+    pickFrom(card, 'Chart', 'Est. 1RM')
+    for (const p of exChart().points) {
+      expect(p.low).toBeLessThanOrEqual(p.y)
+      expect(p.high).toBeGreaterThan(p.y)
+    }
+  })
+})

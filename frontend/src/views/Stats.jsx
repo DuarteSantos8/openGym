@@ -792,9 +792,14 @@ export default function Stats() {
     () => (curEx && curMode === 'reps' ? e1rmSeries(XS, curEx) : []),
     [XS, curEx, curMode],
   )
-  const e1ChartPts = useMemo(() => e1Pts.filter(p => p.t >= exFrom).map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts, exFrom])
+  // Each point carries how far the formulas disagree about it, drawn as a band (LineChart low/high).
+  const e1Formula = formulaOf(XS)
+  const e1ChartPts = useMemo(
+    () => e1Pts.filter(p => p.t >= exFrom).map(p => ({ t: p.t, y: p.y, d: p.d, ...e1rmSpread({ est: p.y, w: p.w, r: p.r }, e1Formula) })),
+    [e1Pts, exFrom, e1Formula],
+  )
   const e1Best = curEx && curMode === 'reps' ? best1RM(XS, curEx) : null
-  const e1Spread = e1rmSpread(e1Best, formulaOf(XS))
+  const e1Spread = e1rmSpread(e1Best, e1Formula)
   const showE1 = e1Pts.length > 0
   // Effort on this exercise, per session. It rides on the top-set curve as well as having a
   // curve of its own, because the two only mean something together: the same weight moved
