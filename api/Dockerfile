@@ -59,6 +59,7 @@ COPY library ./library
 COPY oidc ./oidc
 COPY integrations ./integrations
 COPY trainers ./trainers
+COPY friends ./friends
 COPY sources ./sources
 ENV NODE_ENV=production
 ENV PORT=3000
