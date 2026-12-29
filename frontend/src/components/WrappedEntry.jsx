@@ -2,10 +2,11 @@
 // Home's card in December and January, the row in Stats for any year with workouts (Stats.jsx, its
 // list of pages), the December
 // notification on the phones, and #/stats?wrapped=2026. The stories themselves load on first open.
-import { Suspense, lazy, useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { useWrappedUI, openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
+import { useUI } from '../store/useUI.js'
+import { useWrappedUI, openWrapped, openMonthStory, closeWrapped } from '../lib/wrapped-ui.js'
 import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn, yearReady } from '../lib/wrapped.js'
 import { syncWrappedNotification, onWrappedNotificationOpen } from '../lib/wrapped-notify.js'
 import { t } from '../lib/i18n.js'
@@ -13,8 +14,12 @@ import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import CardHead from './CardHead.jsx'
 import { EmojiText } from './Glyph.jsx'
+import LayerBoundary from './LayerBoundary.jsx'
+import { lazyView } from './LazyView.jsx'
 
-const Wrapped = lazy(() => import('./Wrapped.jsx'))
+const Wrapped = lazyView(() => import('./Wrapped.jsx'))
+// Not there to be fetched (no network): closed again, so the next tap tries again.
+const notLoaded = () => { closeWrapped(); useUI.getState().toast(t('Could not load')) }
 
 /** Home, from Dec 1 to Jan 31: "Your 2026 in openGym is ready", until it is opened or put away. */
 export function WrappedHomeCard({ S }) {
@@ -60,5 +65,5 @@ export function WrappedLayer({ ready }) {
     nav(loc.pathname, { replace: true })
   }, [ready, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!year && !month) return null
-  return <Suspense fallback={null}><Wrapped /></Suspense>
+  return <LayerBoundary onFail={notLoaded}><Wrapped /></LayerBoundary>
 }
