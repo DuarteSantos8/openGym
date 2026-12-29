@@ -6344,6 +6344,7 @@ export default {
   "Paper": "페이퍼",
   "Hazard": "해저드",
   "Quest": "퀘스트",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "앱 전체의 색상이에요. 강조 색상은 그대로예요.",
   "This style is always dark.": "이 스타일은 항상 어두워요.",
   "This style is always light.": "이 스타일은 항상 밝아요.",

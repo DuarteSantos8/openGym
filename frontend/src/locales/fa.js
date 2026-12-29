@@ -6310,6 +6310,7 @@ export default {
   "Paper": "کاغذ",
   "Hazard": "هشدار",
   "Quest": "ماجرا",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "رنگ‌ها برای کل برنامه. رنگ اصلی شما همان می‌ماند.",
   "This style is always dark.": "این سبک همیشه تیره است.",
   "This style is always light.": "این سبک همیشه روشن است.",

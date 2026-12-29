@@ -6310,6 +6310,7 @@ export default {
   "Paper": "Papír",
   "Hazard": "Výstraha",
   "Quest": "Výprava",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Barvy pro celou aplikaci. Tvoje barva zvýraznění zůstává tvoje.",
   "This style is always dark.": "Tento styl je vždy tmavý.",
   "This style is always light.": "Tento styl je vždy světlý.",

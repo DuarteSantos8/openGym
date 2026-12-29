@@ -23,12 +23,13 @@ import midnight from './midnight.ts'
 import paper from './paper.ts'
 import hazard from './hazard.ts'
 import quest from './quest.ts'
+import gruvbox from './gruvbox.ts'
 
 export type { AppStyle, StyleBase, Tokens } from './types.ts'
 export { CLASSIC_DARK, CLASSIC_LIGHT }
 
 // The order Settings shows them in. A new style: one line here (docs/dev/THEMES.md).
-export const STYLES: readonly AppStyle[] = [classic, midnight, paper, hazard, quest]
+export const STYLES: readonly AppStyle[] = [classic, midnight, paper, hazard, quest, gruvbox]
 export const DEFAULT_STYLE = 'classic'
 
 /** The style to draw for a profile: its pick when this version knows it, else Classic. */

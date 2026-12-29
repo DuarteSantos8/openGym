@@ -6284,6 +6284,7 @@ export default {
   "Paper": "Papir",
   "Hazard": "Fare",
   "Quest": "Eventyr",
+  "Gruvbox": "Gruvbox",
   "Colors for the whole app. Your accent stays yours.": "Farver til hele appen. Din accentfarve forbliver din.",
   "This style is always dark.": "Denne stil er altid mørk.",
   "This style is always light.": "Denne stil er altid lys.",
