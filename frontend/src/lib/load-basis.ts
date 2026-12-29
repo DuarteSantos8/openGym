@@ -1,0 +1,83 @@
+// Loads given as a percentage (#2303): a slot's target load as a share of a rep max, beside the
+// kg/lb the app always took.
+//
+// The share is of a reference: a set that says how strong the lifter is, `{ w, reps, u, d }` (100 kg
+// × 5, in `u`, since `d`). It is the one typed on the slot (`loadRef`), else the one the exercise's
+// last session ran on (stamped on its target, session-start.js, the way a training max is), else
+// the best estimated 1RM in the log. So a reference stays put until it is typed or updated, and
+// the weights do not move under a plan because of one good day.
+//
+// All of it is optional: a slot without these fields never gets here. An older app does not know
+// them and trains the slot at its `weight` and `inc`. Pyramids, holds, carries, cardio and the
+// training-max rules plan their weights their own way, and do not read them.
+import { best1RM, formulaOf, weightedEstimate, FORMULAS, REP_CAP } from './onerm.ts'
+import { loadAt, tmIn } from './training-max.ts'
+import { dbLoadFor, ownedFloor } from './dumbbells.ts'
+import { gymSplitView } from './gym-split.js'
+import { isAssisted } from './exercises.ts'
+import type { State } from '../types/model.ts'
+import type { ExerciseCfg, LoadRef } from '../types/training.ts'
+
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? v as Record<string, unknown> : {})
+const positive = (v: unknown): number | null => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null)
+/** The reps of a rep max: whole, 1 to 12 (past that no formula is worth reading), else null. */
+const repsOf = (v: unknown): number | null => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= REP_CAP ? v as number : null)
+
+/** The 1RM one kilo lifted for `reps` stands for. Every formula is linear in the weight, so it works both ways. */
+function perKilo(S: State, reps: number): number {
+  if (reps === 1) return 1
+  const f = formulaOf(S)
+  return f === 'weighted' ? weightedEstimate(1, reps) : FORMULAS[f](1, reps)
+}
+
+export interface LoadBasis { oneRm: number; ref: LoadRef; from: 'typed' | 'last' | 'best' }
+
+function readRef(S: State, value: unknown, from: LoadBasis['from']): LoadBasis | null {
+  const ref = obj(value)
+  const reps = repsOf(ref.reps)
+  const w = tmIn(ref.w, ref.u, S.unit || 'kg')
+  return w != null && reps ? { oneRm: w * perKilo(S, reps), ref: value as LoadRef, from } : null
+}
+
+/** The reference a slot's percentages are taken of, or null when there is nothing to take them of yet. */
+export function loadBasis(S: State, cfg: ExerciseCfg): LoadBasis | null {
+  // The weight on an assistance machine is the help, which has no max.
+  if (!cfg.id || isAssisted(cfg)) return null
+  const typed = readRef(S, cfg.loadRef, 'typed')
+  if (typed) return typed
+  S = gymSplitView(S, cfg.id)
+  for (let i = (S.workouts || []).length - 1; i >= 0; i--) {
+    for (const e of S.workouts[i]!.entries || []) {
+      const last = e?.id === cfg.id ? readRef(S, obj(e.target).loadRef, 'last') : null
+      if (last) return last
+    }
+  }
+  const as = dbLoadFor(S, cfg)
+  const best = best1RM(S, cfg.id, undefined, as === 'as' ? undefined : as)
+  // The estimate itself, not the set: it may count reps in reserve the set alone does not show.
+  return best ? { oneRm: best.est, ref: { w: best.est, reps: 1, u: S.unit || 'kg', d: best.d }, from: 'best' } : null
+}
+
+/** The slot's `rm`-rep max (1RM unless it says otherwise), or null without a reference. */
+export function xrmOf(S: State, cfg: ExerciseCfg, rm: unknown): number | null {
+  const basis = loadBasis(S, cfg)
+  return basis ? basis.oneRm / perKilo(S, repsOf(rm) || 1) : null
+}
+
+/** Whether any of the slot's loads is a share of a rep max, so its session keeps the reference it used. */
+export const usesRm = (cfg: ExerciseCfg): boolean => positive(obj(cfg.loadGoal).pct) != null
+
+/**
+ * The slot's target load (`loadGoal`): a weight as typed, or a share of a rep max on what can be
+ * loaded. Null without one, or while there is no 1RM to take the share of.
+ */
+export function goalLoad(S: State, cfg: ExerciseCfg, step: number, owned: number[] | null): number | null {
+  const goal = obj(cfg.loadGoal)
+  const pct = positive(goal.pct)
+  if (pct) {
+    const rm = xrmOf(S, cfg, goal.rm)
+    return rm ? loadAt(rm, pct, step, owned) : null
+  }
+  const w = tmIn(goal.w, goal.u, S.unit || 'kg')
+  return w != null && owned?.length ? ownedFloor(owned, w) : w
+}

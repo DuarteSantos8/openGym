@@ -87,6 +87,13 @@ export interface ExerciseCfg {
   intReps?: unknown
   intPct?: unknown
   intWins?: unknown
+  /**
+   * Loads as a percentage (lib/load-basis.ts, #2303). `loadGoal`: the target load, a LoadWeight or a
+   * LoadShare. `loadRef`: the LoadRef the shares are taken of, typed; on an entry's target the one
+   * the session used. Unknown here because they come from plans and files; load-basis.ts reads them.
+   */
+  loadGoal?: unknown
+  loadRef?: unknown
   /** Stamped by a session: the 5/3/1 week (0 to 3) and the accumulation phase ('acc' or 'int'). */
   wk?: unknown
   ph?: unknown
@@ -111,6 +118,13 @@ export interface ExerciseCfg {
   [key: string]: unknown
 }
 
+/** A load in the unit it was typed in. */
+export interface LoadWeight { w: number; u: 'kg' | 'lb' }
+/** `pct` % of the rep max for `rm` reps: 1 the 1RM, 5 the 5RM. */
+export interface LoadShare { pct: number; rm: number }
+/** The set a share is taken of, and the day it was set. */
+export interface LoadRef extends LoadWeight { reps: number; d: string }
+
 /** What a routine's exercise asked for, as stamped on an entry (`entry.planned`, issue #275). */
 export interface Planned {
   sets?: number
@@ -123,6 +137,8 @@ export interface Planned {
   /** The slot's training max, for a training-max rule: an edit of it starts the rule again. */
   tm?: unknown
   tmU?: unknown
+  /** The slot's typed reference (lib/load-basis.ts), so a session's own stamp is told apart from it. */
+  loadRef?: unknown
   [key: string]: unknown
 }
 

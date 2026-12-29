@@ -6079,4 +6079,5 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "You reached your target of {0} {1}, so the weight stays.": "Saavutit tavoitteesi {0} {1}, joten paino pysyy samana.",
 }

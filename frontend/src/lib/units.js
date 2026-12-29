@@ -82,10 +82,18 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c, units = null) => {
   if (Number(out.tm) > 0) {
     const stale = !!units && (out.tmU === 'kg' || out.tmU === 'lb') && out.tmU !== units.from
     const tmInc = stale && out.tmInc > 0 ? convertStep(out.tmInc, out.tmU, units.from) : out.tmInc
-    out.tm = c(stale ? convertWeight(out.tm, out.tmU, units.from) : out.tm, stale ? undefined : p.tm)
+    out.tm = c(stale ? convertExact(out.tm, out.tmU, units.from) : out.tm, stale ? undefined : p.tm)
     if (tmInc > 0) out.tmInc = cInc(tmInc, stale ? undefined : p.tmInc)
     if (units && (out.tmU === 'kg' || out.tmU === 'lb')) out.tmU = units.to
   } else if (out.tmInc > 0) out.tmInc = cInc(out.tmInc, p.tmInc)
+  // A target load and a percentage's reference (lib/load-basis.ts) name their unit the same way.
+  for (const k of ['loadGoal', 'loadRef']) {
+    const load = out[k]
+    if (!(load?.w > 0)) continue
+    const named = !!units && (load.u === 'kg' || load.u === 'lb')
+    const stale = named && load.u !== units.from
+    out[k] = { ...load, w: c(stale ? convertExact(load.w, load.u, units.from) : load.w, stale ? undefined : p[k]?.w), ...(named ? { u: units.to } : {}) }
+  }
   // The weight each row of a training-max or % back-off session was planned at.
   if (Array.isArray(out.rowWeights)) out.rowWeights = out.rowWeights.map((w, i) => (w > 0 ? c(w, p.rowWeights?.[i]) : w))
   if (out.weight != null) out.weight = c(out.weight, p.weight)

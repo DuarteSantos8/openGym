@@ -1,0 +1,151 @@
+// What every rule builds, session by session, for a plan without the percentage fields (#2303,
+// lib/load-basis.ts). Written against the engine from before those fields existed: a plan that does
+// not use them must keep building exactly these sessions.
+import { describe, it, expect } from 'vitest'
+import { buildSessionEntries, plannedConfigOf } from './session-start.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { isWarmupRow } from './workout-model.ts'
+
+const BENCH = '0025'
+const ASSISTED = '0017'   // assisted pull-up: the weight is the help
+// c clean, m the last set two reps short, d the last set at double the reps
+const SCRIPT = 'cccmcmmmcdcc'
+
+function run(cfg, { script = SCRIPT, state = {} } = {}) {
+  const st = { unit: 'kg', exWeights: {}, routines: [{ id: 'A', name: 'A', ex: [cfg] }], workouts: [], week: {}, dayPlan: {}, ...state }
+  const seen = []
+  ;[...script].forEach((how, i) => {
+    const entries = buildSessionEntries(st, st.routines[0]).map(e => {
+      const last = e.sets.filter(s => !isWarmupRow(s)).length - 1
+      let k = -1
+      const sets = e.sets.map(s => {
+        if (isWarmupRow(s)) return { ...s, done: true }
+        k++
+        const r = k !== last || how === 'c' ? s.r : how === 'm' ? Math.max(1, s.r - 2) : s.r * 2
+        return { ...s, r, done: true }
+      })
+      return { ...e, rid: 'A', sets }
+    })
+    const e = entries[0]
+    const work = e.sets.filter(s => !isWarmupRow(s))
+    seen.push(`${e.plan.kind} ${work[0].w}x${work.length}x${e.target.reps} ${(e.plan.why || []).join('|')}`)
+    const d = `2026-08-${String(i + 1).padStart(2, '0')}`
+    const active = { id: 'w' + i, d, start: Date.parse(d), routineIds: ['A'], name: 'x', entries }
+    st.workouts.push(buildCompletedWorkout(active, { end: active.start + 1 }))
+  })
+  return seen
+}
+
+const plan = (prog, more = {}) => ({ id: BENCH, sets: 3, reps: 8, weight: 60, prog, ...more })
+
+describe('plans without percentage fields', () => {
+  it.each([
+    ['off', plan('off')],
+    ['linear', plan('linear')],
+    ['greyskull', plan('greyskull')],
+    ['double', plan('double', { repsMin: 6 })],
+    ['steady', plan('steady', { repsMin: 6 })],
+    ['triple', plan('triple', { repsMin: 7, setsMax: 4 })],
+    ['undulating', plan('undulating')],
+    ['density', plan('density', { restSec: 75 })],
+    ['wendler', plan('wendler', { tm: 100 })],
+    ['accumulation', plan('accumulation', { tm: 100, repsMin: 7, intWins: 1 })],
+    ['assisted', { ...plan('linear'), id: ASSISTED }],
+    ['odd step', plan('linear', { weight: 61.3, inc: 1.25 })],
+  ])('%s builds what it always did', (name, cfg) => {
+    expect(run(cfg)).toMatchSnapshot()
+  })
+
+  it('walks the dumbbells it owns as it always did', () => {
+    const state = { dumbbells: { kg: { weights: [16, 18, 20, 24, 28], _ts: 1 } } }
+    expect(run({ ...plan('linear'), id: '0289', weight: 16 }, { state })).toMatchSnapshot()
+  })
+})
+
+const REF = { w: 100, reps: 5, u: 'kg', d: '2026-07-01' }
+const weights = seen => seen.map(l => Number(/^\w+ ([\d.]+)x/.exec(l)[1]))
+const CLEAN = 'c'.repeat(16)
+
+describe('target load', () => {
+  it.each([
+    ['linear', plan('linear')],
+    ['greyskull', plan('greyskull')],
+    ['double', plan('double', { repsMin: 7 })],
+    ['steady', plan('steady', { repsMin: 7 })],
+    ['triple', plan('triple', { repsMin: 7 })],
+    ['density', plan('density', { restSec: 60 })],
+    ['undulating', plan('undulating')],
+  ])('%s climbs to the target and stays there', (name, cfg) => {
+    const w = name === 'undulating' ? 61 : 63
+    const free = weights(run(cfg, { script: CLEAN }))
+    const held = run({ ...cfg, loadGoal: { w, u: 'kg' } }, { script: CLEAN })
+    expect(Math.max(...free)).toBeGreaterThan(w)
+    expect(Math.max(...weights(held))).toBe(w)
+    if (name !== 'undulating') expect(held.at(-1)).toBe(`hold 63x3x8 You reached your target of {0} {1}, so the weight stays.|63|kg`)
+  })
+
+  it('says the step that was really taken to reach it', () => {
+    expect(run(plan('linear', { loadGoal: { w: 61, u: 'kg' } }), { script: 'cc' })[1]).toBe('up 61x3x8 Every rep last time. {0} {1} more.|1|kg')
+  })
+
+  it('does not pull down a weight already above it', () => {
+    expect(weights(run(plan('linear', { loadGoal: { w: 50, u: 'kg' } }), { script: 'ccc' }))).toEqual([60, 60, 60])
+  })
+
+  it('still deloads after misses at the target', () => {
+    expect(run(plan('linear', { loadGoal: { w: 60, u: 'kg' } }), { script: 'cmmmc' })[4]).toMatch(/^deload /)
+  })
+
+  it('follows a share of the 1RM, and stops at the heaviest dumbbell under it', () => {
+    expect(Math.max(...weights(run(plan('linear', { loadRef: REF, loadGoal: { pct: 60, rm: 1 } }), { script: CLEAN })))).toBe(70)
+    const state = { dumbbells: { kg: { weights: [16, 18, 20, 24, 28], _ts: 1 } } }
+    expect(Math.max(...weights(run({ ...plan('linear'), id: '0289', weight: 16, loadGoal: { w: 22, u: 'kg' } }, { state, script: CLEAN })))).toBe(20)
+  })
+
+  it('is the least help on an assistance machine', () => {
+    expect(Math.min(...weights(run({ ...plan('linear'), id: ASSISTED, loadGoal: { w: 42, u: 'kg' } }, { script: CLEAN })))).toBe(42)
+  })
+
+  it('leaves 5/3/1 alone', () => {
+    expect(run(plan('wendler', { tm: 100, loadGoal: { w: 50, u: 'kg' } }))).toEqual(run(plan('wendler', { tm: 100 })))
+  })
+})
+
+describe('the reference a session used', () => {
+  const start = (cfg, workouts = []) => buildSessionEntries({ unit: 'kg', exWeights: {}, routines: [], workouts, week: {}, dayPlan: {} }, { id: 'A', name: 'A', ex: [cfg] })[0]
+  const log = [{ id: 'w', d: '2026-07-01', entries: [{ id: BENCH, target: { mode: 'reps' }, sets: [{ w: 100, r: 1, done: true }] }] }]
+
+  it('is stamped on the session, and a typed one on the plan it was built from', () => {
+    const auto = start(plan('linear', { loadGoal: { pct: 80, rm: 1 } }), log)
+    expect(auto.target.loadRef).toEqual({ w: 100, reps: 1, u: 'kg', d: '2026-07-01' })
+    expect('loadRef' in auto.planned).toBe(false)
+    expect(start(plan('linear', { loadRef: REF, loadGoal: { pct: 80, rm: 1 } }), log).planned.loadRef).toEqual(REF)
+  })
+
+  it('is not stamped where nothing reads it', () => {
+    expect('loadRef' in start(plan('linear', { loadGoal: { w: 80, u: 'kg' } }), log).target).toBe(false)
+  })
+
+  it('does not become a typed one when the running exercise is edited', () => {
+    expect('loadRef' in plannedConfigOf(start(plan('linear', { loadGoal: { pct: 80, rm: 1 } }), log))).toBe(false)
+    expect(plannedConfigOf(start(plan('linear', { loadRef: REF, loadGoal: { pct: 80, rm: 1 } }), log)).loadRef).toEqual(REF)
+  })
+})
+
+describe('an exercise pinned to the other unit', () => {
+  it('stops at a target typed in its unit, and stores it back as it was', () => {
+    const goal = { w: 45.3592, u: 'kg' }   // 100 lb on a kg profile
+    let st = { unit: 'kg', exUnit: { [BENCH]: { unit: 'lb', _ts: 1 } }, exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {} }
+    const cfg = plan('linear', { weight: 43.0913, loadGoal: goal })   // 95 lb
+    const rows = []
+    for (let i = 0; i < 4; i++) {
+      const [e] = buildSessionEntries(st, { id: 'A', name: 'A', ex: [cfg] })
+      rows.push(e.sets.at(-1).w)
+      expect(e.target.loadGoal).toEqual(goal)
+      const d = `2026-08-0${i + 1}`
+      const active = { id: 'w' + i, d, start: Date.parse(d), routineIds: ['A'], name: 'x', entries: [{ ...e, rid: 'A', sets: e.sets.map(s => ({ ...s, done: true })) }] }
+      st = { ...st, workouts: [...st.workouts, buildCompletedWorkout(active, { end: active.start + 1 })] }   // exView caches by state
+    }
+    expect(rows).toEqual([43.0913, 45.3592, 45.3592, 45.3592])
+  })
+})
