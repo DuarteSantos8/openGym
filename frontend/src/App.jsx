@@ -160,8 +160,9 @@ function applyPrefs(theme, accent, prefs) {
   // Dark animations: the catalogue's pictures drawn on dark (index.css html[data-media]).
   applyDarkMedia(de, prefs, mode)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = barColor(style, mode)
-  if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
+  const bar = barColor(style, mode)
+  if (meta) meta.content = bar
+  if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light', bar); setSystemAccent(accent) }
 }
 
 function Shell() {
