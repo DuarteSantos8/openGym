@@ -92,8 +92,9 @@ test('Dec 1 from 18:00: one push per user and year, only to whoever is owed one,
   assert.equal(firings(h.log, 'u_owed'), 0, h.log);
 
   // Switching it back on is not a second push this year either way, and the next day is quiet.
-  fs.writeFileSync(path.join(dataDir, 'state-u_off.json'), JSON.stringify({ workouts: workouts('2026-03-04') }));
+  // (The clock first: switched on while it is still Dec 1, the push would be owed.)
   await h.at(at('2026-12-02T18:30:00Z'));
+  fs.writeFileSync(path.join(dataDir, 'state-u_off.json'), JSON.stringify({ workouts: workouts('2026-03-04') }));
   await wait(800);
   assert.doesNotMatch(h.log, /wrapped push firing/, h.log);
   assert.equal(h.child.exitCode, null, h.log);
