@@ -3029,7 +3029,7 @@ function ActiveWorkout() {
     {!editing && sessionRoutineNotes(S, A).map(n => <RoutineNoteCard key={n.id} name={n.name} note={n.note} />)}
 
     {A.entries.length ? (listMode ? (
-      <div className="workout-list" data-testid="workout-list" ref={el => { listRef.current = el; unitReorder.listRef.current = el }}>
+      <div className={'workout-list' + (dense ? ' dense' : '')} data-testid="workout-list" ref={el => { listRef.current = el; unitReorder.listRef.current = el }}>
         {units.map((u, ui) => {
           const multi = u.length > 1
           const unitName = u.map(idx => exerciseNameText(exOr(A.entries[idx].id))).join(' + ')

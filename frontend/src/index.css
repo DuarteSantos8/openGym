@@ -3491,6 +3491,28 @@ body.resting .nextset{bottom:calc(108px + var(--sab))}
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
 button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}
 
+/* --- the compact layout: the same list with the air taken out, so most of a session is on one screen --- */
+.dense{gap:4px}
+.dense .wl-unit{padding-bottom:0}
+.dense .wl-hd{min-height:34px;margin-bottom:0}
+.dense .exhd{margin-bottom:0!important}   /* over the inline 8px the other layouts keep */
+.dense .exhd .iconbtn{height:32px;background:none}
+.dense .sets{margin-top:0}
+.dense .setrow{padding-block:1px}
+.dense .setrow :is(.stp,.effcell,.stp button,.stp .val,.stp .num){height:36px;min-height:0}
+.dense :is(.setrow,.setrow-side) .n .settrend{top:0}
+.dense .setrow .chk{height:34px}
+.dense .offplan{top:-1px;height:14px;line-height:14px}
+.dense .chk .rec-cup{top:-2px}
+.dense .setsep{height:2px}
+.dense .setph{margin-top:2px}
+.dense .plateline{margin-top:0}
+.dense .wk-add{min-height:36px}
+/* the plan as a plain line until it is opened */
+.dense .planpill{margin-bottom:2px}
+.dense .planpill:not([open]){background:none}
+.dense .planpill:not([open]) summary{min-height:26px;padding:0}
+
 /* --- the chip per exercise at the top of a running workout (#323) --- */
 /* One numbered chip per unit, filled along the line as far as its work sets are ticked (--f, 0 to 1,
    set by WorkoutChips) in the accent, one colour from the first set to the last. How far it is
