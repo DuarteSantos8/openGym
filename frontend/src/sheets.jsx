@@ -3042,7 +3042,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
           <FavButton id={ex.id} />
         </div>}
-    <Media ex={ex} notes={c.notes} />
+    <Media ex={ex} notes={c.note} />
     {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
         into a plan is exactly when "what else does this hit" matters, and until now that was
         only visible from the Exercises tab, after the fact. Custom exercises and the newer
