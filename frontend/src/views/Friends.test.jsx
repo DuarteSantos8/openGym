@@ -240,7 +240,9 @@ describe('Friends view', () => {
     document.body.appendChild(box)
     const rStrict = createRoot(box)
     await act(async () => { rStrict.render(<React.StrictMode>{mocks.sheets.at(-1)(() => {})}</React.StrictMode>) })
+    await act(async () => { await Promise.resolve() })
     expect(mocks.makeFriendCode).toHaveBeenCalledTimes(1)
+    expect(box.querySelector('[data-testid="code-card"]')).toBeTruthy()
     act(() => rStrict.unmount())
     box.remove()
 

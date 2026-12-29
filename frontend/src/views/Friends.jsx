@@ -62,16 +62,19 @@ function InviteFriendSheet({ close, onChanged }) {
   const [made, setMade] = useState(null)
   const [busy, setBusy] = useState(false)
   const startedRef = useRef(false)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
-    let gone = false
     setBusy(true)
     makeFriendCode({ maxUses: 1, days: 7 })
-      .then(res => { if (!gone) { setMade(res); onChanged?.() } })
-      .catch(e => { if (!gone) toast(friendError(e)) })
-      .finally(() => { if (!gone) setBusy(false) })
-    return () => { gone = true }
+      .then(res => { if (mountedRef.current) { setMade(res); onChanged?.() } })
+      .catch(e => { if (mountedRef.current) toast(friendError(e)) })
+      .finally(() => { if (mountedRef.current) setBusy(false) })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <h3>{t('My friend code')}</h3>
