@@ -230,6 +230,22 @@ test('every tool\'s parameters survive Gemini\'s responseSchema subset (no degra
   assert.equal(openaiWebSpec.chat, null);
 });
 
+test('OpenAI/OpenRouter: tools turns carry no response_format; the final answer turn still gets the schema', async () => {
+  const f = fakeFetch([
+    ok({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'list_workouts', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] }),
+    ok({ choices: [{ message: { content: '{"coach_contract":1,"answer":"ok"}' }, finish_reason: 'stop' }] })
+  ]);
+  const schema = { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'] };
+  await openai.invoke({ cfg: {}, system: 'RULES', messages: MESSAGES, tools: TOOLS, schema, env, model: 'gpt-x', fetch: f });
+  const withTools = f.calls[0].body;
+  assert.equal(withTools.tools.length, 2);
+  assert.equal('response_format' in withTools, false, 'a gateway that drops tool_calls when JSON mode is set still calls tools');
+  await openai.invoke({ cfg: {}, system: 'RULES', messages: MESSAGES, tools: null, schema, env, model: 'gpt-x', fetch: f });
+  const final = f.calls[1].body;
+  assert.equal('tools' in final, false);
+  assert.equal(final.response_format.type, 'json_schema', 'the answer turn keeps schema-constrained decoding');
+});
+
 test('OpenRouter uses the same Chat Completions tool shape', async () => {
   const f = fakeFetch([ok({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_workout', arguments: '{"workout_id":"w1"}' } }] }, finish_reason: 'tool_calls' }] })]);
   const r = await openrouter.invoke({ cfg: {}, system: 'RULES', messages: MESSAGES, tools: TOOLS, env, model: 'openrouter/auto', fetch: f });

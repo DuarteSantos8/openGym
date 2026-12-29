@@ -15,21 +15,30 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
   // Only providers known to serve function calling get it (openai, openrouter); minimax and
   // the generic compatible endpoint stay single-shot.
   const chat = toolLoop ? {
-    body: ({ model, system, messages, tools, schema, maxTokens, base }) => ({
-      model,
-      messages: [
-        { role: 'system', content: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT },
-        ...toOpenAIMessages(messages)
-      ],
-      ...withTemperature(typeof temperature === 'function' ? temperature({ model, base }) : temperature),
-      response_format: schema
-        ? { type: 'json_schema', json_schema: { name: 'coach_answer', schema } }
-        : { type: 'json_object' },
-      [typeof maxTokensField === 'function' ? maxTokensField({ model, base }) : maxTokensField]: maxTokens,
-      ...(Array.isArray(tools) && tools.length
-        ? { tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) }
-        : {})
-    }),
+    body: ({ model, system, messages, tools, schema, maxTokens, base }) => {
+      const offered = Array.isArray(tools) && tools.length > 0;
+      return {
+        model,
+        messages: [
+          { role: 'system', content: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT },
+          ...toOpenAIMessages(messages)
+        ],
+        ...withTemperature(typeof temperature === 'function' ? temperature({ model, base }) : temperature),
+        // JSON mode is not sent alongside tools: several gateways (OpenCode Go's DeepSeek,
+        // some OpenRouter upstreams) stop emitting tool_calls when response_format is set,
+        // and the system prompt already asks for the JSON answer; the validator is the gate
+        // either way. The final answer turn (tools spent or none offered) still gets the schema.
+        ...(offered ? {} : {
+          response_format: schema
+            ? { type: 'json_schema', json_schema: { name: 'coach_answer', schema } }
+            : { type: 'json_object' }
+        }),
+        [typeof maxTokensField === 'function' ? maxTokensField({ model, base }) : maxTokensField]: maxTokens,
+        ...(offered
+          ? { tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) }
+          : {})
+      };
+    },
     read: readChatMessage
   } : null;
   const spec = {
