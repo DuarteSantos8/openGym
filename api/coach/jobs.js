@@ -20,6 +20,7 @@ import * as cfgStore from './config.js';
 import { adapterFor } from './adapters/index.js';
 import * as payloadLib from './core/payload.js';
 import { runPipeline } from './core/pipeline.js';
+import { jobMaxOutputTokens } from './core/context-window.js';
 import { extractJSON } from './core/parse.js';
 import { userMessageFor } from './core/failure.js';
 import { hashPlan } from './core/plan-hash.js';
@@ -494,8 +495,12 @@ async function execute(job) {
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
 
+    const model = cfgStore.modelFor(cfg);
+    // The output ceiling: the admin's value (0 = auto), capped by the model's own output limit
+    // (provider listing or models.dev) and by half its window.
+    const maxTokens = jobMaxOutputTokens({ id: adapter.id || cfg.provider, cfg, model, configured: cfg.maxOutputTokens || 0 });
     const attempt = await runPipeline({
-      adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      adapter, cfg, kind: job.kind, payload, model, timeoutMs: TIMEOUT_MS,
       // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
       // history for its messages (core/agent.js). The other kinds ignore both.
       state: S,
@@ -513,7 +518,7 @@ async function execute(job) {
       onCompacted,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
-      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens, ...(useWeb ? { web: true } : {}) }
     });
     if (!attempt.ok) {
       // Cancelled by a forget, not failed by the provider: the log must not blame the job budget.

@@ -16,7 +16,7 @@ import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.js';
 import { DATA_CATEGORIES } from './core/payload.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
 import { refreshModelsCatalog } from './models-catalog.js';
-import { filterToolCallModels } from './core/context-window.js';
+import { filterToolCallModels, catalogModelOutput } from './core/context-window.js';
 import * as sessionStore from './sessions.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
@@ -363,6 +363,9 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         caps: cfg.caps,
         maxMessageLen: cfg.maxMessageLen,
         maxOutputTokens: cfg.maxOutputTokens,
+        // The chosen model's own output limit from models.dev (or null): the admin card shows it
+        // as the hint for what "auto" (0) and the ceiling mean.
+        modelOutputTokens: catalogModelOutput(cfg.provider, cfgStore.modelFor(cfg)) || null,
         community: !!cfg.community,
         web: !!cfg.web, routinesUrl: cfg.routinesUrl || null,
         runtime: { ok: !!check.ok, version: check.version || null, error: check.error || null, needsKey: !!check.needsKey },
@@ -453,9 +456,12 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         );
       }
       if (body.maxOutputTokens !== undefined) {
-        patch.maxOutputTokens = Math.max(
+        // 0 = auto: the model's own output limit from models.dev (capped at 32k), the adapter's
+        // 16k when the model is unknown. Anything else is clamped to [floor, ceiling].
+        const wanted = +body.maxOutputTokens;
+        patch.maxOutputTokens = wanted === 0 ? 0 : Math.max(
           cfgStore.MAX_OUTPUT_TOKENS_FLOOR,
-          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, +body.maxOutputTokens || current.maxOutputTokens)
+          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, wanted || current.maxOutputTokens)
         );
       }
       const hostOf = cfg => { try { return new URL(baseUrlFor(target, cfg) || '').host; } catch { return ''; } };

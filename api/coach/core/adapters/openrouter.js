@@ -26,7 +26,9 @@ openrouterSpec.readPrices = data => {
 openrouterSpec.readLimits = data => {
   const out = {};
   for (const m of (data && data.data) || []) {
-    if (m && typeof m.id === 'string') out[m.id] = { context: Number(m.context_length) || 0 };
+    if (!m || typeof m.id !== 'string') continue;
+    const maxOut = Number(m.top_provider && m.top_provider.max_completion_tokens);
+    out[m.id] = { context: Number(m.context_length) || 0, ...(maxOut > 0 ? { output: maxOut } : {}) };
   }
   return out;
 };

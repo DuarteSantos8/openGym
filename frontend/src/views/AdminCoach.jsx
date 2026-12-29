@@ -364,10 +364,11 @@ export default function AdminCoach() {
           <div className="adm-kv"><span className="k">{adminT('Max message length')}</span>
             <span className="v"><input className="num" type="number" min="200" max="4000" defaultValue={d.maxMessageLen} disabled={busy}
               onBlur={e => +e.target.value !== d.maxMessageLen && patch({ maxMessageLen: +e.target.value })} /></span></div>
-          <div className="adm-hint" style={{ marginTop: 10 }}>{adminT('The ceiling on a single provider answer. Reasoning models — DeepSeek-style endpoints, or a "thinking" Gemini/OpenAI model — count their hidden reasoning against it, so a plan can fail with "the answer was cut off at the output limit" even though the plan itself is short. Raise it if that happens; keep it within the model’s own output limit.')}</div>
+          <div className="adm-hint" style={{ marginTop: 10 }}>{adminT('The ceiling on a single provider answer. 0 = auto: the model’s own output limit from models.dev (capped at 32000, and at half its context window), or 16000 when the model is unknown. Reasoning models — DeepSeek-style endpoints, or a "thinking" Gemini/OpenAI model — count their hidden reasoning against it, so a plan can fail with "the answer was cut off at the output limit" even though the plan itself is short. Set a number to cap it yourself.')}</div>
           <div className="adm-kv"><span className="k">{adminT('Max output tokens')}</span>
-            <span className="v"><input className="num" type="number" min="1024" max="65536" defaultValue={d.maxOutputTokens} disabled={busy}
-              onBlur={e => +e.target.value !== d.maxOutputTokens && patch({ maxOutputTokens: +e.target.value })} /></span></div>
+            <span className="v"><input className="num" type="number" min="0" max="65536" defaultValue={d.maxOutputTokens} disabled={busy}
+              onBlur={e => +e.target.value !== d.maxOutputTokens && patch({ maxOutputTokens: +e.target.value })} />
+              {!!d.modelOutputTokens && <span className="dim small" style={{ marginLeft: 8 }}>{adminT('model: {0}', d.modelOutputTokens)}</span>}</span></div>
 
           <div className="adm-group-t" style={{ marginTop: 14 }}>{adminT('Compare with others')}</div>
           <div className="row between" style={{ gap: 12, alignItems: 'flex-start' }}>

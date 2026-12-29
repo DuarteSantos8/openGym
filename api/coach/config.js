@@ -141,12 +141,12 @@ const DEFAULTS = {
   // payload.js's own MAX_NOTE_CHARS ceiling has to stay at or above the latter, or a raised
   // limit here would still get clipped back down at build().
   maxMessageLen: 1000,
-  // The ceiling on one provider answer. A reasoning model — a DeepSeek V3/R1-class endpoint, or
-  // a "thinking" Gemini/OpenAI model — counts its hidden reasoning against this, so a plan can be
-  // cut off at the old 16000 constant even though the plan itself is short (one report spent
-  // ~12k of the 16k thinking). The admin route clamps a write to [floor, ceiling]; the adapter's
-  // own MAX_OUTPUT_TOKENS is the fallback for callers that configure nothing (the phone, warmup).
-  maxOutputTokens: MAX_OUTPUT_TOKENS,
+  // The ceiling on one provider answer. 0 = auto: the model's own output limit from models.dev
+  // (limit.output, capped at 32k and half the context window), or the adapter's 16000 when the
+  // model is unknown. A reasoning model counts its hidden reasoning against this, so a fixed
+  // 16000 cut plans off (one report spent ~12k of the 16k thinking). An admin can still set a
+  // number to cap it; the route clamps a write to [floor, ceiling].
+  maxOutputTokens: 0,
   log: []
 };
 export const MAX_MESSAGE_LEN_FLOOR = 200;

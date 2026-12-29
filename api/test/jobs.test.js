@@ -617,7 +617,7 @@ test('a job sends the admin\'s configured output cap, so a reasoning model is no
     assert.equal(seen[0].max_tokens, 48000, 'the configured ceiling rode on the request');
   } finally {
     forcePrivilegeVerdict({ ok: true, dropped: false, why: 'pinned by the test suite' });
-    cfg.save({ provider: 'fixture', maxOutputTokens: 16000 });
+    cfg.save({ provider: 'fixture', maxOutputTokens: 0 });
     server.close();
   }
 });

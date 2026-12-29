@@ -379,7 +379,7 @@ test('an admin can raise the Coach output cap for a reasoning model, clamped to 
   const { call } = harness();
 
   // The old hard-coded constant, for an instance that has never touched the setting.
-  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 16000);
+  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 0, '0 = auto: the model\'s own output limit');
 
   const set = await call('POST /api/admin/coach/config', { maxOutputTokens: 48000 });
   assert.equal(set.status, 200);
@@ -391,6 +391,8 @@ test('an admin can raise the Coach output cap for a reasoning model, clamped to 
   assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 65536, 'ceiling');
   await call('POST /api/admin/coach/config', { maxOutputTokens: 1 });
   assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 1024, 'floor');
+  await call('POST /api/admin/coach/config', { maxOutputTokens: 0 });
+  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 0, 'zero returns to auto');
 });
 
 /* ---------- compatible extra headers (issue #385) ---------- */

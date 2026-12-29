@@ -239,12 +239,14 @@ that way:
 #### When a plan comes back cut off
 
 Every answer has a ceiling on how much the provider may write, set on **Settings → Admin
-dashboard → AI Coach → Advanced → Max output tokens** (16000 by default). A reasoning model — a
-DeepSeek V3/R1-class endpoint, or a "thinking" Gemini or OpenAI model — counts its hidden
-reasoning against that same ceiling, so a `create` or `refine` can be cut off even though the
-plan itself is short. If a job fails with *"the answer was cut off at the output limit"*, raise
-it; keep it within the model's own output limit (65536 on most current hosted models, lower on a
-small local one).
+dashboard → AI Coach → Advanced → Max output tokens**. It defaults to **0 = auto**: the
+model's own output limit from models.dev (`limit.output`, or the provider's model listing),
+capped at 32000 and at half the model's context window, or 16000 when the model is unknown. A
+reasoning model — a DeepSeek V3/R1-class endpoint, or a "thinking" Gemini or OpenAI model —
+counts its hidden reasoning against that same ceiling, so a `create` or `refine` can be cut off
+even though the plan itself is short. If a job still fails with *"the answer was cut off at the
+output limit"*, set a number (clamped to 1024–65536; it is also capped by the model's own output
+limit so the provider never gets a 400 for asking for more than the model allows).
 
 ### With a runtime in the container (Claude Agent SDK, Codex CLI)
 

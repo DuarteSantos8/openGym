@@ -71,7 +71,9 @@ export const anthropicSpec = {
     const out = {};
     for (const m of data.data || []) {
       const context = Number(m && (m.max_input_tokens ?? m.context_window));
-      if (m && typeof m.id === 'string' && Number.isFinite(context) && context > 0) out[m.id] = { context };
+      if (!m || typeof m.id !== 'string' || !Number.isFinite(context) || context <= 0) continue;
+      const output = Number(m.max_tokens ?? m.max_output_tokens);
+      out[m.id] = { context, ...(Number.isFinite(output) && output > 0 ? { output } : {}) };
     }
     return out;
   }

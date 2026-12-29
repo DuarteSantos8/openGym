@@ -387,7 +387,10 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     expect(sent.messages[0].content).toContain('# Task: adapt the workout in progress')
     expect(sent.messages[1].content).toContain('"focus":{"entry":0')
     expect(sent.messages[1].content).toContain('"userNote":"10 min left"')
-    expect(sent.response_format?.json_schema?.schema?.properties?.changes).toBeTruthy()
+    // The tool-offering turn carries no response_format (some gateways drop tool_calls when JSON
+    // mode is set alongside tools); the schema still rides on the final answer turn.
+    expect(sent.tools?.length).toBeGreaterThan(0)
+    expect(sent.response_format).toBeUndefined()
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()

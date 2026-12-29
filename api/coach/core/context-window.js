@@ -118,6 +118,12 @@ export function catalogModelLimit(provider, model) {
   return catalogEntry(provider, model, m => m.context > 0);
 }
 
+/** The model's own output ceiling from models.dev (`limit.output`), or null when unknown. */
+export function catalogModelOutput(provider, model) {
+  const entry = catalogEntry(provider, model, m => m.output > 0);
+  return entry ? entry.output : null;
+}
+
 /**
  * Whether models.dev says this model speaks native tool calling: true, false, or null when the
  * catalog does not know the model. Only `false` is acted on (the model picker drops it); an
@@ -164,6 +170,46 @@ export function conversationBudgetTokens({ contextTokens, maxOutputTokens = 0, f
   const fixed = Number.isFinite(fixedTokens) && fixedTokens > 0 ? fixedTokens : 0;
   const available = availableInputTokens({ contextTokens, maxOutputTokens }) - fixed;
   return Math.max(0, Math.min(MAX_CONVERSATION_TOKENS, available));
+}
+
+// The most output a model may be asked to write in one call when no ceiling is configured:
+// opencode's OUTPUT_TOKEN_MAX. A model's own limit.output can be larger (384k on some), and
+// reserving all of it would leave no room for the conversation; 32k is enough for a plan or an
+// answer, even one whose hidden reasoning is counted against it.
+export const OUTPUT_TOKEN_MAX = 32000;
+
+/**
+ * How many output tokens the one request may spend. An explicit admin ceiling wins, capped by
+ * the model's own output limit when the provider or models.dev knows it (asking for more than a
+ * model allows is a 400). With no ceiling configured (0) the model's own limit is used, capped
+ * at OUTPUT_TOKEN_MAX and at half the context window so a small model still keeps room for the
+ * conversation; an unknown model falls back to the adapter's 16000.
+ */
+export function resolveMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0 } = {}) {
+  const told = id ? modelLimits(id, cfg, model) : null;
+  const modelOut = (told && told.output > 0 ? told.output : 0) || (id ? catalogModelOutput(id, model) : 0) || 0;
+  if (configured > 0) return modelOut > 0 ? Math.min(configured, modelOut) : configured;
+  if (modelOut > 0) {
+    const ctx = contextTokens > 0 ? contextTokens : resolveContextTokens({ id, cfg, model });
+    return Math.max(1024, Math.min(modelOut, OUTPUT_TOKEN_MAX, Math.floor(ctx / 2)));
+  }
+  return MAX_OUTPUT_TOKENS;
+}
+
+/**
+ * The output reservation the adapter actually gets for this job: the resolved ceiling above,
+ * never more than half the window (a model whose `limit.output` equals its `limit.context`
+ * would otherwise reserve the whole window and leave no room for the prompt).
+ */
+export function jobMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0 } = {}) {
+  // A known window (provider listing, models.dev, static family) bounds the output to half of
+  // it; the conservative 32k default does not — an admin who set 48000 on a local endpoint must
+  // not be silently clamped to 16000 just because no window was reported.
+  const told = id ? modelLimits(id, cfg, model) : null;
+  const known = contextTokens > 0 ? contextTokens
+    : ((told && told.context > 0 ? told.context : 0) || catalogModelLimit(id, model)?.context || staticContextTokens(model) || 0);
+  const picked = resolveMaxOutputTokens({ id, cfg, model, configured, contextTokens: known || 0 });
+  return known > 0 ? Math.max(1024, Math.min(picked, Math.floor(known / 2))) : picked;
 }
 
 // Tool-call message wrapping (role, call id, name, JSON framing) for five rounds of six calls.

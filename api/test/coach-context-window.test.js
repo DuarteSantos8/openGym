@@ -8,8 +8,8 @@ import { tempData } from './helpers.mjs';
 tempData();
 const {
   estimateTokens, staticContextTokens, resolveContextTokens, conversationBudgetTokens,
-  availableInputTokens, toolOutputTokenBudget,
-  DEFAULT_CONTEXT_TOKENS, MAX_CONVERSATION_TOKENS, SAFETY_RATIO, setModelCatalog, catalogModelLimit
+  availableInputTokens, toolOutputTokenBudget, resolveMaxOutputTokens, jobMaxOutputTokens, catalogModelOutput,
+  DEFAULT_CONTEXT_TOKENS, MAX_CONVERSATION_TOKENS, SAFETY_RATIO, setModelCatalog, catalogModelLimit, OUTPUT_TOKEN_MAX
 } = await import('../coach/core/context-window.js');
 const { MAX_OUTPUT_TOKENS } = await import('../coach/core/adapters/http.js');
 const gemini = (await import('../coach/core/adapters/gemini.js')).default;
@@ -101,4 +101,25 @@ test('the models.dev catalog answers before the static table, and a provider mod
   assert.equal(resolveContextTokens({ id: 'openai', cfg: {}, model: 'gpt-5' }), 400000);
   setModelCatalog(null);
   assert.equal(catalogModelLimit('google', 'gemini-cat'), null);
+});
+
+
+test('resolveMaxOutputTokens: 0 = auto from the model (models.dev / model list), explicit capped by model + half window', () => {
+  setModelCatalog({
+    openrouter: { 'acme/small': { context: 8000, output: 4000 } },
+    openai: { 'gpt-big': { context: 1000000, output: 384000 }, 'gpt-mid': { context: 128000, output: 128000 } }
+  });
+  // Auto: the model's own output limit, capped at 32k and half the context window.
+  assert.equal(resolveMaxOutputTokens({ id: 'openrouter', cfg: {}, model: 'acme/small', configured: 0 }), 4000);
+  assert.equal(resolveMaxOutputTokens({ id: 'openai', cfg: {}, model: 'gpt-big', configured: 0 }), OUTPUT_TOKEN_MAX);
+  // limit.output == limit.context: the 32k cap still keeps room for the prompt.
+  assert.equal(jobMaxOutputTokens({ id: 'openai', cfg: {}, model: 'gpt-mid', configured: 0 }), OUTPUT_TOKEN_MAX);
+  // An explicit admin ceiling wins, but never above the model's own limit; unknown models keep it as is.
+  assert.equal(resolveMaxOutputTokens({ id: 'openrouter', cfg: {}, model: 'acme/small', configured: 48000 }), 4000);
+  assert.equal(resolveMaxOutputTokens({ id: 'openai', cfg: {}, model: 'gpt-big', configured: 48000 }), 48000);
+  assert.equal(resolveMaxOutputTokens({ id: 'openai', cfg: {}, model: 'mystery', configured: 48000 }), 48000);
+  // 0 with no catalog entry and no static output limit: the adapter default 16000.
+  setModelCatalog(null);
+  assert.equal(resolveMaxOutputTokens({ id: 'openai', cfg: {}, model: 'mystery', configured: 0 }), MAX_OUTPUT_TOKENS);
+  assert.equal(catalogModelOutput('openai', 'gpt-big'), null);
 });

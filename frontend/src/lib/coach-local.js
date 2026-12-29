@@ -34,6 +34,7 @@ import { getApiKey } from './coach-secrets.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'
 import * as localSession from './coach-local-session.js'
 import { planHash } from './coach.js'
+import { jobMaxOutputTokens } from '../../../api/coach/core/context-window.js'
 import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
 
@@ -210,6 +211,13 @@ export async function localModels(settings, key) {
 }
 
 const hostOf = url => { try { return new URL(url).host } catch { return url || '' } }
+// The output ceiling: the device dial (0 = auto) capped by the model's own limit from the
+// provider listing / models.dev, and by half its context window.
+const maxTokensFor = (d, model) => {
+  try {
+    return jobMaxOutputTokens({ id: d.provider, cfg: cfgOf(d), model, configured: coachLimits(d).maxOutputTokens || 0 })
+  } catch { return 16000 }
+}
 
 /* ---------- the app going to the background (#1290) ----------
    The request runs inside the app, and Android and iOS cut its socket a little after the app
@@ -308,7 +316,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     priorSummary,
     onTranscript,
     onCompacted,
-    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: maxTokensFor(d, model), ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()
   if (seq !== forgetSeq) return
