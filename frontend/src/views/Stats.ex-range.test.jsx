@@ -62,6 +62,26 @@ describe('Stats: exercise progress date range', () => {
     expect(card.textContent).toContain('Best: 100 kg')
   })
 
+  const over = id => (ago, m, w) => ({ ...session(ago, 0), entries: [{ id, target: { id, mode: 'distance' }, sets: [{ m, w, done: true }] }] })
+  const sprint = over('5216'), carry = over('2133')
+  it('charts a sprint in metres', () => {
+    mount([sprint(20, 40, 0), sprint(10, 60, 0), sprint(3, 50, 0)])
+    expect(exChart().points.map(p => p.y)).toEqual([40, 60, 50])
+    expect(exChart().unit).toBe('m')
+    expect(exCard().textContent).toContain('Best: 60 m')
+  })
+  it('keeps charting the weight of a loaded carry', () => {
+    mount([carry(20, 40, 20), carry(10, 40, 30), carry(3, 40, 40)])
+    expect(exChart().points.map(p => p.y)).toEqual([20, 30, 40])
+    expect(exCard().textContent).toContain('Best: 40 kg')
+  })
+  it('sees the load of a carry in a workout that also logged the exercise in reps', () => {
+    const mixed = carry(20, 40, 30)
+    mixed.entries.push({ id: '2133', target: { id: '2133', mode: 'reps' }, sets: [{ w: 0, r: 10, done: true }] })
+    mount([mixed, carry(10, 40, 0), carry(3, 50, 0)])
+    expect(exCard().textContent).not.toContain('Best: 50 m')
+  })
+
   it('applies to the other chart modes too', () => {
     mount([session(400, 100), session(200, 90), session(60, 70), session(10, 75), session(3, 80)])
     const card = exCard()
