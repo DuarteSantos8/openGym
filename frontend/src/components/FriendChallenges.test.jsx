@@ -7,13 +7,17 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
   toasts: [],
+  sheets: [],
   createFriendChallenge: vi.fn(),
   answerFriendChallenge: vi.fn(),
   cancelFriendChallenge: vi.fn(),
 }))
 
 vi.mock('../store/useUI.js', () => {
-  const ui = { toast: msg => mocks.toasts.push(msg) }
+  const ui = {
+    toast: msg => mocks.toasts.push(msg),
+    openSheet: fn => mocks.sheets.push(fn),
+  }
   const useUI = sel => (sel ? sel(ui) : ui)
   useUI.getState = () => ui
   return { useUI }
@@ -29,10 +33,15 @@ vi.mock('../lib/friends-api.ts', async orig => {
 })
 
 import FriendChallenges, { NewChallengeSheet } from './FriendChallenges.jsx'
+import { bindUI } from './ui.jsx'
+import { useUI } from '../store/useUI.js'
+
+bindUI(useUI)
 
 let host, root
 beforeEach(() => {
   mocks.toasts = []
+  mocks.sheets = []
   vi.clearAllMocks()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -93,5 +102,41 @@ describe('FriendChallenges', () => {
     expect(mocks.createFriendChallenge).toHaveBeenCalledWith(expect.objectContaining({ friendId: 'u2', metric: 'sessions' }))
     expect(close).toHaveBeenCalled()
     expect(done).toHaveBeenCalled()
+  })
+
+  it('shows Ended badge for ended challenges and disables e1rm submit without commonLifts', async () => {
+    await act(async () => {
+      root.render(
+        <FriendChallenges
+          challenges={[{
+            id: 'ch3', peer: { id: 'u2', name: 'Max' }, isSender: true,
+            metric: 'sessions', exId: null, title: 'Old Duel',
+            startDate: '2026-12-01', endDate: '2026-12-07',
+            status: 'ended', myScore: 2, peerScore: 2, unit: '', finished: true, leader: null, customEx: [],
+          }]}
+        />
+      )
+    })
+    expect(host.textContent).toContain('Ended')
+
+    await act(async () => {
+      root.render(<NewChallengeSheet friend={{ id: 'u2', name: 'Max' }} commonLifts={[]} close={vi.fn()} done={vi.fn()} />)
+    })
+    const goalRow = [...host.querySelectorAll('button, .lrow')].find(el => el.textContent.includes('Goal'))
+    expect(goalRow).toBeTruthy()
+    await act(async () => { goalRow.click() })
+    expect(mocks.sheets.length).toBeGreaterThan(0)
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    const r2 = createRoot(box)
+    await act(async () => { r2.render(mocks.sheets.at(-1)(() => {})) })
+    const e1rmBtn = [...box.querySelectorAll('button')].find(b => b.textContent.includes('Best estimated 1RM'))
+    expect(e1rmBtn).toBeTruthy()
+    await act(async () => { e1rmBtn.click() })
+    act(() => r2.unmount())
+    box.remove()
+    const sendBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Send challenge')
+    expect(sendBtn.disabled).toBe(true)
+    expect(host.textContent).toContain('No shared exercises logged in the last 6 months yet.')
   })
 })

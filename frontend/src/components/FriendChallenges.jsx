@@ -28,10 +28,12 @@ function scoreUnit(ch) {
 export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], close, done }) {
   const toast = useUI(s => s.toast)
   const [metric, setMetric] = useState('sessions')
-  const [exId, setExId] = useState(commonLifts[0]?.id || '0025')
+  const [exId, setExId] = useState(commonLifts[0]?.id || '')
   const [days, setDays] = useState(7)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
+  const canE1rm = commonLifts.length > 0
+  const activeExId = canE1rm ? (commonLifts.some(l => l.id === exId) ? exId : commonLifts[0].id) : ''
 
   const submit = () => {
     setBusy(true)
@@ -40,7 +42,7 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
     createFriendChallenge({
       friendId: friend.id,
       metric,
-      exId: metric === 'e1rm' ? exId : null,
+      exId: metric === 'e1rm' ? activeExId : null,
       title: title.trim() || undefined,
       startDate,
       endDate,
@@ -51,7 +53,7 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
 
   return <>
     <h3>{t('Challenge {0}', friend.name)}</h3>
-    <Section>
+    <Section footer={metric === 'e1rm' && !canE1rm ? t('No shared exercises logged in the last 6 months yet.') : null}>
       <SelectRow
         title={t('Goal')}
         value={metric}
@@ -62,10 +64,10 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
           { value: 'e1rm', label: t('Best estimated 1RM') },
         ]}
       />
-      {metric === 'e1rm' && commonLifts.length > 0 && (
+      {metric === 'e1rm' && canE1rm && (
         <SelectRow
           title={t('Exercise')}
-          value={exId}
+          value={activeExId}
           onChange={setExId}
           options={commonLifts.map(l => ({ value: l.id, label: exName(l.id, customEx) }))}
         />
@@ -89,7 +91,7 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
         aria-label={t('Challenge title')}
       />
     </div>
-    <Button variant="primary" disabled={busy || (metric === 'e1rm' && !exId)} onClick={submit}>{t('Send challenge')}</Button>
+    <Button variant="primary" disabled={busy || (metric === 'e1rm' && !activeExId)} onClick={submit}>{t('Send challenge')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close} disabled={busy}>{t('Cancel')}</Button>
   </>
@@ -97,23 +99,33 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
 
 export default function FriendChallenges({ challenges = [], onChanged, title = null }) {
   const toast = useUI(s => s.toast)
+  const [busyId, setBusyId] = useState(null)
   if (!challenges.length) return null
 
-  const answer = (ch, accept) =>
+  const answer = (ch, accept) => {
+    if (busyId) return
+    setBusyId(ch.id)
     answerFriendChallenge(ch.id, accept)
       .then(() => { toast(accept ? t('Challenge accepted') : t('Challenge declined')); onChanged?.() })
       .catch(e => toast(friendError(e)))
+      .finally(() => setBusyId(null))
+  }
 
-  const cancel = ch =>
+  const cancel = ch => {
+    if (busyId) return
+    setBusyId(ch.id)
     cancelFriendChallenge(ch.id)
       .then(() => { toast(t('Challenge ended')); onChanged?.() })
       .catch(e => toast(friendError(e)))
+      .finally(() => setBusyId(null))
+  }
 
   return <Section title={title || t('Challenges')}>
     {challenges.map(ch => {
       const unit = scoreUnit(ch)
       const label = ch.title || metricLabel(ch)
       const range = `${fmtDate(ch.startDate, true)} – ${fmtDate(ch.endDate, true)}`
+      const busy = busyId === ch.id
       return <div key={ch.id} className="fr-ch">
         <div className="fr-ch-h">
           <span className="fr-ch-t">{label}</span>
@@ -123,21 +135,24 @@ export default function FriendChallenges({ challenges = [], onChanged, title = n
           <div className="fr-ch-a">
             {ch.isSender ? <>
               <span className="muted small">{t('Waiting for an answer')}</span>
-              <Button size="xs" variant="plain" className="dim" onClick={() => cancel(ch)}>{t('Cancel')}</Button>
+              <Button size="xs" variant="plain" className="dim" disabled={busy} onClick={() => cancel(ch)}>{t('Cancel')}</Button>
             </> : <>
-              <Button size="xs" variant="tinted" onClick={() => answer(ch, true)}>{t('Accept')}</Button>
-              <Button size="xs" variant="plain" className="dim" onClick={() => answer(ch, false)}>{t('Decline')}</Button>
+              <Button size="xs" variant="tinted" disabled={busy} onClick={() => answer(ch, true)}>{t('Accept')}</Button>
+              <Button size="xs" variant="plain" className="dim" disabled={busy} onClick={() => answer(ch, false)}>{t('Decline')}</Button>
             </>}
           </div>
         ) : (
           <div className="fr-ch-score">
             <span className={ch.leader === 'me' ? 'win' : ''}>{t('You')}: {fmtNum(ch.myScore)}{unit}</span>
             <span className={ch.leader === 'peer' ? 'win' : ''}>{ch.peer.name}: {fmtNum(ch.peerScore)}{unit}</span>
+            {ch.status === 'ended' && (
+              <span className="tr-pill info">{t('Ended')}</span>
+            )}
             {ch.finished && ch.status !== 'ended' && (
               <span className="tr-pill good">{ch.leader === 'me' ? t('You won') : ch.leader === 'peer' ? t('{0} won', ch.peer.name) : t('Tie')}</span>
             )}
             {(ch.status === 'active' && !ch.finished) && (
-              <Button size="xs" variant="plain" className="dim" onClick={() => cancel(ch)}>{t('End')}</Button>
+              <Button size="xs" variant="plain" className="dim" disabled={busy} onClick={() => cancel(ch)}>{t('End')}</Button>
             )}
           </div>
         )}

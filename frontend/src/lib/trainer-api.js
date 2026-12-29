@@ -86,7 +86,7 @@ export function sortMembers(list, sort = 'attention', query = '', filter = 'all'
 }
 
 /** One flag as a short pill: { kind, text, tone }. */
-export function flagText(f, exNames) {
+export function flagText(f, exNames, unit = 'kg') {
   switch (f.kind) {
     case 'missed': return { kind: f.kind, tone: 'warn', icon: 'calendar', text: t('Missed {0} planned', f.n) }
     case 'inactive': return { kind: f.kind, tone: 'warn', icon: 'moon', text: t('Quiet for {0} days', f.days) }
@@ -94,7 +94,7 @@ export function flagText(f, exNames) {
       const one = f.n === 1 && f.ex?.[0] ? exName(f.ex[0], exNames) : null
       return { kind: f.kind, tone: 'good', icon: 'trophy', text: one ? t('PR: {0}', one) : t('{0} new PRs', f.n) }
     }
-    case 'weight': return { kind: f.kind, tone: 'info', icon: 'scale', text: t('{0} kg in 2 weeks', (f.delta > 0 ? '+' : '') + f.delta) }
+    case 'weight': return { kind: f.kind, tone: 'info', icon: 'scale', text: unit === 'lb' ? t('{0} lb in 2 weeks', (f.delta > 0 ? '+' : '') + f.delta) : t('{0} kg in 2 weeks', (f.delta > 0 ? '+' : '') + f.delta) }
     case 'pending': return { kind: f.kind, tone: 'info', icon: 'envelope', text: t('{0} waiting for an answer', f.n) }
     default: return { kind: f.kind, tone: 'info', icon: 'info', text: f.kind }
   }

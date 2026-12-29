@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   answerFriendRequest: vi.fn(),
   discoverFriends: vi.fn(),
   getFriendChallenges: vi.fn(),
+  unblockFriend: vi.fn(),
+  revokeFriendCode: vi.fn(),
   webScanner: vi.fn(),
   scanCode: vi.fn(),
 }))
@@ -62,6 +64,8 @@ vi.mock('../lib/friends-api.ts', async orig => {
     answerFriendRequest: (...a) => mocks.answerFriendRequest(...a),
     discoverFriends: (...a) => mocks.discoverFriends(...a),
     getFriendChallenges: (...a) => mocks.getFriendChallenges(...a),
+    unblockFriend: (...a) => mocks.unblockFriend(...a),
+    revokeFriendCode: (...a) => mocks.revokeFriendCode(...a),
   }
 })
 
@@ -183,6 +187,76 @@ describe('Friends view', () => {
     await act(async () => { scanBtn.click() })
     const s = await renderLastSheet()
     expect(s.box.querySelector('[data-testid="mock-cam-found"]')).toBeTruthy()
+    s.unmount()
+  })
+
+  it('filters discoverable friends when typing and clearing SearchField', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.getFriends.mockResolvedValue({ enabled: true, discoverable: false, defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: CONSENT, friends: [], incoming: [], outgoing: [], blocks: [], codes: [], today: '2026-12-29' })
+      mocks.discoverFriends.mockResolvedValue({ users: [{ id: 'u_dav', name: 'David' }] })
+      await mountAt()
+      const searchBtn = [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Find')
+      await act(async () => { searchBtn.click() })
+      const s = await renderLastSheet()
+      const input = s.box.querySelector('input')
+      expect(input).toBeTruthy()
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      await act(async () => {
+        setter.call(input, 'Dav')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(input.value).toBe('Dav')
+      await act(async () => { vi.advanceTimersByTime(200) })
+      expect(mocks.discoverFriends).toHaveBeenCalledWith('Dav')
+      const clearBtn = s.box.querySelector('button[aria-label="Clear"]')
+      expect(clearBtn).toBeTruthy()
+      await act(async () => { clearBtn.click() })
+      expect(input.value).toBe('')
+      await act(async () => { vi.advanceTimersByTime(200) })
+      expect(mocks.discoverFriends).toHaveBeenCalledWith('')
+      s.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('mints only one invite code in StrictMode and updates settings sheet immediately on unblock/revoke', async () => {
+    mocks.unblockFriend.mockResolvedValue({ ok: true })
+    mocks.revokeFriendCode.mockResolvedValue({ ok: true })
+    mocks.getFriends.mockResolvedValue({
+      enabled: true, discoverable: false, notifications: true,
+      defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+      consent: CONSENT, friends: [], incoming: [], outgoing: [],
+      blocks: [{ user: { id: 'u_blk', name: 'Blocked' }, at: Date.now() }],
+      codes: [{ id: 'fk_1', uses: 0, maxUses: 1, expires: Date.now() + 86400000 }],
+      today: '2026-12-29',
+    })
+    await mountAt()
+    const myQrBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('My QR'))
+    await act(async () => { myQrBtn.click() })
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    const rStrict = createRoot(box)
+    await act(async () => { rStrict.render(<React.StrictMode>{mocks.sheets.at(-1)(() => {})}</React.StrictMode>) })
+    expect(mocks.makeFriendCode).toHaveBeenCalledTimes(1)
+    act(() => rStrict.unmount())
+    box.remove()
+
+    const gearBtn = host.querySelector('button[aria-label="Friends settings"]')
+    await act(async () => { gearBtn.click() })
+    const s = await renderLastSheet()
+    const unblockBtn = [...s.box.querySelectorAll('button')].find(b => b.textContent === 'Unblock')
+    expect(unblockBtn).toBeTruthy()
+    await act(async () => { unblockBtn.click() })
+    expect(s.box.textContent).not.toContain('Blocked')
+
+    const revokeBtn = [...s.box.querySelectorAll('button')].find(b => b.textContent === 'Revoke')
+    expect(revokeBtn).toBeTruthy()
+    await act(async () => { revokeBtn.click() })
+    expect(s.box.textContent).not.toContain('Active invite codes')
+    expect(mocks.toasts).toContain('Invite code revoked')
     s.unmount()
   })
 })

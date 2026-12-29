@@ -156,8 +156,8 @@ export const SEARCH = [
   ...MODULES.map(m => ({ page: 'modules', title: m.title, icon: m.icon, tint: m.tint,
     // Community is a row only where the server has a library (views/Modules.jsx).
     ...(m.id === 'community' ? { when: c => !!c.library } : {}),
-    // Friends is a row only where the server runs FRIENDS=on (views/Modules.jsx).
-    ...(m.id === 'friends' ? { when: c => !!c.friends } : {}),
+    // Friends is a row only where the server runs FRIENDS=on for a signed-in non-guest user (views/Modules.jsx).
+    ...(m.id === 'friends' ? { when: c => !!c.friends && !!c.user && !c.demo } : {}),
     // Not built into openGym Offline at all (lib/build-caps.js).
     ...(OFFLINE_OFF_MODULES.includes(m.id) ? { net: true } : {}),
     get kw() { return MODULE_KW[m.id] + (m.id === 'seasonal' ? ' ' + seasonKw() : '') + ' module turn on off hide' } })),

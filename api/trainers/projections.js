@@ -154,7 +154,20 @@ function cleanRoutine(r) {
   return o;
 }
 // A custom exercise's name and muscles, never its photo or video.
-const cleanCustom = c => ({ id: c.id, name: str(c.name, 80), ...(Array.isArray(c.muscles) ? { muscles: c.muscles.slice(0, 12) } : {}), ...(c.equip ? { equip: c.equip } : {}) });
+const cleanCustom = c => {
+  const label = str(c.name || c.n, 80);
+  return {
+    id: c.id,
+    name: label,
+    ...(c.n ? { n: str(c.n, 80) } : {}),
+    ...(c.bp ? { bp: str(c.bp, 40) } : {}),
+    ...(c.m ? { m: str(c.m, 40) } : {}),
+    ...(c.eq !== undefined ? { eq: str(c.eq, 40) } : {}),
+    ...(Array.isArray(c.sm) ? { sm: c.sm.map(x => str(x, 40)).filter(Boolean).slice(0, 12) } : {}),
+    ...(Array.isArray(c.muscles) ? { muscles: c.muscles.slice(0, 12) } : {}),
+    ...(c.equip ? { equip: c.equip } : {}),
+  };
+};
 
 /** Names for the custom exercises a projection mentions, so the trainer sees words, not ids. */
 export function customNames(S, ids) {

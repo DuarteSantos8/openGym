@@ -160,7 +160,7 @@ describe('FriendDetail view', () => {
     const r2 = createRoot(box)
     await act(async () => { r2.render(mocks.sheets.at(-1)(() => {})) })
     await act(async () => { await Promise.resolve() })
-    const prevBtn = [...box.querySelectorAll('button')].find(b => b.textContent.includes('See what they see'))
+    const prevBtn = [...box.querySelectorAll('button')].find(b => b.textContent.includes('See what Max sees'))
     await act(async () => { prevBtn.click() })
     await act(async () => { await Promise.resolve() })
     expect(mocks.getFriendPreview).toHaveBeenCalledWith('fr1', expect.any(String))

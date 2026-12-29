@@ -61,14 +61,18 @@ function InviteFriendSheet({ close, onChanged }) {
   const toast = useUI(s => s.toast)
   const [made, setMade] = useState(null)
   const [busy, setBusy] = useState(false)
-  const create = () => {
+  const startedRef = useRef(false)
+  useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
+    let gone = false
     setBusy(true)
     makeFriendCode({ maxUses: 1, days: 7 })
-      .then(res => { setMade(res); onChanged?.() })
-      .catch(e => toast(friendError(e)))
-      .finally(() => setBusy(false))
-  }
-  useEffect(() => { create() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+      .then(res => { if (!gone) { setMade(res); onChanged?.() } })
+      .catch(e => { if (!gone) toast(friendError(e)) })
+      .finally(() => { if (!gone) setBusy(false) })
+    return () => { gone = true }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <h3>{t('My friend code')}</h3>
     <p className="intg-lead">{t('Your friend scans this QR code or opens the link to send you a request. You confirm before anything is shared.')}</p>
@@ -78,6 +82,21 @@ function InviteFriendSheet({ close, onChanged }) {
     </> : <p className="muted small">{busy ? t('Loading…') : ''}</p>}
     <Button onClick={close}>{t('Done')}</Button>
   </>
+}
+
+function ScanFriendSheet({ close, onCode, onImportError }) {
+  const handleFound = useCallback(res => {
+    close()
+    if (res?.value) onCode(res.value)
+  }, [close, onCode])
+  return <CameraScan
+    title={t('Scan friend QR code')}
+    importPhoto
+    alwaysAllowFile
+    onFound={handleFound}
+    onImportError={onImportError}
+    onCancel={close}
+  />
 }
 
 function RequestConsentSheet({ target, code, defaults, consent, lang, close, done }) {
@@ -132,8 +151,8 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     let gone = false
+    setLoading(true)
     const tm = setTimeout(() => {
-      setLoading(true)
       discoverFriends(q)
         .then(r => { if (!gone) setUsers(r.users || []) })
         .catch(e => { if (!gone) toast(friendError(e)) })
@@ -148,7 +167,7 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
   return <>
     <h3>{t('Find friends')}</h3>
     <p className="intg-lead">{t('Only people who turned on “Findable on this server” show up here.')}</p>
-    <SearchField value={q} onChange={setQ} placeholder={t('Search by name')} />
+    <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search by name')} />
     <div style={{ height: 10 }} />
     {loading && <p className="muted small">{t('Loading…')}</p>}
     {!loading && !users.length && <p className="muted small">{t('No one found.')}</p>}
@@ -166,18 +185,55 @@ function FriendsSettingsSheet({ data, close, reload }) {
   const [discoverable, setDiscoverable] = useState(!!data.discoverable)
   const [notifications, setNotifications] = useState(data.notifications !== false)
   const [defaults, setDefaults] = useState(data.defaults || FRIEND_DEFAULTS)
+  const [blocks, setBlocks] = useState(data.blocks || [])
+  const [codes, setCodes] = useState(data.codes || [])
   const [busy, setBusy] = useState(false)
-  const save = patch => {
+  const save = (patch, rollback) => {
     setBusy(true)
     saveFriendsSettings(patch)
       .then(() => { reload() })
+      .catch(e => { rollback?.(); toast(friendError(e)) })
+      .finally(() => setBusy(false))
+  }
+  const toggleDiscover = v => {
+    const prev = discoverable
+    setDiscoverable(v)
+    save({ discoverable: v }, () => setDiscoverable(prev))
+  }
+  const toggleNotify = v => {
+    const prev = notifications
+    setNotifications(v)
+    save({ notifications: v }, () => setNotifications(prev))
+  }
+  const changeDefaults = next => {
+    const prev = defaults
+    setDefaults(next)
+    save({ defaults: next }, () => setDefaults(prev))
+  }
+  const unblock = u => {
+    if (busy) return
+    setBusy(true)
+    unblockFriend(u.id)
+      .then(() => {
+        setBlocks(prev => prev.filter(b => b.user.id !== u.id))
+        toast(t('{0} unblocked', u.name))
+        reload()
+      })
       .catch(e => toast(friendError(e)))
       .finally(() => setBusy(false))
   }
-  const toggleDiscover = v => { setDiscoverable(v); save({ discoverable: v }) }
-  const toggleNotify = v => { setNotifications(v); save({ notifications: v }) }
-  const changeDefaults = next => { setDefaults(next); save({ defaults: next }) }
-  const unblock = u => unblockFriend(u.id).then(() => { toast(t('{0} unblocked', u.name)); reload() }).catch(e => toast(friendError(e)))
+  const revoke = c => {
+    if (busy) return
+    setBusy(true)
+    revokeFriendCode(c.id)
+      .then(() => {
+        setCodes(prev => prev.filter(x => x.id !== c.id))
+        toast(t('Invite code revoked'))
+        reload()
+      })
+      .catch(e => toast(friendError(e)))
+      .finally(() => setBusy(false))
+  }
   const turnOff = () => {
     confirmSheet({
       title: t('Turn off Friends?'),
@@ -185,9 +241,11 @@ function FriendsSettingsSheet({ data, close, reload }) {
       confirmText: t('Turn off'),
       danger: true,
       onConfirm: () => {
+        setBusy(true)
         saveFriendsSettings({ enabled: false })
           .then(() => { close(); toast(t('Friends turned off')); reload() })
           .catch(e => toast(friendError(e)))
+          .finally(() => setBusy(false))
       },
     })
   }
@@ -202,24 +260,24 @@ function FriendsSettingsSheet({ data, close, reload }) {
       </Row>
     </Section>
     <Section title={t('Default sharing for new friends')} footer={t('You can adjust this for each friend individually.')}>
-      <FriendScopeSwitches scopes={defaults} onChange={changeDefaults} />
+      <FriendScopeSwitches scopes={defaults} onChange={v => { if (!busy) changeDefaults(v) }} />
     </Section>
-    {(data.blocks || []).length > 0 && <Section title={t('Blocked')}>
-      {data.blocks.map(b => (
+    {blocks.length > 0 && <Section title={t('Blocked')}>
+      {blocks.map(b => (
         <Row key={b.user.id} title={b.user.name} subtitle={fmtDate(new Date(b.at).toISOString().slice(0, 10))}>
-          <Button size="xs" variant="tinted" onClick={() => unblock(b.user)}>{t('Unblock')}</Button>
+          <Button size="xs" variant="tinted" disabled={busy} onClick={() => unblock(b.user)}>{t('Unblock')}</Button>
         </Row>
       ))}
     </Section>}
-    {(data.codes || []).length > 0 && <Section title={t('Active invite codes')}>
-      {data.codes.map(c => (
+    {codes.length > 0 && <Section title={t('Active invite codes')}>
+      {codes.map(c => (
         <Row key={c.id} title={t('Valid until {0}', fmtDate(new Date(c.expires).toISOString().slice(0, 10)))}
           subtitle={t('{0} of {1} used', c.uses, c.maxUses)}>
-          <Button size="xs" variant="plain" className="tr-danger" onClick={() => revokeFriendCode(c.id).then(reload).catch(e => toast(friendError(e)))}>{t('Revoke')}</Button>
+          <Button size="xs" variant="plain" className="tr-danger" disabled={busy} onClick={() => revoke(c)}>{t('Revoke')}</Button>
         </Row>
       ))}
     </Section>}
-    <Button variant="plain" className="tr-danger" onClick={turnOff}>{t('Turn off Friends')}</Button>
+    <Button variant="plain" className="tr-danger" disabled={busy} onClick={turnOff}>{t('Turn off Friends')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close}>{t('Done')}</Button>
   </>
@@ -240,35 +298,43 @@ export default function Friends() {
   const [codeInput, setCodeInput] = useState('')
   const [optInDiscover, setOptInDiscover] = useState(false)
   const handledCodeRef = useRef(null)
+  const scanBusyRef = useRef(false)
+  const reqGenRef = useRef(0)
 
   const enabledOnServer = friendsOn(config, user)
   const today = data?.today || todayISO()
 
   const loadChallenges = useCallback(() => {
     if (!enabledOnServer) return
-    getFriendChallenges(todayISO()).then(r => setChallenges(r.challenges || [])).catch(() => {})
-  }, [enabledOnServer])
+    getFriendChallenges(todayISO()).then(r => setChallenges(r.challenges || [])).catch(e => toast(friendError(e)))
+  }, [enabledOnServer, toast])
 
   const load = useCallback(() => {
     if (!enabledOnServer) { setLoading(false); return }
+    const gen = ++reqGenRef.current
     setLoading(true)
     getFriends(todayISO())
       .then(res => {
+        if (gen !== reqGenRef.current) return
         setData(res)
         if (res?.enabled) loadChallenges()
         else setChallenges([])
       })
-      .catch(e => toast(friendError(e)))
-      .finally(() => setLoading(false))
+      .catch(e => { if (gen === reqGenRef.current) toast(friendError(e)) })
+      .finally(() => { if (gen === reqGenRef.current) setLoading(false) })
   }, [enabledOnServer, toast, loadChallenges])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    return () => { reqGenRef.current++ }
+  }, [load])
 
-  const openLookup = useCallback(raw => {
+  const openLookup = useCallback((raw, { clearInput = false, onSuccess = null } = {}) => {
     const code = extractFriendCode(raw)
-    if (!code) { toast(t('That does not look like a friend code.')); return }
-    lookupFriendCode(code)
+    if (!code) { toast(t('That does not look like a friend code.')); return Promise.resolve(false) }
+    return lookupFriendCode(code)
       .then(prev => {
+        onSuccess?.()
         openSheet(c => (
           <RequestConsentSheet
             target={prev.user}
@@ -277,11 +343,15 @@ export default function Friends() {
             consent={prev.consent}
             lang={lang}
             close={c}
-            done={load}
+            done={() => {
+              if (clearInput) setCodeInput('')
+              load()
+            }}
           />
         ))
+        return true
       })
-      .catch(e => toast(friendError(e)))
+      .catch(e => { toast(friendError(e)); return false })
   }, [data?.defaults, lang, load, openSheet, toast])
 
   // Handle QR deep link: /#/friends?code=FR-XXXXX-XXXXX
@@ -291,35 +361,42 @@ export default function Friends() {
     const raw = p.get('code')
     if (!raw || handledCodeRef.current === raw) return
     handledCodeRef.current = raw
-    nav('/friends', { replace: true })
-    openLookup(raw)
+    openLookup(raw, { onSuccess: () => nav('/friends', { replace: true }) }).then(ok => {
+      if (!ok) handledCodeRef.current = null
+    })
   }, [enabledOnServer, data?.enabled, loc.search, nav, openLookup])
 
   const startScan = async () => {
-    const useWeb = await webScanner()
-    if (!useWeb) {
-      try {
-        const res = await scanCode()
-        if (res?.value) openLookup(res.value)
-        return
-      } catch (e) {
-        if (e?.message !== MODULE_MISSING) {
-          toast(e?.message === 'permission-denied' ? t('Camera access is blocked. Allow it in your phone settings.') : t('Could not scan a QR code.'))
-          return
+    if (scanBusyRef.current) return
+    scanBusyRef.current = true
+    try {
+      const useWeb = await webScanner()
+      if (!useWeb) {
+        try {
+          const res = await scanCode()
+          if (res?.value) { openLookup(res.value); return }
+          if (res === 'unsupported') {
+            // Fall through to CameraScan
+          } else {
+            return
+          }
+        } catch (e) {
+          if (e?.message !== MODULE_MISSING) {
+            toast(e?.message === 'permission-denied' ? t('Camera access is blocked. Allow it in your phone settings.') : t('Could not scan a QR code.'))
+            return
+          }
         }
       }
-    }
-    openSheet(close => (
-      <>
-        <h3>{t('Scan friend QR code')}</h3>
-        <CameraScan
-          importPhoto
-          onFound={res => { close(); openLookup(res.value) }}
+      openSheet(close => (
+        <ScanFriendSheet
+          close={close}
+          onCode={val => openLookup(val)}
           onImportError={msg => toast(msg || t('No QR code found in that image.'))}
-          onCancel={close}
         />
-      </>
-    ))
+      ))
+    } finally {
+      scanBusyRef.current = false
+    }
   }
 
   const enableFriends = () => {
@@ -371,10 +448,14 @@ export default function Friends() {
           <TextField
             value={codeInput}
             onChange={e => setCodeInput(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && codeInput.trim()) openLookup(codeInput, { clearInput: true }) }}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             placeholder="FR-XXXXX-XXXXX"
             aria-label={t('Friend code')}
           />
-          <Button size="sm" variant="primary" disabled={!codeInput.trim()} onClick={() => openLookup(codeInput)}>{t('Check')}</Button>
+          <Button size="sm" variant="primary" disabled={!codeInput.trim()} onClick={() => openLookup(codeInput, { clearInput: true })}>{t('Check')}</Button>
         </div>
       </Section>
 
@@ -417,7 +498,7 @@ export default function Friends() {
               <span className="tr-row-m">
                 <span className="tr-row-t">{f.friend.name}</span>
                 <span className="tr-row-s">{metaLine(f.summary, today)}</span>
-                {flags.length > 0 && <span className="tr-flags">{flags.slice(0, 2).map(fl => <FlagPill key={fl.kind} f={fl} exNames={f.customEx} />)}</span>}
+                {flags.length > 0 && <span className="tr-flags">{flags.slice(0, 2).map(fl => <FlagPill key={fl.kind} f={fl} exNames={f.customEx} unit={f.summary?.unit} />)}</span>}
               </span>
               <WeekDots week={f.summary?.week} />
               <Icon name="chevronRight" className="tr-row-c" />

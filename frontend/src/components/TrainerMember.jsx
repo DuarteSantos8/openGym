@@ -14,10 +14,10 @@ import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
 
 const KUDOS_UI = [
-  ['fire', 'flame', 'Fire'],
-  ['clap', 'heart', 'Heart'],
-  ['muscle', 'bolt', 'Power'],
-  ['trophy', 'trophy', 'Trophy'],
+  ['fire', 'flame', () => t('Fire')],
+  ['clap', 'heart', () => t('Love')],
+  ['muscle', 'bolt', () => t('Strong')],
+  ['trophy', 'trophy', () => t('Trophy')],
 ]
 
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
@@ -60,7 +60,7 @@ function Overview({ d }) {
       <Tile label={t('This week')} value={m.week ? (m.week.planned ? `${m.week.done} / ${m.week.planned}` : String(m.week.done)) : '–'} sub={m.week?.planned ? t('done of planned') : null} />
       <Tile label={t('Per week')} value={fmtNum(m.perWeek ?? 0)} sub={t('last 4 weeks')} />
     </div>}
-    {m?.flags?.length > 0 && <div className="tr-flags tr-flags-wide">{m.flags.map(f => <FlagPill key={f.kind} f={f} exNames={d.customEx} />)}</div>}
+    {m?.flags?.length > 0 && <div className="tr-flags tr-flags-wide">{m.flags.map(f => <FlagPill key={f.kind} f={f} exNames={d.customEx} unit={d.unit} />)}</div>}
     {m?.stats?.weeks && <div className="tr-card">
       <div className="tr-card-t">{t('Sessions per week')}</div>
       <WeekBars weeks={m.stats.weeks} />
@@ -87,8 +87,8 @@ function Overview({ d }) {
   </>
 }
 
-export function FlagPill({ f, exNames }) {
-  const x = flagText(f, exNames)
+export function FlagPill({ f, exNames, unit = 'kg' }) {
+  const x = flagText(f, exNames, unit)
   return <span className={'tr-pill ' + x.tone}><Icon name={x.icon} />{x.text}</span>
 }
 
@@ -131,10 +131,10 @@ function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
       {onEdit && <Button variant="plain" size="xs" icon="pencil" onClick={() => onEdit(w)}>{t('Correct')}</Button>}
     </div>}
     {onKudos && <div className="fr-kudos" role="group" aria-label={t('Reactions')}>
-      {KUDOS_UI.map(([kind, icon, label]) => {
+      {KUDOS_UI.map(([kind, icon, labelFn]) => {
         const count = reactions.filter(r => r.kind === kind).length
         const active = reactions.some(r => r.kind === kind && r.mine)
-        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={label} onClick={() => onKudos(w, kind)}>
+        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={labelFn()} onClick={() => onKudos(w, kind)}>
           <Icon name={icon} />{count > 0 && <span className="fr-kudo-n">{count}</span>}
         </button>
       })}
@@ -166,15 +166,16 @@ function RoutineCard({ r, d, onRemove, onCopy, levels }) {
   const [open, setOpen] = useState(false)
   const exList = Array.isArray(r.ex) ? r.ex : []
   const interactive = !!onCopy
+  const countText = exList.length === 1 ? t('{0} exercise', 1) : t('{0} exercises', exList.length)
   return <div className="tr-routine">
     <div className="tr-line">
       {interactive ? <button className="tr-line-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
-        <span className="tr-line-v muted">{t('{0} exercises', exList.length)}</span>
+        <span className="tr-line-v muted">{countText}</span>
         <Icon name={open ? 'chevronUp' : 'chevronDown'} className="tr-wo-c" />
       </button> : <>
         <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
-        <span className="tr-line-v muted">{t('{0} exercises', exList.length)}</span>
+        <span className="tr-line-v muted">{countText}</span>
       </>}
       {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
     </div>
@@ -268,7 +269,7 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
-export default function TrainerMember({ d, onBack, onComment, onEdit, onKudos, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
+export default function TrainerMember({ d, onBack, backTo = null, onComment, onEdit, onKudos, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
   const shared = useMemo(() => new Set(d.shared || []), [d])
   const tabs = useMemo(() => [
     { value: 'overview', label: t('Overview') },
@@ -286,7 +287,7 @@ export default function TrainerMember({ d, onBack, onComment, onEdit, onKudos, o
   const gym = (d.grants || []).find(g => g.gym)?.gym
   return <div className="tr-detail">
     <div className="tr-dh">
-      {onBack && <button className="iconbtn tr-back" onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
+      {onBack && <button className="iconbtn tr-back" {...(backTo ? { 'data-back': backTo } : {})} onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
       <Avatar id={d.member?.id} name={d.member?.name} size={52} />
       <div className="tr-dh-t">
         <h2>{d.member?.name}</h2>

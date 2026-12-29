@@ -59,6 +59,50 @@ describe('friends-api helpers', () => {
     expect(added.ex[2].id).toMatch(/^c_/)
     expect(S.customEx).toHaveLength(2)
     expect(S.customEx[1]!.name).toBe('Cable Fly')
+    expect(S.customEx[1]!.n).toBe('Cable Fly')
+    expect(S.customEx[1]!.custom).toBe(true)
+    expect(S.customEx[1]!.bp).toBe('chest')
+    expect(S.customEx[1]!.eq).toBe('cable')
+
+    // Converts tm, tmInc, tmU, rowWeights, backoffStep, warmup, pyramidWeight and skips unknown foreign custom ids
+    const S2: { unit: string; routines: Array<Record<string, any>>; customEx: Array<Record<string, any>> } = {
+      unit: 'kg',
+      routines: [],
+      customEx: [],
+    }
+    copyFriendRoutineToState(
+      S2,
+      {
+        id: 'fr2',
+        name: 'TM Day',
+        ex: [
+          {
+            id: '0025',
+            sets: 3,
+            reps: 5,
+            weight: 220,
+            tm: 220,
+            tmInc: 5,
+            tmU: 'lb',
+            rowWeights: [175, 200],
+            backoffStep: 5,
+            warmup: [{ weight: 135, reps: 5 }],
+            pyramidWeight: [155, 185],
+          },
+          { id: 'c_unknown_foreign', sets: 3, reps: 10, weight: 50 },
+        ],
+      },
+      [],
+      'lb',
+    )
+    expect(S2.routines[0]!.ex).toHaveLength(1)
+    const conv = S2.routines[0]!.ex[0]
+    expect(conv.tmU).toBe('kg')
+    expect(conv.tm).toBeGreaterThan(95)
+    expect(conv.rowWeights[0]).toBeGreaterThan(75)
+    expect(conv.warmup[0].weight).toBeGreaterThan(58)
+    expect(conv.pyramidWeight[0]).toBeGreaterThan(68)
+    expect(conv.backoffStep).toBeGreaterThan(0)
   })
 
   it('has expected default scopes', () => {

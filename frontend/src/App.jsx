@@ -442,9 +442,9 @@ function Shell() {
       {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
       {user && <Route path="/trainer" element={<Trainer />} />}
       {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
-      {/* Friends on the same server (docs/FRIENDS.md): deep links like /#/friends?code=FR-... survive boot. */}
-      {user && isOn(S, 'friends') && <Route path="/friends" element={<Friends />} />}
-      {user && isOn(S, 'friends') && <Route path="/friends/:id" element={<FriendDetail />} />}
+      {/* Friends on the same server (docs/FRIENDS.md): mount for signed-in users so ?code= deep links survive boot. */}
+      {user && <Route path="/friends" element={<Friends />} />}
+      {user && <Route path="/friends/:id" element={<FriendDetail />} />}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))

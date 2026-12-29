@@ -1,5 +1,6 @@
 // Head-to-head comparison between you and a friend (docs/FRIENDS.md).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { exName } from '../lib/trainer-api.js'
@@ -19,39 +20,43 @@ function CompareRow({ label, me, friend, unit = '' }) {
 }
 
 export default function FriendCompare({ friend, onData }) {
+  const lang = useStore(s => s.S?.lang)
+  const onDataRef = useRef(onData)
+  onDataRef.current = onData
   const [data, setData] = useState(null)
   const [err, setErr] = useState(null)
   const [liftId, setLiftId] = useState('')
 
   useEffect(() => {
     let gone = false
+    setData(null)
+    setLiftId('')
     setErr(null)
     getFriendCompare(friend.id, todayISO())
       .then(d => {
         if (gone) return
         setData(d)
-        onData?.(d)
+        onDataRef.current?.(d)
         if (d.commonLifts?.length) setLiftId(d.commonLifts[0].id)
       })
       .catch(e => { if (!gone) setErr(friendError(e)) })
     return () => { gone = true }
-  }, [friend.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [friend.id])
 
   const activeLift = useMemo(
     () => (data?.commonLifts || []).find(l => l.id === liftId) || data?.commonLifts?.[0] || null,
     [data, liftId],
   )
   const chart = useMemo(
-    () => (activeLift ? buildCompareChartData(activeLift, t('You'), friend.name) : null),
-    [activeLift, friend.name],
+    () => (activeLift ? buildCompareChartData(activeLift, t('You'), friend.name, data?.unit || '') : null),
+    [activeLift, friend.name, data?.unit, lang],
   )
 
   if (err) return <p className="tr-empty">{err}</p>
   if (!data) return <p className="muted small">{t('Loading…')}</p>
-  if (!data.summary?.me) return <p className="tr-empty">{t('Share key numbers or workouts to compare.')}</p>
-
-  const me = data.summary.me
-  const fr = data.summary.friend
+  const me = data.summary?.me
+  const fr = data.summary?.friend
+  if (!me || !fr) return <p className="tr-empty">{t('Share key numbers or workouts to compare.')}</p>
   return <div className="fr-cmp">
     <div className="tr-card">
       <div className="fr-cmp-head">
@@ -59,11 +64,11 @@ export default function FriendCompare({ friend, onData }) {
         <span className="fr-cmp-vs">{t('Last 30 days')}</span>
         <span className="fr-cmp-name peer">{friend.name}</span>
       </div>
-      <CompareRow label={t('Streak')} me={me.streak} friend={fr.streak} unit={t('wk')} />
-      <CompareRow label={t('Workouts')} me={me.sessions30d} friend={fr.sessions30d} />
-      <CompareRow label={t('This week')} me={me.sessionsWeek} friend={fr.sessionsWeek} />
-      {me.volume30d != null && <CompareRow label={t('Volume')} me={me.volume30d} friend={fr.volume30d} unit={data.unit} />}
-      {me.prs30d != null && <CompareRow label={t('PRs')} me={me.prs30d} friend={fr.prs30d} />}
+      {me.streak != null && fr.streak != null && <CompareRow label={t('Streak')} me={me.streak} friend={fr.streak} unit={t('wk')} />}
+      {me.sessions30d != null && fr.sessions30d != null && <CompareRow label={t('Workouts')} me={me.sessions30d} friend={fr.sessions30d} />}
+      {me.sessionsWeek != null && fr.sessionsWeek != null && <CompareRow label={t('This week')} me={me.sessionsWeek} friend={fr.sessionsWeek} />}
+      {me.volume30d != null && fr.volume30d != null && <CompareRow label={t('Volume')} me={me.volume30d} friend={fr.volume30d} unit={data.unit} />}
+      {me.prs30d != null && fr.prs30d != null && <CompareRow label={t('PRs')} me={me.prs30d} friend={fr.prs30d} />}
     </div>
 
     {data.commonLifts?.length > 0 ? <div className="tr-card">

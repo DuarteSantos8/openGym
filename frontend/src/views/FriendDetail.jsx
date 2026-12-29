@@ -1,16 +1,17 @@
 // One friend's read-only view (docs/FRIENDS.md): reuses TrainerMember for overview, workouts,
 // expandable routines (with Copy to my routines), and optional body weight. Also lets you edit
 // what you share with this friend, preview what they see, remove or block them.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
+import { registerCustom } from '../lib/exercises.ts'
 import {
   FRIEND_CATEGORIES, getFriendProfile, getFriendPreview, getFriendsSettings,
   updateFriendScopes, removeFriend, blockFriend, copyFriendRoutineToState,
-  toggleFriendKudos, getFriendChallenges,
+  toggleFriendKudos, getFriendChallenges, getFriendCompare,
   friendConsentWords, friendError,
 } from '../lib/friends-api.ts'
 import TrainerMember from '../components/TrainerMember.jsx'
@@ -26,8 +27,15 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
   const lang = baseLang(useStore(s => s.S?.lang) || 'en')
   const [scopes, setScopes] = useState(initialScopes)
   const [consent, setConsent] = useState(null)
+  const [loadErr, setLoadErr] = useState(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { getFriendsSettings().then(r => setConsent(r.consent)).catch(() => {}) }, [])
+  const loadConsent = useCallback(() => {
+    setLoadErr(null)
+    getFriendsSettings()
+      .then(r => setConsent(r.consent))
+      .catch(e => setLoadErr(friendError(e)))
+  }, [])
+  useEffect(() => { loadConsent() }, [loadConsent])
   const save = () => {
     setBusy(true)
     updateFriendScopes({ id: friendshipId, scopes, consent, lang })
@@ -39,10 +47,16 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
     <Section footer={t('Changes apply right away. Friends can never edit your data.')}>
       <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
     </Section>
-    <p className="intg-lead">{friendConsentWords(consent)}</p>
-    <Button variant="primary" disabled={busy || !consent} onClick={save}>{t('Save')}</Button>
-    <div style={{ height: 8 }} />
-    <Button variant="tinted" icon="eye" onClick={() => { close(); onPreview() }}>{t('See what they see')}</Button>
+    {loadErr ? <>
+      <p className="intg-lead">{loadErr}</p>
+      <Button variant="tinted" onClick={loadConsent}>{t('Try again')}</Button>
+      <div style={{ height: 8 }} />
+    </> : <>
+      <p className="intg-lead">{friendConsentWords(consent)}</p>
+      <Button variant="primary" disabled={busy || !consent} onClick={save}>{t('Save')}</Button>
+      <div style={{ height: 8 }} />
+    </>}
+    <Button variant="tinted" icon="magnifier" onClick={() => { close(); onPreview() }}>{t('See what {0} sees', friendName)}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close}>{t('Cancel')}</Button>
   </>
@@ -62,64 +76,93 @@ export default function FriendDetail() {
   const [mode, setMode] = useState('profile')
   const [challenges, setChallenges] = useState([])
   const [cmpData, setCmpData] = useState(null)
+  const reqGen = useRef(0)
+  const chGen = useRef(0)
 
   const loadChallenges = useCallback(() => {
     if (!id) return
+    const gen = ++chGen.current
     getFriendChallenges(todayISO())
-      .then(r => setChallenges((r.challenges || []).filter(c => c.peer?.id === id)))
-      .catch(() => {})
-  }, [id])
+      .then(r => { if (gen === chGen.current) setChallenges((r.challenges || []).filter(c => c.peer?.id === id)) })
+      .catch(e => { if (gen === chGen.current) toast(friendError(e)) })
+  }, [id, toast])
 
   const load = useCallback(() => {
     if (!id) return
+    const gen = ++reqGen.current
     setLoading(true)
+    setCmpData(null)
     getFriendProfile(id, { today: todayISO() })
-      .then(d => setData({ ...d, member: d.friend }))
-      .catch(e => { toast(friendError(e)); nav('/friends', { replace: true }) })
-      .finally(() => setLoading(false))
+      .then(d => { if (gen === reqGen.current) setData({ ...d, member: d.friend }) })
+      .catch(e => { if (gen === reqGen.current) { toast(friendError(e)); nav('/friends', { replace: true }) } })
+      .finally(() => { if (gen === reqGen.current) setLoading(false) })
     loadChallenges()
   }, [id, nav, toast, loadChallenges])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    return () => { reqGen.current++; chGen.current++ }
+  }, [load])
 
   const loadMore = () => {
     if (!data?.workouts?.next) return
+    const gen = reqGen.current
     setMore(true)
     getFriendProfile(id, { today: data.today || todayISO(), before: data.workouts.next })
       .then(next => {
-        setData(prev => ({
-          ...prev,
-          workouts: {
-            list: [...(prev.workouts?.list || []), ...(next.workouts?.list || [])],
-            next: next.workouts?.next || null,
-          },
-          customEx: [...(prev.customEx || []), ...(next.customEx || []).filter(c => !(prev.customEx || []).some(x => x.id === c.id))],
-        }))
+        if (gen !== reqGen.current) return
+        setData(prev => {
+          if (!prev) return prev
+          const seenW = new Set((prev.workouts?.list || []).map(w => String(w.id)))
+          const mergedList = [...(prev.workouts?.list || []), ...(next.workouts?.list || []).filter(w => !seenW.has(String(w.id)))]
+          const seenC = new Set((prev.customEx || []).map(c => String(c.id)))
+          return {
+            ...prev,
+            workouts: {
+              list: mergedList,
+              next: next.workouts?.next || null,
+            },
+            kudos: { ...(prev.kudos || {}), ...(next.kudos || {}) },
+            customEx: [...(prev.customEx || []), ...(next.customEx || []).filter(c => !seenC.has(String(c.id)))],
+          }
+        })
       })
-      .catch(e => toast(friendError(e)))
-      .finally(() => setMore(false))
+      .catch(e => { if (gen === reqGen.current) toast(friendError(e)) })
+      .finally(() => { if (gen === reqGen.current) setMore(false) })
   }
 
   const onKudos = (workout, kind) => {
     if (!data) return
+    const gen = reqGen.current
     const wid = String(workout.id)
     toggleFriendKudos({ friendId: data.friend.id, workoutId: wid, kind })
       .then(res => {
-        setData(prev => ({
+        if (gen !== reqGen.current) return
+        setData(prev => prev ? ({
           ...prev,
-          kudos: { ...(prev?.kudos || {}), [wid]: res.reactions || [] },
-        }))
+          kudos: { ...(prev.kudos || {}), [wid]: res.reactions || [] },
+        }) : prev)
       })
-      .catch(e => toast(friendError(e)))
+      .catch(e => { if (gen === reqGen.current) toast(friendError(e)) })
   }
 
-  const openNewChallenge = () => {
+  const openNewChallenge = async () => {
     if (!data) return
+    let lifts = cmpData?.commonLifts || []
+    let ex = cmpData?.customEx || data.customEx || []
+    if (!cmpData) {
+      try {
+        const fetched = await getFriendCompare(data.friend.id, todayISO())
+        setCmpData(fetched)
+        lifts = fetched.commonLifts || []
+        ex = fetched.customEx || ex
+      } catch { /* fall back gracefully without e1rm lifts */ }
+    }
     openSheet(c => (
       <NewChallengeSheet
         friend={data.friend}
-        commonLifts={cmpData?.commonLifts || []}
-        customEx={cmpData?.customEx || data.customEx || []}
+        commonLifts={lifts}
+        customEx={ex}
         close={c}
         done={loadChallenges}
       />
@@ -128,10 +171,13 @@ export default function FriendDetail() {
 
   const copyRoutine = routine => {
     let copiedName = routine.name
+    let nextCustom = null
     update(s => {
       const res = copyFriendRoutineToState(s, routine, data?.customEx || [], data?.unit || 'kg')
       copiedName = res.name
+      nextCustom = s.customEx
     })
+    if (Array.isArray(nextCustom)) registerCustom(nextCustom)
     toast(t('Copied “{0}” to your routines', copiedName))
   }
 
@@ -207,6 +253,8 @@ export default function FriendDetail() {
   return <div className="page">
     <div style={{ margin: '0 0 12px' }}>
       <Segmented
+        className="tr-tabs seg-scroll"
+        ariaLabel={t('Friend sections')}
         value={mode}
         onChange={setMode}
         options={[
@@ -220,6 +268,7 @@ export default function FriendDetail() {
       d={data}
       subtitle={t('Friend')}
       notSharedCategories={FRIEND_CATEGORIES}
+      backTo="/friends"
       onBack={() => nav('/friends')}
       onCopyRoutine={copyRoutine}
       onKudos={onKudos}

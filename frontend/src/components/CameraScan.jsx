@@ -10,7 +10,7 @@ import { Button } from '../components/ui.jsx'
 // Errors are shown in place rather than thrown: a denied permission or a browser without
 // getUserMedia leaves the sheet up with a message, and the add-card form underneath still offers
 // photo import and typing.
-export default function CameraScan({ onFound, onCancel, importPhoto = false, onImportError }) {
+export default function CameraScan({ onFound, onCancel, importPhoto = false, alwaysAllowFile = false, title = null, onImportError }) {
   const videoRef = useRef(null)
   const fileRef = useRef(null)
   const [error, setError] = useState(null)
@@ -63,7 +63,7 @@ export default function CameraScan({ onFound, onCancel, importPhoto = false, onI
   }, [onFound])
 
   return <>
-    <h3>{t('Scan')}</h3>
+    <h3>{title || t('Scan')}</h3>
     {error
       ? <div className="muted small" style={{ marginBottom: 16, lineHeight: 1.5 }}>
           {error === 'denied'
@@ -78,9 +78,9 @@ export default function CameraScan({ onFound, onCancel, importPhoto = false, onI
           </div>
           <div className="muted small" style={{ textAlign: 'center', margin: '12px 0 16px' }}>{t('Point the camera at the QR code')}</div>
         </>}
-    {error && importPhoto && <>
+    {importPhoto && (error || alwaysAllowFile) && <>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={fromPhoto} />
-      <Button variant="primary" icon="image" onClick={() => fileRef.current?.click()} style={{ marginBottom: 8 }}>{t('Import photo')}</Button>
+      <Button variant={error ? 'primary' : 'tinted'} icon="image" onClick={() => fileRef.current?.click()} style={{ marginBottom: 8 }}>{t('Import photo')}</Button>
     </>}
     <Button variant="tinted" onClick={onCancel}>{t('Cancel')}</Button>
   </>

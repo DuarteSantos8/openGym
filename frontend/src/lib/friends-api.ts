@@ -2,8 +2,8 @@
 // and pure routine cloning helper so a friend's routine can be copied into the user's own Plan.
 import { api } from './api.js'
 import { t } from './i18n.js'
-import { uid } from './format.ts'
-import { convertWeight, convertStep } from './units.js'
+import { uid, fmtNum } from './format.ts'
+import { convertWeight, convertStep, mapTargetWeights } from './units.js'
 
 export const FRIEND_CATEGORIES = ['metrics', 'plans', 'workouts', 'bodyweight'] as const
 export type FriendCategory = (typeof FRIEND_CATEGORIES)[number]
@@ -31,7 +31,12 @@ export interface FriendPerson {
 
 export interface FriendCustomEx {
   id: string
-  name: string
+  name?: string
+  n?: string
+  bp?: string
+  m?: string
+  eq?: string
+  sm?: string[]
   muscles?: string[]
   equip?: string
 }
@@ -98,14 +103,8 @@ export interface FriendsOverview {
   today: string
 }
 
-export const KUDOS_KINDS = ['fire', 'clap', 'muscle', 'trophy'] as const
+const KUDOS_KINDS = ['fire', 'clap', 'muscle', 'trophy'] as const
 export type KudosKind = (typeof KUDOS_KINDS)[number]
-export const KUDOS_EMOJI: Record<KudosKind, string> = {
-  fire: '🔥',
-  clap: '👏',
-  muscle: '💪',
-  trophy: '🏆',
-}
 
 export interface KudosReaction {
   id: string
@@ -300,6 +299,7 @@ export function buildCompareChartData(
   lift: CompareLift,
   myLabel: string,
   friendLabel: string,
+  unit: string = '',
 ) {
   const toMs = (d: string) => Date.parse(d + 'T12:00:00Z')
   const myPts = (lift?.me?.series || []).map(p => ({ t: toMs(p.d), y: p.e1rm, d: p.d }))
@@ -307,6 +307,7 @@ export function buildCompareChartData(
   const allDates = [...new Set([...myPts.map(p => p.d), ...peerPts.map(p => p.d)])].sort()
   const myMap = new Map(myPts.map(p => [p.d, p.y]))
   const peerMap = new Map(peerPts.map(p => [p.d, p.y]))
+  const suf = unit ? ` ${unit}` : ''
   const points = allDates.map(d => {
     const mv = myMap.get(d)
     const pv = peerMap.get(d)
@@ -314,7 +315,7 @@ export function buildCompareChartData(
       t: toMs(d),
       y: mv ?? pv ?? 0,
       d,
-      note: [mv != null ? `${myLabel}: ${mv}` : null, pv != null ? `${friendLabel}: ${pv}` : null].filter(Boolean).join(' · '),
+      note: [mv != null ? `${myLabel}: ${fmtNum(mv)}${suf}` : null, pv != null ? `${friendLabel}: ${fmtNum(pv)}${suf}` : null].filter(Boolean).join(' · '),
     }
   })
   return {
@@ -327,7 +328,7 @@ export function buildCompareChartData(
 }
 
 // Canonical consent text from api/consent.js, written inside t() so check-source-strings finds it.
-export const FRIEND_CONSENT =
+const FRIEND_CONSENT =
   'You are letting this friend see the categories marked here, read only. They can never change your data. You can change what you share or remove them any time, and it stops working the moment you do.'
 
 export const friendConsentWords = (consent?: FriendConsent | null): string =>
@@ -393,14 +394,26 @@ export function copyFriendRoutineToState(
   for (const c of customEx || []) if (c && c.id != null) customById.set(String(c.id), c)
 
   const idMap = new Map<string, string>()
-  const ensureCustom = (rawId: unknown): string => {
+  const ensureCustom = (rawId: unknown): string | null => {
     const key = String(rawId)
     if (idMap.has(key)) return idMap.get(key)!
     const meta = customById.get(key)
-    if (!meta) return key
-    const existing = S.customEx!.find(
-      c => String(c.name || '').trim().toLowerCase() === String(meta.name || '').trim().toLowerCase(),
-    )
+    if (!meta) {
+      // Built-in catalogue IDs (4-5 digits) stay as-is; unknown foreign custom IDs are skipped safely.
+      return /^\d{4,5}$/.test(key) ? key : null
+    }
+    const label = String(meta.n || meta.name || '').trim().slice(0, 80)
+    if (!label) return null
+    const bp = meta.bp || (Array.isArray(meta.muscles) && meta.muscles[0] ? String(meta.muscles[0]) : '')
+    const eq = meta.eq ?? meta.equip ?? ''
+    const existing = S.customEx!.find(c => {
+      const cname = String(c.n || c.name || '').trim().toLowerCase()
+      if (cname !== label.toLowerCase()) return false
+      if (bp && (c.bp || (Array.isArray(c.muscles) ? c.muscles[0] : '')) && String(c.bp || (c.muscles as string[])[0]) !== bp) return false
+      const ceq = String(c.eq ?? c.equip ?? '')
+      if (eq && ceq && ceq !== eq) return false
+      return true
+    })
     if (existing && existing.id != null) {
       const exId = String(existing.id)
       idMap.set(key, exId)
@@ -409,32 +422,47 @@ export function copyFriendRoutineToState(
     const freshId = 'c_' + uid()
     S.customEx!.push({
       id: freshId,
-      name: String(meta.name || '').slice(0, 80),
+      n: label,
+      name: label,
+      custom: true,
+      ...(bp ? { bp } : {}),
+      ...(meta.m ? { m: meta.m } : {}),
+      eq,
+      ...(Array.isArray(meta.sm) ? { sm: meta.sm.slice(0, 12) } : {}),
       ...(Array.isArray(meta.muscles) ? { muscles: meta.muscles.slice(0, 12) } : {}),
-      ...(meta.equip ? { equip: meta.equip } : {}),
     })
     idMap.set(key, freshId)
     return freshId
   }
 
-  const rawEx = Array.isArray(routine?.ex) ? routine.ex : []
-  const clonedEx = rawEx.map((item: Record<string, unknown>) => {
-    const next: Record<string, unknown> = { ...item, id: ensureCustom(item.id) }
-    if (convert) {
-      if (typeof next.weight === 'number' && next.weight > 0) {
-        next.weight = convertWeight(next.weight, srcUnit, toUnit)
-      }
-      if (typeof next.inc === 'number' && next.inc > 0 && next.mode !== 'time') {
-        next.inc = convertStep(next.inc, srcUnit, toUnit, 2)
-      }
-      if (Array.isArray(next.pyramidWeight)) {
-        next.pyramidWeight = next.pyramidWeight.map((w: unknown) =>
-          typeof w === 'number' && w > 0 ? convertWeight(w, srcUnit, toUnit) : w,
-        )
-      }
+  const cloneValue = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(cloneValue)
+    if (v && typeof v === 'object') {
+      const o: Record<string, unknown> = {}
+      for (const [k, val] of Object.entries(v as Record<string, unknown>)) o[k] = cloneValue(val)
+      return o
     }
-    return next
-  })
+    return v
+  }
+
+  const rawEx = Array.isArray(routine?.ex) ? routine.ex : []
+  const clonedEx: Array<Record<string, unknown>> = []
+  for (const item of rawEx as Array<Record<string, unknown>>) {
+    const mappedId = ensureCustom(item.id)
+    if (!mappedId) continue
+    let next = cloneValue(item) as Record<string, unknown>
+    next.id = mappedId
+    if (convert) {
+      next = mapTargetWeights(
+        next,
+        (w: number) => (w > 0 ? convertWeight(w, srcUnit, toUnit) : w),
+        undefined,
+        (step: number) => (step > 0 ? convertStep(step, srcUnit, toUnit, 2) : step),
+        { from: srcUnit, to: toUnit } as unknown as null,
+      ) as Record<string, unknown>
+    }
+    clonedEx.push(next)
+  }
 
   const existingNames = new Set(
     S.routines.map(r => String(r?.name || '').trim().toLowerCase()),

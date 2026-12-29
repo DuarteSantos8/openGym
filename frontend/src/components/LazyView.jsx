@@ -16,8 +16,9 @@ export function lazyView(load, prefetch) {
   const fetchIt = () => (pending ||= load().then(m => { View = m.default; return m }, e => { pending = null; throw e }))
   if (prefetch) prefetch.push(fetchIt)
   function Loaded(props) {
-    if (!View) use(fetchIt())
-    return <View {...props} />
+    const mod = use(fetchIt())
+    const Comp = View || mod.default
+    return <Comp {...props} />
   }
   return function LazyView(props) {
     return <Suspense fallback={null}><Loaded {...props} /></Suspense>
