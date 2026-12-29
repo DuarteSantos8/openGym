@@ -12,11 +12,11 @@ import { comingUpSlots } from '../lib/session-start.js'
 import { pathBefore } from '../lib/nav.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
+import { modeOf, supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
 import { Thumb } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.js'
-import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
+import { circuitOf, setCircuit, roundsPerStation, emomSets, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
 import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.jsx'
@@ -574,7 +574,7 @@ export default function RoutineEdit() {
     if (meta.circuit) {
       const members = ex.filter(e => e.sg === sg)
       const n = roundsPerStation(meta.circuit, members.length)
-      for (const e of members) e.sets = n
+      for (const e of members) e.sets = emomSets(members, e, modeOf) ?? n
     }
     cleanupSg(ex)
   })

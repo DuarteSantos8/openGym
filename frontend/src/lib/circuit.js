@@ -139,6 +139,23 @@ export function roundsPerStation(cfg, stations) {
   return cfg.rounds
 }
 
+/**
+ * The sets exercise `e` gets in its group's EMOM, or null when it is not in one. Intervals that do
+ * not share out evenly go to the first stations: ten over three is 4, 3, 3. A per-side hold is two
+ * stations (stationsOf), and a set of it is done when both sides are.
+ */
+export function emomSets(ex, e, modeOf) {
+  const cfg = cleanCircuit(e?.sgCircuit)
+  if (cfg?.mode !== 'emom' || !e.sg) return null
+  const members = (ex || []).filter(x => x?.sg === e.sg)
+  const at = members.includes(e) ? members.indexOf(e) : members.findIndex(x => x.id === e.id)
+  if (at < 0) return null
+  const slots = members.map(x => (modeOf(x) === 'time' && x.side ? 2 : 1))
+  const sum = xs => xs.reduce((a, b) => a + b, 0)
+  const last = sum(slots.slice(0, at + 1)) - 1
+  return Math.max(1, Math.ceil((cfg.count - last) / sum(slots)))
+}
+
 /* ---------- the plan: stations and steps ---------- */
 
 /**
