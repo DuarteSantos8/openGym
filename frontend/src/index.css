@@ -1390,17 +1390,18 @@ body.chips-dragging *{cursor:inherit}
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
-.whdr.stick .hdr{margin-bottom:12px}
-.whdr.stick .wprog{margin-bottom:10px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .whdr.stick{background:var(--bg)}
 }
-/* The workout's own header (v1.3.11): ⌄ (or the editor's ✕), the name with the clock and set
-   count, ⋯, and a labelled Finish pill. The name block takes what is left and truncates; the pill
-   never shrinks. */
-.hdr.whdr-bar{align-items:center;gap:8px;margin:4px 0 12px}
-.whdr-mid{flex:1;min-width:0;text-align:center}
-.whdr-name{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-callout)}
+/* The workout's own header: ⌄ (or the editor's ✕), the name at the start of the line, ⋯ and a
+   labelled Finish pill. Clock, sets, volume and gym have the line under the name to themselves, the
+   full width of the header, so a growing number has room on a 320 px phone. */
+.hdr.whdr-bar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-flow:column;align-items:center;gap:0;margin:4px 0 9px}
+.whdr-bar>*,.whdr-name{grid-row:1;margin-inline-start:8px}
+.whdr-bar>:first-child{margin-inline-start:0}
+.whdr-mid{display:contents}
+.whdr-name{grid-column:2;margin-inline-start:10px;font-weight:600;font-size:var(--fs-title3);letter-spacing:var(--ls-title);line-height:var(--lh-title);display:flex}
+@media (max-width:359px){.whdr-name{font-size:var(--fs-callout)}}
 .whdr-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The device button (LinkSign.jsx): the ⋯ button's twin. The glow is the status green, never the
    accent the user picks. One authored moment, the screen waking: the green rises through the watch's
@@ -1465,13 +1466,13 @@ body.chips-dragging *{cursor:inherit}
 .dev-fix{width:auto;min-height:44px;margin:0 14px 12px 55px}
 /* The clock and set count may take a second line: in ru/uk the count is the long half and a
    one-line ellipsis cut exactly the 0/19 the line is there for. */
-.whdr-mid .sub{font-size:var(--fs-footnote);margin-top:1px;font-variant-numeric:tabular-nums;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
+.whdr-mid .sub{grid-row:2;grid-column:2/span 6;margin-inline-start:10px;font-size:var(--fs-footnote);margin-top:0;font-variant-numeric:tabular-nums;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
 /* The gym the session is at (#808): small, in the clock line, a tap switches it. */
-.whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;margin-top:1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;max-width:100%;vertical-align:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
-.btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
+.btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40vw;position:relative}
 .btn.pill.whdr-finish::before{content:'';position:absolute;inset:-4px 0}   /* 38px pill, 46px target; vertical only so the ⋯ button keeps its edge */
 /* Animations set to Small: the picture beside the exercise name, with an expand badge. */
 .wthumb{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;padding:0}
@@ -1486,11 +1487,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:rgba(0,0,0,.55);color:#fff;--icon-stroke:2.4;
 }
 .exhd{align-items:center}
-.wprog{height:4px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:16px}
-.wprog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width var(--med) var(--ease)}
-/* The bar with the session's volume at its end (#774): 12 px tall where the bar is 4, so it takes
-   8 px less margin and the header keeps the exact height it has without it. */
-.wprog-row{display:flex;align-items:center;gap:8px;height:12px;margin-bottom:8px}
+/* the header's own bottom edge, side to side */
+.wprog{height:3px;background:var(--surface-2);overflow:hidden;margin:0 calc(-1*var(--pad)) 10px}
+.wprog i{display:block;height:100%;background:var(--acc);transition:width var(--med) var(--ease)}
 /* The explorer's muscle groups (#900): the chevron says the chip opens into its muscles below. */
 .mx-groups .chip{display:inline-flex;align-items:center;gap:4px}
 .mx-groups .chip .mx-chev{display:inline-block;font-size:.78em;opacity:.7}
@@ -1501,9 +1500,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wpause-m{flex:1;min-width:0}
 .wpause-t{font-weight:600}
 .whdr-paused{color:var(--orange);font-weight:600}
-.wprog-row .wprog,.whdr.stick .wprog-row .wprog{flex:1;min-width:0;margin-bottom:0}
-.whdr.stick .wprog-row{margin-bottom:2px}
-.wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
 .exmedia img{width:100%;height:320px;object-fit:contain;display:block}
 .exmedia .gifhint,.exmedia .giftoggle{
