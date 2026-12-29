@@ -12,11 +12,11 @@ import { comingUpSlots } from '../lib/session-start.js'
 import { pathBefore } from '../lib/nav.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
+import { modeOf, supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
 import { Thumb } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.js'
-import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
+import { circuitOf, setCircuit, roundsPerStation, emomSets, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
 import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.jsx'
@@ -31,6 +31,7 @@ import OptionsFold from '../components/OptionsFold.jsx'
 import { folderOf } from '../lib/routine-folders.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines.ts'
+import { refillAfterRemoval } from '../lib/rotation.js'
 import { markEntryUndone } from '../lib/sync-merge.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule, tmAtFor } from '../lib/progression.ts'
@@ -574,7 +575,7 @@ export default function RoutineEdit() {
     if (meta.circuit) {
       const members = ex.filter(e => e.sg === sg)
       const n = roundsPerStation(meta.circuit, members.length)
-      for (const e of members) e.sets = n
+      for (const e of members) e.sets = emomSets(members, e, modeOf) ?? n
     }
     cleanupSg(ex)
   })
@@ -832,7 +833,7 @@ export default function RoutineEdit() {
       <button type="button" className="lrow tap danger" onClick={() => confirmSheet({
         title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
         onConfirm: () => {
-          update(s => { deleteRoutine(s, id) })
+          update(s => { refillAfterRemoval(s, id, () => deleteRoutine(s, id)) })
           nav('/plan')
         }
       })}><Icon name="trash" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete routine')}</span>

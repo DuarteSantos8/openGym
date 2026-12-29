@@ -21,6 +21,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = o => JSON.parse(JSON.stringify(o))
 const wait = ms => act(async () => { await new Promise(r => setTimeout(r, ms)) })
 const box = { top: 200, left: 20, width: 120, height: 40, bottom: 240, right: 140, x: 20, y: 200 }
+const ownRect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')
 let host, root, original
 
 const step = () => document.querySelector('.tour')?.getAttribute('data-step') || null
@@ -75,7 +76,8 @@ beforeEach(() => {
   _setAnchorWait(400)
   _setTapGuard(0)
   window.scrollTo = vi.fn()
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box)
+  // Not a spy: vi.spyOn records every call with its element, gigabytes of them over these walks.
+  HTMLElement.prototype.getBoundingClientRect = () => box
   useUI.setState({ sheets: [], work: null, timer: null })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -89,6 +91,8 @@ afterEach(async () => {
   useUI.getState().stopRest()
   useUI.setState({ sheets: [] })
   useStore.setState(original)
+  if (ownRect) Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', ownRect)
+  else delete HTMLElement.prototype.getBoundingClientRect
   vi.restoreAllMocks()
   localStorage.clear()
 })

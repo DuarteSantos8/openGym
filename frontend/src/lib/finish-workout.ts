@@ -2,8 +2,9 @@
 // exercise the exact shape the UI writes without mounting React or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
-import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
+import { hasCompletedWork, isSideSet, isWarmupRow, modeForSet } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
+import { isZeroReps } from './history/metrics.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand, entryContext, firstHere, gymSplitView } from './gym-split.js'
@@ -129,9 +130,10 @@ export function sessionPrs(S: State, entries: Entry[] | null | undefined, { form
     const H = gymSplitView(S, e.id, of ? entryContext(of, e) : null) as State
     if (firstHere(S, H, e.id)) return
     // A per-side set adds the load of each side that was ticked, even with its partner unticked,
-    // as Exercise History and the set's live trophy count it (#2103).
+    // as Exercise History and the set's live trophy count it (#2103). Ticked with 0 reps, nothing
+    // was lifted: no record, as the live trophy has it.
     const loads = (e.sets || []).filter(s => !isWarmupRow(s))
-      .flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s]).filter(x => x?.done === true))
+      .flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s]).filter(x => x?.done === true && !(modeForSet(s, e.target || e) === 'reps' && isZeroReps(x))))
       .map(x => Number(x.w)).filter(w => w > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)

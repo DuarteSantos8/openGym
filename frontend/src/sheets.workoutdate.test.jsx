@@ -115,6 +115,24 @@ describe('changing the date of a saved workout', () => {
     } finally { vi.useRealTimers() }
   })
 
+  // At 20:00 in UTC it is already the next morning in Tokyo, where this one was done.
+  it('takes a workout from a trip up to today where it was done', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.UTC(2026, 7, 26, 20))
+    try {
+      const start = Date.UTC(2026, 7, 24, 22)
+      setHistory([{ ...workout('tokyo', '2026-08-25', '07:00', 30, [entry('bench', 80)]), start, end: start + 30 * 60000, tz: 'Asia/Tokyo' }])
+      const host = render(() => workoutDateSheet(history()[0]))
+      expect(host.querySelector('input[type=time]').value).toBe('07:00')
+      expect(pickDate(host.querySelector('[data-datefield]'), '2026-08-27')).not.toBe(false)
+      act(() => { button(host, 'Save').click() })   // 07:00 there is two hours away
+      expect(history()[0].d).toBe('2026-08-25')
+      act(() => { type(host.querySelector('input[type=time]'), '04:30') })
+      act(() => { button(host, 'Save').click() })
+      expect(history()[0]).toMatchObject({ d: '2026-08-27', start: Date.UTC(2026, 7, 26, 19, 30), tz: 'Asia/Tokyo' })
+    } finally { vi.useRealTimers() }
+  })
+
   it('saving without changing anything closes and touches nothing', () => {
     const before = history()
     const host = render(() => workoutDateSheet(before[1]))
@@ -178,6 +196,34 @@ describe('changing the date of a saved workout', () => {
     const confirm = render(() => workoutOption(host, 'Delete workout').click())
     act(() => { button(confirm, 'Delete').click() })
     expect(history().map(w => w.name)).toEqual(['A', 'late'])
+  })
+
+  it('checks the time on the zone a sync gave the workout while the sheet was open', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.UTC(2026, 7, 26, 12))
+    try {
+      const w = { ...workout('trip', '2026-08-25', '07:00', 30, [entry('bench', 80)]), tz: 'Asia/Tokyo' }
+      setHistory([w])
+      const host = render(() => workoutDateSheet(w))
+      setHistory([{ ...w, tz: 'America/New_York' }])
+      pickDate(host.querySelector('[data-datefield]'), '2026-08-26')
+      act(() => { type(host.querySelector('input[type=time]'), '20:00') })   // past in Tokyo, ahead in New York
+      act(() => { button(host, 'Save').click() })
+      expect(history()[0].d).toBe('2026-08-25')
+    } finally { vi.useRealTimers() }
+  })
+
+  // A mistyped 400 stayed "Best", and the weight the next session opened at, after its workout was gone.
+  it('takes the kept working weight along with the workout it came from', () => {
+    const typo = workout('typo', '2026-08-27', '18:00', 60, [entry('bench', 400)], ['bench'])
+    setHistory([...history(), typo])
+    useStore.setState(st => ({ S: { ...st.S, exWeights: { bench: { w: 400, d: '2026-08-27' }, row: { w: 70, d: '2026-08-01' } } } }))
+    const host = render(() => workoutDetailSheet(typo))
+    const confirm = render(() => workoutOption(host, 'Delete workout').click())
+    act(() => { button(confirm, 'Delete').click() })
+    expect(history().map(w => w.id)).toEqual(['early', 'late'])
+    expect(useStore.getState().S.exWeights.bench).toEqual({ w: 90, d: '2026-08-25' })
+    expect(useStore.getState().S.exWeights.row).toEqual({ w: 70, d: '2026-08-01' })
   })
 
   it('does nothing when the workout was deleted from another sheet meanwhile', () => {

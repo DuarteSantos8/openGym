@@ -94,7 +94,7 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, bellsIn, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned, setEntryDbLoad } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
-import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, secRange, dupReps } from './lib/progression.ts'
+import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, setsOnClock, DENSITY_FLOOR, secRange, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
@@ -141,8 +141,8 @@ import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
 import { usualSlot } from './lib/session-length.ts'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
-import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
-import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
+import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture, todayIn } from './lib/workout-date.ts'
+import { deleteSavedWorkout, editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.ts'
 import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights, weightOn } from './lib/bodyweight.js'
@@ -355,6 +355,7 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
   // Now for today; another day starts on the time of its first weigh-in, or 08:00. Once picked
   // by hand, the time stays when the date changes.
   const [time, setTime] = useState(editing ? (editing.at || DEFAULT_TIME) : timeOf(Date.now()))
+  const lastDelete = useRef(0)   // WeighInRow
   const [timeSet, setTimeSet] = useState(!!editing)
   const pickDate = d => { setDate(d); if (!timeSet) setTime(defaultTimeFor(st, d, todayISO())) }
   const save = () => {
@@ -425,7 +426,7 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
     {!editing && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
-        {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} />)}
+        {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} lastDelete={lastDelete} />)}
       </div>
       {allReadings(st.bodyweight).length > recent.length && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}>
         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
@@ -446,7 +447,11 @@ export function bwSheet(opts = {}) {
 // Either way the toast offers Undo (#756): the weigh-in comes back as it was, and the store
 // records it as added back (stampDeletions, or the reading stamped anew), so a device that synced
 // the removal keeps it too. `dayShown` false leaves the date out (it heads the day's group).
-function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
+// A tap on a bin this soon after a one-tap delete is the other half of a double tap: the next row has
+// moved up under the finger, and Undo would only bring that one back. `lastDelete` is the log sheet's
+// ref, not the row's own, since it is another row that gets the second tap.
+const DOUBLE_TAP_MS = 400
+function WeighInRow({ d, r, unit, confirm = false, dayShown = true, lastDelete }) {
   const time = readingTime(r)
   const delEntry = () => {
     let undo = null
@@ -456,6 +461,12 @@ function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
       action: t('Undo'),
       onAction: () => update(s => { restoreWeighIn(s, undo) }),
     })
+  }
+  const delTap = () => {
+    const since = Date.now() - lastDelete.current
+    if (since >= 0 && since < DOUBLE_TAP_MS) return
+    lastDelete.current = Date.now()
+    delEntry()
   }
   const when = [dayShown ? fmtDate(d, true) : '', time].filter(Boolean).join(' · ') || fmtDate(d, true)
   // Where it came from and how long ago (#1647), one muted line under the date: a number that
@@ -475,7 +486,7 @@ function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
       <span className="bw-src-line" data-src={r.src || 'manual'}><Icon name={src.icon} className={'bw-src' + (src.icon === 'heart' ? '' : ' mute')} />{srcLine}</span>
     </button>
     <span className="row" style={{ gap: 12 }}><b>{fmtNum(r.w)} {unit}</b>
-      <button className="iconbtn" data-tour="weighin-del" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 'var(--fs-subhead)', color: 'var(--red)' }} onClick={confirm ? ask : delEntry} aria-label={t('Delete weigh-in') + ', ' + whenSaid}><Icon name="trash" /></button></span>
+      <button className="iconbtn" data-tour="weighin-del" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 'var(--fs-subhead)', color: 'var(--red)' }} onClick={confirm ? ask : delTap} aria-label={t('Delete weigh-in') + ', ' + whenSaid}><Icon name="trash" /></button></span>
   </div>
 }
 
@@ -574,7 +585,7 @@ export function bwDeltaColor(delta, currentW) {
   if (!delta) return 'var(--label-2)'
   if (!S().targetW) return 'var(--label)'
   const up = S().targetW > currentW
-  return (delta > 0) === up ? 'var(--acc-ink)' : 'var(--red-ink)'
+  return (delta > 0) === up ? 'var(--green-ink)' : 'var(--red-ink)'
 }
 function GoalSheet({ close }) {
   const st = S()
@@ -1929,9 +1940,9 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button className="clear" onClick={() => { setQ(''); setShown(50) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
       <ExerciseViewToggle /></div></div>
-    {profile && !(like && profiles.length) && <div className="small dim row" style={{ margin: '8px 0 2px', gap: 6, alignItems: 'center' }}>
+    {profile && !(like && profiles.length) && <div className="small dim row gym-line" style={{ margin: '8px 0 2px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
-      {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
+      <span>{showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}</span>
       <button className="chip nocap" style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }} onClick={() => setShowAll(v => !v)}>
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
@@ -2309,10 +2320,10 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
               ...options.map(p => ({ value: p, label: t(POLICY_NAME[p]) }))]} />
         </div>
         <div className="small dim" style={{ marginBottom: active === 'off' ? 18 : 10 }}>
-          {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active])}
+          {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active === 'triple' && setsOnClock(c) ? 'double' : active])}
         </div>
       </>}
-    {weightless && active !== 'off' && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
+    {weightless && active !== 'off' && !setsOnClock(c) && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
     {(active !== 'off' || backoff) && (!weightless || climbsRange(active) || active === 'triple') && <div className="row cfgrow" style={{ marginBottom: 18 }}>
       {/* Under a training-max rule the step is the grid every share of the TM rounds to (and what
           "Add each cycle" starts from), so it says that (QA 1.4.7). */}
@@ -2336,7 +2347,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           onChange={v => setC(x => ({ ...x, sec: v }))} />
       </>}
       {/* Where triple progression stops adding sets; the Sets above are where it starts. */}
-      {active === 'triple' && <Stepper label={t('Sets up to')} value={c.setsMax ?? setsMaxOf(c)} step={1} decimal={false}
+      {active === 'triple' && !setsOnClock(c) && <Stepper label={t('Sets up to')} value={c.setsMax ?? setsMaxOf(c)} step={1} decimal={false}
         onChange={v => setC(x => ({ ...x, setsMax: v }))} />}
       {epleyEligible && <Stepper label={t('Deload 1RM (%)')} value={deloadPercent} step={5} min={50} max={95} decimal={false}
         onChange={v => setC(x => ({ ...x, deloadFactor: Number(v) / 100 }))} />}
@@ -2840,7 +2851,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     <div className="row cfgrow" style={{ marginBottom: mode === 'time' ? 8 : 18 }}>
       {cardio ? <>
         <Stepper label={t('Intervals')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Minutes')} value={c.min} step={1} decimal={false} onChange={v => setC(x => ({ ...x, min: v }))} />
+        <Stepper label={t('Minutes')} value={c.min} step={1} decimal={false} clock onChange={v => setC(x => ({ ...x, min: v }))} />
         {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.js). */}
         <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} value={toSpeed(c.speed, speedUnit)} step={0.5}
           onChange={v => setC(x => ({ ...x, speed: fromSpeed(v, speedUnit) }))} />
@@ -3169,7 +3180,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <Stepper label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
         onChange={v => setC(x => ({ ...x, repsMax: v }))} />
     </div>}
-    {mode === 'reps' && bw && !(c.weight > 0) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
+    {/* Both lines promise an added set, which a circuit's rounds leave no room for. */}
+    {mode === 'reps' && bw && !(c.weight > 0) && !setsOnClock(c) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
       {c.repsMax > 0
         ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
@@ -3700,15 +3712,18 @@ export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day
 function WorkoutDateEdit({ w, onDone, close }) {
   const [date, setDate] = useState(w.d)
   const [time, setTime] = useState(startTimeOf(w))
-  const today = todayISO()
+  // Today where the workout was done: further east it can already be tomorrow's date here.
+  const today = todayIn(w.tz), last = w.d > today ? w.d : today
   const save = () => {
-    if (!date || date > today) { toast(t('Pick a day up to today')); return }
+    if (!date || date > last) { toast(t('Pick a day up to today')); return }
     // Nothing to do, and nothing to push: a no-op save and a workout deleted from another
     // sheet both just close.
     if (date === w.d && time === startTimeOf(w)) { close(); return }
-    if (!(S().workouts || []).some(x => sameWorkout(x, w))) { close(); return }
+    // The record as it is now, which is the one that moves: a sync may have changed it meanwhile.
+    const current = (S().workouts || []).find(x => sameWorkout(x, w))
+    if (!current) { close(); return }
     // It keeps its length, so the end it would have is what has to be in the past.
-    if (endsInFuture(date, time, durationMinOf(w))) { toast(t('That’s still in the future. Try an earlier start.')); return }
+    if (endsInFuture(date, time, durationMinOf(current), Date.now(), current.tz)) { toast(t('That’s still in the future. Try an earlier start.')); return }
     update(s => {
       const next = moveWorkout(s.workouts, w, date, time, undefined, undefined, s.exGym)
       if (next) s.workouts = next
@@ -3721,7 +3736,7 @@ function WorkoutDateEdit({ w, onDone, close }) {
     <h3>{t('Change date & time')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('The session keeps its length. Personal records are worked out again from the new order.')}</div>
     <Row icon="calendar" title={t('Date')}>
-      <DateField compact value={date} max={today} onChange={setDate} label={t('Date')} /></Row>
+      <DateField compact value={date} max={last} onChange={setDate} label={t('Date')} /></Row>
     <Row icon="clock" title={t('Start time')}>
       <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
     <div style={{ height: 18 }} />
@@ -3757,7 +3772,7 @@ function WorkoutDurationEdit({ w, onDone, close }) {
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Forgot to finish on time? Set how long the session really took. It keeps its start time and its sets.')}</div>
     {/* min 0, not 1: the stepper would put a cleared field back to 1 as it lost focus to Save. */}
     {/* No max either: one would cut a typo down to a day on blur and save that without a word. */}
-    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} invalid={durInvalid || durTooLong} onChange={v => setDur(Math.round(v))} />
+    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} clock invalid={durInvalid || durTooLong} onChange={v => setDur(Math.round(v))} />
     {durInvalid && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('Enter how long it took (at least 1 minute).')}</div>}
     {durTooLong && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('That’s more than a day. Keep it to 24 hours or less.')}</div>}
     <div style={{ height: 18 }} />
@@ -3924,7 +3939,7 @@ function WorkoutDetail({ w, close, again }) {
   }
   // Matched the way the edits above are, not by id: a workout from before ids has none, and
   // filtering on `x.id !== undefined` took every other one of them with it.
-  const deleteWorkout = () => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.') + mediaGoesToo(S().workouts.find(x => sameWorkout(x, w))), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { s.workouts = s.workouts.filter(x => !sameWorkout(x, w)) }); close(); toast(t('Workout deleted')) } })
+  const deleteWorkout = () => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.') + mediaGoesToo(S().workouts.find(x => sameWorkout(x, w))), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { deleteSavedWorkout(s, s.workouts.find(x => sameWorkout(x, w))) }); close(); toast(t('Workout deleted')) } })
   // The once-in-a-while things, in one menu over this sheet: when it happened, keeping it as a
   // routine, getting it out of the app (on paper: the browser's print dialog or the phone's
   // print sheet; .fit for Garmin Connect), and Delete on its own at the end.
@@ -4367,7 +4382,7 @@ function LogPastWorkout({ initial, close }) {
       <DateField compact value={date} max={today} onChange={setDate} label={t('Date')} /></Row>
     <Row icon="clock" title={t('Start time')}>
       <input type="time" className="timef" value={time} onChange={e => setTime(e.target.value)} /></Row>
-    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} invalid={!(dur >= 1) || dur > MAX_DURATION_MIN} onChange={v => setDur(Math.round(v))} />
+    <Stepper label={t('Duration')} unit={t('min')} value={dur} step={5} min={0} decimal={false} clock invalid={!(dur >= 1) || dur > MAX_DURATION_MIN} onChange={v => setDur(Math.round(v))} />
     {!(dur >= 1) && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('Enter how long it took (at least 1 minute).')}</div>}
     {dur > MAX_DURATION_MIN && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('That’s more than a day. Keep it to 24 hours or less.')}</div>}
     <div style={{ height: 8 }} />

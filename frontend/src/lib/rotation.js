@@ -451,3 +451,41 @@ export function refillIfComplete(s, today = todayISO(), now = Date.now()) {
     .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1)).at(-1)
   return last ? refillAfter(s, last, today, now) : false
 }
+
+/**
+ * Runs `remove`, which takes routine `id` out of S.routines, and starts the next round when that
+ * leaves the running one with nothing to do, as taking it out of the loop does (saveRotation).
+ * Otherwise the finished round would sit there, a rest day every day, until some workout happened
+ * to be logged. A round that was already complete is left as it was. Returns true when it refilled.
+ */
+export function refillAfterRemoval(s, id, remove, today = todayISO(), now = Date.now()) {
+  const had = queueView(s, today), q = queueOf(s), seq = sequenceOf(s)
+  const loop = !!q?.rotationId && q.rotationId === s.rotation?.id && !!seq.length && !isSimpleSequence(seq)
+  remove()
+  if (!had || had.complete) return false
+  if (!loop) return refillIfComplete(s, today, now)
+  // A loop with rest days or repeats: where the round ends is read from the loop as it was, since
+  // without the routine two stretches can run together, or this one can be gone altogether.
+  const seg = segmentAt(seq, s.rotation.at)
+  if (!sameList(seg.ids, q.ids)) return false
+  const emptied = seg.ids.every(x => x === id)
+  if (!emptied && !queueView(s, today)?.complete) return false
+  const left = sequenceOf(s)
+  if (!left.length) return false
+  let to = (seg.start + seg.ids.length) % seq.length, rest = 0
+  while (seq[to] === REST || seq[to] === id) { if (seq[to] === REST) rest++; to = (to + 1) % seq.length }
+  const at = seq.slice(0, to).filter(x => x !== id).length
+  const simple = isSimpleSequence(left)
+  const ids = simple ? [...left.slice(at), ...left.slice(0, at)] : segmentAt(left, at).ids
+  s.rotation = { ...s.rotation, at: simple ? 0 : at }
+  // Nothing was trained in a round that is gone, so there is nothing to rest from either.
+  const last = creditWindow(s, q).map(w => w.d).filter(d => d <= latestDay(today)).sort().at(-1)
+  const startsOn = emptied ? (q.startsOn > today ? q.startsOn : today) : addDays(last ? dayAfter(last) : today, rest)
+  s.queue = newPass(ids, s.rotation.label || '', s.rotation.id, startsOn, sinceAfter(s, q, now))
+  // A routine of the next stretch trained today already would tick it on the spot: that starts tomorrow.
+  if (queueView(s, today)?.complete) {
+    const next = dayAfter(lastCreditDay(s, today) || today)
+    if (next > startsOn) s.queue = { ...s.queue, startsOn: next }
+  }
+  return true
+}

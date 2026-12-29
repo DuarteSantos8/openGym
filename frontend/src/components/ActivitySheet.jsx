@@ -64,7 +64,7 @@ function ActivityLog({ id = null, day = null, close }) {
     <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
       {SPORT_PRESETS.map(m => <button key={m} type="button" className={'chip nocap' + (min === m ? ' on' : '')}
         aria-pressed={min === m} onClick={() => setMin(m)}>{t('{0} min', m)}</button>)}
-      <Stepper value={min} min={1} max={ACTIVITY_MIN_MAX} step={5} decimal={false} onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
+      <Stepper value={min} min={1} max={ACTIVITY_MIN_MAX} step={5} decimal={false} clock onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
     </div>
     <label className="measure-date">
       <span>{t('Date')}</span>

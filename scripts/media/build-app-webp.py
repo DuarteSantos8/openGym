@@ -16,19 +16,33 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 PX, Q = 240, 60
 
 def gif_delays(b):
-    # every Graphic Control Extension carries a frame's delay in 1/100 s
-    out, i = [], 0
-    while (i := b.find(b'\x21\xf9\x04', i)) >= 0:
-        out.append(int.from_bytes(b[i + 4:i + 6], 'little') * 10); i += 3
+    """Every frame's delay in ms, read block by block. Searching for the bytes 21 F9 04 also hit them
+    inside compressed picture data, which adds a made-up delay of up to 11 minutes."""
+    table = lambda flags: 3 << ((flags & 7) + 1) if flags & 0x80 else 0
+    out, delay = [], 0
+    i = 13 + table(b[10])   # header, screen descriptor, global colours
+    while i < len(b) and b[i] != 0x3b:
+        if b[i] == 0x21:
+            if b[i + 1] == 0xf9: delay = int.from_bytes(b[i + 4:i + 6], 'little') * 10
+            i += 2
+        elif b[i] == 0x2c:
+            out.append(delay); delay = 0
+            i += 11 + table(b[i + 9])   # descriptor, local colours, LZW code size
+        else:
+            raise ValueError(f'not a GIF block at byte {i}')
+        while b[i]: i += b[i] + 1   # data sub-blocks
+        i += 1
     return out
 
 def fix_timing(path, delays):
     """ffmpeg gives an animation's last frame a made-up duration (263 ms where the GIF says 100),
     an extra stop at every loop. Writes the GIF's own delays into the WebP's ANMF frames."""
     b = bytearray(open(path, 'rb').read())
-    spots, i = [], 0
-    while (i := b.find(b'ANMF', i)) >= 0:
-        spots.append(i + 8 + 12); i += 4   # chunk header, then x, y, w-1, h-1 (3 bytes each)
+    spots, i = [], 12
+    while i + 8 <= len(b):   # chunk by chunk: the picture data may hold the letters ANMF too
+        if b[i:i + 4] == b'ANMF': spots.append(i + 8 + 12)   # chunk header, then x, y, w-1, h-1 (3 bytes each)
+        size = int.from_bytes(b[i + 4:i + 8], 'little')
+        i += 8 + size + (size & 1)
     if not spots or not delays: return False
     want = delays if len(delays) == len(spots) else [int.from_bytes(b[o:o + 3], 'little') for o in spots[:-1]] + [delays[-1]]
     changed = False

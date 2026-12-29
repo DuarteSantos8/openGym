@@ -86,11 +86,14 @@ const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup'
 
 function setOut(s) {
   if (s?.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R) {
-    return { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    // Only the side that was done.
+    const { L, R } = s.sides;
+    return { sides: { ...(L.done === true ? { left: setOut(L) } : {}), ...(R.done === true ? { right: setOut(R) } : {}) }, ...(isWarmup(s) ? { warmup: true } : {}) };
   }
   const o = {};
   if (num(s.w) != null) o.weight = s.w;
   if (num(s.r) != null) o.reps = s.r;
+  if (s.type === 'dropset' && list(s.drops).length) o.drops = list(s.drops).slice(0, MAX_SETS).map(d => ({ weight: num(d?.w) || 0, reps: num(d?.r) || 0 }));
   if (num(s.sec) != null) o.seconds = s.sec;
   if (num(s.min) != null) o.minutes = s.min;
   if (num(s.speed) != null) o.speedKmh = s.speed;
@@ -116,9 +119,11 @@ export function workoutPayload(w, doc) {
   for (const e of exercises) for (const s of e.sets) {
     if (s.warmup) continue;
     sets += 1;
-    const parts = s.sides ? [s.sides.left, s.sides.right] : [s];
-    for (const p of parts) { reps += p.reps || 0; volume += (p.weight || 0) * (p.reps || 0); }
+    const parts = s.sides ? [s.sides.left, s.sides.right].filter(Boolean) : [s];
+    for (const p of parts) { reps += p.reps || 0; for (const x of [p, ...(p.drops || [])]) volume += (x.weight || 0) * (x.reps || 0); }
   }
+  // The app's own number when it saved one: a pair of dumbbells counts twice in it.
+  if (num(w.vol) != null) volume = w.vol;
   const start = num(w.start), end = num(w.end);
   return {
     id: String(w.id).slice(0, 80),

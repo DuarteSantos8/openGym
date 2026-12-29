@@ -1,12 +1,13 @@
 // Stats → Lifts → Records (1.4.9): every lift with its heaviest set and its best estimated 1RM.
 //
 // The numbers are the exercise page's, worked out by its own code: the best load is bestWeightFor,
-// the set that did it bestSetFor (of equally heavy ones the one with the most reps), the estimate
-// best1RM with the profile's formula, each in the exercise's own unit and in the meaning its
-// dumbbell weights are read in now. Like that page it reads the whole log, workouts kept out of
-// progression included. A list of bests, not of when a trophy was handed out: how new records are
-// counted (lib/finish-workout.ts, lib/set-records.js) is not touched or read here.
-import { bestWeightFor, bestWeightForEntry, completedRepsOf, metricModeForEntry, workoutAt } from './history.ts'
+// the estimate best1RM with the profile's formula, each in the exercise's own unit and in the
+// meaning its dumbbell weights are read in now. Of equally heavy sets it is the one with the most
+// reps as shown (mostRepsAt), as in the page's rep records: 8 straight reps beat a cluster set of
+// 3 + 3 + 3, and 12 on one side beat 9 and 10. Like that page it reads the whole log, workouts kept
+// out of progression included. A list of bests, not of when a trophy was handed out: how new
+// records are counted (lib/finish-workout.ts, lib/set-records.js) is not touched or read here.
+import { bestWeightFor, bestWeightForEntry, completedRepsOf, metricModeForEntry, metricRowsForEntry, workoutAt } from './history.ts'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { best1RM, oneRmRepsOf } from './onerm.ts'
 import { currentDbLoad, entryAs } from './dumbbells.ts'
@@ -38,6 +39,22 @@ function repsAt(id: string, set: SetRow, weight: number): number {
   return Math.max(0, ...[set.sides.L, set.sides.R].filter(x => x?.done === true && Number(x.w) === weight).map(x => Math.round(oneRmRepsOf(x))))
 }
 
+// Of the sets at the best load the one with the most reps as shown, the first one done on a tie.
+// bestSetFor settles that tie on every rep of the row, both sides and all mini-sets together, which
+// is not the number written beside the weight.
+function mostRepsAt(id: string, weight: number, workouts: Workout[], as: ReturnType<typeof currentDbLoad>): { d: ISODate; reps: number } | null {
+  let best: { d: ISODate; reps: number; t: number } | null = null
+  for (const w of workouts) for (const e of w.entries || []) {
+    if (e?.id !== id) continue
+    for (const set of metricRowsForEntry(entryAs(e, as), 'reps')) {
+      if (bestTickedLoad(id, set) !== weight) continue
+      const reps = repsAt(id, set, weight), t = workoutAt(w)
+      if (!best || reps > best.reps || (reps === best.reps && t < best.t)) best = { d: w.d, reps, t }
+    }
+  }
+  return best
+}
+
 function recordOf(S: State, id: string, workouts: Workout[]): LiftRecord | null {
   // Only the workouts that hold the lift, with its entries alone, so a long log is walked once and
   // not once per lift.
@@ -50,8 +67,9 @@ function recordOf(S: State, id: string, workouts: Workout[]): LiftRecord | null 
   const top = topOf(reached) || topOf()
   const base = { id, unit: V.unit === 'lb' ? 'lb' : 'kg', weight, sessions: workouts.length }
   if (top && (!(weight > 0) || bestTickedLoad(id, top.set) === weight)) {
-    const reps = repsAt(id, top.set, weight)
-    return weight > 0 || reps > 0 ? { ...base, reps, d: top.d, e1rm: best1RM(V, id) } : null
+    const most = reached && mostRepsAt(id, weight, reached, as)
+    const reps = most ? most.reps : repsAt(id, top.set, weight)
+    return weight > 0 || reps > 0 ? { ...base, reps, d: most ? most.d : top.d, e1rm: best1RM(V, id) } : null
   }
   // The best load came without its reps: an old record that kept only the top weight, or a loaded
   // hold heavier than any set with reps. That weight then, on the day it was first reached. What was

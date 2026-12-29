@@ -1129,6 +1129,14 @@ h4.sec{
 .chips.fit .chip::before{top:-7px;bottom:-7px}
 /* A long name (an equipment profile's) goes on two lines instead of out of the sheet. */
 .chips.fit .chip{max-width:100%;overflow-wrap:anywhere}
+/* The line over the exercise lists that says which gym filters them: the text keeps a readable
+   width, and a button with a long gym name goes under it instead of off the screen. */
+.gym-line{flex-wrap:wrap}
+.gym-line>span{flex:1 1 0;min-width:min(12em,calc(100% - 24px));overflow-wrap:anywhere}
+.gym-line .chip{max-width:100%;overflow-wrap:anywhere}
+/* The same for "Copy from {another gym}" over a gym's own lists (plates, bars, dumbbells...). */
+.gym-of-list{flex-wrap:wrap}
+.gym-of-list>*{max-width:100%;overflow-wrap:anywhere}
 .chip{
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
   font-size:.875rem;font-weight:400;color:var(--label);

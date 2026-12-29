@@ -223,6 +223,18 @@ export function editedRecord(state) {
 }
 
 /**
+ * Takes one saved workout out of the history. A kept working weight that came from it goes with
+ * it, the way Save lowers one an edit took away: a typed 400 must not stay "Best" once its
+ * workout is gone. `record` is the workout as it is in `state.workouts`. Returns whether it was there.
+ */
+export function deleteSavedWorkout(state, record) {
+  if (!record || !state.workouts.includes(record)) return false
+  state.workouts = state.workouts.filter(w => w !== record)
+  lowerKeptWeights(state, [...new Set(list(record.entries).map(e => e?.id).filter(id => id != null))], record, null)
+  return true
+}
+
+/**
  * Deletes the workout the editor is open on and closes the editor: what an edit that took out
  * every set gets instead of Save (editLeftEmpty). The record is found the way Save finds it, and
  * goes the way History's Delete takes it out; a kept working weight that came from it is lowered
@@ -232,8 +244,5 @@ export function editedRecord(state) {
 export function deleteEditedWorkout(state) {
   const current = editedRecord(state)
   state.active = null
-  if (!current) return false
-  state.workouts = state.workouts.filter(w => w !== current)
-  lowerKeptWeights(state, [...new Set(list(current.entries).map(e => e?.id).filter(id => id != null))], current, null)
-  return true
+  return deleteSavedWorkout(state, current)
 }

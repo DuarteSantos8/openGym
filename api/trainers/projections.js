@@ -34,14 +34,28 @@ export function weekOf(d, S) {
 
 /* ---------- workouts, the numbers ---------- */
 const isWarm = s => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true);
-const sideVol = x => (x && x.done ? num(x.w) * num(x.r) : 0);
-const setVolume = s => (isWarm(s) ? 0 : s?.sides ? sideVol(s.sides.L) + sideVol(s.sides.R) : s?.done ? num(s.w) * num(s.r) : 0);
+// A set, or one side of it, with the drops of a drop set.
+const dropVol = x => (x.type === 'dropset' ? records(x.drops).reduce((v, d) => v + num(d.w) * num(d.r), 0) : 0);
+const sideVol = x => (x && x.done ? num(x.w) * num(x.r) + dropVol(x) : 0);
+const setVolume = s => (isWarm(s) ? 0 : s?.sides ? sideVol(s.sides.L) + sideVol(s.sides.R) : sideVol(s));
 const setDone = s => (isWarm(s) ? 0 : s?.sides ? (s.sides.L?.done ? 1 : 0) + (s.sides.R?.done ? 1 : 0) : s?.done ? 1 : 0);
 const entriesOf = w => records(w.entries).map(e => ({ ...e, sets: records(e.sets) }));
-export const workoutVolume = w => Math.round(entriesOf(w).reduce((v, e) => v + e.sets.reduce((a, s) => a + setVolume(s), 0), 0));
+// The app saves the volume with the workout (`vol`), pairs of dumbbells counted twice. Added up here
+// only for a workout without it.
+export const workoutVolume = w => Math.round(Number.isFinite(w.vol) ? w.vol : entriesOf(w).reduce((v, e) => v + e.sets.reduce((a, s) => a + setVolume(s), 0), 0));
 export const workoutSets = w => entriesOf(w).reduce((n, e) => n + e.sets.reduce((a, s) => a + setDone(s), 0), 0);
 const minutes = w => (num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round((num(w.end) - num(w.start)) / 60000) : null);
 // Epley, the same estimate everywhere a single number is wanted (lib/onerm.js has the rest).
+// The reps it reads are those of one go: a side of its own, the first part of a rest-pause set, the
+// biggest mini-set of a cluster set (lib/onerm.ts oneRmRepsOf).
+const goReps = x => {
+  const total = num(x.r), parts = x.type === 'restpause' ? records(x.clusters).map(c => num(c.r)) : [];
+  if (!parts.length) return total;
+  const biggest = Math.min(total, Math.max(...parts)) || total;
+  if (x.cluster === true) return biggest;
+  const first = total - parts.reduce((a, b) => a + b, 0);
+  return first > 0 ? first : biggest;
+};
 const e1rm = (w, r) => (r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
 
 const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : num(b.start) - num(a.start)));
@@ -186,8 +200,8 @@ function stats(S, levels, today, weeks = 8) {
       if (w.d < cut2) continue;
       for (const e of entriesOf(w)) {
         for (const s of e.sets) {
-          if (isWarm(s) || !s.done) continue;
-          const v = e1rm(num(s.w), num(s.r));
+          if (isWarm(s)) continue;
+          const v = Math.max(0, ...(s.sides ? [s.sides.L, s.sides.R] : [s]).filter(x => x?.done).map(x => e1rm(num(x.w), goReps(x))));
           if (!v) continue;
           const b = best.get(e.id) || { id: e.id, now: 0, before: 0, n: 0 };
           if (w.d >= cut) { b.now = Math.max(b.now, v); b.n++; } else b.before = Math.max(b.before, v);

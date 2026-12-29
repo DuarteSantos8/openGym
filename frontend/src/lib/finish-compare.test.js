@@ -51,6 +51,23 @@ describe('last time and next time on the finish summary (#324)', () => {
   })
 })
 
+// A starter plan has no weights. A first session trained on a day edited to 60 kg said "Next time: 0 kg, lighter".
+describe('next time after a first session on an edited day', () => {
+  const next = (more, state = {}) => {
+    const cfg = { id: '0025', sets: 2, reps: 8, weight: 0, mode: 'reps' }
+    const r = { id: 'r1', name: 'A', prog: 'linear', ex: [{ ...cfg, ...more }] }
+    const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: '0025', rid: 'r1', target: { ...cfg, weight: 60 }, sets: [set(60, 8), set(60, 8)], dayEdit: { apart: true } }] }
+    return finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {}, ...state }, now)[0].next
+  }
+  it('says nothing where the next session has no weight to open at', () => {
+    expect(next({})).toBeNull()
+  })
+  it('gives the weight the plan has, or the one kept for the lift', () => {
+    expect(next({ weight: 50 })).toMatchObject({ w: 50, r: 8, kind: 'down' })
+    expect(next({}, { exWeights: { '0025': { w: 62.5 } } })).toMatchObject({ w: 62.5, r: 8, kind: 'up' })
+  })
+})
+
 // Night QA 146: "Next time: 0 kg × 13 · same again" under a band curl and a dip.
 describe('next time for lifts with no weight', () => {
   const BANDS = [{ id: 'r', name: 'Red', color: '#eb5757' }, { id: 'g', name: 'Green', color: '#27ae60' }]
@@ -61,6 +78,21 @@ describe('next time for lifts with no weight', () => {
     const [row] = finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {} }, now)
     expect(row.next.w).toBeNull()
     if (row.next.r > 6) expect(row.next.kind).toBe('up')
+  })
+  it('reads the next reps against the plan, not against the best set', () => {
+    const cfg = { id: '0251', sets: 3, reps: 8, weight: 0, mode: 'reps' }
+    const next = (reps, prog = 'linear') => {
+      const r = { id: 'r1', name: 'A', prog, ex: [cfg] }
+      const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: '0251', rid: 'r1', target: { ...cfg }, sets: reps.map(n => set(0, n)) }] }
+      return finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {} }, now)[0].next
+    }
+    expect(next([7, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([8, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([7, 6, 5], 'off')).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([8, 8, 8])).toMatchObject({ w: null, r: 9, kind: 'up' })
+    // Past the plan's reps: not "a bit lighter" for the next step, nor for the same reps again.
+    expect(next([10, 10, 10])).toMatchObject({ w: null, r: 9, kind: 'up' })
+    expect(next([10, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
   })
   it('a band curl that climbs a band names the band and calls it a step up', () => {
     const cfg = { id: '0005', sets: 2, reps: 12, weight: 0, mode: 'reps', bands: ['r'] }

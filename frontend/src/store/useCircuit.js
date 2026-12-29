@@ -12,7 +12,7 @@ import { useStore } from './useStore.js'
 import { useUI } from './useUI.js'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
-  logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
+  logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow, adjustStation,
 } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.js'
@@ -72,7 +72,7 @@ function writeEvents(run, events) {
     for (const e of work) {
       const st = run.stations[e.m]
       if (!st) continue
-      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
+      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? 0, sec: e.sec, at: e.to })
     }
     // The station on now is the current exercise, so the watch and the Lock Screen show it.
     const now = runStep(run)
@@ -209,15 +209,11 @@ export const useCircuit = create((set, get) => ({
   },
   stop() { const run = get().run; if (run && !run.ended) get().apply(stopRun(run, Date.now())) },
 
-  /** Reps or weight changed on the player, for this station's rounds from now on. */
-  adjust(m, patch) {
+  /** Reps or weight changed on the player (lib/circuit.js adjustStation), in round `r`. */
+  adjust(m, patch, r = 0) {
     const run = get().run
-    if (!run) return
-    const cur = stationNow(run, m) || {}
-    const next = { ...run, adj: { ...run.adj, [m]: { ...(run.adj?.[m] || {}), ...patch } } }
-    if (patch.reps != null) next.adj[m].reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
-    if (patch.w != null) next.adj[m].w = Math.max(0, Math.round(patch.w * 100) / 100)
-    if (cur.reps === next.adj[m].reps && cur.w === next.adj[m].w && patch.reps == null && patch.w == null) return
+    if (!run || (patch.reps == null && patch.w == null)) return
+    const next = adjustStation(run, m, r, patch)
     set({ run: next }); save(next)
   },
 
@@ -234,7 +230,7 @@ export const useCircuit = create((set, get) => ({
       if (!A || (run.wid != null && A.id !== run.wid)) return
       if (ask && partialReps > 0) {
         const st = run.stations[ask.m]
-        if (st) logStation(A.entries, st, run.partial.r, { reps: partialReps, w: stationNow(run, ask.m)?.w ?? st.w, sec: 0, at: run.endedAt })
+        if (st) logStation(A.entries, st, run.partial.r, { reps: partialReps, w: stationNow(run, ask.m, run.partial.r)?.w ?? st.w, sec: 0, at: run.endedAt })
       }
       trimUnlogged(A.entries, run.unit)
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,

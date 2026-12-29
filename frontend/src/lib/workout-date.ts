@@ -12,6 +12,7 @@ import { bestWeightForEntry, entryExcluded } from './history.ts'
 import { entryContext, isGymSplit, matchesContext } from './gym-split.js'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
+import { isoOf } from './format.ts'
 import { deviceZone } from './finish-workout.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
 import type { ISODate, Millis, State, Workout } from '../types/model.ts'
@@ -31,12 +32,44 @@ type WorkoutKeyed = { id?: string | null; d?: ISODate; start?: Millis } | null |
 // which record this is, and the union-by-id then lets the newer copy win.
 export const legacySyncKey = (w: WorkoutKeyed): string => `${w?.d}|${w?.start}`
 
-// `<input type="time">` wants the wall-clock start in the browser's zone — the same zone
-// backfillStart() writes it in, so this round-trips.
-export const startTimeOf = (w: WorkoutKeyed): string => {
-  const d = new Date(w?.start || 0)
+// What the clocks in `zone` read at `ms`, written as if it were UTC. NaN for a zone Intl does not know.
+const wallClock = (ms: Millis, zone: string): number => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms))
+    const g = (type: string) => Number(parts.find(p => p.type === type)?.value)
+    return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'))
+  } catch { return NaN }
+}
+
+// Epoch of `iso` at `time` on the clocks of `zone`, the zone a workout was done in (`w.tz`). Without
+// one, or with one this device does not know, it is this device's clock (backfillStart).
+export function startIn(iso: ISODate, time: string | undefined, zone?: string | null): Millis {
+  const want = Date.parse(`${iso}T${time || '18:00'}:00Z`)
+  if (!zone || !Number.isFinite(want)) return backfillStart(iso, time)
+  // The offset of the day before, then of the day after: the clocks may change in between. A time that
+  // comes twice is its first one and a time that is skipped moves on an hour, as Date has it.
+  const from = (near: number) => want - (wallClock(near, zone) - near)
+  const before = from(want - 86400000), after = from(want + 86400000)
+  if (!Number.isFinite(before)) return backfillStart(iso, time)
+  return wallClock(before, zone) !== want && wallClock(after, zone) === want ? after : before
+}
+
+// The start time beside the workout's date: on the clocks of the place it was done in, since `d` is
+// that place's day. Read on this device's clock, a workout from a trip shows the wrong time, and
+// saving that time with `d` moved it by a day.
+export const startTimeOf = (w: (WorkoutKeyed & { tz?: string | null }) | null | undefined): string => {
   const pad = (n: number) => String(n).padStart(2, '0')
+  const wall = w?.tz ? wallClock(w.start || 0, w.tz) : NaN
+  if (Number.isFinite(wall)) return new Date(wall).toISOString().slice(11, 16)
+  const d = new Date(w?.start || 0)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+// The day it is now in `zone`: the last one a workout done there can be moved to. This device's day
+// without a zone, or with one it does not know.
+export const todayIn = (zone?: string | null, now: Millis = Date.now()): ISODate => {
+  const wall = zone ? wallClock(now, zone) : NaN
+  return Number.isFinite(wall) ? new Date(wall).toISOString().slice(0, 10) : isoOf(new Date(now))
 }
 
 // Which workout an edit is about. Ids are the identity everywhere else, but a legacy record
@@ -51,7 +84,7 @@ export const sameWorkout = (a: WorkoutKeyed, b: WorkoutKeyed): boolean => syncKe
 // carried rather than recomputed, so a session that ran 47 minutes still ran 47 minutes.
 export function retimeWorkout(w: Workout, iso: ISODate, time?: string): Workout {
   const duration = Math.max(0, (w.end ?? w.start)! - w.start!)
-  const start = backfillStart(iso, time)
+  const start = startIn(iso, time, w.tz)
   const moved = { ...w, d: iso, start, end: start + duration }
   if (w.id == null) moved.id = legacySyncKey(w)
   return moved
@@ -137,10 +170,12 @@ export function moveWorkout(workouts: Workout[] | null | undefined, ref: Workout
   const list = Array.isArray(workouts) ? workouts : []
   const current = list.find(w => sameWorkout(w, ref))
   if (!current) return null
-  // The new time was read on this device's clock, so its zone goes with it, or none: an old zone
-  // would shift the start (#1594).
-  const { tz: _old, ...retimed } = retimeWorkout(current, iso, time)
-  const moved = stampWorkout({ ...retimed, ...(zone ? { tz: zone } : {}) }, now)
+  // The time is on the clocks of the workout's own zone (startTimeOf), so it keeps that zone. One
+  // without a zone, or with one this device cannot read, was timed on this device's clock and takes
+  // its zone, or none: a wrong zone would shift the start (#1594).
+  const { tz: own, ...retimed } = retimeWorkout(current, iso, time)
+  const tz = own && Number.isFinite(wallClock(retimed.start!, own)) ? own : zone
+  const moved = stampWorkout({ ...retimed, ...(tz ? { tz } : {}) }, now)
   const filed = insertChronological(list.filter(w => w !== current), moved)
   return rebuildPrHistory(filed, (current.entries || []).map(e => e.id), moved, exGym)
 }
@@ -151,8 +186,8 @@ export const MAX_DURATION_MIN = 24 * 60
 
 // Whether a session started on `iso` at `time` and running `minutes` would still be going on at
 // `now`. Today's date with a later time passed the date check and filed the workout hours ahead.
-export const endsInFuture = (iso: ISODate, time: string | undefined, minutes: unknown, now: Millis = Date.now()): boolean =>
-  backfillStart(iso, time) + Math.max(0, Number(minutes) || 0) * 60000 > now
+export const endsInFuture = (iso: ISODate, time: string | undefined, minutes: unknown, now: Millis = Date.now(), zone: string | null = null): boolean =>
+  startIn(iso, time, zone) + Math.max(0, Number(minutes) || 0) * 60000 > now
 
 // How long a saved session ran, in whole minutes — what the duration row starts from. At least a
 // minute, the way a logged past session is at least one (backfillEnd).
