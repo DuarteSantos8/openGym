@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.js'
-import { parseCSV, parseWorkoutCSV, parseBodyweight, parseImport, mergeImport } from './import-csv.js'
+import { parseCSV, parseWorkoutCSV, parseBodyweight, parseImport, mergeImport, importId } from './import-csv.js'
 
 // Local times, the way the app stores a workout's start and end.
 const at = (d, h, m = 0) => new Date(`${d}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
@@ -361,5 +361,48 @@ describe('per-side timed holds in the workout CSV', () => {
     expect(sets[1]).toMatchObject({ sec: 30, w: 10, done: true, side: 'R' })
     expect(sets[0].sides).toBeUndefined()
     expect(sets[1].sides).toBeUndefined()
+  })
+})
+
+describe('a workout from another time zone', () => {
+  // Its day is the one where it was done; the exporting device's clock can be on the day before or after.
+  const back = (d, start, end) => parseWorkoutCSV(workoutsCSV(state({
+    workouts: [{ id: 't', d, start, end, name: 'Trip', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }],
+  })), { unit: 'kg' }).workouts[0]
+  it.each([
+    ['an evening further west', at('2026-03-10', 1, 30), at('2026-03-10', 2, 30)],
+    ['a morning further east', at('2026-03-08', 23, 30), at('2026-03-09', 0, 30)],
+    ['a morning further east, over before midnight here', at('2026-03-08', 21), at('2026-03-08', 22)],
+    ['past midnight at home', at('2026-03-09', 23, 30), at('2026-03-10', 0, 30)],
+  ])('%s keeps its day, start and length', (_, start, end) => {
+    expect(back('2026-03-09', start, end)).toMatchObject({ d: '2026-03-09', start, end })
+  })
+  // The days the clocks change in Europe and in New York; an ordinary day in other zones.
+  it.each(['2026-03-29', '2026-10-25', '2026-03-08', '2026-11-01'])('holds around a clock change on %s', d => {
+    const next = d.slice(0, 8) + String(+d.slice(8) + 1).padStart(2, '0')
+    for (const [day, s, e] of [[d, at(d, 18), at(d, 19)], [d, at(next, 5), at(next, 6)], [next, at(d, 18), at(d, 19)]]) {
+      expect(back(day, s, e)).toMatchObject({ d: day, start: s, end: e })
+    }
+  })
+  it('keeps the seconds a file has', () => {
+    const csv = workoutsCSV(state({ workouts: [{ id: 't', d: '2026-03-09', start: at('2026-03-09', 18, 5), end: at('2026-03-09', 18, 6), name: 'Short', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }] }))
+    const [w] = parseWorkoutCSV(csv.replace(/18:05/g, '18:05:30').replace(/18:06/g, '18:06:15'), { unit: 'kg' }).workouts
+    expect(w.end - w.start).toBe(45000)
+  })
+  it('gives a workout the id an earlier version gave it', () => {
+    // The start on the day after the date: the earlier version read it as the date's own 01:30.
+    const trip = back('2026-03-09', at('2026-03-10', 1, 30), at('2026-03-10', 2, 30))
+    const home = back('2026-03-09', at('2026-03-09', 1, 30), at('2026-03-09', 2, 30))
+    expect(trip.id).toBe(home.id)
+    expect(trip.start).not.toBe(home.start)
+    const { id, sets } = home.entries[0]
+    expect(home.id).toBe(importId('iw', JSON.stringify(['openGym', '2026-03-09', at('2026-03-09', 1, 30), 'Trip', [[id, sets]]])))
+  })
+  it('gives two alike that start a day apart an id each', () => {
+    const one = (id, start) => ({ id, d: '2026-03-09', start, end: start + 3600000, name: 'Trip', prs: [], entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] })
+    const csv = workoutsCSV(state({ workouts: [one('a', at('2026-03-09', 1, 30)), one('b', at('2026-03-10', 1, 30))] }))
+    const got = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
+    expect(got).toHaveLength(2)
+    expect(new Set(got.map(w => w.id)).size).toBe(2)
   })
 })
