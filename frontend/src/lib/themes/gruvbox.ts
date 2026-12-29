@@ -21,7 +21,6 @@ const gruvbox: AppStyle = {
     '--seg-on': '#504945',
   },
   deco: `:style #tabbar{border-top:2px solid #98971a}
-  // Gruvbox colors for animations (Maybe i should remove this)
 		 :style[data-media="dark"] .exmedia.cat,
 		 :style[data-media="dark"] .thumb.cat{filtet:invert(1) hue-rotate(180deg) contrast(.71) brightness(.88) sepia(.65)}`,
 }
