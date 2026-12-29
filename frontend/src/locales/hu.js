@@ -1832,6 +1832,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Először ebben a rutinban, így a saját céljától indulsz.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Legutóbb nem volt súly rögzítve. Add meg, mennyit emelsz, és onnan a progresszió viszi tovább.',
   'Plan: {0}': 'Terv: {0}',
+  'Outside the plan': 'Eltér a tervtől',
   'today {0}': 'ma {0}',
   'reps from your last session': 'ismétlések az utolsó edzésedből',
   'Save as routine?': 'Mentés rutinként?',

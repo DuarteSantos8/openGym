@@ -1696,6 +1696,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Уперше в цій програмі, тож починаємо з її власної цілі.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Минулого разу вагу не записано. Вкажи, з якою вагою працюєш, і прогресія продовжить звідти.',
   'Plan: {0}': 'План: {0}',
+  'Outside the plan': 'Поза планом',
   'today {0}': 'сьогодні {0}',
   'reps from your last session': 'повт. з останнього тренування',
   'Save as routine?': 'Зберегти як програму?',

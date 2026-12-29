@@ -2220,6 +2220,14 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setextra .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .setextra .chip.add svg{width:13px;height:13px}
 .setextra .chip.add:disabled{opacity:.35}
+.setrow .stp:has(>.offplan){position:relative;overflow:visible;box-shadow:inset 0 0 0 1.5px var(--blue-ink)}
+/* a number the plan did not ask for (lib/plan-diff.ts): how far off, on a pill of its own over the
+   field's end corner, so it never reads as part of the number */
+.offplan{position:absolute;z-index:1;top:-4px;inset-inline-end:0;height:16px;padding:0 6px 0 4px;border-radius:8px;display:flex;align-items:center;gap:2px;
+  background:var(--blue-ink);color:var(--bg);font-size:var(--fs-caption2);line-height:16px;font-weight:700;font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.offplan .icn{flex:none;font-size:9px;--icon-stroke:3}
+.offcount{display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border:0;border-radius:13px;background:rgba(120,120,128,.24);color:var(--blue-ink);font:inherit;font-size:var(--fs-caption);font-weight:600;position:relative}
+.offcount::after{content:'';position:absolute;inset:-9px 0}
 /* why the next target is what it is (issue #17) */
 .progline{
   width:100%;display:flex;align-items:flex-start;gap:7px;margin:6px 0 2px;padding:0;

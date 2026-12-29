@@ -64,3 +64,30 @@ describe('set vs last time in the workout (#907)', () => {
     expect(container.querySelectorAll('.settrend')).toHaveLength(0)
   })
 })
+
+describe('numbers outside the plan', () => {
+  const plan = { planned: { sets: 3, reps: 8, weight: 80 }, target: { mode: 'reps', sets: 3, reps: 8, weight: 80 } }
+  const withPlan = more => act(() => useStore.setState(st => {
+    const S = clone(st.S)
+    Object.assign(S.active.entries[0], plan, more)
+    return { S }
+  }))
+  it('mark the field, say what the plan was, and are listed behind the count', () => {
+    mount()
+    withPlan()
+    expect([...container.querySelectorAll('.offplan')].map(el => el.textContent)).toEqual(['−2'])
+    expect(container.querySelector('.offplan').closest('.stp').querySelector('input').getAttribute('aria-label')).toMatch(/Plan: 8 reps$/)
+    const count = container.querySelector('.offcount')
+    expect(count.textContent).toBe('1')
+    expect(count.getAttribute('aria-label')).toMatch(/^Outside the plan: 1 set/)
+    act(() => count.click())
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+  it('stay away without a plan and while a saved workout is edited', () => {
+    mount()
+    expect(container.querySelectorAll('.offplan, .offcount')).toHaveLength(0)
+    withPlan()
+    act(() => useStore.setState(st => { const S = clone(st.S); S.active.editingWorkoutId = 'old'; return { S } }))
+    expect(container.querySelectorAll('.offplan, .offcount')).toHaveLength(0)
+  })
+})

@@ -16,7 +16,7 @@ import { usesBar } from '../lib/bar.ts'
 import { setNumberAt } from '../lib/workout-model.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
-import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
+import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, fmtSec, fmtMetres, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
@@ -58,7 +58,8 @@ import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
-import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
+import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression, startsFromLast } from '../lib/session-start.js'
+import { planDiff } from '../lib/plan-diff.ts'
 import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.ts'
 import { ownRowsLine } from '../lib/warmup-ramp.js'
 import { useCoachGate } from '../lib/use-coach-gate.js'
@@ -101,7 +102,7 @@ import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand, bandsOf } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
-import { isoDir } from '../lib/bidi.js'
+import { isoDir, ltrRun } from '../lib/bidi.js'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -551,10 +552,23 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
-  const cell = (s, i, col, cls) => (
+  // A ticked number the plan did not ask for says how far off it is, on the field's corner, and the
+  // count in the header lists them (lib/plan-diff.ts). Only a hint: nothing is changed by it.
+  const offPlan = (i, side) => planDiff(entry, i, { side, fromLast: startsFromLast(S) })
+  const offBy = (f, d) => (d.by > 0 ? '+' : '−') + (f === 'sec' ? fmtSec(Math.abs(d.by)) : f === 'm' ? fmtMetres(Math.abs(d.by)) : f === 'w' ? fmtWeight(Math.abs(d.by), S.unit) : tn('{0} rep', '{0} reps', Math.abs(d.by)))
+  const offAsked = (f, d) => t('Plan: {0}', f === 'sec' ? fmtSec(d.lo) : f === 'm' ? fmtMetres(d.lo) : f === 'w' ? fmtWeight(d.lo, S.unit) : tn('{0} rep', '{0} reps', d.hi > d.lo && d.hi < Infinity ? `${d.lo}–${d.hi}` : d.lo))
+  const offMark = (f, d) => (d ? <i className="offplan" aria-hidden="true"><Icon name={d.by > 0 ? 'arrowUp' : 'arrowDown'} />{ltrRun((d.by > 0 ? '+' : '−') + fmtNum(Math.abs(d.by)))}</i> : null)
+  const offSay = (f, d) => (d ? `. ${offAsked(f, d)}` : '')
+  const offSets = editing ? [] : entry.sets.flatMap((s, i) => (isSideSet(s) ? ['L', 'R'] : [undefined]).map(side => ({ s, i, side, diff: Object.entries(offPlan(i, side)) }))).filter(x => x.diff.length)
+  const openOffPlan = () => menuSheet({ title: t('Outside the plan'), sections: [{ items: offSets.map(({ s, i, side, diff }) => ({
+    label: setTitle(s, i) + (side ? ` (${side === 'L' ? t('Left') : t('Right')})` : '') + ' · ' + diff.map(([f, d]) => offBy(f, d)).join(', '),
+    sub: diff.map(([f, d]) => offAsked(f, d)).join(' · '), onClick: () => {},
+  })) }] })
+  const cell = (s, i, col, cls, off = editing ? null : offPlan(i)[col.f]) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
+      {offMark(col.f, off)}
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
+      <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd) + offSay(col.f, off)}
         onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')))} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
@@ -862,10 +876,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const step = col.f === 'r' ? 1 : col.step
     setSide(i, side, col.f, Math.max(0, Math.round(((cur || 0) + dir * step) * 100) / 100))
   }
-  const sideCell = (s, sd, i, side, col, cls) => (
+  const sideCell = (s, sd, i, side, col, cls, off = editing ? null : offPlan(i, side)[col.f]) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd, side)}>
+      {offMark(col.f, off)}
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')), side)} onClick={() => sideBump(i, side, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side)}
+      <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side) + offSay(col.f, off)}
         onChange={v => setSide(i, side, col.f, v)} /></span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')), side)} onClick={() => sideBump(i, side, col, 1)}><Icon name="plus" /></button>}
     </div>
@@ -1002,6 +1017,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {thumb && <WorkoutThumb ex={ex} dense={dense} sayAs={exSay} onExpand={dense ? () => exerciseDetailSheet(ex) : () => update(s => { s.gifSize = 'full' })} />}
       <div style={{ flex: 1, minWidth: 0, fontSize: (compact || dense) ? 'var(--fs-body)' : 'var(--fs-title3)', fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.2 }} className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div>
       <div className="row" style={{ gap: 2, flex: 'none' }}>
+        {offSets.length > 0 && <button type="button" className="offcount" aria-label={inEx(t('Outside the plan') + ': ' + tn('{0} set', '{0} sets', offSets.length))} title={t('Outside the plan')} onClick={openOffPlan}><Icon name="warning" />{offSets.length}</button>}
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>}
         <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}><Icon name="more" /></button>

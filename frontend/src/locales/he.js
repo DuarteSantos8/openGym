@@ -1743,6 +1743,7 @@ export default {
   "First time in this routine, so starting from its own target.": "פעם ראשונה בשגרה הזו, לכן מתחילים מהיעד שלה.",
   "No weight logged last time. Enter what you lift and progression takes it from there.": "לא נרשם משקל בפעם הקודמת. יש להזין את המשקל, וההתקדמות תמשיך משם.",
   "Plan: {0}": "תוכנית: {0}",
+  "Outside the plan": "מחוץ לתוכנית",
   "today {0}": "היום {0}",
   "reps from your last session": "חזרות מהאימון האחרון",
   "Save as routine?": "לשמור כשגרה?",

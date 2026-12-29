@@ -1829,6 +1829,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Bu rutinde ilk kez, bu yüzden rutinin kendi hedefinden başlıyorsun.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Geçen sefer ağırlık kaydedilmedi. Kaldırdığın ağırlığı gir, ilerleme oradan devralsın.',
   'Plan: {0}': 'Plan: {0}',
+  'Outside the plan': 'Plan dışı',
   'today {0}': 'bugün {0}',
   'reps from your last session': 'tekrarlar son seansından',
   'Save as routine?': 'Rutin olarak kaydedilsin mi?',
