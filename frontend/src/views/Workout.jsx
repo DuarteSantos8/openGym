@@ -73,7 +73,7 @@ import { useCoachGate } from '../lib/use-coach-gate.js'
 import { workoutCoachSheet, loadCoachSheet } from '../components/WorkoutCoachEntry.jsx'
 import { entryContext, splitLabel } from '../lib/gym-split.js'
 import { hasConsent } from '../lib/coach.js'
-import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
+import { DELOAD_OUT, sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { nextExerciseMode } from '../lib/next-exercise.ts'
@@ -2191,7 +2191,7 @@ function ActiveWorkout() {
         const built = buildSessionEntry(s, ex.id, cfg, routine, curEntry)
         const insertAt = insertionIndexAfterCurrentUnit(supersetUnits(s.active.entries), s.active.cur, s.active.entries.length)
         // `addedInSession`: the finish summary offers to keep it in the routine (#592).
-        s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id: ex.id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
+        s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id: ex.id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? DELOAD_OUT : {}) }))
         s.active.cur = insertAt
         useUI.getState().shiftRestOwner(insertAt, 1)
       })

@@ -2091,7 +2091,7 @@ function commitActiveSwap(index, ex, cfg) {
     // regular session of the new exercise. Only a deload or rehab slot is built without a
     // prescription (above): one kept out by hand keeps the marker and its Undo on the card,
     // and an Undo must leave numbers that are right to count.
-    ...(current.noProg === true ? { noProg: true } : {}),
+    ...(current.noProg === true ? { noProg: true, ...(current.noProgBy ? { noProgBy: current.noProgBy } : {}) } : {}),
   }
 
   const apply = options => {

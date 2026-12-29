@@ -866,6 +866,10 @@ describe('estimate_1rm', () => {
       workouts: [at('a', '2026-07-01', 100), at('d', '2026-07-03', 200, { routineIds: ['dl'] }, { noProg: true, rid: 'dl' })] }
     _seedStateForTests(S)
     expect(call('estimate_1rm', { exercise_id: CURL }).best.w).toBe(100)
+    // nor does a deload week's, whose entries say so themselves (#2326)
+    S = { ...S, workouts: [at('a', '2026-07-01', 100), at('e', '2026-07-03', 200, {}, { noProg: true, noProgBy: 'deload' })] }
+    _seedStateForTests(S)
+    expect(call('estimate_1rm', { exercise_id: CURL }).best.w).toBe(100)
     // one limb done on a counted row is logged work: the reason is the rep cap, not the exclusion
     const limb = { w: 50, r: 30, done: false, sides: { L: { w: 50, r: 15, done: true }, R: { w: 50, r: 15, done: false } } }
     S = { ...S, workouts: [{ ...at('l', '2026-07-01', 50), entries: [{ id: CURL, target: { sets: 1, reps: 15, perSide: true }, sets: [limb] }] }, at('b', '2026-07-03', 200, {}, { noProg: true })] }
