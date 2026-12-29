@@ -5073,7 +5073,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    Flat ground, the phase in one colour (work: the accent, rest: blue, get ready: orange), the
    numbers tabular so the clock never jitters, every control a thumb-sized target. Above the
    app, under the sheets (#modal-root, z 100), so a confirm can still open over it. */
-.cp-screen{position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--label);display:flex;justify-content:center;
+/* align-items: stretched, the body stops at the screen's height and a taller step spills past it and
+   past the bottom padding, so the last button stayed under Android's navigation bar. */
+.cp-screen{position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--label);display:flex;justify-content:center;align-items:flex-start;
   overflow-y:auto;overscroll-behavior:contain;outline:none;
   padding:calc(var(--sat) + 8px) max(16px,var(--sar)) calc(var(--sab) + 16px) max(16px,var(--sal));
   --cp-phase:var(--acc);animation:cp-in 260ms var(--ease)}
@@ -5088,14 +5090,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-voice[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc-ink)}
 .cp-voice-off{position:absolute;width:22px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:1px}
 .cp-num{font-variant-numeric:tabular-nums}
-.cp-clock{position:relative;width:min(72vw,40vh,320px);aspect-ratio:1;display:grid;place-items:center;flex:none}
+/* The ring and the picture share what the rest of the step leaves, about 360px of the screen, so the
+   buttons stay above the navigation bar: the ring gives way first, down to 150px, then the picture,
+   between 120 and 200px. The digits and the caption follow the ring. */
+.cp-run{--cp-pic:clamp(120px,calc(var(--dvh100) - var(--sat) - var(--sab) - 510px),200px);gap:8px}
+.cp-run:not(:has(.exmedia)){--cp-pic:0px}
+.cp-run .cp-station{gap:8px}
+.cp-run .cp-ctrl{padding-top:0}
+.cp-run .cp-media .exmedia{margin-bottom:0}
+.cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:var(--cp-pic)}
+.cp-clock{--cp-fit:max(150px,calc(var(--dvh100) - var(--sat) - var(--sab) - 360px - var(--cp-pic,120px)));--cp-ring:min(72vw,40vh,320px,var(--cp-fit));
+  position:relative;width:var(--cp-ring);aspect-ratio:1;display:grid;place-items:center;flex:none}
 .cp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .cp-ring circle{fill:none;stroke-width:5}
 .cp-ring-bg{stroke:var(--surface-raised)}
 .cp-ring-fg{stroke:var(--cp-phase);stroke-linecap:round}
-.cp-clock-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cp-clock-in{position:relative;max-width:76%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .cp-word{font-size:var(--fs-callout);font-weight:600;color:var(--cp-phase)}
-.cp-time{font-size:clamp(3.5rem,19vw,6.5rem);font-weight:700;line-height:1;letter-spacing:-.04em}
+.cp-time{font-size:min(clamp(3.5rem,19vw,6.5rem),calc(var(--cp-ring) * .31));font-weight:700;line-height:1;letter-spacing:-.04em}
 .cp-cap{font-size:var(--fs-footnote);color:var(--label-dim);text-align:center}
 .cp-station{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .cp-kicker{font-size:var(--fs-footnote);font-weight:600;color:var(--cp-phase)}
@@ -5109,8 +5121,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-round-btn{width:48px;height:48px;border-radius:50%;background:var(--surface);color:var(--label);display:grid;place-items:center;font-size:var(--fs-title3);
   transition:transform var(--fast) var(--ease),background var(--fast)}
 .cp-round-btn:active{transform:scale(var(--press-scale-sm))}
-.cp-after{display:flex;gap:6px;font-size:var(--fs-subhead);color:var(--label-dim)}
+.cp-after{display:flex;align-items:baseline;gap:6px;font-size:var(--fs-subhead);color:var(--label-dim)}
 .cp-after .cp-kicker{text-transform:none;color:var(--label-dim)}
+@media (orientation:portrait){.cp-after{max-width:100%}.cp-after>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .cp-ctrl{width:100%;display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;margin-top:auto;padding-top:8px}
 .cp-ctrl button{min-height:64px;border-radius:var(--r-xl);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   font-size:var(--fs-footnote);font-weight:600;transition:transform var(--fast) var(--ease),opacity var(--fast)}
@@ -5144,23 +5157,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-next-h{margin:6px 2px 0;font-size:var(--fs-subhead);font-weight:600;color:var(--label-dim)}
 .cp-result>.btn:last-child{margin-top:auto}
 @media (prefers-reduced-motion: reduce){.cp-screen{animation:none}}
-@media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{width:min(60vw,32vh)}}
+@media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{--cp-ring:min(60vw,32vh,var(--cp-fit))}}
 /* Short landscape screens: keep the clock and station side by side, and size the
-   digits against the same short viewport dimension as the ring (#1911). */
+   digits against the same short viewport dimension as the ring (#1911). The picture sits beside the
+   station's name, the stop button under the clock and the controls are one line high, so every
+   button is on the screen without scrolling. */
 @media (orientation:landscape) and (max-height:640px){
-  .cp-run{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;
+  .cp-run{max-width:760px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);grid-template-rows:auto auto auto auto;
     align-content:start;align-items:center;justify-items:center;gap:8px 16px}
   .cp-run .cp-top{grid-column:1/-1;grid-row:1}
-  .cp-run .cp-clock{grid-column:1;grid-row:2/4;width:min(100%,40vh,260px)}
-  .cp-run .cp-clock-in{max-width:76%;text-align:center}
+  .cp-run .cp-clock{grid-column:1;grid-row:2;width:min(100%,40vh,260px)}
   .cp-run .cp-time{font-size:min(10vw,10vh,4rem)}
-  .cp-run .cp-station{grid-column:2;grid-row:2;min-width:0;gap:4px;overflow-wrap:anywhere}
-  .cp-run .cp-media{width:min(100%,28vh,180px)}
-  .cp-run .cp-media .exmedia{margin-bottom:0}
-  .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:min(120px,22vh)}
+  .cp-run .cp-station{grid-column:2;grid-row:2;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;justify-items:center;overflow-wrap:anywhere}
+  .cp-run .cp-station>*{grid-column:2}
+  .cp-run .cp-station>.cp-media{grid-column:1;grid-row:1/7;width:min(40vh,18.5vw,180px)}
+  .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:min(180px,40vh,18.5vw)}
+  .cp-run .cp-reps{gap:6px}
+  .cp-run .cp-reps .cp-target{min-width:5em}
   .cp-run .cp-after{grid-column:2;grid-row:3;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;justify-content:center;text-align:center}
+  .cp-run .cp-stop{grid-column:1;grid-row:3}
   .cp-run .cp-ctrl{grid-column:1/-1;grid-row:4;margin-top:0;padding-top:0}
-  .cp-run .cp-stop{grid-column:1/-1;grid-row:5}
+  .cp-run .cp-ctrl button{min-height:48px;flex-direction:row;gap:8px}
 }
 /* The circuit's card in the workout (views/Workout.jsx CircuitCard). */
 .cc{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:var(--r-card);background:var(--acc-soft)}
