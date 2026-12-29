@@ -297,7 +297,8 @@ final class OpenGymUITests: XCTestCase {
         chooseLocal()
         // Home shows the weight card from the first weigh-in or workout on; Stats always has it.
         tap(app.buttons["Stats"], "Stats tab")
-        tap(app.buttons["Log"].firstMatch, "Log (body weight)")
+        // "Body weight: Log" on a new profile, "Log" on the card once there is something to show.
+        tap(app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Log", "Body weight: Log")).firstMatch, "Log (body weight)")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15), "no weight field")
         // The sheet slides in; wait until the field is where a finger can reach it.
