@@ -8,7 +8,7 @@ import { applyChangeSet } from './coach.js'
 import { updateRoutine } from './routine-write.ts'
 import { routineOffers, updatedRoutineEx } from './routine-update.ts'
 import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'
-import { betterRef, cleanLoads, loadsToSave } from './load-basis.ts'
+import { betterRef, cleanLoads, loadsToSave, logRef } from './load-basis.ts'
 import { exLine } from './history.ts'
 import { loadsAtFor, tmAtFor } from './progression.ts'
 
@@ -190,6 +190,16 @@ describe('the offer to update the reference', () => {
   })
   it('is not an older record, one of the same day, or a set that says the same (#1630)', () => {
     for (const w of [at('2026-07-01', 140, 5), at('2026-08-01', 140, 5), at('2026-08-10', 100, 5)]) expect(betterRef(S(w), cfg)).toBeNull()
+  })
+  it('counts every logged set against one that was typed in, which has no day', () => {
+    const typed = { ...cfg, loadRef: { w: 100, reps: 5, u: 'kg', d: '' } }
+    expect(betterRef(S(at('2026-07-01', 110, 5)), typed)).toEqual({ w: 110, reps: 5, u: 'kg', d: '2026-07-01' })
+    expect(betterRef(S(at('2026-07-01', 90, 5)), typed)).toBeNull()
+  })
+  it('knows the best set of the log, whatever the slot runs on, or that there is none', () => {
+    expect(logRef(S(at('2026-07-01', 90, 5), at('2026-08-10', 80, 5)), cfg)).toEqual({ w: 90, reps: 5, u: 'kg', d: '2026-07-01' })
+    expect(logRef(S(at('2026-07-01', 40, 20)), cfg)).toBeNull()
+    expect(logRef(S(), cfg)).toBeNull()
   })
   it('is not made where nothing is a share of a rep max', () => {
     expect(betterRef(S(at('2026-08-10', 110, 5)), { ...cfg, loadStart: undefined })).toBeNull()

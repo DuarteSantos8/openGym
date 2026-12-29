@@ -4579,9 +4579,6 @@ export const PT_BR_OVERRIDES = {
   "Initial load": "Carga inicial",
   "Target load": "Carga alvo",
   "Raise by": "Aumentar",
-  "Percentages are of": "Porcentagens sobre",
-  "From your log": "Do seu registro",
-  "A set you type in": "Uma série que você digita",
   "% of {0}RM": "% de {0}RM",
   "% of the current load": "% da carga atual",
   "% of the target load": "% da carga alvo",
@@ -4589,6 +4586,13 @@ export const PT_BR_OVERRIDES = {
   "The weight goes up to the target and stays there.": "O peso sobe até o alvo e fica aí.",
   "Based on {0}": "Com base em {0}",
   "Update to {0}": "Atualizar para {0}",
+  "Your 1RM": "Seu 1RM",
+  "Worked out from your log, nothing to enter: {0}.": "Calculado a partir do seu registro, não precisa preencher nada: {0}.",
+  "Worked out from the set you entered: {0}.": "Calculado a partir da série que você informou: {0}.",
+  "Use your log: {0}": "Usar seu registro: {0}",
+  "Your log has no set of 1 to 12 reps of this exercise yet. Enter a recent best set to work your 1RM out from. Only the percentages use it, it is not part of your plan. Leave it at 0 and your first workout sets your 1RM.": "Seu registro ainda não tem uma série de 1 a 12 repetições deste exercício. Informe sua melhor série recente para calcular seu 1RM. Só as porcentagens a usam, ela não faz parte do seu plano. Deixe em 0 e seu primeiro treino define seu 1RM.",
+  "Best set: weight ({0})": "Melhor série: peso ({0})",
+  "Best set: reps": "Melhor série: repetições",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

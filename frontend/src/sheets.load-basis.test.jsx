@@ -5,7 +5,6 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
-import { todayISO } from './lib/format.ts'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
@@ -42,6 +41,8 @@ function type(el, value) {
   })
 }
 const saved = ({ host, onSave }) => { act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()); return onSave.mock.calls[0][0] }
+// The block the 1RM is worked out in, apart from the plan's own fields.
+const repMax = host => [...host.querySelectorAll('.load-rm')].find(b => b.querySelector('h4').textContent === 'Your 1RM')
 const base = { sets: 3, mode: 'reps', reps: 5, weight: 60 }
 const logged = [{ id: 'w', d: '2026-08-01', entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] }] }]
 
@@ -57,7 +58,7 @@ afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root
 describe('percentage loads in the exercise sheet', () => {
   it('saves a slot that uses none exactly as it was', () => {
     const s = open(base)
-    expect(rowNamed(s.host, 'Percentages are of')).toBeUndefined()
+    expect(repMax(s.host)).toBeUndefined()
     expect(saved(s)).toEqual(base)
   })
 
@@ -77,13 +78,39 @@ describe('percentage loads in the exercise sheet', () => {
     expect(saved(s)).toMatchObject({ sets: 4, weight: 85, loadStart: { pct: 80, rm: 1 } })
   })
 
-  it('keeps the weight field while there is no 1RM to take the share of', () => {
+  it('saves the new weight for older apps when only the set behind the % changed', () => {
     useStore.setState(s => ({ S: { ...s.S, workouts: [] } }))
+    const cfg = { ...base, weight: 85, loadStart: { pct: 80, rm: 1 }, loadRef: { w: 100, reps: 1, u: 'kg', d: '' } }
+    expect(saved(open(cfg)).weight).toBe(85)
+    const s = open(cfg)
+    type(field(s.host, 'Best set: weight (kg)'), '120')
+    expect(saved(s)).toMatchObject({ weight: 95, loadRef: { w: 120, reps: 1 } })
+  })
+
+  it('works the 1RM out from the log and asks for nothing', () => {
     const s = open(base)
     pick(s.host, 'Initial load', '% of 5RM')
-    expect(field(s.host, 'Weight (kg)')).toBeTruthy()
-    expect(s.host.textContent).toContain('No e1RM yet, so the first session sets the baseline.')
-    expect(saved(s)).toMatchObject({ weight: 60, loadStart: { rm: 5 } })
+    const block = repMax(s.host)
+    expect(block.textContent).toContain('1RM 116.7 kg · 5RM 100 kg')
+    expect(block.textContent).toContain('100 kg × 5')
+    expect(block.querySelector('input')).toBeNull()
+    expect(saved(s)).not.toHaveProperty('loadRef')
+  })
+
+  it('asks for a set only when the log has none to work it out from, says why, and can be left empty', () => {
+    // 20 reps are past what any 1RM formula reads
+    for (const workouts of [[], [{ id: 'w', d: '2026-08-01', entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 40, r: 20, done: true }] }] }]]) {
+      useStore.setState(s => ({ S: { ...s.S, workouts } }))
+      const s = open(base)
+      pick(s.host, 'Initial load', '% of 5RM')
+      expect(field(s.host, 'Weight (kg)')).toBeTruthy()
+      const block = repMax(s.host)
+      expect(block.textContent).toContain('Only the percentages use it')
+      expect([...block.querySelectorAll('.stp-l')].map(l => l.textContent)).toEqual(['Best set: weight (kg)', 'Best set: reps'])
+      const out = saved(s)
+      expect(out).toMatchObject({ weight: 60, loadStart: { rm: 5 } })
+      expect(out).not.toHaveProperty('loadRef')
+    }
   })
 
   it('takes a target in kg or as a share', () => {
@@ -107,13 +134,34 @@ describe('percentage loads in the exercise sheet', () => {
     expect(saved(s)).toEqual({ ...base, loadStep: { pct: 5, of: 'load' } })
   })
 
-  it('takes the shares of a set typed in', () => {
-    const s = open({ ...base, loadStart: { pct: 80, rm: 1 } })
-    pick(s.host, 'Percentages are of', 'A set you type in')
-    type(field(s.host, 'Weight (kg)'), '120')
-    type(field(s.host, 'Reps'), '1')
+  it('takes the shares of the set entered, and leaves the plan’s own reps and sets alone', () => {
+    useStore.setState(s => ({ S: { ...s.S, workouts: [] } }))
+    const s = open(base)
+    pick(s.host, 'Initial load', '% of 1RM')
+    type(field(s.host, 'Initial load (%)'), '80')
+    type(field(s.host, 'Best set: weight (kg)'), '120')
+    type(field(s.host, 'Best set: reps'), '1')
     expect(s.host.textContent).toContain('= 95 kg')
-    expect(saved(s)).toMatchObject({ loadRef: { w: 120, reps: 1, u: 'kg', d: todayISO() } })
+    expect(saved(s)).toEqual({ ...base, weight: 95, loadStart: { pct: 80, rm: 1 }, loadRef: { w: 120, reps: 1, u: 'kg', d: '' } })
+  })
+
+  it('stops asking once the log can answer, and swaps an entered set for the log’s in one tap', () => {
+    const s = open({ ...base, loadStart: { pct: 80, rm: 1 }, loadRef: { w: 140, reps: 1, u: 'kg', d: '' } })
+    const block = repMax(s.host)
+    expect(block.querySelector('input')).toBeNull()
+    expect(block.textContent).toContain('140 kg × 1')
+    act(() => [...block.querySelectorAll('button')].find(b => b.textContent === 'Use your log: 100 kg × 5').click())
+    expect(repMax(s.host).textContent).toContain('1RM 116.7 kg')
+    expect(repMax(s.host).querySelector('button')).toBeNull()
+    expect(saved(s).loadRef).toEqual({ w: 100, reps: 5, u: 'kg', d: '2026-08-01' })
+  })
+
+  it('has the block once, beside the step when only the step is a share of a rep max', () => {
+    const s = open(base)
+    pick(s.host, 'Raise by', '% of 1RM')
+    expect(s.host.querySelectorAll('.load-rm')).toHaveLength(1)
+    pick(s.host, 'Target load', '% of 1RM')
+    expect(s.host.querySelectorAll('.load-rm')).toHaveLength(1)
   })
 
   it('offers an assistance machine only what it can use', () => {

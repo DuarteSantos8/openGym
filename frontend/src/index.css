@@ -2287,6 +2287,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    number stops growing past Large and the buttons give back what the bigger text took. */
 .cfgrow .stp .num{font-size:min(var(--fs-body), calc(17px * 1.12))}
 .cfgrow .stp-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The 1RM the percentages are taken of (components/LoadFields.jsx), set apart from the plan's own fields. */
+.load-rm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px;margin-bottom:18px;border:var(--hair) solid var(--sep)}
+.load-rm h4{margin:0;font-size:var(--fs-body);font-weight:600}
+.load-rm .load-is{font-weight:600}
+.load-rm .btn{justify-self:start}
+.load-rm .cfgrow{align-items:flex-end}
+.load-rm .stp-l{white-space:normal}
 /* What a percentage comes to, beside its field (components/LoadFields.jsx). */
 .cfgrow>.load-is{padding-bottom:12px;font-size:var(--fs-body);font-weight:600;white-space:nowrap}
 /* The double-progression row holds four (Step / Reps from / Reps up to / Deload 1RM). Each stepper

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadBasis, goalLoad, xrmOf } from './load-basis.ts'
+import { betterRef, loadBasis, goalLoad, logRef, xrmOf } from './load-basis.ts'
 import type { State } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 
@@ -32,6 +32,14 @@ describe('loadBasis', () => {
     expect(loadBasis(state(stamped), slot({ loadRef: typed }))).toMatchObject({ from: 'typed' })
   })
 
+  it('leaves another routine’s own reference to that routine', () => {
+    const own = { w: 105, reps: 5, u: 'kg', d: '2026-07-01' }
+    const S = state([day('2026-07-01', 105, 5), day('2026-07-08', 80, 5, { loadRef: typed }), day('2026-07-15', 80, 5, { loadRef: own })])
+    expect(loadBasis(S, slot())!.ref).toEqual(own)
+    S.workouts[2]!.entries[0]!.planned = { loadRef: own }   // typed or taken by "Update to" in its routine
+    expect(loadBasis(S, slot())!.ref).toEqual(typed)
+  })
+
   it('has none without a log, for a broken reference, and on an assistance machine', () => {
     expect(loadBasis(state(), slot())).toBeNull()
     for (const bad of [{ w: 0, reps: 5 }, { w: 100, reps: 0 }, { w: 100, reps: 40 }, { w: 'x', reps: 5 }, null, 7]) {
@@ -47,6 +55,14 @@ describe('loadBasis', () => {
   it('reads a stamped dumbbell reference in the meaning the slot uses', () => {
     const S = state([day('2026-07-01', 40, 5, { dbLoad: 'total', loadRef: { w: 50, reps: 1, u: 'kg', d: '2026-07-01' } }, '0289')])
     expect(loadBasis(S, slot({ id: '0289', dbLoad: 'each' }))!.oneRm).toBe(25)
+  })
+
+  it('takes the best of the log in the meaning the slot uses, not the profile’s', () => {
+    const S = state([day('2026-07-01', 40, 1, { dbLoad: 'total' }, '0289')], { dbLoad: { '0289': 'total' } })
+    const each = slot({ id: '0289', dbLoad: 'each', loadStart: { pct: 80, rm: 1 } })
+    expect(loadBasis(S, each)!.oneRm).toBe(20)
+    expect(logRef(S, each)!.w).toBe(20)
+    expect(betterRef(S, { ...each, loadRef: { w: 30, reps: 1, u: 'kg', d: '' } })).toBeNull()
   })
 })
 

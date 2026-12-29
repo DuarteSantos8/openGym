@@ -2,10 +2,11 @@
 // goes up by as a share of a rep max, beside the kg/lb the app always took.
 //
 // The share is of a reference: a set that says how strong the lifter is, `{ w, reps, u, d }` (100 kg
-// × 5, in `u`, since `d`). It is the one typed on the slot (`loadRef`), else the one the exercise's
-// last session ran on (stamped on its target, session-start.js, the way a training max is), else
-// the best estimated 1RM in the log. So a reference stays put until it is typed or updated, and
-// the weights do not move under a plan because of one good day.
+// × 5, in `u`, logged on `d`). It is the slot's own (`loadRef`), else the one the exercise's last
+// session ran on (stamped on its target, session-start.js, the way a training max is), else the
+// best estimated 1RM in the log. So a reference stays put until it is updated, and the weights do
+// not move under a plan because of one good day. The log answers by itself; only where it has no
+// set to work a 1RM out from does the exercise sheet ask for one, kept without a day (`d: ''`).
 //
 // All of it is optional: a slot without these fields never gets here. An older app does not know
 // them and trains the slot at its `weight` and `inc`. Pyramids, holds, carries, cardio and the
@@ -47,16 +48,32 @@ export function loadBasis(S: State, cfg: ExerciseCfg): LoadBasis | null {
   if (!cfg.id || isAssisted(cfg)) return null
   const typed = readRef(S, cfg.loadRef, 'typed')
   if (typed) return typed
-  S = historyAs(gymSplitView(S, cfg.id), cfg.id, dbLoadFor(S, cfg))
-  for (let i = (S.workouts || []).length - 1; i >= 0; i--) {
-    for (const e of S.workouts[i]!.entries || []) {
-      const last = e?.id === cfg.id ? readRef(S, obj(e.target).loadRef, 'last') : null
+  const workouts = logOf(S, cfg).workouts
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    for (const e of workouts[i]!.entries || []) {
+      // One a routine typed or took ("Update to") is that routine's own: its slot has it already.
+      const last = e?.id === cfg.id && !obj(e.planned).loadRef ? readRef(S, obj(e.target).loadRef, 'last') : null
       if (last) return last
     }
   }
-  const best = best1RM(S, cfg.id)
+  return bestOf(S, cfg)
+}
+
+/** The best set after the day `since`, in the slot's dumbbell meaning (best1RM alone takes the profile's). */
+const bestOf = (S: State, cfg: ExerciseCfg, since = ''): LoadBasis | null => {
+  const as = dbLoadFor(S, cfg)
+  const best = best1RM(logOf(S, cfg, since), cfg.id!, undefined, as === 'as' ? undefined : as)
   return best ? { oneRm: best.est, ref: refOf(S, best), from: 'best' } : null
 }
+/** The log as the slot reads it, from after the day `since` on. */
+const logOf = (S: State, cfg: ExerciseCfg, since = ''): State => {
+  const V = historyAs(gymSplitView(S, cfg.id!), cfg.id!, dbLoadFor(S, cfg))
+  return { ...V, workouts: (V.workouts || []).filter((w: Workout) => String(w.d) > since) }
+}
+
+/** The best set in the log as a reference, or null when it has none a 1RM can be worked out from. */
+export const logRef = (S: State, cfg: ExerciseCfg): LoadRef | null =>
+  (cfg.id && !isAssisted(cfg) ? bestOf(S, cfg)?.ref ?? null : null)
 
 /** A logged best as a reference: the set itself, or the 1RM it showed when reps in reserve say more than the set. */
 function refOf(S: State, best: { est: number; w: number; r: number; d: string }): LoadRef {
@@ -66,14 +83,13 @@ function refOf(S: State, best: { est: number; w: number; r: number; d: string })
 
 /**
  * The best set logged since the slot's reference that says more than it: what the workout offers to
- * update it to. Only sets of later days count, so a record from before it is never offered (#1630).
+ * update it to. Only sets of later days count, so a record from before it is never offered (#1630);
+ * against a set that was typed in, which has no day, the whole log does.
  */
 export function betterRef(S: State, cfg: ExerciseCfg): LoadRef | null {
   const basis = usesRm(cfg) ? loadBasis(S, cfg) : null
-  if (!basis?.ref.d) return null
-  const V = historyAs(gymSplitView(S, cfg.id!), cfg.id!, dbLoadFor(S, cfg))
-  const best = best1RM({ ...V, workouts: (V.workouts || []).filter((w: Workout) => String(w.d) > String(basis.ref.d)) }, cfg.id!)
-  return best && best.est > basis.oneRm + 0.05 ? refOf(S, best) : null
+  const best = basis && bestOf(S, cfg, basis.ref.d || '')
+  return best && best.oneRm > basis.oneRm + 0.05 ? best.ref : null
 }
 
 /** The slot's `rm`-rep max (1RM unless it says otherwise), or null without a reference. */

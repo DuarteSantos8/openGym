@@ -128,7 +128,7 @@ export interface LoadWeight { w: number; u: 'kg' | 'lb' }
 export interface LoadShare { pct: number; rm: number }
 /** What a raise adds: `pct` % of the load on the bar, of the target load or of a rep max. */
 export interface LoadStep { pct: number; of: 'load' | 'goal' | 'rm'; rm?: number }
-/** The set a share is taken of, and the day it was set. */
+/** The set a share is taken of, and the day it was logged: '' for one typed in, where the log had none. */
 export interface LoadRef extends LoadWeight { reps: number; d: string }
 /** A slot's percentage loads as they may be stored (load-basis.ts cleanLoads). */
 export interface Loads { loadGoal?: LoadWeight | LoadShare; loadStart?: LoadShare; loadStep?: LoadStep; loadRef?: LoadRef }
