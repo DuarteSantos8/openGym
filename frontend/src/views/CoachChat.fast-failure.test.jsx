@@ -46,7 +46,7 @@ vi.mock('../lib/api.js', () => ({
       if (mocks.statusGate) { const gate = mocks.statusGate; mocks.statusGate = null; await gate }
       return snap
     }
-    if (opts?.method === 'POST' && /^\/api\/coach\/(review|plan|debrief)$/.test(path)) {
+    if (opts?.method === 'POST' && /^\/api\/coach\/(review|plan|debrief|ask)$/.test(path)) {
       const id = 'job' + (++srv.n)
       srv.used++
       srv.last = { id, kind: path.endsWith('plan') ? 'create' : 'review', outcome: 'failed', errorClass: 'provider', at: Date.now() }
@@ -179,5 +179,30 @@ describe('a Coach run that fails before the first poll', () => {
     expect(mocks.S.coach.chat.at(-2)).toMatchObject({ role: 'user', kind: 'text', text: 'Make it 4 days' })
     expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'error', text: FAILED })
     expect(container.querySelector('.pcard')).toBeTruthy()
+  })
+})
+
+describe('Retry under a failed answer (#2335)', () => {
+  const retryBtn = () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Retry')
+  const users = () => mocks.S.coach.chat.filter(m => m.role === 'user' && m.kind === 'text')
+  const posts = async () => (await import('../lib/api.js')).api.mock.calls.filter(c => c[1]?.method === 'POST' && /coach/.test(c[0])).map(c => c[0])
+  it('asks for the same thing again and writes your line only once', async () => {
+    mocks.S = state([routine])
+    await mount()
+    expect(retryBtn()).toBeUndefined()
+    await click(chip(/Last workout/))
+    await act(async () => { root.render(React.createElement(CoachChat, { again: 1 })); await flush() })   // the store here does not call back
+    await click(retryBtn())
+    expect(users()).toHaveLength(1)
+    expect(replies()).toHaveLength(2)
+    expect(await posts()).toEqual(['/api/coach/debrief', '/api/coach/debrief'])
+  })
+  it('sends a typed question again', async () => {
+    mocks.S = state([routine])
+    mocks.S.coach.chat.push({ id: 'q', role: 'user', kind: 'text', text: 'How long should I rest?', at: 2 }, { id: 'e', role: 'coach', kind: 'error', text: FAILED, at: 3 })
+    await mount()
+    await click(retryBtn())
+    await act(async () => { await vi.waitFor(async () => expect(await posts()).toEqual(['/api/coach/ask']), 5000) })
+    expect(users()).toHaveLength(1)
   })
 })
