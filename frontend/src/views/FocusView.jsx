@@ -9,7 +9,9 @@ import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioC
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
-import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
+import { lastEntryFor, pinnedNoteFor, entryPlan, setsRepsOf } from '../lib/history.ts'
+import { fmtRest } from '../lib/duration.js'
+import { ltrRun } from '../lib/bidi.js'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -81,27 +83,24 @@ const addBurstTo = (row, restSec) => {
   return { ...addCluster(row, { r: reps, restSec }), r: (row.r || 0) + reps }
 }
 
-function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
+// Today's numbers on one line: "3 × 8–12 · 75 kg · RPE 8 · 1:30".
+function Prescription({ entry, mode, unit, fallbackRest, children }) {
   const target = entry.target || {}
   // Double progression's range is the plan's (`planned`, as the Cards layout reads it). Today's
   // `target.reps` is only where the session aims, and sits on the floor after a weight increase,
   // which used to print "8–8".
   const top = entry.planned?.repsMin > 0 && entry.planned.reps > target.repsMin ? entry.planned.reps : target.reps
-  const reps = target.repsMin > 0 ? `${target.repsMin}–${top}` : target.reps > 0 ? String(target.reps) : ''
-  const load = target.weight > 0
-    ? `@ ${fmtNum(target.weight)}${target.weightMax > target.weight ? `–${fmtNum(target.weightMax)}` : ''} ${unit}`
-    : ''
-  const rpe = target.rpeMin > 0
-    ? `RPE ${fmtNum(target.rpeMin)}${target.rpeMax > target.rpeMin ? `–${fmtNum(target.rpeMax)}` : ''}`
-    : ''
+  const range = (from, to) => fmtNum(from) + (to > from ? '–' + fmtNum(to) : '')
   // An exercise on 'No timer' (restOff) shows no rest, whatever the default is.
-  const rest = target.restOff === true ? '' : target.restSec > 0 ? `Rest ${target.restSec}s` : fallbackRest > 0 ? `Rest ${fallbackRest}s` : ''
-  const badges = [reps && `${reps} Reps`, load, rpe, rest, target.tempo].filter(Boolean)
-
-  const sets = entry.sets || []
+  const rest = mode === 'cardio' || target.restOff === true ? 0 : target.restSec > 0 ? target.restSec : fallbackRest
+  const line = [
+    (entry.sets || []).length > 0 && setsRepsOf({ ...target, id: entry.id, mode, reps: top }),
+    target.weight > 0 && ltrRun(`${range(target.weight, target.weightMax)} ${unit}`),
+    target.rpeMin > 0 && `RPE ${range(target.rpeMin, target.rpeMax)}`,
+    target.tempo,
+  ].filter(Boolean).join(' · ')
   return <div className="focus-prescription">
-    {sets.length > 0 && <span className="focus-badge focus-progress">{setIdx + 1}/{sets.length}</span>}
-    {badges.map(label => <span className="focus-badge" key={label}>{label}</span>)}
+    {(line || rest > 0) && <span className="focus-line">{line}{rest > 0 && <span><Icon name="timer" />{fmtRest(rest)}</span>}</span>}
     {children}
   </div>
 }
@@ -321,7 +320,7 @@ export default function FocusView({
   return <div className="focus-view" data-testid="focus-view">
     <div className="focus-card">
       {unit.length > 1 && <div className="focus-superset-inline">
-        <Icon name="reset" />
+        <Icon name="link" />
         <strong>{t('Superset:')} {unit.map(index => exerciseNameFor(exOr(S.active.entries[index].id))).join(' + ')}</strong>
         <span>{set ? `${t('Round {0}', setIdx + 1)} · ` : ''}{t('Exercise {0} of {1}', unit.indexOf(entryIdx) + 1, unit.length)}</span>
         <Button size="xs" variant="ghost" icon="link" aria-label={t('Unpair')} onClick={onUnpair}>{t('Unpair')}</Button>
@@ -338,14 +337,13 @@ export default function FocusView({
         <button className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
       </header>
 
+      <div className="focus-sub">{[set && t('Set {0} of {1}', setIdx + 1, sets.length), (ex.tg || ex.bp) && capFirst(t(ex.tg || ex.bp)), ex.eq && capFirst(t(ex.eq))].filter(Boolean).join(' · ')}</div>
       <div className="focus-context">
         <div className="focus-tags">
           {mode === 'cardio' && <span className="tag acc">{t('Cardio')}</span>}
           {set && isSideSet(set) && <span className="tag acc">{t('Per side')}</span>}
           {mode === 'reps' && <TempoTag tempo={tempoOf(entry.target, set)} onClick={() => tempoGuideSheet({ tempo: tempoOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {mode === 'reps' && <RepHoldTag hold={repHoldOf(entry.target, set)} onClick={() => repHoldGuideSheet({ hold: repHoldOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
-          {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(ex.tg || ex.bp))}</span>}
-          {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
         </div>
         {entry.target?.note && <div className="focus-note">{entry.target.note}</div>}
         {pinnedNote && <div className="focus-note pinned"><Icon name="flag" />{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</div>}
@@ -353,16 +351,15 @@ export default function FocusView({
         {last && <div className="focus-last">{t('Last time')} · {fmtDate(last.d)}</div>}
         {guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>
-      <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec}>
+      <Prescription entry={entry} mode={mode} unit={S.unit} fallbackRest={S.restSec}>
         <PlanBadge entry={entry} mode={mode} unit={S.unit} />
-        <PlateBadge S={S} entry={entry} set={set} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
 
       {set ? <>
         <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
-        {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
+        {isSideSet(set) ? <><div className="focus-sides">{sideFields('L')}{sideFields('R')}</div><PlateBadge S={S} entry={entry} set={set} /></> : <>
           {mode === 'cardio' ? <>
             <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
               onChange={value => onField(setIdx, 'min', value)} />
@@ -379,6 +376,7 @@ export default function FocusView({
           </> : <>
             <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
               onChange={value => onField(setIdx, 'w', value)} />
+            <PlateBadge S={S} entry={entry} set={set} />
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
             <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
@@ -419,12 +417,10 @@ export default function FocusView({
             onOpen={() => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true })} />
         </div>}
       </div>
-        <Button variant="primary" icon="check" data-tour="tick" aria-label={t('Complete set')} onClick={complete}>{set.done ? t('Completed') : t('Complete')}</Button>
-        <div className="focus-secondary">
-          <button className="focus-skip" aria-label={t('Skip set')} disabled={setIdx >= sets.length - 1} onClick={() => selectSet(setIdx + 1)}>
-            <Icon name="play" />{t('Skip')}
-          </button>
-          <button className="iconbtn" aria-label={t('Set menu')} onClick={openSetMenu}><Icon name="more" /></button>
+        <div className="focus-actions">
+          <button className="focus-skip" aria-label={t('Skip set')} title={t('Skip set')} disabled={setIdx >= sets.length - 1} onClick={() => selectSet(setIdx + 1)}><Icon name="skipForward" /></button>
+          <Button variant="primary" icon="check" data-tour="tick" aria-label={t('Complete set')} onClick={complete}>{set.done ? t('Completed') : t('Complete')}</Button>
+          <button className="focus-skip" aria-label={t('Set menu')} title={t('Set menu')} onClick={openSetMenu}><Icon name="more" /></button>
         </div>
       </> : <EmptyState className="in-sect" text={tn('{0} set', '{0} sets', 0)}>
         <Button variant="primary" icon="plus" onClick={addRow(onAddSet)}>{t('Add set')}</Button>
@@ -435,7 +431,7 @@ export default function FocusView({
       <button aria-label={t('Previous set')} disabled={setIdx === 0} onClick={() => selectSet(setIdx - 1)}><Icon name="chevronLeft" /></button>
       <div className="focus-dots">
         {sets.map((row, index) => <button key={index} aria-label={t('Set {0}', index + 1)}
-          className={(index === setIdx ? 'active ' : '') + (row.done ? 'done' : '')}
+          className={(index === setIdx ? 'active ' : '') + (row.done ? 'done' : '') + (isWarmupRow(row) ? ' warm' : '')}
           onClick={() => selectSet(index)} />)}
       </div>
       <button aria-label={t('Next set')} disabled={setIdx >= sets.length - 1} onClick={() => selectSet(setIdx + 1)}><Icon name="chevronRight" /></button>

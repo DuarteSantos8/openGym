@@ -244,7 +244,7 @@ async function rerender() {
 
 async function addExerciseThroughSheets(ex = { id: 'added-exercise' }, cfg = { mode: 'reps', sets: 1, reps: 5, weight: 0 }) {
   const addButton = [...container.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === 'Add exercise')
+    .find(button => button.getAttribute('aria-label') === 'Add exercise')
   expect(addButton).toBeTruthy()
   await act(async () => { addButton.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 
@@ -1594,8 +1594,34 @@ describe('superset flow survives an exercise being removed mid-session', () => {
     expect(mocks.S.active.cur).toBe(1)
 
     // Partner closes the round (each still has a second set), which is what starts the rest.
-    await toggleSet(2)
+    await toggleSet(1)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
+  })
+})
+
+describe('a superset by rounds', () => {
+  const heads = () => [...container.querySelectorAll('.ss-round')].map(r => r.querySelector('summary').textContent)
+  const owners = () => [...container.querySelectorAll('.ss-round')].map(r => [...r.querySelectorAll('.ss-set')].map(el => `${el.dataset.exidx}x${el.querySelectorAll('.setrow').length}`))
+
+  it('puts a set of each exercise in every round, warm-ups first, and drops one that is out of sets', async () => {
+    const warm = exercise('bench', [false, false, false, false], { sg: 'g1' })
+    warm.sets[0].phase = warm.sets[1].phase = 'warmup'
+    await mount([warm, exercise('row', [false, false, false], { sg: 'g1' })])
+    expect(heads()).toEqual(['Warm-up', 'Round 1', 'Round 2', 'Round 3'])
+    expect(owners()).toEqual([['0x2'], ['0x1', '1x1'], ['0x1', '1x1'], ['1x1']])
+    // every row is drawn once, and ticks its own set
+    expect(container.querySelectorAll('.setrow')).toHaveLength(7)
+    await act(async () => { container.querySelectorAll('.ss-round')[2].querySelector('[data-exidx="1"] [role="checkbox"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(mocks.S.active.entries[1].sets.map(s => !!s.done)).toEqual([false, true, false])
+  })
+
+  it('names the columns again only when they change', async () => {
+    const hold = { ...exercise('plank', [false, false], { sg: 'g1' }), target: { mode: 'time', sets: 2, sec: 30 } }
+    await mount([exercise('bench', [false, false], { sg: 'g1' }), exercise('row', [false, false], { sg: 'g1' })])
+    expect(container.querySelectorAll('.sethead')).toHaveLength(1)
+    mocks.S.active.entries[1] = { ...hold, sets: [{ sec: 30, done: false }, { sec: 30, done: false }] }
+    await rerenderAt(0)
+    expect(container.querySelectorAll('.sethead')).toHaveLength(4)
   })
 })
 
@@ -1609,7 +1635,7 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = container.querySelector('[data-exidx="1"]').querySelectorAll('.setrow')
+    const rows = container.querySelectorAll('[data-exidx="1"] .setrow')
     expect(mocks.scrollCalls).toEqual([
       { node: rows[1], options: { behavior: 'smooth', block: 'center' } },
     ])
@@ -1624,7 +1650,7 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = container.querySelector('[data-exidx="1"]').querySelectorAll('.setrow')
+    const rows = container.querySelectorAll('[data-exidx="1"] .setrow')
     expect(mocks.scrollCalls).toEqual([
       { node: rows[1], options: { behavior: 'smooth', block: 'center' } },
     ])
@@ -1766,10 +1792,10 @@ describe('workout focus view', () => {
 
     expect(container.querySelector('[data-testid="focus-view"]')).toBeTruthy()
     expect(container.querySelectorAll('[data-testid="focus-set"]').length).toBe(1)
-    expect(container.textContent).toContain('2/3')
-    expect(container.textContent).toContain('3–5 Reps')
-    expect(container.textContent).toContain('@ 60 kg')
-    expect(container.textContent).toContain('Rest 120s')
+    expect(container.textContent).toContain('Set 2 of 3')
+    expect(container.textContent).toContain('× 3–5')
+    expect(container.textContent).toContain('· 60 kg')
+    expect(container.textContent).toContain('2:00')
     expect(buttonNamed('Previous set').disabled).toBe(false)
     expect(buttonNamed('Next set').disabled).toBe(false)
   })
@@ -1778,13 +1804,13 @@ describe('workout focus view', () => {
     await mount([exercise('plain-bench', [false, false, false])], 0, { active: { workoutView: 'focus' } })
 
     await click(buttonNamed('Next set'))
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
     await click(container.querySelector('button[aria-label="Set 3"]'))
-    expect(container.textContent).toContain('3/3')
+    expect(container.textContent).toContain('Set 3 of 3')
     await click(buttonNamed('Previous set'))
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
     await click(buttonNamed('Skip set'))
-    expect(container.textContent).toContain('3/3')
+    expect(container.textContent).toContain('Set 3 of 3')
     expect(mocks.S.active.entries[0].sets.every(set => !set.done)).toBe(true)
   })
 
@@ -2063,7 +2089,7 @@ describe('workout focus view', () => {
     await click(buttonNamed('Complete set'))
     expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
 
     await click(buttonNamed('Complete set'))
     expect(mocks.S.active.entries[0].sets[1].done).toBe(true)
@@ -2128,7 +2154,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(container.textContent).toContain('Round 2')
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
   })
 
   it('clears a manually selected set when an uneven superset auto-selects the same entry', async () => {
@@ -2143,7 +2169,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(container.textContent).toContain('Round 2')
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
   })
 
   it('omits missing member sets from the superset sequence', async () => {
@@ -2173,7 +2199,7 @@ describe('workout focus view', () => {
     await click(container.querySelector('button[aria-label="Move up"]'))
     await rerender()
 
-    expect(container.textContent).toContain('1/3')
+    expect(container.textContent).toContain('Set 1 of 3')
   })
 
   it('clears an inspected set pointer before Focus swaps the exercise', async () => {
@@ -2188,7 +2214,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
   })
 
   it('clears an inspected set pointer before the Focus bottom swap button', async () => {
@@ -2202,11 +2228,28 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
   })
 })
 
 describe('workout list view', () => {
+  it('offers the next set while its row is off the screen, and goes there', async () => {
+    let seen
+    globalThis.IntersectionObserver = class { constructor(cb) { seen = cb } observe(el) { this.el = el; seen.el = el } disconnect() {} }
+    try {
+      await mount([exercise('bench', [true, false]), exercise('row', [false])], 0, { workoutView: 'list' })
+      const jump = () => container.querySelector('.nextset')
+      expect(jump()).toBeNull()
+      expect(seen.el).toBe(container.querySelectorAll('.setrow')[1])
+      await act(async () => seen([{ isIntersecting: false }]))
+      mocks.scrollCalls.length = 0
+      await act(async () => { jump().dispatchEvent(new dom.Event('click', { bubbles: true })) })
+      expect(mocks.scrollCalls.map(c => c.node)).toEqual([container.querySelectorAll('.setrow')[1]])
+      await act(async () => seen([{ isIntersecting: true }]))
+      expect(jump()).toBeNull()
+    } finally { delete globalThis.IntersectionObserver }
+  })
+
   const units = () => [...container.querySelectorAll('.wl-unit')]
   const focusButton = unit => [...unit.querySelectorAll('button')].find(b => b.textContent.trim() === 'Set current')
 
@@ -2254,7 +2297,7 @@ describe('workout list view', () => {
     // Every set in the session is visible at once: 2 + 1 checkboxes, not just the current one.
     expect(container.querySelectorAll('[role="checkbox"]').length).toBe(3)
     expect(units().map(u => u.querySelector('.wl-hd .muted')?.textContent)).toEqual([
-      'Exercise 1 / 2', 'Exercise 2 / 2',
+      'Exercise 1 / 2 · 0/2 sets', 'Exercise 2 / 2 · 0/1 sets',
     ])
     expect(units()[0].textContent).toContain('Current')
     expect(focusButton(units()[1])).toBeTruthy()
@@ -2343,7 +2386,7 @@ describe('workout list view', () => {
     expect(units()[0].querySelector('.ss-card')).toBeTruthy()
     expect(units()[1].querySelector('.ss-card')).toBeNull()
     expect(units().map(u => u.querySelector('.wl-hd .muted')?.textContent)).toEqual([
-      'Superset 1 / 2', 'Exercise 2 / 2',
+      'Superset 1 / 2 · 0/2 sets', 'Exercise 2 / 2 · 0/1 sets',
     ])
   })
 
@@ -2455,17 +2498,19 @@ describe('workout compact view', () => {
     expect(units()[0].textContent).toContain('Current')
   })
 
-  it('strips the progression line, tags and last-time recap that list mode shows', async () => {
+  it('keeps the progression line, tags and last-time recap folded in the plan pill, and drops the notes', async () => {
     const state = {
       workoutView: 'compact',
       exWeights: { 'plain-bench': { w: 80 } },
       workouts: [{ d: '2026-08-27', entries: [{ id: 'plain-bench', target: { reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: true }] }] }],
     }
-    await mount([withExtras([false])], 0, state)
+    await mount([{ ...withExtras([false]), note: 'Seat 4' }], 0, state)
 
-    expect(container.querySelector('.progline')).toBeNull()
-    expect(container.textContent).not.toContain('Best:')
-    expect(container.textContent).not.toContain('Last time')
+    const pill = container.querySelector('.planpill')
+    expect(pill.hasAttribute('open')).toBe(false)
+    expect(container.querySelector('.progline').closest('.planpill')).toBe(pill)
+    expect(container.querySelector('.refline').closest('.planpill')).toBe(pill)
+    expect(container.querySelector('.exnote')).toBeNull()
     // The sets card and the ⋯ menu button survive — nothing is truly unreachable.
     expect(container.querySelector('.setrow')).toBeTruthy()
     expect(container.querySelector('button[aria-label^="More"]')).toBeTruthy()
@@ -2512,11 +2557,13 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 2 × 10')
   })
 
-  it('leads the same row as the muscle and equipment pills', async () => {
+  it('leads the pill, with the load and the rest; the muscle and equipment are behind it', async () => {
     await mount([{ ...planned(), id: '0025' }])   // a real exercise, so it has muscle and equipment pills
-    const row = container.querySelector('.planline').parentElement
+    const row = container.querySelector('.planpill summary')
     expect(row.firstElementChild).toBe(container.querySelector('.planline'))
-    expect(row.querySelectorAll('.tag').length).toBeGreaterThan(0)
+    expect(row.textContent).toContain('62.5 kg')
+    expect(row.querySelector('.tag')).toBeNull()
+    expect(row.parentElement.querySelectorAll('.tag').length).toBeGreaterThan(0)
   })
 
   it('says when progression moved the sets or reps', async () => {
@@ -3087,7 +3134,7 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(mocks.S.active.entries.map(entry => entry.id)).toEqual(['bench', 'leg-raise', 'pull-up', 'plank'])
     expect(mocks.S.active.cur).toBe(1)
 
-    const tick = container.querySelector('.ss-ex[data-exidx="1"] [role="checkbox"]')
+    const tick = container.querySelector('.ss-set[data-exidx="1"] [role="checkbox"]')
     await act(async () => { tick.dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.active.entries[1].sets.filter(set => set.done)).toHaveLength(1)
     expect(mocks.S.active.cur).toBe(2)
@@ -3508,7 +3555,7 @@ describe('set-row column header', () => {
     await mount([exercise('plain-bench', [false, false, false], {
       sets: [{ w: 30, r: 5, done: false, warmup: true }, { w: 60, r: 5, done: false, rir: 2 }, { w: 60, r: 5, done: false }, { w: 60, r: 5, done: false }],
     })], 0, { effort: 'rir' })
-    const card = container.querySelector('.setrow').closest('.card')
+    const card = container.querySelector('.setrow').closest('.sets')
     const names = namesIn(card)
     expect(repeated(names)).toEqual([])
     expect(names).toEqual(expect.arrayContaining([

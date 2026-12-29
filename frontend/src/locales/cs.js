@@ -1828,6 +1828,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Tuhle sestavu děláš poprvé, takže začínáš od jejího cíle.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Minule nebyla zapsaná žádná váha. Zadej, kolik zvedáš, a progrese na to naváže.',
   'Plan: {0}': 'Plán: {0}',
+  'Outside the plan': 'Mimo plán',
   'today {0}': 'dnes {0}',
   'reps from your last session': 'opakování z minulého tréninku',
   'Save as routine?': 'Uložit jako sestavu?',

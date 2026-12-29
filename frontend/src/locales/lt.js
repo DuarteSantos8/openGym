@@ -1829,6 +1829,7 @@ export default {
   "First time in this routine, so starting from its own target.": "Tai pirmas kartas šioje programoje, todėl pradedama nuo jos tikslinio svorio.",
   "No weight logged last time. Enter what you lift and progression takes it from there.": "Paskutinį kartą svoris neužregistruotas. Įveskite, kiek keliate, ir progresija tęs nuo ten.",
   "Plan: {0}": "Planas: {0}",
+  "Outside the plan": "Ne pagal planą",
   "today {0}": "šiandien {0}",
   "reps from your last session": "pakartojimai iš paskutinės sesijos",
   "Save as routine?": "Išsaugoti kaip programą?",

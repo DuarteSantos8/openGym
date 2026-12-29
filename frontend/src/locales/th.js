@@ -1840,6 +1840,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'ครั้งแรกในรูทีนนี้ จึงเริ่มจากเป้าหมายของรูทีนเอง',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'ครั้งก่อนไม่ได้บันทึกน้ำหนัก กรอกน้ำหนักที่คุณยก แล้วการเพิ่มน้ำหนักจะรับช่วงต่อจากตรงนั้น',
   'Plan: {0}': 'แผน: {0}',
+  'Outside the plan': 'นอกแผน',
   'today {0}': 'วันนี้ {0}',
   'reps from your last session': 'จำนวนครั้งจากเซสชันล่าสุด',
   'Save as routine?': 'บันทึกเป็นรูทีนไหม',

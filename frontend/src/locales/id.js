@@ -1881,6 +1881,7 @@ export default {
   "First time in this routine, so starting from its own target.": "Pertama kali dalam rutinitas ini, jadi dimulai dari target sendiri.",
   "No weight logged last time. Enter what you lift and progression takes it from there.": "Belum ada catatan beban sebelumnya. Masukkan beban angkatanmu dan progresi otomatis akan menghitung dari sana.",
   "Plan: {0}": "Rencana: {0}",
+  "Outside the plan": "Di luar rencana",
   "today {0}": "hari ini {0}",
   "reps from your last session": "repetisi dari sesi terakhir kamu",
   "Save as routine?": "Simpan sebagai rutinitas?",

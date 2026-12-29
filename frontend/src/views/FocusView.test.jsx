@@ -78,7 +78,7 @@ describe('Focus workout view', () => {
     expect(set.classList.contains('focus-set')).toBe(true)
   })
 
-  it('omits a plan that repeats the prescription and keeps plate guidance in the badge row', () => {
+  it('omits a plan that repeats the prescription and shows the plates under the load', () => {
     mount({
       id: SQUAT,
       target: { sets: 1, reps: 5, weight: 95 },
@@ -89,7 +89,7 @@ describe('Focus workout view', () => {
 
     const summary = container.querySelector('.focus-prescription')
     expect(summary.textContent).not.toContain('Plan:')
-    const plate = summary.querySelector('.focus-badge.plate')
+    const plate = container.querySelector('.focus-set .focus-badge.plate')
     expect(plate).toBeTruthy()
     expect(plate.textContent).toContain('25 per side')
     expect(container.querySelector('.plateline')).toBeNull()
@@ -108,7 +108,7 @@ describe('Focus workout view', () => {
     const plan = summary.querySelector('.focus-badge.plan')
     expect(plan).toBeTruthy()
     expect(plan.textContent).toBe('Plan: 3 × 5')
-    expect(summary.textContent).toContain('8 Reps')
+    expect(summary.textContent).toContain('4 × 8')
     expect(summary.textContent).not.toContain('today')
   })
 
@@ -124,7 +124,7 @@ describe('Focus workout view', () => {
     })
 
     const summary = container.querySelector('.focus-prescription')
-    expect(summary.textContent).toContain('8–12 Reps')
+    expect(summary.textContent).toContain('3 × 8–12')
     expect(summary.textContent).not.toContain('8–8')
   })
 
@@ -135,7 +135,13 @@ describe('Focus workout view', () => {
       sets: Array.from({ length: 3 }, () => ({ w: 95, r: 12, done: false })),
     })
 
-    expect(container.querySelector('.focus-prescription').textContent).toContain('8–12 Reps')
+    expect(container.querySelector('.focus-prescription').textContent).toContain('3 × 8–12')
+  })
+
+  it('reads the rest as a clock and marks a warm-up on its dot', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95, restSec: 90 }, sets: [{ w: 45, r: 5, done: false, phase: 'warmup' }, { w: 95, r: 5, done: false }] })
+    expect(container.querySelector('.focus-line').textContent).toContain('1:30')
+    expect([...container.querySelectorAll('.focus-dots button')].map(b => b.classList.contains('warm'))).toEqual([true, false])
   })
 
   it('offers the per-exercise progression switch and marks the current exercise', () => {
@@ -203,7 +209,7 @@ describe('Focus workout view', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [] })
     expect(container.querySelector('[data-testid="focus-view"]')).toBeTruthy()
     expect(container.querySelector('[data-testid="focus-set"]')).toBeNull()
-    expect(container.querySelector('.focus-progress')).toBeNull()
+    expect(container.querySelector('.focus-sub').textContent).not.toContain('Set ')
     expect(container.querySelector('.focus-pager')).toBeNull()
     expect(container.textContent).toContain('0 sets')
 
@@ -213,7 +219,7 @@ describe('Focus workout view', () => {
 
     expect(useStore.getState().S.active.entries[0].sets).toHaveLength(1)
     expect(container.querySelector('[data-testid="focus-set"]')).toBeTruthy()
-    expect(container.querySelector('.focus-progress').textContent).toBe('1/1')
+    expect(container.querySelector('.focus-sub').textContent).toContain('Set 1 of 1')
   })
 
   it('survives deleting the sole L/R timed set pair in saved-workout edit mode', () => {

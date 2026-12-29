@@ -6,6 +6,20 @@ import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { SeasonDeco } from './Seasonal.jsx'
+import { useStore } from '../store/useStore.js'
+import { exOr } from '../lib/exercises.ts'
+import { exerciseNameClass, exerciseNameFor } from '../lib/i18n.js'
+import { lastEntryFor, pinnedNoteFor, setLabel, supersetUnits, unitOf } from '../lib/history.ts'
+import { isWarmupRow, setNumberAt } from '../lib/workout-model.ts'
+import { nextOpenSet } from '../lib/workout-keys.js'
+import { exView } from '../lib/ex-unit.js'
+import { sessionGymView } from '../lib/gym-inventory.ts'
+import { sessionHistory } from '../lib/backfill.js'
+import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
+import { plateText } from '../lib/plate-text.js'
+import { usesBar } from '../lib/bar.ts'
+import { speedUnitOf } from '../lib/speed.js'
+import { isOn } from '../lib/modules.js'
 
 const clock = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 
@@ -42,10 +56,9 @@ export function applyRestLeft(v, opened) {
 // running rest — so the bar can never have to show both, and a work set gets its own colour
 // plus a "Done" that logs the time actually held.
 //
-// v1.3.11: on the workout screen (which has no tab bar, see App.jsx) the bar is docked at the
-// bottom edge instead of floating as a card over the next set's row, and it is one row: the
-// clock (tap to set it), then −15 s, +15 s, pause and Skip. The progress runs along its top edge,
-// so it takes no width from the buttons. Elsewhere it sits on top of the tab bar.
+// One rounded bar near the bottom edge (on top of the tab bar where there is one, see App.jsx):
+// a handle that opens what comes next, then the clock (tap to set it), −15 s, +15 s, pause and
+// Skip in one row. The clock is the progress: no line repeats it.
 // Skip's label, when the longer of Skip and Dismiss would not fit beside the other buttons
 // (German or Russian on a 390 px phone): an icon then, named in full for a screen reader, rather
 // than "Überspr…". Measured from hidden copies of both labels, so the choice is the same for
@@ -92,7 +105,43 @@ function AutoRow({ paused, restart = true }) {
   )
 }
 
+// What the rest is for, behind the bar's handle: the next set with its plates, what it was last
+// time and the note for it. In a superset every member of the round, the ticked ones stepped back.
+// It reads the session as the exercise's own row does (its weight unit, the gym you are at).
+function UpNext() {
+  const live = useStore(s => s.S)
+  const entries = live.active?.entries
+  const next = nextOpenSet(entries, live.active?.cur)
+  if (!next) return <div className="un-t">{t('All sets done')}</div>
+  const unit = unitOf(supersetUnits(entries), next.idx)
+  const n = setNumberAt(entries[next.idx].sets, next.i), warm = isWarmupRow(entries[next.idx].sets[next.i])
+  return <>
+    <div className="small muted">{t('Up next')}{unit.length > 1 && ' · ' + t('Superset')}</div>
+    {unit.map(idx => {
+      const S = exView(sessionGymView(live), entries[idx].id), entry = S.active.entries[idx]
+      const i = idx === next.idx ? next.i : entry.sets.findIndex((s, k) => isWarmupRow(s) === warm && setNumberAt(entry.sets, k) === n)
+      const set = entry.sets[i]
+      if (!set) return null
+      const ex = exOr(entry.id), cfg = { ...(entry.target || {}), id: entry.id }
+      const base = baseWeightFor(S, entry.id)
+      const load = isOn(S, 'plates') && !set.sides ? rowLoad(loadKindFor(S, cfg), set.w, base, inventoryFor(S)) : null
+      const last = lastEntryFor(sessionHistory(S), entry.id, entry.rid)
+      const note = entry.note || cfg.note || pinnedNoteFor(S, entry.id)?.note
+      return <div key={idx} className={'un-row' + (set.done ? ' done' : '')}>
+        <div className={'un-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)} <span className="muted">· {warm ? t('Warm-up {0}', n) : t('Set {0}', n)}</span></div>
+        <div className="un-v">{setLabel(entry.id, set, entry.target, speedUnitOf(S), S.unit)}</div>
+        {load && <div className="small muted">{plateText(load, { unit: S.unit, base, first: true, bar: usesBar(ex) })}</div>}
+        {last && <div className="small muted">{t('Last time: {0}', last.sets.map(s => setLabel(entry.id, s, last.target, speedUnitOf(S))).join(', '))}</div>}
+        {note && <div className="small muted">{note}</div>}
+      </div>
+    })}
+  </>
+}
+
 export default function RestTimer() {
+  // Open or not is yours: it stays as you left it from one rest to the next.
+  const [open, setOpen] = useState(false)
+  const inWorkout = useStore(s => !!s.S.active?.entries?.length)
   const timer = useUI(s => s.timer)
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
@@ -130,7 +179,6 @@ export default function RestTimer() {
     const name = countIn.owner?.label || ''
     return <>{say}
       <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
-        <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
         <div className="tclock">
           <span className="t" key={n} aria-hidden="true">{n}</span>
           <span className="lbl">{countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}</span>
@@ -142,13 +190,10 @@ export default function RestTimer() {
       </div>
     </>
   }
-  // The bar shrinks by transform, not width: a width transition lays the page out again on every
-  // frame of every rest (~45 layouts a second), a scaled bar is the compositor's alone.
 
   // A hold that runs itself trades Cancel for the chain's row: Restart and Stop auto cover it.
   if (work) return <>{say}
     <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
-      <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
         <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
         {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + work.label : work.label}</span>}
@@ -174,8 +219,10 @@ export default function RestTimer() {
   const autoNext = !timer.ready && timer.autoNext
   return <>{say}
     <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoNext ? ' auto' : '')}>
-      <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <SeasonDeco spot="rest-timer" workout />
+      {inWorkout && <button type="button" className="rest-handle" aria-expanded={open} aria-controls="rest-next"
+        aria-label={t('Up next')} title={t('Up next')} onClick={() => setOpen(o => !o)}><i /></button>}
+      {inWorkout && open && <div id="rest-next" className="rest-next"><UpNext /></div>}
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
         <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>

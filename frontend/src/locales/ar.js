@@ -1754,6 +1754,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'أول مرة في هذا الروتين، لذا نبدأ من هدفه الخاص.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'لم يُسجَّل وزن في المرة الماضية. أدخل الوزن الذي ترفعه وسيتابع التدرّج من هناك.',
   'Plan: {0}': 'الخطة: {0}',
+  'Outside the plan': 'خارج الخطة',
   'today {0}': 'اليوم {0}',
   'reps from your last session': 'تكرارات من جلستك الأخيرة',
   'Save as routine?': 'الحفظ كروتين؟',

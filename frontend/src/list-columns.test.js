@@ -100,3 +100,9 @@ describe('lists on a computer', () => {
     expect(displayOf(['list'], [])).toBe('flex')
   })
 })
+
+// The compact layout squeezes the rows; a tick and a field still have to be hit with a thumb.
+it('keeps compact rows at least 34px high', () => {
+  const heights = [...css.matchAll(/\n\.dense \.setrow [^{]*\{height:(\d+)px/g)].map(m => +m[1])
+  expect(heights).toEqual([36, 34])
+})

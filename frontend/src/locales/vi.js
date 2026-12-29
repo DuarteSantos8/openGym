@@ -1828,6 +1828,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Lần đầu tập lịch này, bắt đầu từ mục tiêu định sẵn của lịch tập.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Chưa có mức tạ nào được ghi lần trước. Hãy nhập mức tạ bạn nâng và hệ thống sẽ tự tính tiến độ tiếp theo.',
   'Plan: {0}': 'Kế hoạch: {0}',
+  'Outside the plan': 'Ngoài kế hoạch',
   'today {0}': 'hôm nay {0}',
   'reps from your last session': 'reps từ buổi tập gần nhất',
   'Save as routine?': 'Lưu thành lịch tập?',

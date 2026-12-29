@@ -1813,6 +1813,7 @@ export default {
   'First time in this routine, so starting from its own target.': '第一次練這份課表，所以從它自己的目標開始。',
   'No weight logged last time. Enter what you lift and progression takes it from there.': '上次沒有記錄重量。填上你實際舉的重量，漸進就會從那裡接手。',
   'Plan: {0}': '課表：{0}',
+  'Outside the plan': '與課表不同',
   'today {0}': '今天 {0}',
   'reps from your last session': '沿用上次訓練的次數',
   'Save as routine?': '另存為新課表？',

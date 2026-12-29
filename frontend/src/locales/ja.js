@@ -1545,6 +1545,7 @@ export default {
   "First time in this routine, so starting from its own target.": "このルーティンでは初めてのため、ルーティンに設定された目標から始めます。",
   "No weight logged last time. Enter what you lift and progression takes it from there.": "前回の重量が記録されていません。使用する重量を入力すると、その値をもとに負荷が調整されます。",
   "Plan: {0}": "予定：{0}",
+  "Outside the plan": "予定と違うセット",
   "today {0}": "今日 {0}",
   "reps from your last session": "前回のトレーニングの回数",
   "Save as routine?": "ルーティンとして保存しますか？",

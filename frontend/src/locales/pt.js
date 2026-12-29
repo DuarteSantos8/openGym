@@ -1829,6 +1829,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Primeira vez nesta rotina, por isso começas a partir do objetivo dela.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Nenhum peso registado da última vez. Introduz o que levantas e a progressão segue a partir daí.',
   'Plan: {0}': 'Plano: {0}',
+  'Outside the plan': 'Fora do plano',
   'today {0}': 'hoje {0}',
   'reps from your last session': 'reps da tua última sessão',
   'Save as routine?': 'Guardar como rotina?',

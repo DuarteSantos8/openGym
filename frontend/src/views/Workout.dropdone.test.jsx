@@ -48,8 +48,9 @@ describe('drops and bursts of a done set', () => {
     expect(subs.map(el => el.classList.contains('done'))).toEqual([true, true, false, true])
   })
 
-  it('the stylesheet greys them like the row', () => {
+  it('the stylesheet gives them the row’s done colours', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
-    expect(css).toMatch(/\.subrow\.done>\*\{opacity:\.6\}/)
+    expect(css).toMatch(/\.setrow\.done [^{]*,\.subrow\.done \.stp\{background:none\}/)
+    expect(css).toMatch(/\.setrow\.done [^{]*\.num,\.subrow\.done \.stp \.num\{color:var\(--acc-ink\)/)
   })
 })

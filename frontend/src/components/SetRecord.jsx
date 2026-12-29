@@ -15,13 +15,14 @@ export function recordKindLabel(kind, assisted = false) {
 }
 export const recordKindsText = (kinds, assisted) => (kinds || []).map(k => recordKindLabel(k, assisted)).filter(Boolean).join(' · ')
 
-/** Under a set row: the trophy and what kind of record the set just set. */
+/** On the tick of a set that set a record: the trophy, on its corner. */
+export const RecordCup = () => <span className="rec-cup" aria-hidden="true"><Icon name="trophy" /></span>
+
+/** What kind of record the set just set, said once for a screen reader; the set's menu shows it. */
 export function RecordMark({ kinds, assisted }) {
   const text = recordKindsText(kinds, assisted)
   if (!text) return null
-  return <div className="setrec" role="status">
-    <Icon name="trophy" /><span><b>{t('Record!')}</b> {text}</span>
-  </div>
+  return <div className="setrec vh" role="status">{t('Record!')} {text}</div>
 }
 
 /** After a set in History or the day view: a small trophy with the kinds as its name. */

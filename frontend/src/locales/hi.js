@@ -1829,6 +1829,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'इस रूटीन में पहली बार, इसलिए इसके अपने लक्ष्य से शुरुआत।',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'पिछली बार कोई वज़न दर्ज नहीं हुआ। जितना उठाते हैं उतना दर्ज करें, प्रगति वहीं से आगे बढ़ेगी।',
   'Plan: {0}': 'प्लान: {0}',
+  'Outside the plan': 'प्लान से बाहर',
   'today {0}': 'आज {0}',
   'reps from your last session': 'रेप्स आपके पिछले सेशन से',
   'Save as routine?': 'रूटीन के रूप में सहेजें?',

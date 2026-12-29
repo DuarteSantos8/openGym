@@ -327,16 +327,16 @@ body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-
 body.resting #app{padding-bottom:calc(166px + var(--sab))}
 /* The workout screen has no tab bar (App.jsx): only the docked rest bar, when it is there. */
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
-body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
+body.no-tabbar.resting #app{padding-bottom:calc(124px + var(--sab))}
 .workout-end-spacer{height:0}
-/* The end of a workout (Workout.jsx, P3): Add exercise and the session note as one inset list. */
-.wk-end{margin-top:2px}
-.wk-end-row{min-height:46px}
-.wk-end-i{flex:none;font-size:var(--fs-title3);color:var(--label-2)}
-.wk-end-row.acc,.wk-end-row.acc .wk-end-i{color:var(--acc-ink)}
-.wk-end-row.has-note .wk-end-i{color:var(--gold-ink)}
-.wk-end-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.wk-end .lrow+.lrow::before{inset-inline-start:46px}
+/* The end of a workout (Workout.jsx): one row of buttons, and the session's note under it. */
+.wk-end{display:flex;flex-wrap:wrap;gap:8px}
+.wk-end .btn.btn{width:auto;min-width:0;min-height:44px;padding:0 14px;background:var(--surface);color:var(--label);font-size:var(--fs-subhead);font-weight:600}
+.wk-end .btn.grow{flex:1 1 auto}
+.wk-end .btn.btn.ico{flex:none;width:48px;padding:0}
+.wk-end .has-note .icn{color:var(--gold-ink)}
+@media (max-width:359px){.wk-end .btn.btn{padding:0 8px;gap:4px}.wk-end .btn.btn.ico{width:40px;padding:0}}
+.wk-end-note{width:100%;margin-top:8px;padding:0 4px;text-align:start;font-size:var(--fs-footnote);color:var(--label-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @keyframes viewfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app > .page.vfade{animation:viewfade var(--med) var(--ease)}
 /* Drilling into a settings page and back (App.jsx pageMotion): the iPhone's own push and pop.
@@ -1355,7 +1355,7 @@ body.chips-dragging *{cursor:inherit}
    without painting it; the left side stays shorter so a neighbouring button keeps its edge
    (set rows have an 8px gap, so they take the full 7px) */
 .chk::before,.ck::before{content:'';position:absolute;inset:-7px -7px -7px -4px}
-.setrow .chk::before{inset:-7px}
+.setrow .chk::before{inset:-4px}
 .chk.on{background:var(--acc);box-shadow:none;color:var(--on-acc)}
 .chk:active,.ck:active{transform:scale(var(--press-scale-sm))}
 .ck svg{
@@ -1390,17 +1390,18 @@ body.chips-dragging *{cursor:inherit}
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
-.whdr.stick .hdr{margin-bottom:12px}
-.whdr.stick .wprog{margin-bottom:10px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .whdr.stick{background:var(--bg)}
 }
-/* The workout's own header (v1.3.11): ⌄ (or the editor's ✕), the name with the clock and set
-   count, ⋯, and a labelled Finish pill. The name block takes what is left and truncates; the pill
-   never shrinks. */
-.hdr.whdr-bar{align-items:center;gap:8px;margin:4px 0 12px}
-.whdr-mid{flex:1;min-width:0;text-align:center}
-.whdr-name{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-callout)}
+/* The workout's own header: ⌄ (or the editor's ✕), the name at the start of the line, ⋯ and a
+   labelled Finish pill. Clock, sets, volume and gym have the line under the name to themselves, the
+   full width of the header, so a growing number has room on a 320 px phone. */
+.hdr.whdr-bar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-flow:column;align-items:center;gap:0;margin:4px 0 9px}
+.whdr-bar>*,.whdr-name{grid-row:1;margin-inline-start:8px}
+.whdr-bar>:first-child{margin-inline-start:0}
+.whdr-mid{display:contents}
+.whdr-name{grid-column:2;margin-inline-start:10px;font-weight:600;font-size:var(--fs-title3);letter-spacing:var(--ls-title);line-height:var(--lh-title);display:flex}
+@media (max-width:359px){.whdr-name{font-size:var(--fs-callout)}}
 .whdr-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The device button (LinkSign.jsx): the ⋯ button's twin. The glow is the status green, never the
    accent the user picks. One authored moment, the screen waking: the green rises through the watch's
@@ -1465,13 +1466,13 @@ body.chips-dragging *{cursor:inherit}
 .dev-fix{width:auto;min-height:44px;margin:0 14px 12px 55px}
 /* The clock and set count may take a second line: in ru/uk the count is the long half and a
    one-line ellipsis cut exactly the 0/19 the line is there for. */
-.whdr-mid .sub{font-size:var(--fs-footnote);margin-top:1px;font-variant-numeric:tabular-nums;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
+.whdr-mid .sub{grid-row:2;grid-column:2/span 6;margin-inline-start:10px;font-size:var(--fs-footnote);margin-top:0;font-variant-numeric:tabular-nums;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
 /* The gym the session is at (#808): small, in the clock line, a tap switches it. */
-.whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;margin-top:1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;max-width:100%;vertical-align:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
-.btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
+.btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40vw;position:relative}
 .btn.pill.whdr-finish::before{content:'';position:absolute;inset:-4px 0}   /* 38px pill, 46px target; vertical only so the ⋯ button keeps its edge */
 /* Animations set to Small: the picture beside the exercise name, with an expand badge. */
 .wthumb{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;padding:0}
@@ -1486,11 +1487,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:rgba(0,0,0,.55);color:#fff;--icon-stroke:2.4;
 }
 .exhd{align-items:center}
-.wprog{height:4px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:16px}
-.wprog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width var(--med) var(--ease)}
-/* The bar with the session's volume at its end (#774): 12 px tall where the bar is 4, so it takes
-   8 px less margin and the header keeps the exact height it has without it. */
-.wprog-row{display:flex;align-items:center;gap:8px;height:12px;margin-bottom:8px}
+/* the header's own bottom edge, side to side */
+.wprog{height:3px;background:var(--surface-2);overflow:hidden;margin:0 calc(-1*var(--pad)) 10px}
+.wprog i{display:block;height:100%;background:var(--acc);transition:width var(--med) var(--ease)}
 /* The explorer's muscle groups (#900): the chevron says the chip opens into its muscles below. */
 .mx-groups .chip{display:inline-flex;align-items:center;gap:4px}
 .mx-groups .chip .mx-chev{display:inline-block;font-size:.78em;opacity:.7}
@@ -1501,9 +1500,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wpause-m{flex:1;min-width:0}
 .wpause-t{font-weight:600}
 .whdr-paused{color:var(--orange);font-weight:600}
-.wprog-row .wprog,.whdr.stick .wprog-row .wprog{flex:1;min-width:0;margin-bottom:0}
-.whdr.stick .wprog-row{margin-bottom:2px}
-.wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
 .exmedia img{width:100%;height:320px;object-fit:contain;display:block}
 .exmedia .gifhint,.exmedia .giftoggle{
@@ -1620,7 +1616,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .fv-private{display:flex;gap:6px;align-items:flex-start}
 .fv-private .icn{flex:none;margin-top:2px}
 .fv-badge{
-  display:inline-flex;align-items:center;gap:5px;margin-block:2px 4px;margin-inline-start:32px;
+  display:inline-flex;align-items:center;gap:5px;margin-block:2px 4px;margin-inline-start:6px;
   border:0;border-radius:99px;padding:3px 10px;font:inherit;font-size:var(--fs-caption);font-weight:500;cursor:pointer;
   background:var(--surface-2);background:color-mix(in srgb,var(--acc) 14%,var(--surface-2));color:var(--acc-ink);
 }
@@ -1791,8 +1787,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .mviewer-ask-t{font-weight:600;margin-bottom:10px}
 .mviewer-ask-b{display:flex;gap:8px;justify-content:flex-end}
 
+/* A set row stands on the page itself, no card behind it. The colour says where you are: the row up
+   next has the accent behind it, a ticked one has its numbers in it at full strength, a warm-up is
+   orange throughout. The set's menu is the ⋮ at the end of the line, after the tick. */
+.sets{margin-top:12px}
 .sethead{
-  display:flex;align-items:center;gap:8px;padding:0 0 6px;
+  display:flex;align-items:center;gap:8px;padding:0 6px 4px;
   font-size:var(--fs-caption);color:var(--label-2);font-weight:500;letter-spacing:0;
 }
 .sethead .n-sp{width:24px;flex:none}
@@ -1805,21 +1805,27 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .sethead .hd-swap svg{font-size:.85em;opacity:.7}
 .sethead .hd-swap:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .sethead .eff-sp{text-align:center}
-.sethead .ck-sp{width:30px;flex:none}
-.setrow{display:flex;align-items:center;gap:8px;padding:6px 0;position:relative}
-.setrow+.setrow::before{
-  content:'';position:absolute;inset-inline-start:32px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep);
-}
-.setph{margin:8px 0 2px;font-size:var(--fs-caption);font-weight:500;color:var(--label-2);display:flex;align-items:center;gap:10px}
-.setph::after{content:'';flex:1;height:1px;background:var(--sep)}
-.setsep{height:1px;background:var(--sep);margin:9px 0}
-/* the per-side wrapper carries its own .n (the set number in front of the L/R rows) */
+.sethead .ck-sp{width:36px;flex:none}
+.setrow{display:flex;align-items:center;gap:8px;padding:4px 6px;position:relative}
+.setrow,.setrow-side{border-radius:var(--r-sm)}
+.setrow.wu,.setrow-side.wu{background:rgba(255,159,10,.05);background:color-mix(in srgb,var(--orange) 5%,transparent)}
+.setrow.next,.setrow-side.next{background:var(--acc-soft)}
+.setrow.wu.next,.setrow-side.wu.next{background:rgba(255,159,10,.16);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.setrow .chk{width:36px;height:36px;border-radius:10px}
+/* a neutral you can see through, so a field stands out on the page, in a list unit and in a superset */
+.setrow .stp,.setrow .effcell{background:rgba(120,120,128,.24)}
+:root[data-theme="light"] :is(.setrow .stp,.setrow .effcell){background:rgba(120,120,128,.14)}
+.setph{margin:8px 6px 2px;font-size:var(--fs-caption);font-weight:500;color:var(--label-2)}
+.setsep{height:8px}
+/* the per-side wrapper carries its own .n (one menu for the L/R rows) */
 .setrow .n,.setrow-side>.n{
-  width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);
+  width:24px;height:36px;border-radius:var(--r-sm);background:none;color:var(--label-2);
   display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption);font-weight:500;flex:none;
   position:relative;padding:0;border:0;font-family:inherit;cursor:pointer;
   transition:background var(--fast),color var(--fast);
 }
+.setrow .n>.icn,.setrow-side>.n>.icn{flex:none;font-size:var(--fs-body);transform:rotate(90deg)}
+.setrow .n:active,.setrow-side>.n:active{background:var(--surface-3)}
 .setrow .stp.w{flex:1.4;min-width:0}
 .setrow .stp.r{flex:1;min-width:0}
 /* The number outranks the buttons in every set row, not only the ones with an effort column
@@ -1932,14 +1938,17 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .effpick .effpick-free .stp{flex:0 1 188px;min-width:148px}
 .effpick .effpick-free .stp .num{font-size:var(--fs-body);font-weight:600;text-overflow:ellipsis}
 .effpick .effpick-free .stp .num::placeholder{color:var(--label-3);font-weight:500;font-size:var(--fs-subhead)}
-/* A ticked set fades back. Its parts fade, not the row: the number keeps full opacity and is drawn
-   in the faded colours instead, so the set-vs-last arrow and the failure mark on it stay readable
-   (at .45 the light theme's arrow was 2:1). The look is the same as the old row opacity. */
-.setrow.done>*:not(.n){opacity:.6}
-/* .45 left the text at 1.8 to 3.1:1. At .6 the --label text holds 5.7:1 (light) and the units and
-   empty cells, which are --label-2 and would fade to ~2.5:1, take --label so they land the same. */
+/* A ticked set keeps its full strength, so what you just did stays readable at a glance: its fields
+   lose their fill and the numbers take the accent (orange on a warm-up), as the tick does. The units
+   and an empty effort cell go up to --label, since nothing behind them sets them apart any more. */
+:root .setrow.done .stp:not(.effcell-stp),:root .setrow.done .effcell.is-empty,.subrow.done .stp{background:none}
+.setrow.done .stp:not(.effcell-stp) .num,.subrow.done .stp .num{color:color-mix(in srgb,var(--acc-ink) 75%,var(--label))}
+.setrow.done .stp:not(.effcell-stp)>button,.subrow.done .stp>button{color:var(--label-2)}
 .setrow.done .stp .val i,.setrow.done .effcell.is-empty{color:var(--label)}
-.setrow.done .n{background:var(--acc);color:var(--on-acc)}
+.setrow.done .chk{background:var(--acc-soft);color:var(--acc-ink)}
+.setrow.wu.done .stp:not(.effcell-stp) .num{color:color-mix(in srgb,var(--orange-ink) 85%,var(--label))}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.setrow.done .stp:not(.effcell-stp) .num,.subrow.done .stp .num{color:var(--acc-ink)}.setrow.wu.done .stp:not(.effcell-stp) .num{color:var(--orange-ink)}}
+.setrow.wu.done .chk{background:rgba(255,159,10,.18);background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange-ink)}
 
 /* Swipe on sets (v1.3.11, components/SwipeRow.jsx). The row slides over two panes: Copy at the
    start of the line, Delete at its end, each as wide as the swipe has gone and zero wide at rest.
@@ -1948,7 +1957,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .swrow.dragging{-webkit-user-select:none;user-select:none}
 /* Plan's lists (v1.3.11): the row is a whole .item card, so the swipe clips to the card's corners */
 .swrow.swrow-item{border-radius:var(--r-card)}
-.swfront{position:relative;z-index:1;background:var(--surface)}
+.swfront{position:relative;z-index:1}   /* no ground of its own: a pane is only ever as wide as the swipe has gone, so nothing shows through */
 /* Its own layer only while it moves: on every row it was a layer per set (#431). */
 .swrow.dragging .swfront,.swrow.go-del .swfront,.swrow.go-cp .swfront{will-change:transform}
 .swpane{position:absolute;top:0;bottom:0;width:0;overflow:hidden;z-index:0}
@@ -1972,9 +1981,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .swpane.del.dis{background:var(--surface-3)}
 .swpane.del.dis button{background:var(--surface-3);color:var(--label-3)}
 .swrow.flash .swfront{animation:swflash .4s ease}
-@keyframes swflash{0%,35%{background:linear-gradient(var(--acc-line),var(--acc-line)),var(--surface);background:color-mix(in srgb,var(--acc) 28%,var(--surface))}100%{background:var(--surface)}}
+@keyframes swflash{0%,35%{background:linear-gradient(var(--acc-line),var(--acc-line)),var(--surface);background:color-mix(in srgb,var(--acc) 28%,var(--surface))}100%{background:transparent}}
 .swrow.flash-red .swfront{animation:swflashr .5s ease}
-@keyframes swflashr{0%,35%{background:linear-gradient(rgba(255,69,58,0.22),rgba(255,69,58,0.22)),var(--surface);background:color-mix(in srgb,var(--red) 22%,var(--surface))}100%{background:var(--surface)}}
+@keyframes swflashr{0%,35%{background:linear-gradient(rgba(255,69,58,0.22),rgba(255,69,58,0.22)),var(--surface);background:color-mix(in srgb,var(--red) 22%,var(--surface))}100%{background:transparent}}
 /* The first-use hint under the row it nudged. */
 .swhint{display:flex;justify-content:center;padding:4px 0 6px}
 .swhint button{display:inline-flex;align-items:center;gap:8px;background:var(--acc-soft);color:var(--acc-ink);border-radius:99px;padding:7px 12px;font-size:var(--fs-footnote);font-weight:600;animation:swhintin .3s var(--ease);text-align:start}
@@ -1983,12 +1992,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @keyframes swhintin{from{opacity:0;transform:translateY(-4px)}}
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* one-sided (unilateral) sets (issue #60): the set number sits beside a two-row L/R stack, each
-   side its own weight/reps/effort + done tick. The two inner rows reuse .setrow so their columns
-   line up with the header exactly like a straight set — only the leading .n circle is replaced by
-   a small L/R badge of the same width. */
-.setrow-side{display:flex;align-items:center;gap:8px;padding:4px 0;position:relative}
-.setrow-side+.setrow-side::before{content:'';position:absolute;inset-inline-start:32px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep)}
+/* one-sided (unilateral) sets (issue #60): one menu beside a two-row L/R stack, each side its own
+   weight/reps/effort + done tick. The two inner rows reuse .setrow so their columns line up with the
+   header exactly like a straight set, with a small L/R badge in front of them. */
+.setrow-side{display:flex;align-items:center;gap:8px;padding:2px 6px;position:relative}
 .setrow-side>.n{align-self:center}
 .setrow-side .side-rows{flex:1;min-width:0;display:flex;flex-direction:column}
 /* inner side rows: no leading number circle (the badge takes its place), no top hairline between
@@ -2007,15 +2014,15 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow-side .setrow.side.eff3 .stp.r{flex:1.4}
 .setrow-side .setrow.side.eff3 .effcell,.setrow-side .setrow.side.eff3 .effcell-stp{flex:.6 1 0}
 .setrow-side .setrow.side.eff3 .stp.w button,.setrow-side .setrow.side.eff3 .stp.r button{width:20px}
-/* The header is laid out like a straight row, but in front of an L/R row's weight cell sit the
-   set number, its gap AND the side badge, so over per-side rows the labels stood 17–23 px left
-   of their cells (QA C5). `.per-side` (set by Workout.jsx) widens the number slot by the badge
-   and takes the badge's gap as its own, so header and rows share one column track; with an
-   effort column it also mirrors the side rows' own shares (reps 1.4, effort .6). */
-.sethead.per-side .n-sp{width:56px}
+/* The header is laid out like a straight row, but in front of an L/R row's weight cell sits the side
+   badge (`.sd-sp`, only over per-side rows), and after its tick the set's menu comes at the outer
+   row's gap, not the inner one's (QA C5). With an effort column it also mirrors the side rows' own
+   shares (reps 1.4, effort .6). */
+.sethead .sd-sp{width:24px;flex:none}
 .sethead.per-side.eff3{gap:4px}
 .sethead.per-side.eff3 .r-sp{flex:1.4}
 .sethead.per-side.eff3 .eff-sp{flex:.6 1 0}
+.sethead.per-side.eff3 .n-sp{margin-inline-start:4px}
 @media (max-width:400px){
   /* the same squeeze on a plain row, where the list view's own inset costs the last pixels */
   .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:21px}
@@ -2031,9 +2038,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .setrow.side .stp.w,.sethead.per-side .w-sp{--num:calc(41px * var(--num-k))}
   .setrow-side .setrow.side .stp.r,.sethead.per-side .r-sp{--num:calc(30px * var(--num-k))}
   .setrow-side .side-rows .setrow.side .stp.w button,.setrow-side .side-rows .setrow.side .stp.r button{width:18px}
-  /* number 24 + gap 5 + badge 20; the row's 4 px gap is the header's too */
   .sethead.per-side{gap:4px}
-  .sethead.per-side .n-sp{width:49px}
+  .sethead.per-side .sd-sp{width:20px}
+  .sethead.per-side .n-sp{margin-inline-start:1px}   /* the outer row's gap is 5 here */
 }
 /* The effort column steps down twice on the way to a narrow screen, not once. Its −/+ are gone
    below 360 px (see the 359 px query), and from 366 px an L/R row carries them at full size in a
@@ -2094,14 +2101,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow.timed .stp.r,.sethead.timed .r-sp{--num:41px}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}
 }
-/* a side row is a .setrow, so its children already fade; fading the row too stacked to .36 */
-.setrow.side.done .sidetag{background:var(--acc);color:var(--on-acc)}
+.setrow.side.done .sidetag{background:var(--acc-soft);color:var(--acc-ink)}
 
 /* drop-set drops / rest-pause bursts riding on a work row, editable like the row itself
    (issue: drop-sets & rest-pause) */
 /* Cardio's effort chip (Q5): a quiet pill under the row until rated, then the value in its effort
    colour. 28px tall to sit light under the row; the ::before lends it a 40px tap area. */
-.cardio-eff-line{display:flex;padding-inline:32px 0;margin:-3px 0 5px}
+.cardio-eff-line{display:flex;padding-inline:6px 0;margin:-3px 0 5px}
 .cardio-eff{position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 9px;border-radius:99px;
   border:1px dashed var(--label-3);background:transparent;color:var(--label-2);font:inherit;font-size:var(--fs-caption);font-weight:500;
   font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:transform 160ms var(--ease),background-color 160ms ease}
@@ -2114,12 +2120,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .focus-cardio-eff{display:flex;justify-content:center;margin-top:10px}
 .focus-cardio-eff .cardio-eff{height:34px;padding:0 14px 0 12px;font-size:var(--fs-subhead)}
 @media (prefers-reduced-motion:reduce){.cardio-eff{transition:none}}
-.subrow{display:flex;align-items:center;gap:6px;padding-block:3px;padding-inline:32px 0}
-/* A done set's drops and bursts are done with it (Discord, dark._.ninja): greyed like the row. */
-.subrow.done>*{opacity:.6}
-/* Under an L/R row the set number already sits outside the .side-rows box, so the indent that
-   tucks a straight row's drops under its number would be paid twice — at 320 px both number
-   fields of a per-side drop collapsed to 0 px (QA C3). The label starts under the badge instead. */
+.subrow{display:flex;align-items:center;gap:6px;padding-block:3px;padding-inline:6px 0}
+/* A done set's drops and bursts are done with it (Discord, dark._.ninja): in its colours, above. */
+/* Under an L/R row the label starts under the badge: the outer row has the inset already (QA C3). */
 .setrow-side .side-rows .subrow{padding-inline-start:0}
 .subrow .subn{font-size:var(--fs-caption2);color:var(--label-3);flex:none;width:46px}
 /* the number outranks the buttons here as in the row above: room for "227.5" (a drop's weight)
@@ -2137,27 +2140,26 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow .stp.inc:not(.plain)>button{display:none}
   .setrow .stp.inc,.sethead .inc-sp{--btn-floor:0px}
 }
-/* label 46, two minis at their floors 70 + 60, the ✕ and three gaps: 252 px with the indent — the
-   whole row at 320 px. The label starts under the number circle's inner edge there instead. */
-@media (max-width:359px){
-  .subrow,.plateline{padding-inline-start:24px}
-}
 /* Plate line under a set row (Workout.jsx loadLine): the stack for this row's weight, what is
    missing from the inventory, and what to strip/add from the row above. */
-.plateline{display:flex;align-items:center;gap:6px;padding-block:0 5px;padding-inline:32px 0;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3}
+.plateline{display:flex;align-items:center;gap:6px;padding-block:0 5px;padding-inline:6px;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3}
 .plateline .icn{font-size:var(--fs-caption);flex:none;opacity:.8}
 .plateline .short{color:var(--orange)}
 .plateline .moves{margin-inline-start:auto;color:var(--label-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-/* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
-.setrow .n::before{content:'';position:absolute;inset:-10px}
-/* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
+/* The dots are the set's menu (drop / burst / remove); 24px of them need a finger-sized hit area. */
+.setrow .n::before,.setrow-side>.n::before{content:'';position:absolute;inset:-4px -10px -4px -4px}
+[dir="rtl"] .setrow .n::before,[dir="rtl"] .setrow-side>.n::before{inset-inline:-4px -10px}
+/* A set taken to failure: a small "F" on the corner of its menu, in the colour the effort scale
    gives "nothing left" (effort.js EFFORT_BANDS). */
-.setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:-5px;inset-inline-end:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
-/* Set vs last time (#907): a small arrow on the set's number, the bottom corner (the failure "F"
-   has the top one). A raised chip with a hairline (P11), so it reads over a ticked number's
-   green; the glyph in the status inks, never the bare system colours (1.4.5 features pass). */
-.setrow .n .settrend,.setrow-side>.n .settrend{position:absolute;bottom:-6px;inset-inline-end:-7px;min-width:15px;height:15px;padding:0 2px;border-radius:8px;
-  background:var(--surface-raised);box-shadow:0 0 0 1px var(--raised-line);font-size:var(--fs-caption2);font-weight:700;line-height:15px;text-align:center;pointer-events:none}
+.setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:0;inset-inline-end:-4px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
+/* Set vs last time (#907): a small pill on the corner of the tick beside the menu it belongs to, the
+   clock for "last time" and an arrow. A raised chip with a hairline (P11) when it was the same, filled
+   when it was more or less, so it reads over a row's colour and never as one of the set's numbers. */
+.setrow .n .settrend,.setrow-side>.n .settrend{position:absolute;top:-4px;inset-inline-start:-20px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px 0 3px;border-radius:8px;
+  background:var(--surface-raised);box-shadow:0 0 0 1px var(--raised-line);font-size:var(--fs-caption2);font-weight:700;line-height:15px;pointer-events:none}
+.n .settrend .icn{font-size:9px;--icon-stroke:2.6}
+.n .settrend.up.up{background:var(--acc);box-shadow:none;color:var(--on-acc)}
+.n .settrend.down.down{background:var(--orange);box-shadow:none;color:#000}
 .settrend.inline{display:inline-block;margin-inline-start:3px;font-weight:700;font-size:.95em}
 .settrend.up{color:var(--green-ink)}
 .settrend.same{color:var(--label-2)}
@@ -2165,30 +2167,25 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* A note on one set: a quiet row under the set, on the plate line's indent, that opens the note.
    32px tall with a hit area reaching into the gaps around it (44px); a row, so a press fills
    (P13). In History, a mark after the set and the note under the exercise. */
-.setnote-line{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:0 0 2px;padding-block:4px;padding-inline:32px 4px;border:0;border-radius:var(--r-sm);
+.setnote-line{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:0 0 2px;padding-block:4px;padding-inline:6px 4px;border:0;border-radius:var(--r-sm);
   background:none;color:var(--label-2);font:inherit;font-size:var(--fs-caption);line-height:1.3;text-align:start;cursor:pointer;min-width:0;transition:background var(--fast)}
 .setnote-line::before{content:'';position:absolute;inset:-6px 0}
 .setnote-line:active{background:var(--press-fill)}
 .setnote-line .icn{flex:none;font-size:var(--fs-caption);color:var(--gold-ink)}
 .setnote-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-@media (max-width:359px){.setnote-line{padding-inline-start:24px}}
 .setnote-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption2);color:var(--gold-ink);vertical-align:-1px}
 /* Records on the set (lib/set-records.js, components/SetRecord.jsx). The trophy line arrives once,
    the moment the set is ticked: a short rise from just under full size, then it sits still. Rare
    enough to earn a little motion; reduced motion keeps only the fade. The hint before a set is
    quieter still, the same size and colour as the plan line. */
-.setrec{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 2px;padding-inline:32px 4px;
-  font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);animation:setrec-in var(--med) var(--ease) both}
-.setrec .icn{flex:none;font-size:var(--fs-footnote);color:var(--gold-ink);animation:setrec-pop 360ms var(--ease) both}
-.setrec b{color:var(--gold-ink);font-weight:600}
-.setrec span{min-width:0}
-.setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:32px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
+.setrow .chk.rec{box-shadow:inset 0 0 0 2px var(--yellow)}
+.chk .rec-cup{position:absolute;top:-6px;inset-inline-start:-6px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:#000;animation:setrec-pop 360ms var(--ease) both}
+.chk .rec-cup .icn{font-size:11px;--icon-stroke:2.2}
+.setrec-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:0 0 2px;padding-inline:6px 4px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2)}
 .setrec-hint .icn{flex:none;font-size:var(--fs-caption);opacity:.8}
 .setrec-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption);color:var(--gold-ink);vertical-align:-1px}
-@keyframes setrec-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 @keyframes setrec-pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
-@media (max-width:359px){.setrec,.setrec-hint{padding-inline-start:24px}}
-@media (prefers-reduced-motion:reduce){.setrec,.setrec .icn{animation:fade-only var(--fast) ease both}}
+@media (prefers-reduced-motion:reduce){.chk .rec-cup{animation:fade-only var(--fast) ease both}}
 @keyframes fade-only{from{opacity:0}to{opacity:1}}
 .setnote-hist{margin-top:3px;display:flex;gap:4px;align-items:baseline}
 .setnote-hist .icn{flex:none;font-size:var(--fs-caption2);color:var(--gold-ink);transform:translateY(1px)}
@@ -2219,10 +2216,18 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .menu-list .menu-more .grow{min-width:0}
 .menu-list .menu-more .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [dir="rtl"] .menu-more .menu-chev{transform:none}
-.setextra{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
+.setextra{display:flex;flex-wrap:wrap;gap:6px;margin:2px 6px 8px}
 .setextra .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .setextra .chip.add svg{width:13px;height:13px}
 .setextra .chip.add:disabled{opacity:.35}
+.setrow .stp:has(>.offplan){position:relative;overflow:visible;box-shadow:inset 0 0 0 1.5px var(--blue-ink)}
+/* a number the plan did not ask for (lib/plan-diff.ts): how far off, on a pill of its own over the
+   field's end corner, so it never reads as part of the number */
+.offplan{position:absolute;z-index:1;top:-4px;inset-inline-end:0;height:16px;padding:0 6px 0 4px;border-radius:8px;display:flex;align-items:center;gap:2px;
+  background:var(--blue-ink);color:var(--bg);font-size:var(--fs-caption2);line-height:16px;font-weight:700;font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.offplan .icn{flex:none;font-size:9px;--icon-stroke:3}
+.offcount{display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border:0;border-radius:13px;background:rgba(120,120,128,.24);color:var(--blue-ink);font:inherit;font-size:var(--fs-caption);font-weight:600;position:relative}
+.offcount::after{content:'';position:absolute;inset:-9px 0}
 /* why the next target is what it is (issue #17) */
 .progline{
   width:100%;display:flex;align-items:flex-start;gap:7px;margin:6px 0 2px;padding:0;
@@ -2258,7 +2263,23 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* The plan and the last time are what you read between sets, so they sit in the secondary grey, not
    the tertiary one (2.5:1, which the gym's light washed out). .dim stays on them for the markup. */
 .planline.dim,.refline.dim{color:var(--label-2)}
-.planline{min-width:0;overflow-wrap:anywhere}   /* one item in the tag row: wraps inside itself, never clips */
+.planline{min-width:0;overflow-wrap:anywhere}   /* wraps inside its pill, never clips */
+/* the plan on one line, and behind it last time, the progression and the tags (Workout.jsx) */
+.planpill{margin-bottom:10px;border-radius:var(--r);background:rgba(120,120,128,.16)}
+:root[data-theme="light"] .planpill{background:rgba(120,120,128,.1)}
+.planpill summary{display:flex;align-items:center;gap:4px 10px;min-height:40px;padding:6px 12px;cursor:pointer;list-style:none;font-size:var(--fs-footnote);font-variant-numeric:tabular-nums}
+.planpill summary::-webkit-details-marker{display:none}
+.planpill summary>span{display:flex;align-items:center;gap:3px;min-width:0;font-size:inherit}
+.planpill summary>span.dim{color:var(--label)}
+.planpill summary .icn{flex:none;font-size:var(--fs-subhead);color:var(--label-2)}
+.planpill summary .why{color:var(--acc-ink)}
+.planpill summary .why.warn{color:var(--gold-ink)}
+.planpill summary .chev{margin-inline-start:auto;transition:transform var(--fast)}
+.planpill[open] .chev{transform:rotate(180deg)}
+.planpill>:not(summary){margin-inline:12px;width:auto}
+.planpill[open]{padding-bottom:10px}
+.extags{gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.extags:empty{display:none}
 .refline svg{flex:none;margin-top:2px;font-size:var(--fs-caption)}
 /* an exercise kept out of progression for this session, with its undo */
 .noprog{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:var(--fs-footnote);line-height:1.38;color:var(--orange)}
@@ -2267,13 +2288,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 
 /* start a timed set (issue #16) — sits where you'd otherwise reach for the checkbox */
 .setrow .setgo{
-  width:30px;height:30px;border-radius:50%;flex:none;
+  width:36px;height:36px;border-radius:10px;flex:none;
   display:flex;align-items:center;justify-content:center;
   background:var(--surface-2);color:var(--acc-ink);font-size:.875rem;
   transition:background var(--fast),opacity var(--fast);
 }
 .setrow .setgo{position:relative}
-.setrow .setgo::before{content:'';position:absolute;inset:-7px -3px}   /* 30px look, 44px tall; narrower sideways so it stays off the stepper and the tick */
+.setrow .setgo::before{content:'';position:absolute;inset:-4px -3px}   /* 36px look, 44px tall; narrower sideways so it stays off the stepper and the tick */
 .setrow .setgo:disabled{opacity:.3;cursor:default}
 .setrow .setgo:not(:disabled):active{background:var(--surface-3)}
 /* exercise-config sheet: three steppers side by side on narrow phones */
@@ -2299,10 +2320,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (max-width:359px){.cfgrow:not(.cfgrow-4) .stp button{width:min(22px, calc(30px / var(--text-k, 1)))}}
 
 /* --- rest timer --- */
-/* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
-   thin line along the top edge, so it takes no width from them. On the workout screen, which has
-   no tab bar (body.no-tabbar, App.jsx), the bar is docked to the bottom edge; anywhere else it
-   sits just above the tab bar. */
+/* One row: the clock (a button, tap to set the time left), then the controls. It floats just above the bottom edge on the workout screen, which has no tab bar (body.no-tabbar, App.jsx), else above the tab bar. */
 #timer{
   position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
   /* nearly opaque: the set rows underneath were reading through the old 82% and made the
@@ -2310,14 +2328,22 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 97%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
   border-radius:var(--r-lg);padding:12px 12px 10px;overflow:hidden;
-  display:flex;align-items:center;gap:10px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 12px 34px -8px rgba(0,0,0,.55);
   animation:slideup var(--med) var(--ease);
 }
 @keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-#timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
-#timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
-[dir="rtl"] #timer .bar i{transform-origin:right center}
+/* The handle, and what it opens: the next set (RestTimer.jsx UpNext). The handle is a thumb's width
+   across and reaches the bar's top edge; what it opens scrolls inside the bar when it is long. */
+#timer .rest-handle{flex:1 0 100%;height:20px;margin:-12px 0 -2px;display:grid;place-items:center;position:relative}
+#timer .rest-handle::before{content:'';position:absolute;inset:0 0 -4px}
+#timer .rest-handle i{width:36px;height:4px;border-radius:2px;background:var(--label-4)}
+#timer .rest-next{flex:1 0 100%;min-width:0;max-height:45vh;overflow-y:auto;padding:4px 2px 10px;overflow-wrap:anywhere}
+#timer .un-row{margin-top:4px;font-variant-numeric:tabular-nums}
+#timer .un-row+.un-row{margin-top:10px}
+#timer .un-row.done{opacity:.6}
+#timer .un-t{font-weight:600}
+#timer .un-v{font-size:var(--fs-title2);font-weight:600;letter-spacing:var(--ls-title);line-height:1.35}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
    gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the
    clock fills the clock's width but does not widen it. */
@@ -2335,7 +2361,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 #timer .lbl .icn{font-size:.625rem;flex:none;opacity:.8}
-#timer .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0}
+#timer .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 0;min-width:0}   /* from 0, so the row never breaks in two: Skip gives way instead */
 #timer .acts .btn{padding-top:11px;padding-bottom:11px}   /* sweaty hands, mid-set */
 #timer .acts .adj{padding-inline:9px;gap:2px}
 #timer .acts .btn.plain{background:var(--surface-2);color:var(--label)}
@@ -2354,7 +2380,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 #timer .acts .skip > .skip-probe > span{display:block;width:max-content;white-space:nowrap}
 #timer .acts .skip.icon-only{min-width:0}
 /* A paused rest reads as held: the clock and the bar step back until it runs again. */
-#timer.rest.paused .t,#timer.rest.paused .bar{opacity:.5}
+#timer.rest.paused .t{opacity:.5}
 /* work timer (issue #16): the same bar doing the opposite job — outlined and tinted so a
    glance tells "you are holding this" apart from "you are recovering". */
 #timer.working{box-shadow:inset 0 0 0 var(--hair) var(--acc),0 12px 34px -8px rgba(0,0,0,.55)}
@@ -2366,14 +2392,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    buttons keep theirs; the time itself still never shrinks (the label adds no minimum). */
 #timer.working .tclock{flex:1 1 0;min-width:auto}
 #timer.working .acts{flex:none}
-/* Docked on the workout screen: edge to edge, flush with the bottom, the home indicator's inset
-   inside it. */
-body.no-tabbar #timer{
-  inset-inline-start:0;inset-inline-end:0;bottom:0;
-  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
-  box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
-}
-body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
+/* On the workout screen: clear of the bottom edge and of the home indicator. */
+body.no-tabbar #timer{inset-inline-start:8px;inset-inline-end:8px;bottom:calc(8px + var(--sab));border-radius:var(--r-xl)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
   #timer .acts .adj{padding-inline:6px;gap:1px}
@@ -2388,7 +2408,7 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* Timed holds that run themselves (lib/auto-holds.js): the chain's controls are a second row
    under the clock (RestTimer.jsx AutoRow), three equal buttons a thumb finds mid-plank. Labels
    give way before the buttons do, so a long language on a 320 px phone still gets three targets. */
-#timer.auto{flex-wrap:wrap;row-gap:10px}
+#timer.auto{row-gap:10px}
 #timer .autorow{flex:1 0 100%;display:flex;gap:6px;min-width:0}
 #timer .autorow .btn{flex:1 1 0;min-width:0;min-height:44px;background:var(--surface-2);color:var(--label)}
 #timer .autorow .btn:active{background:var(--surface-3)}
@@ -2398,11 +2418,10 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 #timer .autorow.next .btn{flex:none}
 /* The count-in: a big number in the accent, which pops on each second (still under reduced motion). */
 #timer.countin{box-shadow:inset 0 0 0 var(--hair) var(--acc),0 12px 34px -8px rgba(0,0,0,.55)}
-body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 #timer.countin .tclock{flex:1 1 0;min-width:0}
 #timer.countin .t{font-size:2.5rem;color:var(--acc-ink);animation:countpop .35s var(--ease)}
 #timer.countin .lbl{display:block}
-#timer.countin.paused .t,#timer.countin.paused .bar,#timer.working.paused .t,#timer.working.paused .bar{opacity:.5}
+#timer.countin.paused .t,#timer.working.paused .t{opacity:.5}
 #timer.countin.paused .t{animation:none}
 @keyframes countpop{from{transform:scale(1.25)}to{transform:none}}
 @media (max-width:359px){
@@ -2741,6 +2760,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .iconbtn.whdr-map{width:auto;height:32px;padding:0 2px;border-radius:10px}
 .wchips-row{display:flex;align-items:center;gap:4px}
 .wchips-row>.wchips{flex:1;min-width:0}
+.wchips-row>.whdr-map{background:none}
 .whdr-map .bodymap.bm-mini{gap:1px}
 .whdr-map .bodymap.bm-mini .bm-v{height:30px}
 .whdr-map .bodymap.bm-mini .bm-ph{height:30px;width:29px}
@@ -3116,7 +3136,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 #toast .toast-x:active{background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent)}
 #toast .toast-x .icn{font-size:var(--fs-subhead)}
 body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
-body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
+body.no-tabbar.resting #toast{bottom:calc(120px + var(--sab))}
 
 /* --- back to top (components/ScrollTopButton.jsx) --- */
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
@@ -3414,20 +3434,37 @@ button.cal-wk:active{background:var(--press-fill)}
 }
 .ss-hd{
   font-size:var(--fs-caption);font-weight:600;color:var(--acc-ink);margin-bottom:12px;
-  text-align:center;display:flex;align-items:center;justify-content:center;gap:5px;
+  display:flex;align-items:center;justify-content:center;gap:5px;
 }
+/* The exercises by letter, then the rounds: a set of each (Workout.jsx SupersetCard). */
 .ss-ex{position:relative}
-.ss-amp{text-align:center;font-size:var(--fs-subhead);font-weight:600;color:var(--acc-ink);margin:14px 0 8px}
+.ss-ex+.ss-ex{margin-top:14px}
+.ss-l{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:6px;background:var(--acc-soft);color:var(--acc-ink);font-size:var(--fs-caption);font-weight:600}
+.ss-ex>.ss-l{position:absolute;inset-inline-start:0;top:8px;z-index:1}
+.ss-ex>.exhd{padding-inline-start:28px}
+.ss-round{border-top:var(--hair) solid var(--sep);margin-top:12px}
+.ss-round summary{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;list-style:none;font-size:var(--fs-subhead);font-weight:600}
+.ss-round summary::-webkit-details-marker{display:none}
+.ss-round summary .icn{color:var(--acc-ink)}
+.ss-round summary .chev{margin-inline-start:auto;color:var(--label-3);transition:transform var(--fast)}
+.ss-round[open] summary .chev{transform:rotate(180deg)}
+.ss-set+.ss-set{margin-top:10px}
+.ss-n{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:var(--fs-footnote);color:var(--label-2);min-width:0}
+.ss-n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the round says "Warm-up" already, and its first work set needs no gap above it */
+.ss-set .setph:first-child,.ss-set .setsep{display:none}
+.ss-add{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ss-add>.row{flex:1;min-width:0}
 
 /* --- workout list view: every unit stacked, the current one outlined --- */
 /* minmax(0, …): a grid's default `auto` track is at least as wide as its widest content, so a set
    row whose cells have floors (see .setrow .stp) would widen the whole unit past the screen and
    push the ticks off it. Capped, a row that does not fit overflows its own card instead. */
-.workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.wl-unit{
-  border-radius:var(--r-lg);padding:14px 14px 4px;
-  background:var(--surface-2);
-}
+.workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+/* a hairline between two exercises, no box around each */
+.wl-unit{padding:4px 0 6px}
+.wl-unit+.wl-unit{border-top:var(--hair) solid var(--sep)}
+.wl-unit .ss-card{padding:0;background:none;box-shadow:none}
 /* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
    measures the header (--whdr-h on .workout-list, safe area included) because it grows when
    the session name wraps; the fallback is the height of a one-line header. */
@@ -3437,8 +3474,16 @@ button.cal-wk:active{background:var(--press-fill)}
    since scroll-margin does not inherit from the .wl-unit around it. Scoped to the list so Cards,
    which has no pinned header, is untouched. */
 .workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
-.wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
-.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+/* Which exercise you are in stays under the pinned header while its sets scroll by. */
+.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:4px;position:sticky;top:var(--whdr-h,0px);z-index:3;background:var(--bg)}
+.wl-hd>.row{min-width:0}
+.wl-hd>.row:last-child{max-width:46%;flex:none}
+.wl-hd .chip{flex:0 1 auto;min-width:0;white-space:normal;text-align:center;height:auto;min-height:32px;line-height:1.15}
+.wl-n{display:grid;place-items:center;flex:none;width:26px;height:26px;margin-inline-end:4px;border-radius:50%;background:var(--surface-2);color:var(--label-2);font-size:var(--fs-caption);font-weight:600}
+.wl-unit.cur .wl-n{background:var(--acc-soft);color:var(--acc-ink)}
+.nextset{position:fixed;z-index:15;inset-inline-start:50%;transform:translateX(-50%);bottom:calc(20px + var(--sab));width:auto;min-height:44px;padding:0 20px;border-radius:22px;box-shadow:0 8px 20px -6px rgba(0,0,0,.6)}
+[dir="rtl"] .nextset{transform:translateX(50%)}
+body.resting .nextset{bottom:calc(108px + var(--sab))}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
@@ -3446,38 +3491,57 @@ button.cal-wk:active{background:var(--press-fill)}
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
 button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}
 
+/* --- the compact layout: the same list with the air taken out, so most of a session is on one screen --- */
+.dense{gap:4px}
+.dense .wl-unit{padding-bottom:0}
+.dense .wl-hd{min-height:34px;margin-bottom:0}
+.dense .exhd{margin-bottom:0!important}   /* over the inline 8px the other layouts keep */
+.dense .exhd .iconbtn{height:32px;background:none}
+.dense .sets{margin-top:0}
+.dense .setrow{padding-block:1px}
+.dense .setrow :is(.stp,.effcell,.stp button,.stp .val,.stp .num){height:36px;min-height:0}
+.dense :is(.setrow,.setrow-side) .n .settrend{top:0}
+.dense .setrow .chk{height:34px}
+.dense .offplan{top:-1px;height:14px;line-height:14px}
+.dense .chk .rec-cup{top:-2px}
+.dense .setsep{height:2px}
+.dense .setph{margin-top:2px}
+.dense .plateline{margin-top:0}
+.dense .wk-add{min-height:36px}
+/* the plan as a plain line until it is opened */
+.dense .planpill{margin-bottom:2px}
+.dense .planpill:not([open]){background:none}
+.dense .planpill:not([open]) summary{min-height:26px;padding:0}
+
 /* --- the chip per exercise at the top of a running workout (#323) --- */
-/* One numbered chip per unit, filled from the bottom as far as its work sets are ticked (--f, 0 to 1,
-   set by WorkoutChips): orange while it is under way, green once it is full. An orange outline
-   says started, so the state reads without the colour. The current one has the accent ring. Every
-   chip is the same height whatever its state, and the row scrolls sideways (.chips), so nothing
-   here can move the page while you type. 28px chips with the strip's own padding keep the row at
-   about the height of the line it replaces. */
+/* One numbered chip per unit, filled along the line as far as its work sets are ticked (--f, 0 to 1,
+   set by WorkoutChips) in the accent, one colour from the first set to the last. How far it is
+   reads without the colour: the fill has an edge, and a finished chip has none. The current one
+   has the accent ring. Every chip is the same height whatever its state, and the row scrolls
+   sideways (.chips), so nothing here can move the page while you type. */
 .chips.wchips{gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
 .whdr.stick .chips.wchips{margin-bottom:5px}   /* the pinned header's own 6px margin is the rest of the 16 */
 .wchip{
-  --ring:var(--sep);
   flex:none;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:2px;overflow:hidden;   /* own stacking context: WebKit lets the scaling fill ignore the rounded clip otherwise */
-  min-width:28px;height:28px;padding:0 8px;border-radius:99px;
+  min-width:32px;height:32px;padding:0 10px;border-radius:99px;
   font-size:var(--fs-footnote);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label-2);
   background:var(--surface);
 }
-/* The fill is a layer scaled from the bottom (transform only), the ring a layer above it. */
-.wchip::before,.wchip::after{content:"";position:absolute;inset:0;pointer-events:none}
-.wchip::before{background-color:rgba(255,159,10,0.45);background-color:color-mix(in srgb,var(--orange) 45%,var(--surface));transform:scaleY(var(--f,0));transform-origin:bottom;transition:transform 240ms cubic-bezier(0.23,1,0.32,1),background-color 200ms}
-.wchip::after{border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--ring)}
+/* The fill is a layer scaled from the start of the line (transform only). */
+.wchip::before{content:"";position:absolute;inset:0;pointer-events:none;background-color:var(--acc-line);transform:scaleX(var(--f,0));transform-origin:left;transition:transform 240ms cubic-bezier(0.23,1,0.32,1),background-color 200ms}
+[dir="rtl"] .wchip::before{transform-origin:right}
 .wchip>*{position:relative;z-index:1}
 .wchip .icn{width:12px;height:12px}
 .wchip:active{transform:scale(var(--press-scale-sm))}
-.wchip.partial{--ring:var(--orange);color:var(--label)}
-.wchip.done{--ring:transparent;color:var(--label)}
-.wchip.done::before{background-color:var(--green);background-color:color-mix(in srgb,var(--green) 55%,var(--surface))}
-.wchip.cur{--ring:transparent;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--acc);color:var(--label)}
-.wchip.partial.cur{--ring:var(--orange)}
+.wchip.partial{color:var(--label)}
+.wchip.done{color:var(--acc-ink)}
+.wchip.done::before{background-color:var(--acc-soft)}
+.wchip.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--acc)}
+.wchip.cur:not(.done){color:var(--label)}
 @media (prefers-reduced-motion:reduce){.wchip::before{transition:background-color 200ms}}
 /* part of the give-back above — one edge for all three insets of a row in the list view */
 @media (max-width:404px){
-  .wl-unit{padding:10px 8px 2px}
+  .wl-unit{padding-block:2px}
 }
 
 /* --- home: today's session row --- */
@@ -4680,7 +4744,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Resistance bands (components/Bands.jsx): each chip wears its band's own colour, a dot at rest
    and a tinted fill with a ring of that colour once picked, so the colour is the meaning. */
-.bandchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
+.bandchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 6px 8px}
 .bandchips.plan{margin-left:0}
 .chip.band{display:inline-flex;align-items:center;gap:6px;box-shadow:inset 0 0 0 1px transparent}
 .chip.band.on-band{background:var(--surface-3);background:color-mix(in srgb,var(--band) 22%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--band);font-weight:600}

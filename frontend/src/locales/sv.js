@@ -1850,6 +1850,7 @@ export default {
   'First time in this routine, so starting from its own target.': 'Första gången i den här rutinen, så vi utgår från dess eget mål.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Ingen vikt loggad förra gången. Ange vad du lyfter så tar progressionen det därifrån.',
   'Plan: {0}': 'Plan: {0}',
+  'Outside the plan': 'Utanför planen',
   'today {0}': 'idag {0}',
   'reps from your last session': 'reps från ditt senaste pass',
   'Save as routine?': 'Spara som rutin?',

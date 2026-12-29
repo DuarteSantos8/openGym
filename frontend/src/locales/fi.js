@@ -1871,6 +1871,7 @@ export default {
   "First time in this routine, so starting from its own target.": "Ensimmäinen kerta tässä ohjelmassa, joten aloitetaan sen omasta tavoitteesta.",
   "No weight logged last time. Enter what you lift and progression takes it from there.": "Viime kerralta ei ole kirjattua painoa. Syötä nostamasi paino, niin progressio jatkaa siitä.",
   "Plan: {0}": "Suunnitelma: {0}",
+  "Outside the plan": "Poikkeaa suunnitelmasta",
   "today {0}": "tänään {0}",
   "reps from your last session": "toistot edelliseltä treenikerralta",
   "Save as routine?": "Tallennetaanko ohjelmaksi?",

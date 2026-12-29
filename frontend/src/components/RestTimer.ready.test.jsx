@@ -66,13 +66,13 @@ describe('RestTimer Ready and overtime display', () => {
     expect(host.querySelector('#timer .t').textContent).toBe('+1:23')
   })
 
-  it('shows a plus clock and an empty bar during opted-in overtime', () => {
+  it('shows a plus clock during opted-in overtime, and no progress line', () => {
     act(() => useUI.getState().startWork(2, 'Hold', vi.fn()))
     mount()
     act(() => vi.advanceTimersByTime(5000))
 
     expect(host.querySelector('#timer .t').textContent).toBe('+0:03')
-    expect(host.querySelector('#timer .bar i').style.transform).toBe('scaleX(0)')
+    expect(host.querySelector('#timer .bar')).toBeNull()
   })
 })
 

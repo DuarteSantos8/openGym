@@ -1829,6 +1829,7 @@ export default {
   'First time in this routine, so starting from its own target.': '第一次练这个训练日，所以从它自己的目标开始。',
   'No weight logged last time. Enter what you lift and progression takes it from there.': '上次没有记录重量。填上你实际举的重量，进阶就从那里接手。',
   'Plan: {0}': '计划：{0}',
+  'Outside the plan': '与计划不同',
   'today {0}': '今天 {0}',
   'reps from your last session': '次数沿用上次训练',
   'Save as routine?': '要保存为训练计划吗？',
