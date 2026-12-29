@@ -6139,4 +6139,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
   "You reached your target of {0} {1}, so the weight stays.": "Dosáhl(a) jsi svého cíle {0} {1}, takže váha zůstává.",
+  "{0}% of your {1}RM: {2} {3}.": "{0} % tvého {1}RM: {2} {3}.",
 }

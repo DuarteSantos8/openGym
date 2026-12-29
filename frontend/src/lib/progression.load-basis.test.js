@@ -149,3 +149,49 @@ describe('an exercise pinned to the other unit', () => {
     expect(rows).toEqual([43.0913, 45.3592, 45.3592, 45.3592])
   })
 })
+
+describe('initial load', () => {
+  const start = { loadRef: REF, loadStart: { pct: 75, rm: 1 } }   // 75 % of 116.7 kg: 87.5
+  const why = '{0}% of your {1}RM: {2} {3}.|75|1|87.5|kg'
+  const other = [{ id: 'w', d: '2026-07-01', entries: [{ id: BENCH, rid: 'B', target: { mode: 'reps' }, planned: { sets: 3, reps: 8, weight: 60 }, sets: [1, 2, 3].map(() => ({ w: 100, r: 1, done: true })) }] }]
+
+  it.each(['linear', 'greyskull', 'double', 'steady', 'triple', 'density', 'undulating', 'ladder'])('opens the first session of %s, and the rule goes on from there', prog => {
+    const seen = run(plan(prog, { repsMin: 6, ...start }), { script: 'ccccc' })
+    expect(seen[0]).toContain(' 87.5x3x')
+    expect(seen[0]).toContain(why)
+    expect(seen.slice(1).join()).not.toContain('% of your')
+    expect(run(plan(prog, { repsMin: 6, weight: 87.5 }), { script: 'ccccc' }).slice(1)).toEqual(seen.slice(1))
+  })
+
+  it('opens every session when progression is off, following the reference', () => {
+    expect(run(plan('off', start), { script: 'ccc' })).toEqual(Array(3).fill(`off 87.5x3x8 ${why}`))
+    expect(weights(run(plan('off', { ...start, loadStart: { pct: 90, rm: 5 } }), { script: 'c' }))).toEqual([90])
+  })
+
+  it('opens an excluded routine too', () => {
+    const st = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {} }
+    const [e] = buildSessionEntries(st, { id: 'A', name: 'A', ex: [plan('linear', start)], excludeFromProgression: true })
+    expect(e.sets.map(s => s.w)).toEqual([87.5, 87.5, 87.5])
+  })
+
+  it('opens a routine that never trained the exercise, from the log of another', () => {
+    for (const settings of [{}, { lastFrom: 'any' }]) {
+      const seen = run(plan('linear', { loadStart: { pct: 75, rm: 1 } }), { script: 'cc', state: { workouts: [...other], ...settings } })
+      expect(weights(seen)).toEqual([75, 77.5])
+    }
+  })
+
+  it('is the weight of the plan while there is no 1RM', () => {
+    expect(run(plan('linear', { loadStart: { pct: 75, rm: 1 } }), { script: 'c' })[0]).toBe('first 60x3x8 Nothing logged yet, so this session sets the baseline.')
+  })
+
+  it('takes a dumbbell that is owned, and leaves an assistance machine, a pyramid and a hold alone', () => {
+    const state = { dumbbells: { kg: { weights: [16, 18, 20, 24, 28], _ts: 1 } } }
+    expect(weights(run({ ...plan('off'), id: '0289', loadRef: { ...REF, w: 30, reps: 1 }, loadStart: { pct: 75, rm: 1 } }, { state, script: 'c' }))).toEqual([24])
+    for (const cfg of [{ ...plan('linear'), id: ASSISTED }, plan('off', { pyramid: [8, 6, 4] }), { id: '0463', mode: 'time', sets: 3, sec: 30, weight: 0 }]) {
+      const st = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {} }
+      const build = c => buildSessionEntries(st, { id: 'A', name: 'A', ex: [c] })[0].sets
+      expect(build({ ...cfg, ...start })).toEqual(build(cfg))
+    }
+  })
+})

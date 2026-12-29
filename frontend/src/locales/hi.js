@@ -6173,4 +6173,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
   "You reached your target of {0} {1}, so the weight stays.": "आप अपने लक्ष्य {0} {1} तक पहुँच गए हैं, इसलिए वज़न वही रहेगा।",
+  "{0}% of your {1}RM: {2} {3}.": "आपके {1}RM का {0}%: {2} {3}।",
 }

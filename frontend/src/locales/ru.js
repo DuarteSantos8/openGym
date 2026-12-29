@@ -6177,4 +6177,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
   "You reached your target of {0} {1}, so the weight stays.": "Вы достигли цели {0} {1}, так что вес остаётся.",
+  "{0}% of your {1}RM: {2} {3}.": "{0}% вашего {1}RM: {2} {3}.",
 }

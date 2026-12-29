@@ -6169,4 +6169,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
   "You reached your target of {0} {1}, so the weight stays.": "Pasiekėte savo tikslą – {0} {1}, todėl svoris išlieka.",
+  "{0}% of your {1}RM: {2} {3}.": "{0}% nuo jūsų {1}RM: {2} {3}.",
 }

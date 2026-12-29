@@ -6220,4 +6220,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
   "You reached your target of {0} {1}, so the weight stays.": "Du har nått ditt mål på {0} {1}, så vikten står kvar.",
+  "{0}% of your {1}RM: {2} {3}.": "{0} % av ditt {1}RM: {2} {3}.",
 }

@@ -4575,6 +4575,7 @@ export const PT_BR_OVERRIDES = {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   "You reached your target of {0} {1}, so the weight stays.": "Você chegou à sua meta de {0} {1}, então o peso fica.",
+  "{0}% of your {1}RM: {2} {3}.": "{0}% do seu {1}RM: {2} {3}.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

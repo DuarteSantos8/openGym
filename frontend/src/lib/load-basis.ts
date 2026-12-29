@@ -1,5 +1,5 @@
-// Loads given as a percentage (#2303): a slot's target load as a share of a rep max, beside the
-// kg/lb the app always took.
+// Loads given as a percentage (#2303): a slot's target load and the load it opens at as a share of
+// a rep max, beside the kg/lb the app always took.
 //
 // The share is of a reference: a set that says how strong the lifter is, `{ w, reps, u, d }` (100 kg
 // × 5, in `u`, since `d`). It is the one typed on the slot (`loadRef`), else the one the exercise's
@@ -14,9 +14,11 @@ import { best1RM, formulaOf, weightedEstimate, FORMULAS, REP_CAP } from './onerm
 import { loadAt, tmIn } from './training-max.ts'
 import { dbLoadFor, ownedFloor } from './dumbbells.ts'
 import { gymSplitView } from './gym-split.js'
+import { isPyramid } from './pyramid.js'
+import { modeOf } from './history/modes.ts'
 import { isAssisted } from './exercises.ts'
 import type { State } from '../types/model.ts'
-import type { ExerciseCfg, LoadRef } from '../types/training.ts'
+import type { ExerciseCfg, LoadRef, Why } from '../types/training.ts'
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? v as Record<string, unknown> : {})
 const positive = (v: unknown): number | null => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null)
@@ -65,7 +67,21 @@ export function xrmOf(S: State, cfg: ExerciseCfg, rm: unknown): number | null {
 }
 
 /** Whether any of the slot's loads is a share of a rep max, so its session keeps the reference it used. */
-export const usesRm = (cfg: ExerciseCfg): boolean => positive(obj(cfg.loadGoal).pct) != null
+export const usesRm = (cfg: ExerciseCfg): boolean => [cfg.loadGoal, cfg.loadStart].some(v => positive(obj(v).pct) != null)
+
+/**
+ * The load a slot opens at (`loadStart`), a share of a rep max on what can be loaded, and the line
+ * that says so. Null without one, or while there is no 1RM: the plan's own `weight` stands then.
+ */
+export function startLoad(S: State, cfg: ExerciseCfg, step: number, owned: number[] | null): { weight: number; why: Why } | null {
+  const start = obj(cfg.loadStart)
+  const pct = positive(start.pct)
+  if (!pct || modeOf(cfg) !== 'reps' || isPyramid(cfg)) return null
+  const rm = xrmOf(S, cfg, start.rm)
+  if (!rm) return null
+  const weight = loadAt(rm, pct, step, owned)
+  return { weight, why: ['{0}% of your {1}RM: {2} {3}.', pct, repsOf(start.rm) || 1, weight, S.unit || 'kg'] }
+}
 
 /**
  * The slot's target load (`loadGoal`): a weight as typed, or a share of a rep max on what can be

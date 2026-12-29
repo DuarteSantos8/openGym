@@ -6105,4 +6105,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
   "You reached your target of {0} {1}, so the weight stays.": "目標の{0} {1}に達したので、重量は据え置きです。",
+  "{0}% of your {1}RM: {2} {3}.": "{1}RMの{0}%：{2} {3}。",
 }

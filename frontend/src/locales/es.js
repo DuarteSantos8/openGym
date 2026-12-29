@@ -6173,4 +6173,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetición: a la posición, mantén {0} s, vuelve al reposo. En el entrenamiento, una guía lo cuenta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para rehabilitación y trabajo controlado: quédate en la posición en cada repetición. 0 es desactivado.",
   "You reached your target of {0} {1}, so the weight stays.": "Llegaste a tu objetivo de {0} {1}, así que el peso se queda.",
+  "{0}% of your {1}RM: {2} {3}.": "{0} % de tu {1}RM: {2} {3}.",
 }

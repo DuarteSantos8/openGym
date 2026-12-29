@@ -89,10 +89,12 @@ export interface ExerciseCfg {
   intWins?: unknown
   /**
    * Loads as a percentage (lib/load-basis.ts, #2303). `loadGoal`: the target load, a LoadWeight or a
-   * LoadShare. `loadRef`: the LoadRef the shares are taken of, typed; on an entry's target the one
+   * LoadShare. `loadStart`: the load it opens at, a LoadShare (`weight` is the kg/lb one).
+   * `loadRef`: the LoadRef the shares are taken of, typed; on an entry's target the one
    * the session used. Unknown here because they come from plans and files; load-basis.ts reads them.
    */
   loadGoal?: unknown
+  loadStart?: unknown
   loadRef?: unknown
   /** Stamped by a session: the 5/3/1 week (0 to 3) and the accumulation phase ('acc' or 'int'). */
   wk?: unknown

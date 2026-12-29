@@ -6176,4 +6176,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
   "You reached your target of {0} {1}, so the weight stays.": "Elérted a célodat ({0} {1}), így a súly marad.",
+  "{0}% of your {1}RM: {2} {3}.": "A(z) {1}RM-ed {0}%-a: {2} {3}.",
 }

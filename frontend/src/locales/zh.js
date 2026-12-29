@@ -6173,4 +6173,5 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
   "You reached your target of {0} {1}, so the weight stays.": "你已达到目标 {0} {1}，所以重量不变。",
+  "{0}% of your {1}RM: {2} {3}.": "你 {1}RM 的 {0}%：{2} {3}。",
 }
