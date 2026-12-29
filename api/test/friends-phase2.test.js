@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compareFriends, convertLoad, KG_TO_LB } from '../friends/compare.js';
 import { scoreChallenge } from '../friends/challenges.js';
-import { friendPushPayload } from '../friends/notify.js';
+import { friendPushPayload, createFriendNotify } from '../friends/notify.js';
 
 const TODAY = '2026-12-29';
 
@@ -96,4 +96,43 @@ test('friendPushPayload formats localized messages with fallback', () => {
   assert.ok(de.body.includes('Max'));
   const fb = friendPushPayload('xx', 'accepted', ['Sam']);
   assert.equal(fb.title, 'Friend request accepted');
+});
+
+test('compareFriends does not leak metrics when metrics is off and workouts is view, and clamps negatives', () => {
+  const sMe = {
+    unit: 'kg',
+    workouts: [{ id: 'w1', d: TODAY, entries: [{ id: '0025', sets: [{ w: -50, r: 10, done: true }, { w: 100, r: 5, done: true }] }] }],
+  };
+  const sPeer = {
+    unit: 'kg',
+    workouts: [{ id: 'p1', d: TODAY, prs: ['0025'], entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] }],
+    dayNotes: { [TODAY]: { tag: 'sick' } },
+  };
+  const cmp = compareFriends(sMe, sPeer, { metrics: 'off', workouts: 'view' }, { today: TODAY });
+  assert.equal(cmp.summary.friend.streak, undefined);
+  assert.equal(cmp.summary.friend.sessions30d, undefined);
+  assert.equal(cmp.summary.friend.sessionsWeek, undefined);
+  assert.equal(cmp.summary.friend.volume30d, 400);
+  assert.equal(cmp.summary.me.volume30d, 500);
+});
+
+test('createFriendNotify respects opt-out and swallows sync/async send errors', async () => {
+  let called = 0;
+  const n1 = createFriendNotify({
+    sendPush: () => { called++; throw new Error('sync boom'); },
+    langOf: () => 'de',
+    prefsOf: uid => ({ notifications: uid !== 'u_off' }),
+  });
+  n1.push('u_off', 'kudos', ['Alice']);
+  assert.equal(called, 0);
+  n1.push('u_on', 'kudos', ['Alice']);
+  assert.equal(called, 1);
+
+  const n2 = createFriendNotify({
+    sendPush: () => Promise.reject(new Error('async boom')),
+    langOf: () => 'en',
+    prefsOf: () => ({ notifications: true }),
+  });
+  n2.push('u_on', 'request', ['Bob']);
+  await new Promise(r => setImmediate(r));
 });

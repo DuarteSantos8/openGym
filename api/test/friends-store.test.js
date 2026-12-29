@@ -142,3 +142,92 @@ test('block ends friendship immediately, unblock never restores, removeUser clea
 
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
+
+test('kudos: created flag on switch, hides blocked/disabled actors and third-party fromId', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  s.setPrefs('a', { enabled: true });
+  s.setPrefs('b', { enabled: true });
+  s.setPrefs('c', { enabled: true });
+
+  const first = s.toggleKudos({ fromId: 'b', toId: 'a', workoutId: 'w1', kind: 'fire' });
+  assert.equal(first.active, true);
+  assert.equal(first.created, true);
+
+  const switched = s.toggleKudos({ fromId: 'b', toId: 'a', workoutId: 'w1', kind: 'clap' });
+  assert.equal(switched.active, true);
+  assert.equal(switched.created, false);
+
+  // Viewer c must not see b's fromId
+  const seenByC = s.kudosForOwner('a', 'c', ['w1']);
+  assert.equal(seenByC.w1.length, 1);
+  assert.equal(seenByC.w1[0].mine, false);
+  assert.equal(seenByC.w1[0].fromId, undefined);
+
+  // Viewer c blocking b hides b's reaction
+  s.block('c', 'b');
+  assert.equal(s.kudosForOwner('a', 'c', ['w1']).w1, undefined);
+
+  // allowFrom filters disabled users
+  assert.equal(s.kudosForOwner('a', 'a', ['w1'], { allowFrom: id => id !== 'b' }).w1, undefined);
+
+  const off = s.toggleKudos({ fromId: 'b', toId: 'a', workoutId: 'w1', kind: 'clap' });
+  assert.equal(off.active, false);
+  assert.equal(off.created, false);
+
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('answer/answerChallenge persist cleanup on unavailable peer, reject invalid dates/titles/duplicates, and enforce 0600', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  s.setPrefs('a', { enabled: true });
+  s.setPrefs('b', { enabled: true });
+  const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  assert.equal((fs.statSync(file).mode & 0o777), 0o600);
+
+  // Block peer while request is pending -> answer throws AND persists ended status
+  s.block('b', 'a');
+  assert.throws(() => s.answer({ uid: 'b', friendshipId: r.id, accept: true, scopes: FRIEND_DEFAULTS }), e => e.status === 404);
+  const fAfter = s.get().friendships.find(x => x.id === r.id);
+  assert.equal(fAfter.status, 'ended');
+
+  // Re-establish friendship for challenge tests
+  s.unblock('b', 'a');
+  const r2 = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  assert.throws(() => s.updateScopes('a', r2.id, FRIEND_DEFAULTS), e => e.code === 'no-friendship');
+  s.answer({ uid: 'b', friendshipId: r2.id, accept: true, scopes: FRIEND_DEFAULTS });
+
+  assert.throws(() => s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Bad', startDate: '2026-02-31', endDate: '2026-03-05',
+  }), e => e.code === 'bad-dates');
+
+  const ch = s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Clean\u0000\u202ETitle', startDate: '2026-12-20', endDate: '2026-12-30', today: '2026-12-29',
+  });
+  assert.equal(ch.title, 'CleanTitle');
+
+  assert.throws(() => s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Dup', startDate: '2026-12-20', endDate: '2026-12-30', today: '2026-12-29',
+  }), e => e.code === 'duplicate-challenge');
+
+  assert.throws(() => s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Past', startDate: '2026-11-01', endDate: '2026-11-10', today: '2026-12-29',
+  }), e => e.code === 'bad-dates');
+
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('corrupt friends.json creates 0600 backup copy and recovers from .bak', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  s.setPrefs('a', { enabled: true });
+  s.setPrefs('b', { enabled: true });
+  fs.writeFileSync(file, '{not valid json', { mode: 0o600 });
+  const recovered = createFriendsStore({ file });
+  assert.equal(recovered.getPrefs('a').enabled, true);
+  const corrupt = fs.readdirSync(path.dirname(file)).find(f => f.startsWith('friends.json.unreadable-'));
+  assert.ok(corrupt);
+  assert.equal((fs.statSync(path.join(path.dirname(file), corrupt)).mode & 0o777), 0o600);
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});

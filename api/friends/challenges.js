@@ -1,9 +1,12 @@
 /* Pure scoring helper for 1:1 friend challenges (docs/FRIENDS.md). */
-import { workoutVolume } from '../trainers/projections.js';
-import { convertLoad } from './compare.js';
+import { convertLoad, safeWorkoutVolume } from './compare.js';
 
 export const CHALLENGE_METRICS = ['sessions', 'volume', 'e1rm'];
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const isISO = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const ms = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === d;
+};
 const num = v => (Number.isFinite(+v) ? +v : 0);
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
 const isWarm = s => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true);
@@ -14,7 +17,7 @@ function computeScore(S, metric, exId, startDate, endDate, targetUnit) {
   const ws = records(S?.workouts).filter(w => isISO(w.d) && w.d >= startDate && w.d <= endDate);
   if (metric === 'sessions') return ws.length;
   if (metric === 'volume') {
-    const raw = ws.reduce((acc, w) => acc + workoutVolume(w), 0);
+    const raw = ws.reduce((acc, w) => acc + safeWorkoutVolume(w), 0);
     return Math.round(convertLoad(raw, srcUnit, targetUnit));
   }
   if (metric === 'e1rm') {

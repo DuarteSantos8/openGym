@@ -28,7 +28,7 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
 - **Blocking:** Ends any friendship in both directions immediately and hides both users from each
   other. Unblocking never restores a previous friendship.
 - **Account deletion:** Removing an account deletes its preferences, invite codes, friendships,
-  blocks and consents from `friends.json`, and anonymizes peer sharing logs.
+  blocks, consents, kudos and challenges from `friends.json`, and anonymizes peer sharing logs.
 
 ## Connecting
 

@@ -7,11 +7,14 @@ import { FRIEND_CATEGORIES, FRIEND_DEFAULTS, cleanFriendScopes } from './scopes.
 import { currentConsent, consentCurrent } from '../consent.js';
 import { summarize, project, customNames } from '../trainers/projections.js';
 import { compareFriends } from './compare.js';
-import { scoreChallenge } from './challenges.js';
-import { originFor } from '../origin.js';
+import { scoreChallenge, CHALLENGE_METRICS } from './challenges.js';
 
 const DAY = 86400000;
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
+const isISO = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const ms = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === d;
+};
 const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : '');
 const idOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
 
@@ -219,7 +222,7 @@ export function friendRoutes({
         maxUses: body.maxUses,
         days: body.days,
       });
-      const base = originFor(req, origin);
+      const base = String(origin || '').replace(/\/+$/, '');
       const link = `${base}/#/friends?code=${encodeURIComponent(code)}`;
       json(res, 200, { id: row.id, code, link, maxUses: row.maxUses, expires: row.expires });
     }),
@@ -248,6 +251,9 @@ export function friendRoutes({
     'POST /api/friends/request': guard('friends.write', async (req, res, user) => {
       const body = await readBody(req);
       if (!consentOk(res, body.consent)) return;
+      if (!friends.getPrefs(user.id).enabled) {
+        return json(res, 400, { error: 'turn on Friends first', code: 'friends-disabled' });
+      }
       let toId = null;
       let viaCode = null;
       if (typeof body.code === 'string' && body.code.trim()) {
@@ -257,7 +263,8 @@ export function friendRoutes({
         viaCode = found.code;
       } else {
         const candidateId = idOf(body.userId);
-        const target = candidateId ? userById(candidateId) : null;
+        if (!candidateId) return json(res, 400, { error: 'missing code or user id', code: 'missing' });
+        const target = userById(candidateId);
         if (!target || !usable(target)) {
           return json(res, 404, { error: 'no such user', code: 'not-found' });
         }
@@ -280,6 +287,15 @@ export function friendRoutes({
       if (!fid) return json(res, 400, { error: 'missing request id', code: 'missing' });
       const accept = body.accept === true;
       if (accept && !consentOk(res, body.consent)) return;
+      if (accept) {
+        const pending = friends.get().friendships.find(x => x.id === fid && (x.a === user.id || x.b === user.id) && x.status === 'pending');
+        if (pending) {
+          const peerId = pending.a === user.id ? pending.b : pending.a;
+          if (!usable(userById(peerId))) {
+            return json(res, 404, { error: 'no such request', code: 'not-found' });
+          }
+        }
+      }
       const scopes = accept ? cleanFriendScopes(body.scopes, friends.getPrefs(user.id).defaults) : undefined;
       const row = friends.answer({ uid: user.id, friendshipId: fid, accept, scopes, lang: body.lang });
       const peerId = row.a === user.id ? row.b : row.a;
@@ -348,7 +364,9 @@ export function friendRoutes({
         try { log?.noteAccess?.(peerId, friendActor(user), c); } catch { /* logging must not break reads */ }
       }
       const workoutIds = (detail.workouts?.list || []).map(w => String(w.id));
-      const kudos = levels.workouts === 'view' ? friends.kudosForOwner(peerId, user.id, workoutIds) : {};
+      const kudos = levels.workouts === 'view'
+        ? friends.kudosForOwner(peerId, user.id, workoutIds, { allowFrom: id => usable(userById(id)) })
+        : {};
       json(res, 200, {
         ...detail,
         kudos,
@@ -364,12 +382,24 @@ export function friendRoutes({
       const body = await readBody(req);
       const friendId = idOf(body.friendId);
       if (!friendId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
+      if (friendId === user.id || !friends.activeBetween(user.id, friendId)) {
+        return json(res, 404, { error: 'no such friend', code: 'not-found' });
+      }
       const check = perms.can(user, 'friend:view', { memberId: friendId }, 'workouts');
       if (!check.ok) return json(res, check.status, { error: 'not allowed', code: check.reason });
-      const out = friends.toggleKudos({ fromId: user.id, toId: friendId, workoutId: body.workoutId, kind: body.kind });
-      if (out.active) notify?.push?.(friendId, 'kudos', [user.name]);
-      const kudos = friends.kudosForOwner(friendId, user.id, [String(body.workoutId)]);
-      json(res, 200, { ok: true, active: out.active, workoutId: String(body.workoutId), reactions: kudos[String(body.workoutId)] || [] });
+      const wid = typeof body.workoutId === 'string' ? body.workoutId.trim().slice(0, 128) : '';
+      if (!wid) return json(res, 400, { error: 'missing workout id', code: 'missing' });
+      const peerState = state.read(friendId) || {};
+      const hasWorkout = Array.isArray(peerState.workouts) && peerState.workouts.some(w => {
+        if (!w || typeof w !== 'object') return false;
+        const wKey = String(w.id ?? `${w.d}|${w.start}`).slice(0, 128);
+        return wKey === wid;
+      });
+      if (!hasWorkout) return json(res, 404, { error: 'no such workout', code: 'not-found' });
+      const out = friends.toggleKudos({ fromId: user.id, toId: friendId, workoutId: wid, kind: body.kind });
+      if (out.created) notify?.push?.(friendId, 'kudos', [user.name]);
+      const kudos = friends.kudosForOwner(friendId, user.id, [wid], { allowFrom: id => usable(userById(id)) });
+      json(res, 200, { ok: true, active: out.active, workoutId: wid, reactions: kudos[wid] || [] });
     }),
 
     'GET /api/friends/compare': guard('friends.read', async (req, res, user) => {
@@ -381,6 +411,9 @@ export function friendRoutes({
       if (!f || !usable(peer)) return json(res, 404, { error: 'no such friend', code: 'not-found' });
       const { levels } = friendLevels(user, peerId);
       const today = todayOf(req);
+      for (const c of ['metrics', 'workouts'].filter(k => levels[k] === 'view')) {
+        try { log?.noteAccess?.(peerId, friendActor(user), c); } catch { /* logging must not break reads */ }
+      }
       const cmp = compareFriends(state.read(user.id) || {}, state.read(peerId) || {}, levels, { today });
       json(res, 200, { ...cmp, friend: person(peerId), levels });
     }),
@@ -389,6 +422,7 @@ export function friendRoutes({
       const today = todayOf(req);
       const myState = state.read(user.id) || {};
       const myUnit = myState.unit === 'lb' ? 'lb' : 'kg';
+      const logged = new Set();
       const rows = friends.challengesFor(user.id)
         .filter(ch => {
           const peerId = ch.fromId === user.id ? ch.toId : ch.fromId;
@@ -401,6 +435,12 @@ export function friendRoutes({
         })
         .map(ch => {
           const peerId = ch.fromId === user.id ? ch.toId : ch.fromId;
+          const needCat = ch.metric === 'sessions' ? 'metrics' : 'workouts';
+          const logKey = `${peerId}:${needCat}`;
+          if (!logged.has(logKey)) {
+            logged.add(logKey);
+            try { log?.noteAccess?.(peerId, friendActor(user), needCat); } catch { /* logging must not break reads */ }
+          }
           const fromState = ch.fromId === user.id ? myState : (state.read(ch.fromId) || {});
           const toState = ch.toId === user.id ? myState : (state.read(ch.toId) || {});
           const score = scoreChallenge(ch, fromState, toState, { unit: myUnit, today });
@@ -431,6 +471,9 @@ export function friendRoutes({
       if (!usable(peer) || !friends.activeBetween(user.id, friendId)) {
         return json(res, 404, { error: 'no such friend', code: 'not-found' });
       }
+      if (!CHALLENGE_METRICS.includes(body.metric)) {
+        return json(res, 400, { error: 'invalid challenge metric', code: 'bad-metric' });
+      }
       const needCat = body.metric === 'sessions' ? 'metrics' : 'workouts';
       if (!perms.can(user, 'friend:view', { memberId: friendId }, needCat).ok || !perms.can(peer, 'friend:view', { memberId: user.id }, needCat).ok) {
         return json(res, 403, { error: 'both friends must share this category', code: 'scope-required' });
@@ -439,10 +482,11 @@ export function friendRoutes({
         fromId: user.id,
         toId: friendId,
         metric: body.metric,
-        exId: body.exId,
-        title: body.title,
+        exId: idOf(body.exId),
+        title: text(body.title, 80),
         startDate: body.startDate,
         endDate: body.endDate,
+        today: todayOf(req),
       });
       notify?.push?.(friendId, 'challenge', [user.name]);
       json(res, 200, { ok: true, challenge: row });
@@ -452,7 +496,21 @@ export function friendRoutes({
       const body = await readBody(req);
       const cid = idOf(body.id);
       if (!cid) return json(res, 400, { error: 'missing challenge id', code: 'missing' });
-      const row = friends.answerChallenge({ uid: user.id, id: cid, accept: body.accept === true });
+      const accept = body.accept === true;
+      if (accept) {
+        const ch = friends.get().challenges.find(c => c.id === cid && c.toId === user.id && c.status === 'pending');
+        if (ch) {
+          const peer = userById(ch.fromId);
+          const needCat = ch.metric === 'sessions' ? 'metrics' : 'workouts';
+          if (!usable(peer) || !friends.activeBetween(user.id, ch.fromId)) {
+            friends.answerChallenge({ uid: user.id, id: cid, accept: true });
+          }
+          if (!perms.can(user, 'friend:view', { memberId: ch.fromId }, needCat).ok || !perms.can(peer, 'friend:view', { memberId: user.id }, needCat).ok) {
+            return json(res, 403, { error: 'both friends must share this category', code: 'scope-required' });
+          }
+        }
+      }
+      const row = friends.answerChallenge({ uid: user.id, id: cid, accept });
       json(res, 200, { ok: true, challenge: row });
     }),
 
@@ -474,8 +532,13 @@ export function friendRoutes({
       const today = todayOf(req);
       const S = state.read(user.id) || {};
       const detail = project(S, item.myScopes, { today });
+      const workoutIds = (detail.workouts?.list || []).map(w => String(w.id));
+      const kudos = item.myScopes.workouts === 'view'
+        ? friends.kudosForOwner(user.id, item.peerId, workoutIds, { allowFrom: id => usable(userById(id)) })
+        : {};
       json(res, 200, {
         ...detail,
+        kudos,
         friendshipId: item.id,
         friend: person(item.peerId),
         member: person(user.id),

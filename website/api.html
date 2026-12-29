@@ -5732,7 +5732,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="sub">Opt-in friendships between profiles on the same server (docs/FRIENDS.md). Off unless the server runs with <code>FRIENDS=on</code>; otherwise every route answers 404 <code>friends-off</code>. Users opt in individually, choose whether to be discoverable, connect mutually via <code>FR-</code> codes/QR or search, and control read-only scopes (<code>metrics</code>, <code>plans</code>, <code>workouts</code>, <code>bodyweight</code>) per friend. Every route spends a per-account budget (429 <code>rate-limited</code>, Retry-After).</p>
   <div class="eps">
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsSettingsGet">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/settings</code></span>
@@ -5740,7 +5740,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Read your Friends settings</span>
   </summary>
   <div class="ep-body">
-<p>Returns whether Friends is enabled for your profile, whether you are discoverable, your default sharing scopes, and the current consent text.</p>
+<p>Returns whether Friends is enabled for your profile, whether you are discoverable, whether notifications are enabled, your default sharing scopes, <code>serverDefaults</code>, <code>updated</code>, and the current consent text.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -5766,7 +5766,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsSettingsSet">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/settings</code></span>
@@ -5774,7 +5774,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Update your Friends settings</span>
   </summary>
   <div class="ep-body">
-<p>Turn Friends on or off, toggle server discoverability, or set default sharing scopes. Turning Friends off immediately ends all active and pending friendships and revokes live invite codes.</p>
+<p>Turn Friends on or off, toggle server discoverability, toggle push notifications, or set default sharing scopes. Turning Friends off immediately ends all active and pending friendships and revokes live invite codes.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -5785,6 +5785,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">discoverable</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">notifications</span>
     <span class="p-type">boolean</span>
     <span class="p-desc"></span>
   </div>
@@ -5816,7 +5821,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsList">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends</code></span>
@@ -5856,7 +5861,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsDiscover">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/discover</code></span>
@@ -5900,7 +5905,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsCodeCreate">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/codes</code></span>
@@ -5949,7 +5954,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsCodeRevoke">
   <summary>
     <span class="m delete">DELETE</span>
     <span class="ep-path"><code>/api/friends/codes</code></span>
@@ -5991,11 +5996,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>no-code</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsCodeLookup">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/code/lookup</code></span>
@@ -6039,7 +6048,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsRequestCreate">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/request</code></span>
@@ -6085,7 +6094,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>self</code> or <code>friends-disabled</code>.</span>
+    <span class="p-desc"><code>missing</code>, <code>self</code> or <code>friends-disabled</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -6107,7 +6116,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsRequestAnswer">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/request/answer</code></span>
@@ -6161,17 +6170,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
-    <span class="p-desc"><code>friends-off</code> or <code>no-request</code>.</span>
+    <span class="p-desc"><code>friends-off</code>, <code>not-found</code> or <code>no-request</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
     <span class="p-desc"><code>consent-outdated</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsScopesUpdate">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/scopes</code></span>
@@ -6226,11 +6239,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">409</span>
     <span class="p-desc"><code>consent-outdated</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsRemove">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/remove</code></span>
@@ -6255,6 +6272,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Removed.<span class="r-sig">object</span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>missing</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
@@ -6262,11 +6283,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>no-friendship</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsBlock">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/block</code></span>
@@ -6302,11 +6327,19 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc"><code>too-many-blocks</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsUnblock">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/unblock</code></span>
@@ -6331,6 +6364,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Unblocked.<span class="r-sig">object</span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>missing</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
@@ -6338,11 +6375,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsProfileGet">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/profile</code></span>
@@ -6393,11 +6434,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>not-found</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsPreviewGet">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/preview</code></span>
@@ -6405,7 +6450,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Preview what a friend sees of your profile</span>
   </summary>
   <div class="ep-body">
-<p>Builds the exact same projection for your own state using the scopes you granted to the given friendship.</p>
+<p>Builds the exact same projection (including <code>kudos</code>) for your own state using the scopes you granted to the given friendship.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -6427,6 +6472,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Your own scoped projection as seen by the friend.<span class="r-sig">object</span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>missing</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
@@ -6434,11 +6483,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>not-found</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsKudosToggle">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/kudos</code></span>
@@ -6446,7 +6499,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Toggle a kudos reaction on a friend's workout</span>
   </summary>
   <div class="ep-body">
-<p>Requires the friend to share <code>workouts</code> with you. Reactions are <code>fire</code>, <code>clap</code>, <code>muscle</code> or <code>trophy</code>. Sending the same reaction again removes it.</p>
+<p>Requires the friend to share <code>workouts</code> with you. Reactions are <code>fire</code>, <code>clap</code>, <code>muscle</code> or <code>trophy</code>. Sending the same reaction again removes it. Self-kudos and nonexistent workouts are refused with 404.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -6488,11 +6541,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>not-found</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsCompareGet">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/compare</code></span>
@@ -6533,11 +6590,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>not-found</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsChallengesList">
   <summary>
     <span class="m get">GET</span>
     <span class="ep-path"><code>/api/friends/challenges</code></span>
@@ -6569,11 +6630,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code>.</span>
   </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsChallengeCreate">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/challenges</code></span>
@@ -6640,13 +6705,17 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
-    <span class="p-desc"><code>too-many-challenges</code>.</span>
+    <span class="p-desc"><code>too-many-challenges</code> or <code>duplicate-challenge</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
   </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsChallengeAnswer">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/challenges/answer</code></span>
@@ -6676,18 +6745,30 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Updated challenge.<span class="r-sig">object</span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>missing</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc"><code>scope-required</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">404</span>
-    <span class="p-desc"><code>friends-off</code> or <code>no-challenge</code>.</span>
+    <span class="p-desc"><code>friends-off</code>, <code>not-found</code> or <code>no-challenge</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
   </div>
     </div>
   </div>
 </details>
 
-<details class="ep" id="op-undefined">
+<details class="ep" id="op-friendsChallengeCancel">
   <summary>
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/friends/challenges/cancel</code></span>
@@ -6712,12 +6793,20 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Ended challenge.<span class="r-sig">object</span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>missing</code>.</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>friends-off</code> or <code>no-challenge</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
   </div>
     </div>
   </div>

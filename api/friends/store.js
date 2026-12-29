@@ -21,7 +21,13 @@ import { CHALLENGE_METRICS } from './challenges.js';
 const DAY = 86400000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I
 const KUDOS_KINDS = new Set(['fire', 'clap', 'muscle', 'trophy']);
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
+const MAX_BLOCKS_PER_USER = 500;
+const isISO = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const ms = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === d;
+};
+const cleanText = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : '');
 const empty = () => ({ v: 1, prefs: {}, codes: [], friendships: [], blocks: [], consents: [], kudos: [], challenges: [] });
 const id = prefix => prefix + crypto.randomBytes(9).toString('base64url');
 const hashCode = norm => crypto.createHash('sha256').update('friend-code:' + norm).digest('hex');
@@ -82,7 +88,11 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     catch (e) { if (e.code === 'ENOENT') return empty(); throw e; }
     try { return fill(parse(raw)); }
     catch (err) {
-      try { fs.copyFileSync(file, `${file}.unreadable-${now()}`); } catch { /* stays where it is */ }
+      try {
+        const corrupt = `${file}.unreadable-${now()}`;
+        fs.copyFileSync(file, corrupt);
+        fs.chmodSync(corrupt, 0o600);
+      } catch { /* stays where it is */ }
       console.error(`friends.json cannot be read (${err.message}); trying friends.json.bak`);
       try { return fill(parse(fs.readFileSync(file + '.bak', 'utf8'))); }
       catch { return empty(); }
@@ -317,7 +327,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
 
     /** Accept or decline an incoming request, or cancel an outgoing request. */
     answer({ uid, friendshipId, accept, scopes, lang = 'en' }) {
-      return mutate(d => {
+      const res = mutate(d => {
         const f = d.friendships.find(x => x.id === friendshipId && involves(x, uid));
         if (!f || f.status !== 'pending') {
           throw new FriendError(404, 'no-request', 'no such request');
@@ -332,7 +342,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
           }
           if (!getPrefs(peer).enabled || isBlocked(uid, peer)) {
             endFriendship(d, f, 'unavailable');
-            throw new FriendError(404, 'not-found', 'no such request');
+            return { err: new FriendError(404, 'not-found', 'no such request') };
           }
           const cleaned = cleanFriendScopes(scopes, getPrefs(uid).defaults);
           const cRec = consentRecord({
@@ -353,16 +363,15 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         endFriendship(d, f, f.requester === uid ? 'cancelled' : 'declined');
         return f;
       });
+      if (res?.err) throw res.err;
+      return res;
     },
 
-    /** Update what `uid` shares with the peer in an active (or outgoing pending) friendship. */
+    /** Update what `uid` shares with the peer in an active friendship. */
     updateScopes(uid, friendshipId, scopes, lang = 'en') {
       return mutate(d => {
-        const f = d.friendships.find(x => x.id === friendshipId && involves(x, uid) && x.status !== 'ended');
+        const f = d.friendships.find(x => x.id === friendshipId && involves(x, uid) && x.status === 'active');
         if (!f) throw new FriendError(404, 'no-friendship', 'no such friend');
-        if (f.status === 'pending' && f.requester !== uid) {
-          throw new FriendError(404, 'no-friendship', 'no such friend');
-        }
         const cleaned = cleanFriendScopes(scopes, f.scopes[uid] || getPrefs(uid).defaults);
         const prevConsentId = f.consentIds?.[uid];
         if (prevConsentId) {
@@ -408,6 +417,10 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
           }
         }
         if (!d.blocks.some(b => b.by === by && b.target === target)) {
+          const mine = d.blocks.filter(b => b.by === by).length;
+          if (mine >= MAX_BLOCKS_PER_USER) {
+            throw new FriendError(409, 'too-many-blocks', 'block list is full');
+          }
           d.blocks.push({ by, target, at: now() });
         }
         endPairExtras(d, by, target);
@@ -475,7 +488,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     toggleKudos({ fromId, toId, workoutId, kind }) {
       return mutate(d => {
         if (!KUDOS_KINDS.has(kind)) throw new FriendError(400, 'bad-kind', 'unknown reaction');
-        const wid = String(workoutId || '').slice(0, 128);
+        const wid = typeof workoutId === 'string' ? workoutId.trim().slice(0, 128) : '';
         if (!wid) throw new FriendError(400, 'missing', 'missing workout id');
         const cutoff = now() - 365 * DAY;
         d.kudos = d.kudos.filter(k => (k.at || 0) >= cutoff);
@@ -483,44 +496,69 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         if (idx >= 0) {
           if (d.kudos[idx].kind === kind) {
             d.kudos.splice(idx, 1);
-            return { active: false };
+            return { active: false, created: false };
           }
           d.kudos[idx].kind = kind;
           d.kudos[idx].at = now();
-          return { active: true, row: d.kudos[idx] };
+          return { active: true, created: false, row: d.kudos[idx] };
         }
         const row = { id: id('kd_'), fromId, toId, workoutId: wid, kind, at: now() };
         d.kudos.push(row);
-        return { active: true, row };
+        return { active: true, created: true, row };
       });
     },
 
-    kudosForOwner(ownerId, viewerId, workoutIds = null) {
+    kudosForOwner(ownerId, viewerId, workoutIds = null, { allowFrom = null } = {}) {
       const want = workoutIds ? new Set(workoutIds.map(String)) : null;
       const out = {};
       for (const k of data.kudos) {
         if (k.toId !== ownerId) continue;
         if (want && !want.has(k.workoutId)) continue;
+        if (k.fromId !== viewerId) {
+          if (isBlocked(viewerId, k.fromId)) continue;
+          if (allowFrom && !allowFrom(k.fromId)) continue;
+        }
         if (!out[k.workoutId]) out[k.workoutId] = [];
-        out[k.workoutId].push({ id: k.id, fromId: k.fromId, kind: k.kind, mine: k.fromId === viewerId, at: k.at });
+        const mine = k.fromId === viewerId;
+        out[k.workoutId].push({
+          id: k.id,
+          ...(mine ? { fromId: k.fromId } : {}),
+          kind: k.kind,
+          mine,
+          at: k.at,
+        });
       }
       return out;
     },
 
     /** Create a 1:1 challenge between two active friends. */
-    createChallenge({ fromId, toId, metric, exId = null, title = '', startDate, endDate }) {
+    createChallenge({ fromId, toId, metric, exId = null, title = '', startDate, endDate, today = null }) {
       return mutate(d => {
         if (!activeBetween(fromId, toId)) throw new FriendError(404, 'not-found', 'no such friend');
         if (!CHALLENGE_METRICS.includes(metric)) throw new FriendError(400, 'bad-metric', 'invalid challenge metric');
-        const cleanExId = metric === 'e1rm' ? String(exId || '').trim().slice(0, 64) : null;
+        const cleanExId = metric === 'e1rm' && typeof exId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(exId.trim())
+          ? exId.trim()
+          : null;
         if (metric === 'e1rm' && !cleanExId) throw new FriendError(400, 'missing-ex', 'exercise required for e1rm challenge');
         if (!isISO(startDate) || !isISO(endDate) || startDate > endDate) {
           throw new FriendError(400, 'bad-dates', 'invalid challenge dates');
         }
+        if (today && isISO(today) && endDate < today) {
+          throw new FriendError(400, 'bad-dates', 'challenge cannot end in the past');
+        }
         const spanDays = Math.round((Date.parse(endDate + 'T12:00:00Z') - Date.parse(startDate + 'T12:00:00Z')) / DAY);
         if (spanDays > 90) throw new FriendError(400, 'bad-dates', 'challenge cannot exceed 90 days');
-        const liveCount = d.challenges.filter(ch => (ch.fromId === fromId || ch.toId === fromId) && (ch.status === 'pending' || ch.status === 'active')).length;
-        if (liveCount >= 10) throw new FriendError(409, 'too-many-challenges', 'too many active challenges');
+        const live = d.challenges.filter(ch => ch.status === 'pending' || ch.status === 'active');
+        const fromCount = live.filter(ch => ch.fromId === fromId || ch.toId === fromId).length;
+        const toCount = live.filter(ch => ch.fromId === toId || ch.toId === toId).length;
+        if (fromCount >= 10 || toCount >= 10) {
+          throw new FriendError(409, 'too-many-challenges', 'too many active challenges');
+        }
+        const dup = live.some(ch =>
+          ((ch.fromId === fromId && ch.toId === toId) || (ch.fromId === toId && ch.toId === fromId)) &&
+          ch.metric === metric && ch.exId === cleanExId && ch.startDate === startDate && ch.endDate === endDate
+        );
+        if (dup) throw new FriendError(409, 'duplicate-challenge', 'challenge already exists');
         const t = now();
         const row = {
           id: id('ch_'),
@@ -528,7 +566,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
           toId,
           metric,
           exId: cleanExId,
-          title: String(title || '').trim().slice(0, 80),
+          title: cleanText(title, 80),
           startDate,
           endDate,
           status: 'pending',
@@ -541,18 +579,20 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     },
 
     answerChallenge({ uid, id: chId, accept }) {
-      return mutate(d => {
+      const res = mutate(d => {
         const ch = d.challenges.find(c => c.id === chId && c.toId === uid && c.status === 'pending');
         if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
         if (accept && !activeBetween(ch.fromId, ch.toId)) {
           ch.status = 'ended';
           ch.updated = now();
-          throw new FriendError(404, 'not-found', 'no such friend');
+          return { err: new FriendError(404, 'not-found', 'no such friend') };
         }
         ch.status = accept ? 'active' : 'declined';
         ch.updated = now();
         return ch;
       });
+      if (res?.err) throw res.err;
+      return res;
     },
 
     cancelChallenge({ uid, id: chId }) {

@@ -1192,19 +1192,6 @@ pre-filled from the trainer's read levels; `mirror` always shows the lead what t
 (capped at see); `none` shows the lead names only. Details and the API are in
 [TRAINERS.md](TRAINERS.md).
 
-### Friends on the same server (`FRIENDS`)
-
-```
-FRIENDS=on
-```
-
-turns on opt-in friendships between accounts on the same server. Off by default: with it unset,
-every `/api/friends/*` route answers `404` (`friends-off`) and the app hides the feature.
-Each user opts in separately, may optionally make themselves discoverable, connects via
-`FR-XXXXX-XXXXX` invite codes (or QR links) or search, and controls read-only sharing per friend
-(`metrics`, `plans`, `workouts`, `bodyweight`). Stored in `data/friends.json` (with
-`friends.json.bak`). Details are in [FRIENDS.md](FRIENDS.md).
-
 Trainers and gym leads get the trainer dashboard (Settings → Account → Trainer dashboard). A
 trainer's change to a member's plan or weigh-ins is written on the server and reaches the
 member's devices on their next sync check like a change from another device; the member can undo
@@ -1216,6 +1203,19 @@ stays). To fill the nutrition category from openNutrition:
 NUTRITION_SOURCE=opennutrition
 NUTRITION_URL=https://nutrition.example.com
 ```
+
+### Friends on the same server (`FRIENDS`)
+
+```
+FRIENDS=on
+```
+
+turns on opt-in friendships between accounts on the same server. Off by default: with it unset,
+every `/api/friends/*` route answers `404` (`friends-off`) and the app hides the feature.
+Each user opts in separately, may optionally make themselves discoverable, connects via
+`FR-XXXXX-XXXXX` invite codes (or QR links) or search, and controls read-only sharing per friend
+(`metrics`, `plans`, `workouts`, `bodyweight`). Stored in `data/friends.json` (with
+`friends.json.bak`) — include both files in your backups. Details are in [FRIENDS.md](FRIENDS.md).
 
 Since 1.4.5 the admin dashboard no longer shows anyone's workouts or weigh-ins: the user detail
 has counts, storage and last sync only. The data is still readable on disk by whoever runs the

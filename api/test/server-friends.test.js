@@ -113,7 +113,7 @@ test('full friends flow: opt-in, QR code, lookup, request, accept, scoped profil
   const mk = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
   assert.equal(mk.status, 200);
   assert.match(mk.body.code, /^FR-[A-Z2-9]{5}-[A-Z2-9]{5}$/);
-  assert.ok(mk.body.link.includes('#/friends?code='));
+  assert.equal(mk.body.link, `http://localhost:8080/#/friends?code=${encodeURIComponent(mk.body.code)}`);
 
   // Bob looks up the code (accepting full URL too)
   const lu = await call('u_bob', 'POST', '/api/friends/code/lookup', { code: mk.body.link });
@@ -250,6 +250,11 @@ test('phase 2: kudos toggle, compare head-to-head, challenges lifecycle and clea
   const kCarol = await call('u_carol', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'clap' });
   assert.equal(kCarol.status, 404);
 
+  // Self-kudos rejected (404) and nonexistent workout rejected (404)
+  assert.equal((await call('u_alice', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'fire' })).status, 404);
+  assert.equal((await call('u_bob', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'missing_w', kind: 'fire' })).status, 404);
+  assert.equal((await call('u_bob', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'bad' })).status, 400);
+
   // Compare endpoint
   const cmp = await call('u_bob', 'GET', `/api/friends/compare?id=u_alice&today=${TODAY}`);
   assert.equal(cmp.status, 200);
@@ -257,16 +262,37 @@ test('phase 2: kudos toggle, compare head-to-head, challenges lifecycle and clea
   assert.equal(cmp.body.summary.me.sessions30d, 0);
   assert.equal((await call('u_carol', 'GET', `/api/friends/compare?id=u_alice&today=${TODAY}`)).status, 404);
 
-  // Challenges create -> list -> accept -> cancel
+  // Preview includes kudos
+  const ovA = await call('u_alice', 'GET', '/api/friends');
+  const prevA = await call('u_alice', 'GET', `/api/friends/preview?id=${ovA.body.friends[0].id}&today=${TODAY}`);
+  assert.equal(prevA.status, 200);
+  assert.equal(typeof prevA.body.kudos, 'object');
+
+  // Invalid metric returns 400 bad-metric before scope check
+  const badMet = await call('u_alice', 'POST', '/api/friends/challenges', {
+    friendId: 'u_bob', metric: 'bogus', title: 'Bad', startDate: TODAY, endDate: TODAY,
+  });
+  assert.equal(badMet.status, 400);
+  assert.equal(badMet.body.code, 'bad-metric');
+
+  // Invalid calendar date returns 400 bad-dates
+  const badDate = await call('u_alice', 'POST', '/api/friends/challenges', {
+    friendId: 'u_bob', metric: 'sessions', title: 'Bad', startDate: '2026-02-31', endDate: '2026-03-05',
+  });
+  assert.equal(badDate.status, 400);
+  assert.equal(badDate.body.code, 'bad-dates');
+
+  // Challenges create -> list -> accept -> cancel (strips control/bidi chars)
   const chCreate = await call('u_alice', 'POST', '/api/friends/challenges', {
     friendId: 'u_bob',
     metric: 'sessions',
-    title: 'Month Duel',
+    title: 'Month\u0000\u202E Duel',
     startDate: TODAY,
     endDate: TODAY,
   });
   assert.equal(chCreate.status, 200);
   assert.equal(chCreate.body.challenge.status, 'pending');
+  assert.equal(chCreate.body.challenge.title, 'Month Duel');
 
   const chListB = await call('u_bob', 'GET', `/api/friends/challenges?today=${TODAY}`);
   assert.equal(chListB.status, 200);

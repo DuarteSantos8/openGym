@@ -72,6 +72,23 @@ test('every tag the spec uses is one the docs generator renders', () => {
   for (const tag of used) assert.ok(known.includes(tag), `tag "${tag}" renders nowhere — add it to TAGS in scripts/build-api-docs.mjs`);
 });
 
+test('every friends operation in openapi.yaml has a unique operationId', () => {
+  const seen = new Set();
+  let inFriends = false, current = null;
+  for (const line of spec.split('\n')) {
+    const p = /^ {2}(\/api\/friends[^:]*):/.exec(line);
+    if (p) { inFriends = true; current = p[1]; continue; }
+    if (/^ {2}\//.test(line) && !/^ {2}\/api\/friends/.test(line)) { inFriends = false; continue; }
+    if (!inFriends) continue;
+    const op = /^ {6}operationId:\s*(\S+)/.exec(line);
+    if (op) {
+      assert.ok(!seen.has(op[1]), `duplicate operationId "${op[1]}" under ${current}`);
+      seen.add(op[1]);
+    }
+  }
+  assert.equal(seen.size, 21, `expected 21 friends operationIds, found ${seen.size}`);
+});
+
 /* The e-mail routes answer with codes a client switches on. /api/register/password answered
    `400 email-invalid` for a while with the spec listing only the password policy under 400. */
 test('every error code the e-mail and password signup routes return is in their spec entry', () => {
