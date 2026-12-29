@@ -25,7 +25,9 @@ import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
 import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
 import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
-import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
+import { policyFor, profileRule, lineLoadsFor, loadsAtFor } from '../../frontend/src/lib/progression.ts'
+import { loadBasis, loadsToSave, usesRm } from '../../frontend/src/lib/load-basis.ts'
+import { storedWeight } from '../../frontend/src/lib/ex-unit.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
@@ -242,6 +244,31 @@ function ruleFieldsOf(cfg, policy, mode, unit) {
   return out
 }
 
+// The loads a slot has as a percentage or a target (#2303, lib/load-basis.ts), the ones its rule uses:
+// each share with the weight it comes to today, and the set they are taken of. Weights are in the
+// profile's unit, as `weight` is, also for an exercise pinned to the other one.
+function loadFieldsOf(S, cfg, routine, mode, unit) {
+  if (mode !== 'reps') return {}
+  const loads = loadsToSave(cfg, routine.excludeFromProgression ? 'off' : policyFor(cfg, routine, mode, profileRule(S)), unit)
+  const at = loadsAtFor(S, cfg, routine)
+  const share = (s, w) => ({ percent: s.pct, ...(s.rm ? { of_rm: s.rm } : {}), ...weightOf(w) })
+  const weightOf = w => (w ? { weight: Math.round(storedWeight(S, cfg.id, w) * 100) / 100 } : {})
+  const { loadStart: start, loadGoal: goal, loadStep: step } = loads
+  const basis = usesRm({ ...cfg, loadGoal: undefined, loadStart: undefined, loadStep: undefined, ...loads }) ? loadBasis(S, cfg) : null
+  return {
+    initial_load: start && share(start, at.start),
+    target_load: goal && (goal.pct ? share(goal, at.goal) : { weight: goal.w }),
+    raise_by: step && { percent: step.pct, of: { load: 'current_load', goal: 'target_load', rm: 'rep_max' }[step.of], ...(step.rm ? { of_rm: step.rm } : {}), ...weightOf(at.step) },
+    load_reference: basis ? { weight: Math.round(tmIn(basis.ref.w, basis.ref.u, unit) * 100) / 100, reps: basis.ref.reps, date: basis.ref.d || null, est_1rm: Math.round(basis.oneRm * 10) / 10, source: basis.ref.d ? 'log' : 'entered' } : undefined
+  }
+}
+// The same for the slot's summary line, in the profile's unit.
+function lineLoads(S, cfg, routine) {
+  const { start, goal } = lineLoadsFor(S, cfg, routine)
+  const own = w => (w ? Math.round(storedWeight(S, cfg.id, w) * 100) / 100 : w)
+  return { start: own(start), goal: own(goal) }
+}
+
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
@@ -310,8 +337,9 @@ export const getRoutine = {
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
+          ...loadFieldsOf(S, cfg, r, mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
+          summary: exLine(cfg, S.unit || 'kg', undefined, lineLoads(S, cfg, r))
         }
       })
     }))
@@ -853,7 +881,7 @@ export const previewSession = {
             sec: mode === 'time' ? (cfg.sec || 0) : undefined,
             min: mode === 'cardio' ? (cfg.min || 0) : undefined,
             weight: cfg.weight != null ? cfg.weight : undefined,
-            summary: exLine(cfg, unit, speedUnit)
+            summary: exLine(cfg, unit, speedUnit, lineLoads(S, cfg, r))
           },
           prescription: {
             kind: plan.kind,

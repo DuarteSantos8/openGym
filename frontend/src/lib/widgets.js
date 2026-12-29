@@ -37,6 +37,7 @@ import { workoutsLeft } from './week-left.js'
 import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.ts'
 import { accentPair, accentValue } from './accent.js'
 import { speedUnitOf } from './speed.js'
+import { lineLoadsFor } from './progression.ts'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
@@ -73,10 +74,10 @@ function dayOf (S, iso, today) {
   }
   if (iso === today) {
     const speed = speedUnitOf(S)
-    day.exercises = routines.flatMap(r => r.ex || []).slice(0, WIDGET_EXERCISES_MAX).map(cfg => {
+    day.exercises = routines.flatMap(r => (r.ex || []).map(cfg => [cfg, r])).slice(0, WIDGET_EXERCISES_MAX).map(([cfg, r]) => {
       let line = ''
       // In the exercise's own weight unit when it has one (#657).
-      try { line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)) } catch { line = '' }
+      try { line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed, lineLoadsFor(S, cfg, r))) } catch { line = '' }
       return { name: nameOfCfg(cfg), line }
     })
     // Logged already (as the Home screen's today row says it): every routine of the day covered

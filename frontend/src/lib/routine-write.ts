@@ -348,9 +348,10 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     }
   }
   // A new weight or step replaces the matching percentage (lib/load-basis.ts), cleared the way
-  // applyRuleFields clears: an empty value, not a missing key the server would put back.
-  if (ex?.weight != null && slot.loadStart) slot.loadStart = null
-  if (ex?.increment != null && slot.loadStep) slot.loadStep = null
+  // applyRuleFields clears: an empty value, not a missing key the server would put back. The one the
+  // slot was read with, handed back, is not a new one.
+  if (ex?.weight != null && slot.loadStart && slot.weight !== base?.weight) slot.loadStart = null
+  if (ex?.increment != null && slot.loadStep && slot.inc !== base?.inc) slot.loadStep = null
   applyRuleFields(S, ex, slot, routine, unit, at, problems)
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
   if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))

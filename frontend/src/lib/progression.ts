@@ -26,7 +26,7 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
 import { dbLoadFor, historyAs, ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
-import { goalLoad, startLoad, stepShare } from './load-basis.ts'
+import { goalLoad, loadsOffered, startLoad, stepShare } from './load-basis.ts'
 import { exView, viewTarget } from './ex-unit.js'
 import { isTmPolicy, loadAt, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
@@ -1105,11 +1105,11 @@ export function tmWeekFor(S: State, cfg: ExerciseCfg): { wk?: number } {
  * build on (tmPrescription), so an empty Training max reads as the one derived from your best
  * e1RM or your last session, "3 × 5+ · TM 70 kg". `tmU` is the profile's unit, the TM's own. Just
  * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM). Any
- * other rule: what the slot's percentages come to (loadsAtFor).
+ * other rule: what the slot's percentages come to (lineLoadsFor).
  */
-export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string; start?: number; goal?: number } {
+export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string; start?: number; goal?: number | null } {
   if (!cfg?.id || modeOf(cfg) !== 'reps') return {}
-  if (!isTmPolicy(String(cfg.prog || ''))) return loadsAtFor(S, cfg)
+  if (!isTmPolicy(String(cfg.prog || ''))) return lineLoadsFor(S, cfg, routine)
   let p: Prescription | null = null
   try { p = nextPrescription(S, cfg, routine) } catch { p = null }
   if (!p || !(Number(p.tm) > 0)) return tmWeekFor(S, cfg)
@@ -1131,6 +1131,15 @@ export function loadsAtFor(stored: State, slot: ExerciseCfg, routine?: Pick<Rout
   const step = stepShare(S, cfg, from, goal)
   return { ...(start ? { start } : {}), ...(goal ? { goal } : {}), ...(step ? { step: Math.max(inc, snapWeight(step, inc)) } : {}) }
 }
+
+/** `{ goal: null }` for a slot whose target load the rule it follows has no use for, so no line names it. */
+export function unusedGoal(cfg: ExerciseCfg, routine?: Routine | null, fallback?: string): { goal?: null } {
+  const policy = routine?.excludeFromProgression ? 'off' : policyFor(cfg, routine, null, fallback)
+  return cfg.loadGoal && !loadsOffered(cfg, policy).goal ? { goal: null } : {}
+}
+/** loadsAtFor for a slot's line in `routine` (history.ts exLine `at`), without a target its rule does not use. */
+export const lineLoadsFor = (S: State, cfg: ExerciseCfg, routine?: Routine | null): { start?: number; goal?: number | null } =>
+  ({ ...loadsAtFor(S, cfg, routine), ...unusedGoal(cfg, routine, profileRule(S)) })
 
 // A training-max rule's prescription, or the first session's baseline when there is no TM yet
 // (nothing in the plan, no stamped session, no estimated 1RM). An assistance machine has no

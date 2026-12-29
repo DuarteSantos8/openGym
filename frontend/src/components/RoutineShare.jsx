@@ -16,6 +16,7 @@ import { DEMO } from '../lib/demo.js'
 import { copyText } from '../lib/clipboard.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 import { routineLink, routinePayloadFromUrl, ownPayloadFromLocation, ownServer, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
+import { profileRule, unusedGoal } from '../lib/progression.ts'
 import { libraryLinkFromUrl } from '../lib/library-link.js'
 import { openLibraryLink } from './LibraryLink.jsx'
 import { Button, Switch } from './ui.jsx'
@@ -128,7 +129,7 @@ function RoutinePreview({ parsed, close }) {
       {r.ex.map((e, i) => <div key={i} className="item">
         <div className="grow">
           <div className="tt">{nameOf(e.id)}{e.sg && r.ex[i + 1]?.sg === e.sg ? <Icon name="link" style={{ fontSize: 'var(--fs-caption)', marginInlineStart: 6, opacity: .6 }} /> : null}</div>
-          <div className="ss">{exLine(e, parsed.unit, speedUnit)}</div>
+          <div className="ss">{exLine(e, parsed.unit, speedUnit, unusedGoal(e, r, profileRule(st)))}</div>
         </div>
       </div>)}
     </div>

@@ -11,6 +11,7 @@ import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'
 import { betterRef, cleanLoads, loadsToSave, logRef } from './load-basis.ts'
 import { exLine } from './history.ts'
 import { loadsAtFor, tmAtFor } from './progression.ts'
+import { buildWidgetSnapshot } from './widgets.js'
 
 const BENCH = '0025', DB_BENCH = '0289', ASSISTED = '0017'
 const LOADS = {
@@ -73,6 +74,10 @@ describe('a routine written over MCP', () => {
   it('replaces the matching percentage, as an empty value older servers do not put back', () => {
     expect(write({ weight: 80 })).toMatchObject({ weight: 80, loadStart: null, loadStep: LOADS.loadStep, loadGoal: LOADS.loadGoal })
     expect(write({ increment: 5 })).toMatchObject({ inc: 5, loadStep: null, loadStart: LOADS.loadStart })
+  })
+
+  it('keeps them when the slot comes back with the weight and step it was read with', () => {
+    expect(write({ weight: 60, increment: 2.5, sets: 4 })).toMatchObject({ sets: 4, weight: 60, inc: 2.5, ...LOADS })
   })
 
   it('leaves them alone otherwise, and adds nothing to a slot without them', () => {
@@ -150,6 +155,24 @@ describe('the routine line', () => {
   it('reads the share alone while there is no 1RM, and in a shared plan', () => {
     expect(exLine(slot({ loadRef: undefined }), 'kg', null, tmAtFor(state([slot({ loadRef: undefined })]), slot({ loadRef: undefined })))).toMatch(/75% 1RM.? · .?Target 90% 1RM/)
     expect(exLine(slot({ loadStart: { pct: 80, rm: 5 } }), 'kg')).toMatch(/80% 5RM/)
+  })
+
+  it('has no target where the rule has no use for one: progression off, for the routine, the profile or the slot', () => {
+    const S = state(), off = { ...S, progDefault: 'off' }
+    const line = (s, routine, e = slot()) => exLine(e, 'kg', null, tmAtFor(s, e, routine))
+    for (const s of [line(S, { prog: 'off' }), line(S, { excludeFromProgression: true }), line(off, {}), line(S, {}, slot({ prog: 'off' }))]) {
+      expect(s).toContain('75% 1RM (87.5 kg)')
+      expect(s).not.toContain('Target')
+    }
+    for (const s of [line(S, {}), line(S, { prog: 'double' }), line(S, { prog: 'off' }, slot({ prog: 'linear' }))]) expect(s).toContain('Target')
+  })
+
+  it('says the same on paper and in the widget', () => {
+    const today = '2026-12-29'
+    const S = more => state([slot()], { week: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, ['A']])), routines: [{ id: 'A', name: 'A', ex: [slot()], ...more }] })
+    const texts = s => [planPrintHTML(s, 'me'), JSON.stringify(buildWidgetSnapshot(s, { today }))]
+    for (const text of texts(S({}))) expect(text).toContain('Target 90% 1RM (105 kg)')
+    for (const text of texts(S({ prog: 'off' }))) { expect(text).toContain('75% 1RM (87.5 kg)'); expect(text).not.toContain('Target 90%') }
   })
 
   it('is on the printout', () => {

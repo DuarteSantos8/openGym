@@ -631,7 +631,7 @@ export function printedName(ex, fallback) {
 
 // One exercise row. `n` is its number in the routine; `ticks` draws a box per set to tick off at
 // the gym (the single-routine sheet, which is the one you take with you).
-function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
+function exerciseHTML(stored, n, profile, { speedUnit, ticks, state, routine }) {
   // In the exercise's own weight unit when it has one (#657).
   const e = state ? viewTarget(state, stored.id, stored) : stored
   const unit = state ? exUnitOf(state, stored.id) : profile
@@ -645,7 +645,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
+    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored, routine) : undefined))}${boxes}</div></div>`
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -659,7 +659,7 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
   let n = 0
   const list = units(r.ex)
   const blocks = list.map((u, bi) => {
-    const items = u.map(e => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state })).join('')
+    const items = u.map(e => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state, routine: r })).join('')
     const body = u.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div>${items}</div>`
       : items
@@ -736,7 +736,7 @@ const PLAN_CSS = `
 // reads at a glance and a cell stays short enough for five or six rows to a page.
 const restText = sec => (sec < 60 ? sec + 's' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'))
 
-function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
+function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures, routine }) {
   const e = state ? viewTarget(state, stored.id, stored) : stored
   const unit = state ? exUnitOf(state, stored.id) : profile
   const ex = EXIDX[e.id]
@@ -749,7 +749,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
     + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
+    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored, routine) : undefined))}</div>`
     + rest
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
     + boxes
@@ -765,7 +765,7 @@ const gridRows = cells => {
 
 function routineGridHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '', m, key, state, pictures }) {
   let n = 0
-  const opts = { speedUnit, ticks, state, pictures }
+  const opts = { speedUnit, ticks, state, pictures, routine: r }
   // Single exercises fill rows two at a time; a superset closes the row before it and gets its
   // own framed block, its members two to a row inside it, so the group still reads as one.
   const blocks = []

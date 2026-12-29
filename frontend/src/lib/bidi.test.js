@@ -65,6 +65,13 @@ describe.each([['ar', ar], ['fa', fa], ['he', he]])('right to left (%s)', (lang,
     expect(isoDir('60×8')).toBe('ltr')
   })
 
+  it('keeps a routine line’s target in order beside its word', () => {
+    _setLangState(lang, pack, null, null)
+    const line = exLine({ sets: 3, reps: 5, weight: 97.5, loadStart: { pct: 80, rm: 1 }, loadGoal: { pct: 95, rm: 1 } }, 'kg', null, { start: 97.5, goal: 117.5 })
+    expect(line).toContain(lri('80% 1RM (97.5 kg)'))
+    expect(line).toContain(lri('95% 1RM (117.5 kg)'))
+  })
+
   it('puts the lifts list of a share card in order', () => {
     _setLangState(lang, pack, null, null)
     const w = { d: '2026-11-09', start: 0, end: 48 * 60000, entries: [{ ...press, sets: [{ w: 25, r: 10, done: true }] }] }
