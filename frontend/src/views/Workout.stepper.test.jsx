@@ -125,9 +125,7 @@ async function unmount() {
 // order is [weight, reps]; this returns the Increase/Decrease button for a given column of a
 // given set row inside a given exercise block (addressed by its data-exidx wrapper).
 function stepperButton(exidx, setRow, col, direction) {
-  const block = container.querySelector(`[data-exidx="${exidx}"]`)
-  expect(block).toBeTruthy()
-  const row = block.querySelectorAll('.setrow')[setRow]
+  const row = container.querySelectorAll(`[data-exidx="${exidx}"] .setrow`)[setRow]
   expect(row).toBeTruthy()
   const cell = row.querySelectorAll('.stp')[col]
   expect(cell).toBeTruthy()

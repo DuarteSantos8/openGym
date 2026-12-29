@@ -1594,8 +1594,34 @@ describe('superset flow survives an exercise being removed mid-session', () => {
     expect(mocks.S.active.cur).toBe(1)
 
     // Partner closes the round (each still has a second set), which is what starts the rest.
-    await toggleSet(2)
+    await toggleSet(1)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
+  })
+})
+
+describe('a superset by rounds', () => {
+  const heads = () => [...container.querySelectorAll('.ss-round')].map(r => r.querySelector('summary').textContent)
+  const owners = () => [...container.querySelectorAll('.ss-round')].map(r => [...r.querySelectorAll('.ss-set')].map(el => `${el.dataset.exidx}x${el.querySelectorAll('.setrow').length}`))
+
+  it('puts a set of each exercise in every round, warm-ups first, and drops one that is out of sets', async () => {
+    const warm = exercise('bench', [false, false, false, false], { sg: 'g1' })
+    warm.sets[0].phase = warm.sets[1].phase = 'warmup'
+    await mount([warm, exercise('row', [false, false, false], { sg: 'g1' })])
+    expect(heads()).toEqual(['Warm-up', 'Round 1', 'Round 2', 'Round 3'])
+    expect(owners()).toEqual([['0x2'], ['0x1', '1x1'], ['0x1', '1x1'], ['1x1']])
+    // every row is drawn once, and ticks its own set
+    expect(container.querySelectorAll('.setrow')).toHaveLength(7)
+    await act(async () => { container.querySelectorAll('.ss-round')[2].querySelector('[data-exidx="1"] [role="checkbox"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(mocks.S.active.entries[1].sets.map(s => !!s.done)).toEqual([false, true, false])
+  })
+
+  it('names the columns again only when they change', async () => {
+    const hold = { ...exercise('plank', [false, false], { sg: 'g1' }), target: { mode: 'time', sets: 2, sec: 30 } }
+    await mount([exercise('bench', [false, false], { sg: 'g1' }), exercise('row', [false, false], { sg: 'g1' })])
+    expect(container.querySelectorAll('.sethead')).toHaveLength(1)
+    mocks.S.active.entries[1] = { ...hold, sets: [{ sec: 30, done: false }, { sec: 30, done: false }] }
+    await rerenderAt(0)
+    expect(container.querySelectorAll('.sethead')).toHaveLength(4)
   })
 })
 
@@ -1609,7 +1635,7 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = container.querySelector('[data-exidx="1"]').querySelectorAll('.setrow')
+    const rows = container.querySelectorAll('[data-exidx="1"] .setrow')
     expect(mocks.scrollCalls).toEqual([
       { node: rows[1], options: { behavior: 'smooth', block: 'center' } },
     ])
@@ -1624,7 +1650,7 @@ describe('superset actionable-set centring', () => {
 
     await rerenderAt(1)
 
-    const rows = container.querySelector('[data-exidx="1"]').querySelectorAll('.setrow')
+    const rows = container.querySelectorAll('[data-exidx="1"] .setrow')
     expect(mocks.scrollCalls).toEqual([
       { node: rows[1], options: { behavior: 'smooth', block: 'center' } },
     ])
@@ -3091,7 +3117,7 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(mocks.S.active.entries.map(entry => entry.id)).toEqual(['bench', 'leg-raise', 'pull-up', 'plank'])
     expect(mocks.S.active.cur).toBe(1)
 
-    const tick = container.querySelector('.ss-ex[data-exidx="1"] [role="checkbox"]')
+    const tick = container.querySelector('.ss-set[data-exidx="1"] [role="checkbox"]')
     await act(async () => { tick.dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.S.active.entries[1].sets.filter(set => set.done)).toHaveLength(1)
     expect(mocks.S.active.cur).toBe(2)

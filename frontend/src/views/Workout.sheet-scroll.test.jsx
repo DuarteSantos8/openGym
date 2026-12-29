@@ -88,7 +88,7 @@ const runFrames = async () => {
 describe('rating a superset set closes a sheet and moves the marker in one tap', () => {
   it('scrolls to the partner row after the sheet has finished putting the page back', async () => {
     await mount()
-    const partnerRow = () => host.querySelectorAll('.setrow')[2]
+    const partnerRow = () => host.querySelector('.ss-set[data-exidx="1"] .setrow')
 
     // The RIR cell of the first set of the first exercise.
     await click(host.querySelector('.setrow .effcell.is-empty'))
@@ -126,6 +126,6 @@ describe('rating a superset set closes a sheet and moves the marker in one tap',
     scrolls.length = 0
     await click(host.querySelector('[role="checkbox"]'))
     expect(useStore.getState().S.active.cur).toBe(1)
-    expect(scrolls).toEqual([host.querySelectorAll('.setrow')[2]])
+    expect(scrolls).toEqual([host.querySelector('.ss-set[data-exidx="1"] .setrow')])
   })
 })

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
@@ -1014,7 +1014,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {row}
     </SwipeRow>
   }
-  return <>
+  const block = <>
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
         first set is on screen without scrolling; a tap brings the full animation back. */}
     {!dense && !thumb && <Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
@@ -1205,6 +1205,56 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       </div>}
     </div>
   </>
+  // In a superset the rows go to their rounds (SupersetCard below), the same elements either way.
+  const split = useContext(BlockParts)
+  if (!split) return block
+  const body = block.props.children.at(-1)
+  const [cols, options, rows, , add] = body.props.children
+  return split({ head: [block.props.children.slice(0, -1), options], cols, rows, add, colKey: [col1.hd, col2?.hd, col3?.hd, perSide].join() })
+}
+
+// Set by SupersetCard: called with an exercise block's pieces instead of the block being drawn.
+const BlockParts = createContext(null)
+
+/** A superset, a round at a time: what each exercise is on top, then "Round 1" with a set of each,
+ *  the way it is trained. Warm-ups come before the first round, an exercise with fewer sets drops
+ *  out of the last ones. `block(idx)` draws one exercise; each is rendered once, inside the one
+ *  before it, so its pieces are at hand here whichever of them a tick changed. */
+function SupersetCard({ unit, title, onUnpair, unpairLabel, block, bindEx, parts = [] }) {
+  const entries = useStore(s => s.S.active?.entries) || []
+  const next = parts.length
+  if (next < unit.length) return <BlockParts.Provider value={part => <SupersetCard {...{ unit, title, onUnpair, unpairLabel, block, bindEx }} parts={[...parts, part]} />}>
+    {block(unit[next])}
+  </BlockParts.Provider>
+  const roundOf = (sets, i) => (isWarmupRow(sets[i]) ? 0 : setNumberAt(sets, i))
+  const sets = unit.map(idx => entries[idx]?.sets || [])
+  const last = Math.max(0, ...sets.flatMap(list => list.map((_, i) => roundOf(list, i))))
+  const name = k => <><b className="ss-l" aria-hidden="true">{String.fromCharCode(65 + k)}</b><span className={exerciseNameClass(exOr(entries[unit[k]]?.id))}>{exerciseNameFor(exOr(entries[unit[k]]?.id))}</span></>
+  let cols = null
+  return <div className="ss-card">
+    <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
+      <span className="row" style={{ gap: 5 }}><Icon name="link" />{title}</span>
+      <Button size="xs" variant="ghost" icon="link" title={t('Unpair')} aria-label={unpairLabel} onClick={onUnpair}>{t('Unpair')}</Button>
+    </div>
+    {unit.map((idx, k) => <div key={idx} ref={bindEx && (el => bindEx(idx, el))} className="ss-ex" data-exidx={idx}>
+      <b className="ss-l" aria-hidden="true">{String.fromCharCode(65 + k)}</b>{parts[k].head}
+    </div>)}
+    {Array.from({ length: last + 1 }, (_, n) => {
+      const mine = unit.map((_, k) => parts[k].rows.filter((_, i) => roundOf(sets[k], i) === n))
+      if (!mine.some(rows => rows.length)) return null
+      const done = sets.every(list => list.every((x, i) => roundOf(list, i) !== n || x.done))
+      return <details key={n} className="ss-round" open>
+        <summary>{done && <Icon name="check" />}{n ? t('Round {0}', n) : t('Warm-up')}<Icon name="chevronDown" className="chev" /></summary>
+        {unit.map((idx, k) => {
+          if (!mine[k].length) return null
+          const head = cols !== parts[k].colKey && parts[k].cols
+          cols = parts[k].colKey
+          return <div key={idx} className="ss-set" data-exidx={idx}><div className="ss-n">{name(k)}</div>{head}{mine[k]}</div>
+        })}
+      </details>
+    })}
+    {unit.map((idx, k) => <div key={idx} className="ss-add"><b className="ss-l" aria-hidden="true">{String.fromCharCode(65 + k)}</b>{parts[k].add}</div>)}
+  </div>
 }
 
 /* ---------- swipe on sets: delete, undo, copy (v1.3.11) ---------- */
@@ -1482,11 +1532,9 @@ function ActiveWorkout() {
   const setRefs = useRef(new Map())
   const focusPointerEpoch = useRef(0)
   const bindExRef = (entry, el) => {
+    // The rows drop their own refs (bindSetRef): a superset draws this again without its rows.
     if (el) exRefs.current.set(entry, el)
-    else {
-      exRefs.current.delete(entry)
-      setRefs.current.delete(entry)
-    }
+    else exRefs.current.delete(entry)
   }
   const bindSetRef = (entry, setIdx, el) => {
     let refs = setRefs.current.get(entry)
@@ -3020,20 +3068,9 @@ function ActiveWorkout() {
                 <span className="tag acc nocap"><Icon name="check" />{t('{0} sets', A.entries[idx].sets.length)}</span>
               </span>)}
             </button> : multi ? (
-              <div className="ss-card">
-                <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
-                  <span className="row" style={{ gap: 5 }}><Icon name="link" />{ssTitle(u)}</span>
-                  <Button size="xs" variant="ghost" icon="link" title={t('Unpair')} aria-label={nameIn(t('Superset {0} / {1}', ui + 1, units.length), t('Unpair'))} onClick={() => unpairAt(u[0])}>{t('Unpair')}</Button>
-                </div>
-                {u.map((idx, k) => {
-                  const entry = A.entries[idx]
-                  return <div key={idx} ref={el => bindExRef(entry, el)} className="ss-ex" data-exidx={idx}>
-                    {k > 0 && <div className="ss-amp">+</div>}
-                    <ExerciseBlock entryIdx={idx} compact dense={dense} onSetRowRef={(setIdx, el) => bindSetRef(entry, setIdx, el)}
-                      {...blockProps(idx)} />
-                  </div>
-                })}
-              </div>
+              <SupersetCard unit={u} title={ssTitle(u)} unpairLabel={nameIn(t('Superset {0} / {1}', ui + 1, units.length), t('Unpair'))} onUnpair={() => unpairAt(u[0])}
+                bindEx={(idx, el) => bindExRef(A.entries[idx], el)} block={idx => <ExerciseBlock entryIdx={idx} compact dense={dense}
+                  onSetRowRef={(setIdx, el) => bindSetRef(A.entries[idx], setIdx, el)} {...blockProps(idx)} />} />
             ) : (
               <ExerciseBlock entryIdx={u[0]} dense={dense} listed
                 onPairPrev={u[0] > 0 ? () => pairAt(u[0] - 1, u[0]) : null}
@@ -3062,16 +3099,8 @@ function ActiveWorkout() {
           const adjacent = units[stepUnitIndex(A.entries, units, unitIdx, direction, skipDone)] || []
           if (!adjacent.length) return null
           return adjacent.length > 1 ? (
-            <div className="ss-card">
-              <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
-                <span className="row" style={{ gap: 5 }}><Icon name="link" />{ssTitle(adjacent)}</span>
-                <Button size="xs" variant="ghost" icon="link" title={t('Unpair')} onClick={() => unpairAt(adjacent[0])}>{t('Unpair')}</Button>
-              </div>
-              {adjacent.map((idx, k) => <div key={idx} className="ss-ex" data-exidx={idx}>
-                {k > 0 && <div className="ss-amp">+</div>}
-                <ExerciseBlock entryIdx={idx} compact {...blockProps(idx)} />
-              </div>)}
-            </div>
+            <SupersetCard unit={adjacent} title={ssTitle(adjacent)} onUnpair={() => unpairAt(adjacent[0])}
+              block={idx => <ExerciseBlock entryIdx={idx} compact {...blockProps(idx)} />} />
           ) : <ExerciseBlock entryIdx={adjacent[0]}
             onPairPrev={adjacent[0] > 0 ? () => pairAt(adjacent[0] - 1, adjacent[0]) : null}
             onPairNext={adjacent[0] < A.entries.length - 1 ? () => pairAt(adjacent[0], adjacent[0] + 1) : null}
@@ -3083,20 +3112,9 @@ function ActiveWorkout() {
           onPairPrev={onPairPrev} onPairNext={onPairNext} onUnpair={() => unpairAt(cur)}
           {...blockProps(cur)} />
       ) : isSuperset ? (
-        <div className="ss-card">
-          <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
-            <span className="row" style={{ gap: 5 }}><Icon name="link" />{ssTitle(unit)}</span>
-            <Button size="xs" variant="ghost" icon="link" title={t('Unpair')} onClick={() => unpairAt(cur)}>{t('Unpair')}</Button>
-          </div>
-          {unit.map((idx, k) => {
-            const entry = A.entries[idx]
-            return <div key={idx} ref={el => bindExRef(entry, el)} className="ss-ex" data-exidx={idx}>
-              {k > 0 && <div className="ss-amp">+</div>}
-              <ExerciseBlock entryIdx={idx} compact onSetRowRef={(setIdx, el) => bindSetRef(entry, setIdx, el)}
-                {...blockProps(idx)} />
-            </div>
-          })}
-        </div>
+        <SupersetCard unit={unit} title={ssTitle(unit)} onUnpair={() => unpairAt(cur)}
+          bindEx={(idx, el) => bindExRef(A.entries[idx], el)} block={idx => <ExerciseBlock entryIdx={idx} compact
+            onSetRowRef={(setIdx, el) => bindSetRef(A.entries[idx], setIdx, el)} {...blockProps(idx)} />} />
       ) : (
         <ExerciseBlock entryIdx={cur} onPairPrev={onPairPrev} onPairNext={onPairNext} {...blockProps(cur)} />
       )}

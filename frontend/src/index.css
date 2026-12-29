@@ -3434,10 +3434,27 @@ button.cal-wk:active{background:var(--press-fill)}
 }
 .ss-hd{
   font-size:var(--fs-caption);font-weight:600;color:var(--acc-ink);margin-bottom:12px;
-  text-align:center;display:flex;align-items:center;justify-content:center;gap:5px;
+  display:flex;align-items:center;justify-content:center;gap:5px;
 }
+/* The exercises by letter, then the rounds: a set of each (Workout.jsx SupersetCard). */
 .ss-ex{position:relative}
-.ss-amp{text-align:center;font-size:var(--fs-subhead);font-weight:600;color:var(--acc-ink);margin:14px 0 8px}
+.ss-ex+.ss-ex{margin-top:14px}
+.ss-l{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:6px;background:var(--acc-soft);color:var(--acc-ink);font-size:var(--fs-caption);font-weight:600}
+.ss-ex>.ss-l{position:absolute;inset-inline-start:0;top:8px;z-index:1}
+.ss-ex>.exhd{padding-inline-start:28px}
+.ss-round{border-top:var(--hair) solid var(--sep);margin-top:12px}
+.ss-round summary{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;list-style:none;font-size:var(--fs-subhead);font-weight:600}
+.ss-round summary::-webkit-details-marker{display:none}
+.ss-round summary .icn{color:var(--acc-ink)}
+.ss-round summary .chev{margin-inline-start:auto;color:var(--label-3);transition:transform var(--fast)}
+.ss-round[open] summary .chev{transform:rotate(180deg)}
+.ss-set+.ss-set{margin-top:10px}
+.ss-n{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:var(--fs-footnote);color:var(--label-2);min-width:0}
+.ss-n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the round says "Warm-up" already, and its first work set needs no gap above it */
+.ss-set .setph:first-child,.ss-set .setsep{display:none}
+.ss-add{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ss-add>.row{flex:1;min-width:0}
 
 /* --- workout list view: every unit stacked, the current one outlined --- */
 /* minmax(0, …): a grid's default `auto` track is at least as wide as its widest content, so a set

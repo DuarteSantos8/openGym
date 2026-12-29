@@ -122,7 +122,7 @@ afterEach(async () => {
 
 describe('the superset card after a rating', () => {
   const superset = () => [lifted('0025', 'g'), lifted('0043', 'g'), lifted('0001', 'h')]
-  const partnerFirstRow = () => container.querySelectorAll('.setrow')[3]
+  const partnerFirstRow = () => container.querySelector('.ss-set[data-exidx="1"] .setrow')
   // scrollIntoView's `this` is the row it was asked to bring in.
   const watchScrolls = () => { const seen = []; dom.Element.prototype.scrollIntoView = vi.fn(function () { seen.push(this) }); return seen }
   // Where every row stands on a 659 px screen (linkedom lays nothing out): 400 is in view, 889 is
@@ -314,7 +314,7 @@ describe('the superset card after a rating', () => {
     await press(container.querySelector('[role="checkbox"]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([container.querySelectorAll('.setrow')[3]])
+    expect(seen).toEqual([container.querySelector('.ss-set[data-exidx="1"] .setrow')])
   })
   // Two rows of the same exercise in one superset: the tick from one to the other is a move all
   // the same (judged by index), so rating the first still centres the second, through the wait,
