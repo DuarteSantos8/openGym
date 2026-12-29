@@ -178,7 +178,7 @@ Things to know about that token:
 ### What it does not do (yet)
 
 - Supersets and per-side sets. Log those in the app.
-- Edit or delete a workout. Fix a mistake in the app's History.
+- Move a logged workout to another day or time. Do that in the app's History.
 - Complete a routine's session. A logged workout is freestyle: it counts in history, stats,
   1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
   no history of its own, but it does not tick off a planned day or a coach week's session.

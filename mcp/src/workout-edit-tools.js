@@ -18,6 +18,8 @@ import { entryView, withCustomsIndexed } from './tools.js'
 import { setSchema } from './write-tools.js'
 import { buildLoggedWorkout, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
 import { editCompletedSession, saveWorkoutEdit, deleteEditedWorkout } from '../../frontend/src/lib/session-edit.js'
+import { joinSessionNoProg } from '../../frontend/src/lib/session-noprog.js'
+import { setVideosOf } from '../../frontend/src/lib/set-videos.js'
 import { legacySyncKey } from '../../frontend/src/lib/workout-date.ts'
 
 const list = v => (Array.isArray(v) ? v : [])
@@ -27,6 +29,19 @@ const problem = (field, text) => ({ problems: [{ field, problem: text }] })
 // Fields of an entry that say how it was done in the session, not what was lifted: kept when its
 // sets are replaced.
 const ENTRY_KEEP = ['sg', 'note', 'notePin', 'noProg', 'rid', 'planned', 'muscleSnapshot']
+// What a set row says about how that set went, not what was lifted: its form video, its own note,
+// its colour tag, the heart rate the watch gave it and when it was ticked. A set given again keeps
+// these from the set at its place, as a set corrected in the app's editor does; a set or an
+// exercise taken out takes its own with it, as there. Warm-up, failure and effort are not kept:
+// they are what the new set says.
+const SET_KEEP = ['media', 'note', 'tag', 'hr', 'at']
+const keepSetMeta = (was, next) => {
+  const out = { ...next }
+  for (const k of SET_KEEP) if (was?.[k] !== undefined && out[k] === undefined) out[k] = structuredClone(was[k])
+  return out
+}
+// The form videos an edit takes out with their sets, by the exercise's position and the set's.
+const videosOf = (entry, position, from = 0) => list(entry?.sets).flatMap((s, j) => (j >= from && setVideosOf(s).length ? [{ position, set: j + 1 }] : []))
 
 const inputSets = sets => list(sets).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline }))
 
@@ -112,10 +127,23 @@ export function editWorkout(S, p, { now = Date.now() } = {}) {
     if (p.name != null) draft.name = String(p.name).trim().slice(0, 80)
     if (p.note != null) draft.note = String(p.note).trim().slice(0, 500)
     const entries = list(draft.entries).slice()
+    const videosGone = []
     replaced.forEach((e, i) => {
       const was = entries[e.position - 1]
       const next = { ...builtEntries[i] }
       for (const k of ENTRY_KEEP) if (was?.[k] !== undefined && next[k] === undefined) next[k] = was[k]
+      next.sets = list(next.sets).map((row, j) => keepSetMeta(list(was?.sets)[j], row))
+      videosGone.push(...videosOf(was, e.position, next.sets.length))
+      // A dumbbell weight keeps the meaning it was logged with (each bell or both together), not
+      // the profile's default of today: the same 20 stays the same load and the same volume. An
+      // entry with no meaning stamped on it was logged as entered (lib/dumbbells.ts entryDbLoad).
+      if (next.target && typeof next.target === 'object') {
+        const target = { ...next.target }
+        const logged = was?.target?.dbLoad
+        if (logged === 'each' || logged === 'total') target.dbLoad = logged
+        else delete target.dbLoad
+        next.target = target
+      }
       entries[e.position - 1] = next
     })
     for (const e of edits) {
@@ -125,15 +153,21 @@ export function editWorkout(S, p, { now = Date.now() } = {}) {
       else { const { note, notePin, ...rest } = entries[e.position - 1]; entries[e.position - 1] = rest }
     }
     const gone = new Set(edits.filter(e => e.remove).map(e => e.position - 1))
-    draft.entries = [...entries.filter((_, i) => !gone.has(i)), ...builtEntries.slice(replaced.length)]
+    for (const i of gone) videosGone.push(...videosOf(entries[i], i + 1))
+    // An exercise added to a session kept out of progression as a whole stays out with the rest,
+    // as one added in the app's editor does.
+    const added = builtEntries.slice(replaced.length).map(e => joinSessionNoProg(draft, e))
+    draft.entries = [...entries.filter((_, i) => !gone.has(i)), ...added]
     if (!draft.entries.length) { S.active = null; return problem('exercises', 'that takes out every exercise: delete the workout instead (delete_workout)') }
-    let saved
-    try { saved = saveWorkoutEdit(S, now) } catch (err) { S.active = null; return problem('workout', String(err?.message || err)) }
-    // The user's own exercises the call made, as log_workout files them.
+    // The user's own exercises the call made, as log_workout files them: before the save, so the
+    // volume, the badges and the kept weight read them as they read every other (an assisted one
+    // counts the help given, not a load). The profile is a copy; nothing is kept on a problem.
     S.customEx = list(S.customEx)
     const known = new Set(S.customEx.map(c => c?.id))
-    for (const c of built?.customEx || []) if (!known.has(c.id) && saved.entries.some(x => x.id === c.id)) S.customEx.push({ ...c })
-    return { workout: saved, what: `workout ${saved.id} edited` }
+    for (const c of built?.customEx || []) if (!known.has(c.id) && draft.entries.some(x => x.id === c.id)) S.customEx.push({ ...c })
+    let saved
+    try { saved = withCustomsIndexed(S, () => saveWorkoutEdit(S, now)) } catch (err) { S.active = null; return problem('workout', String(err?.message || err)) }
+    return { workout: saved, videosGone, what: `workout ${saved.id} edited` }
   })
 }
 
@@ -146,7 +180,8 @@ export function removeWorkout(S, id) {
   }
   return withEditor(S, () => {
     editCompletedSession(S, keyOf(current))
-    deleteEditedWorkout(S)
+    // The kept weight the delete lowers is read as the app reads it, the user's own exercises included.
+    withCustomsIndexed(S, () => deleteEditedWorkout(S))
     return { workout: current, what: `workout ${keyOf(current)} deleted` }
   })
 }
@@ -159,6 +194,7 @@ export const updateWorkoutTool = {
     'To change an exercise\'s sets, give `sets` with ALL its sets as they really were, in order (they replace the logged ones), set by set as in log_workout: {reps, weight}, {seconds}, warmup, failure, rir or rpe, cardio minutes with speed or distance.',
     '`remove: true` takes an exercise out; `add_exercises` adds ones that were done but not logged, matched by name or id like log_workout.',
     'When the session happened (its day and times) is not changed here: the app does that on the workout.',
+    'A set given again keeps its form video, note, colour tag, heart rate and time from the set at its place; a set or exercise taken out takes its video with it, and the answer lists those (videos_removed): tell the user before saving.',
     'Call with dry_run: true first, show the user the workout as it would be, and save once they agree. With expected_revision (get_workout\'s revision) it saves only over the version the user saw.',
   ].join(' '),
   schema: {
@@ -177,7 +213,10 @@ export const updateWorkoutTool = {
     return reworded(await writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
       change: S => editWorkout(S, p, { now }),
-      view: (S, out) => ({ workout: workoutView(S, out.workout) }),
+      view: (S, out) => ({
+        workout: workoutView(S, out.workout),
+        ...(out.videosGone?.length ? { videos_removed: out.videosGone } : {}),
+      }),
     }))
   },
 }

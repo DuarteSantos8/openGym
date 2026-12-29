@@ -96,6 +96,68 @@ describe('editWorkout', () => {
   })
 })
 
+describe('what an edit keeps', () => {
+  const hash = c => c.repeat(64)
+  const video = c => ({ kind: 'video', hash: hash(c), mime: 'video/mp4', size: 3_000_000, width: 720, height: 1280, dur: 8.4, at: 5 })
+
+  test('a set given again keeps its video, note, tag, heart rate and time; one taken away is listed', () => {
+    const S = doc()
+    S.workouts[0].entries[0].sets = [
+      { w: 100, r: 5, done: true, media: [video('a')], note: 'grindy', tag: 'red', hr: { avg: 120, max: 140 }, at: 111, failure: true, phase: 'warmup' },
+      { w: 1000, r: 5, done: true, media: [video('b')] },
+    ]
+    const out = editWorkout(S, { workout_id: 'w1', exercises: [{ position: 1, sets: [{ reps: 6, weight: 100 }] }] }, { now: NOW })
+    expect(out.problems).toBeUndefined()
+    const [set] = S.workouts[0].entries[0].sets
+    expect(set).toMatchObject({ w: 100, r: 6, done: true, note: 'grindy', tag: 'red', hr: { avg: 120, max: 140 }, at: 111 })
+    expect(set.media[0].hash).toBe(hash('a'))
+    expect(set.failure).toBeUndefined()           // what the new set says, not the old one
+    expect(set.phase).toBeUndefined()
+    expect(S.workouts[0].entries[0].sets).toHaveLength(1)
+    expect(out.videosGone).toEqual([{ position: 1, set: 2 }])
+  })
+
+  test('an exercise taken out lists its videos', () => {
+    const S = doc()
+    S.workouts[0].entries[1].sets[0].media = [video('c')]
+    const out = editWorkout(S, { workout_id: 'w1', exercises: [{ position: 2, remove: true }] }, { now: NOW })
+    expect(out.videosGone).toEqual([{ position: 2, set: 1 }])
+  })
+
+  test('a dumbbell weight keeps the meaning it was logged with', () => {
+    const S = doc()
+    S.dbLoad = { '0294': { mode: 'total', _ts: 1 } }
+    S.workouts[0].entries[1].target = { dbLoad: 'each' }
+    editWorkout(S, { workout_id: 'w1', exercises: [{ position: 2, sets: [{ reps: 12, weight: 14 }] }] }, { now: NOW })
+    expect(S.workouts[0].entries[1].target.dbLoad).toBe('each')
+    // Logged "as entered" before the default changed: it stays as entered.
+    const T = doc()
+    T.dbLoad = { '0294': { mode: 'each', _ts: 1 } }
+    editWorkout(T, { workout_id: 'w1', exercises: [{ position: 2, sets: [{ reps: 12, weight: 14 }] }] }, { now: NOW })
+    expect(T.workouts[0].entries[1].target?.dbLoad).toBeUndefined()
+  })
+
+  test('the user\'s own assisted exercise is read as assisted when the badges are worked out again', () => {
+    const S = doc()
+    S.customEx = [{ id: 'c_dip', n: 'Band dip', custom: true, bp: 'upper arms', eq: 'band', tg: 'triceps', assisted: true }]
+    S.workouts[0].entries.push({ id: 'c_dip', sets: [{ w: 30, r: 8, done: true }], topW: 30, target: null })
+    S.workouts[1].entries.push({ id: 'c_dip', sets: [{ w: 20, r: 8, done: true }], topW: 20, target: null })
+    const out = editWorkout(S, { workout_id: 'w2', note: 'less help today' }, { now: NOW })
+    expect(out.problems).toBeUndefined()
+    expect(S.workouts[1].prs).toContain('c_dip')   // less help is the record on an assisted lift
+  })
+
+  test('an exercise added to a session kept out of progression stays out', () => {
+    const S = doc()
+    S.workouts[0].excludeFromProgression = true
+    for (const e of S.workouts[0].entries) e.noProg = true
+    editWorkout(S, { workout_id: 'w1', add_exercises: [{ exercise: 'barbell curl', sets: [{ reps: 10, weight: 30 }] }] }, { now: NOW })
+    const w = S.workouts[0]
+    expect(w.entries.map(e => e.noProg)).toEqual([true, true, true])
+    expect(w.excludeFromProgression).toBe(true)
+  })
+})
+
 describe('removeWorkout', () => {
   test('the workout goes, the kept weight falls back to the best left, the running session stays', () => {
     const S = doc()
