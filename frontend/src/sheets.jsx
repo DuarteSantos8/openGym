@@ -3288,7 +3288,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     {/* What saving does, when it is neither of the two usual things: the routine editor's
         Replace (#110) seeds this sheet with the slot it replaces, and saving puts the exercise
         into that slot. */}
-    <Button variant="primary" data-tour="ex-save" disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
+    {/* Picking an exercise (a swap, a replacement, an add) is not finished until this is pressed, and
+        the form is several screens long: the button stays in view. Editing keeps it at the end. */}
+    <div className={saveLabel || !existing ? 'mk-foot' : undefined}>
+      <Button variant="primary" data-tour="ex-save" disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
+    </div>
     {/* Found while picking for this routine, wanted in another one (#123): back to the picker after. */}
     {elsewhere && live.routines.some(r => r.id !== routine?.id) && <><div style={{ height: 8 }} /><Button icon="plusCircle" onClick={() => { done.current = true; close(); addToRoutineSheet(ex, { stay: true }) }}>{t('Add to another routine')}</Button></>}
     {isCustomEx(ex) && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { done.current = true; close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}

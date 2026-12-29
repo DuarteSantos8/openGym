@@ -180,6 +180,15 @@ describe('swap wording', () => {
     expect(configView.props.saveLabel).toBe('Use in this workout')
   })
 
+  it('keeps the confirm in view: the settings sheet is several screens long', () => {
+    swapActiveWorkoutExercise(1)
+    const picker = useUI.getState().sheets.at(-1)
+    act(() => picker.render(picker.close).props.onPick(EXDB[2]))
+    const confirm = renderTop().querySelector('[data-tour="ex-save"]')
+    expect(confirm.textContent).toBe('Use in this workout')
+    expect(confirm.closest('.mk-foot')).not.toBeNull()
+  })
+
   it('renders the swap icon on exercise card action buttons (#561)', () => {
     swapActiveWorkoutExercise(1)
     const host = renderTop()
