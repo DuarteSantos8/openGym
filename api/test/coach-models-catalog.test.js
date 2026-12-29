@@ -7,11 +7,12 @@ import { tempData } from './helpers.mjs';
 
 const dir = tempData();
 const {
-  compactCatalog, loadCachedCatalog, refreshModelsCatalog, cacheFile, modelsUrl,
+  compactCatalog, compactApis, loadCachedCatalog, refreshModelsCatalog, cacheFile, modelsUrl,
   DEFAULT_URL
 } = await import('../coach/models-catalog.js');
 const {
-  resolveContextTokens, catalogModelLimit, catalogToolCall, filterToolCallModels, setModelCatalog
+  resolveContextTokens, catalogModelLimit, catalogModelOutput, catalogToolCall, filterToolCallModels,
+  setModelCatalog, jobMaxOutputTokens
 } = await import('../coach/core/context-window.js');
 
 // helpers.mjs switches the catalog off for tests; this file is the one that exercises it.
@@ -202,4 +203,20 @@ test('the admin card fetches the catalog when the provider changes, and only the
     server.close();
     if (prev === undefined) delete process.env.COACH_MODELS_URL; else process.env.COACH_MODELS_URL = prev;
   }
+});
+
+
+test('a custom endpoint is matched to its models.dev provider by base URL (OpenCode Go)', () => {
+  // models.dev's own entry: provider id, api base, and a model with context + output + tool_call.
+  const raw = { 'opencode-go': { api: 'https://opencode.ai/inference/go/openai/v1', models: {
+    'deepseek-v4.1-flash': { limit: { context: 1000000, output: 384000 }, tool_call: true }
+  } } };
+  setModelCatalog(compactCatalog(raw), compactApis(raw));
+  const cfg = { provider: 'openai', providerOptions: { openai: { baseUrl: 'https://opencode.ai/inference/go/openai/v1/' } } };
+  // openai has no such model, but the base URL names opencode-go: its window and output apply.
+  assert.equal(resolveContextTokens({ id: 'openai', cfg, model: 'deepseek-v4.1-flash' }), 1000000);
+  assert.equal(catalogModelOutput('openai', 'deepseek-v4.1-flash', 'https://opencode.ai/inference/go/openai/v1'), 384000);
+  assert.equal(jobMaxOutputTokens({ id: 'openai', cfg, model: 'deepseek-v4.1-flash', configured: 0 }), 32000);
+  assert.equal(filterToolCallModels('openai', ['deepseek-v4.1-flash', 'nope'], 'https://opencode.ai/inference/go/openai/v1').length, 2);
+  setModelCatalog(null);
 });

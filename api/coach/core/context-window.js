@@ -22,6 +22,7 @@
  * multilingual margin because this app speaks 29 languages.
  */
 import { modelLimits, MAX_OUTPUT_TOKENS } from './adapters/http.js';
+import { baseUrlFor } from './providers.js';
 
 // Used when neither the provider nor the static table knows the model (a local endpoint whose
 // /v1/models carries no window). Most cloud models are 128k or more; this leaves room for the
@@ -74,10 +75,19 @@ export function staticContextTokens(model) {
 
 /* The models.dev catalog, as compacted by api/coach/models-catalog.js:
  *   { [provider]: { [modelId]: { context, input?, output?, toolCall? } } }
- * Kept in memory here (setModelCatalog) so a lookup at job time is synchronous. */
+ * Kept in memory here (setModelCatalog) so a lookup at job time is synchronous.
+ * `apis` maps a provider's declared API base (OpenCode Go's, say) to its models.dev id: an
+ * OpenAI-compatible provider pointed at that base is matched by URL, not by our own name. */
 let catalog = {};
-export function setModelCatalog(providers) {
+let catalogApis = {};
+export function setModelCatalog(providers, apis = null) {
   catalog = providers && typeof providers === 'object' ? providers : {};
+  catalogApis = apis && typeof apis === 'object' ? apis : {};
+}
+/** The models.dev provider id whose declared API base is this base URL, or null. */
+export function catalogProviderForBase(base) {
+  const key = String(base || '').trim().toLowerCase().replace(/\/+$/, '');
+  return key && catalogApis[key] ? catalogApis[key] : null;
 }
 // Our provider ids against models.dev's: Gemini is "google" there, the CLI runtimes are their
 // API parents, and a compatible endpoint is usually a local server (Ollama / LM Studio).
@@ -94,13 +104,15 @@ const PROVIDER_ALIASES = Object.freeze({
  * provider) and a `:tag` suffix. `usable` lets each caller keep walking past entries it cannot
  * use (no window, no tool-calling verdict) instead of stopping at the first name match.
  */
-function catalogEntry(provider, model, usable) {
+function catalogEntry(provider, model, usable, base = null) {
   const key = String(model || '').trim();
   if (!key) return null;
   const vendor = key.includes('/') ? key.split('/')[0].toLowerCase() : '';
   const providers = [...new Set([
     String(provider || ''),
     ...(PROVIDER_ALIASES[provider] || []),
+    // A custom endpoint (openai / compatible pointed at OpenCode Go, …) is known by its URL.
+    ...(base ? [catalogProviderForBase(base)] : []),
     ...(vendor ? [vendor, ...(PROVIDER_ALIASES[vendor] || [])] : [])
   ].filter(Boolean))];
   const ids = [key];
@@ -114,13 +126,13 @@ function catalogEntry(provider, model, usable) {
   return null;
 }
 
-export function catalogModelLimit(provider, model) {
-  return catalogEntry(provider, model, m => m.context > 0);
+export function catalogModelLimit(provider, model, base = null) {
+  return catalogEntry(provider, model, m => m.context > 0, base);
 }
 
 /** The model's own output ceiling from models.dev (`limit.output`), or null when unknown. */
-export function catalogModelOutput(provider, model) {
-  const entry = catalogEntry(provider, model, m => m.output > 0);
+export function catalogModelOutput(provider, model, base = null) {
+  const entry = catalogEntry(provider, model, m => m.output > 0, base);
   return entry ? entry.output : null;
 }
 
@@ -129,27 +141,32 @@ export function catalogModelOutput(provider, model) {
  * catalog does not know the model. Only `false` is acted on (the model picker drops it); an
  * unknown model stays selectable, because the catalog is fetched only when the provider changes.
  */
-export function catalogToolCall(provider, model) {
-  const entry = catalogEntry(provider, model, m => typeof m.toolCall === 'boolean');
+export function catalogToolCall(provider, model, base = null) {
+  const entry = catalogEntry(provider, model, m => typeof m.toolCall === 'boolean', base);
   return entry ? entry.toolCall : null;
 }
 
 /** Drop the models the catalog knows cannot call tools; keep everything not known to be unable. */
-export function filterToolCallModels(provider, models) {
-  return Array.isArray(models) ? models.filter(m => catalogToolCall(provider, m) !== false) : models;
+export function filterToolCallModels(provider, models, base = null) {
+  return Array.isArray(models) ? models.filter(m => catalogToolCall(provider, m, base) !== false) : models;
 }
 
 /**
  * The context window for the model this job runs on: what the last model listing reported,
  * else the models.dev catalog, else the static table, else DEFAULT_CONTEXT_TOKENS.
  */
-export function resolveContextTokens({ id, cfg, model } = {}) {
+export function resolveContextTokens({ id, cfg, model, base = null } = {}) {
   const told = id ? modelLimits(id, cfg, model) : null;
   if (told && told.context > 0) return told.context;
-  const known = catalogModelLimit(id, model);
+  const known = catalogModelLimit(id, model, base ?? baseOf(id, cfg));
   if (known && known.context > 0) return known.context;
   return staticContextTokens(model) || DEFAULT_CONTEXT_TOKENS;
 }
+
+/** The endpoint a provider talks to (for matching a custom base URL to a models.dev provider). */
+const baseOf = (id, cfg) => {
+  try { return id ? (baseUrlFor(id, cfg) || null) : null; } catch { return null; }
+};
 
 /**
  * Input tokens the window holds once the reply's output reservation and the safety margin are
@@ -185,12 +202,12 @@ export const OUTPUT_TOKEN_MAX = 32000;
  * at OUTPUT_TOKEN_MAX and at half the context window so a small model still keeps room for the
  * conversation; an unknown model falls back to the adapter's 16000.
  */
-export function resolveMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0 } = {}) {
+export function resolveMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0, base = null } = {}) {
   const told = id ? modelLimits(id, cfg, model) : null;
-  const modelOut = (told && told.output > 0 ? told.output : 0) || (id ? catalogModelOutput(id, model) : 0) || 0;
+  const modelOut = (told && told.output > 0 ? told.output : 0) || (id ? catalogModelOutput(id, model, base ?? baseOf(id, cfg)) : 0) || 0;
   if (configured > 0) return modelOut > 0 ? Math.min(configured, modelOut) : configured;
   if (modelOut > 0) {
-    const ctx = contextTokens > 0 ? contextTokens : resolveContextTokens({ id, cfg, model });
+    const ctx = contextTokens > 0 ? contextTokens : resolveContextTokens({ id, cfg, model, base: base ?? baseOf(id, cfg) });
     return Math.max(1024, Math.min(modelOut, OUTPUT_TOKEN_MAX, Math.floor(ctx / 2)));
   }
   return MAX_OUTPUT_TOKENS;
@@ -201,14 +218,14 @@ export function resolveMaxOutputTokens({ id, cfg, model, configured = 0, context
  * never more than half the window (a model whose `limit.output` equals its `limit.context`
  * would otherwise reserve the whole window and leave no room for the prompt).
  */
-export function jobMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0 } = {}) {
+export function jobMaxOutputTokens({ id, cfg, model, configured = 0, contextTokens = 0, base = null } = {}) {
   // A known window (provider listing, models.dev, static family) bounds the output to half of
   // it; the conservative 32k default does not — an admin who set 48000 on a local endpoint must
   // not be silently clamped to 16000 just because no window was reported.
   const told = id ? modelLimits(id, cfg, model) : null;
   const known = contextTokens > 0 ? contextTokens
-    : ((told && told.context > 0 ? told.context : 0) || catalogModelLimit(id, model)?.context || staticContextTokens(model) || 0);
-  const picked = resolveMaxOutputTokens({ id, cfg, model, configured, contextTokens: known || 0 });
+    : ((told && told.context > 0 ? told.context : 0) || catalogModelLimit(id, model, base ?? baseOf(id, cfg))?.context || staticContextTokens(model) || 0);
+  const picked = resolveMaxOutputTokens({ id, cfg, model, configured, contextTokens: known || 0, base: base ?? baseOf(id, cfg) });
   return known > 0 ? Math.max(1024, Math.min(picked, Math.floor(known / 2))) : picked;
 }
 

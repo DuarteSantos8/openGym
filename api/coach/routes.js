@@ -358,14 +358,14 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // catalog knows cannot call tools (OpenRouter serves both kinds); other providers keep
         // their whole list, since nothing here sends them tools.
         knownModels: adapter && adapter.supportsTools && check.models
-          ? filterToolCallModels(cfg.provider, check.models)
+          ? filterToolCallModels(cfg.provider, check.models, baseUrlFor(cfg.provider, cfg))
           : (check.models || null),
         caps: cfg.caps,
         maxMessageLen: cfg.maxMessageLen,
         maxOutputTokens: cfg.maxOutputTokens,
         // The chosen model's own output limit from models.dev (or null): the admin card shows it
         // as the hint for what "auto" (0) and the ceiling mean.
-        modelOutputTokens: catalogModelOutput(cfg.provider, cfgStore.modelFor(cfg)) || null,
+        modelOutputTokens: catalogModelOutput(cfg.provider, cfgStore.modelFor(cfg), baseUrlFor(cfg.provider, cfg)) || null,
         community: !!cfg.community,
         web: !!cfg.web, routinesUrl: cfg.routinesUrl || null,
         runtime: { ok: !!check.ok, version: check.version || null, error: check.error || null, needsKey: !!check.needsKey },
@@ -501,7 +501,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const env = cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred.ok ? cred : undefined);
       const r = await adapter.models(cfg, env);
       if (r && r.ok && adapter.supportsTools && Array.isArray(r.models)) {
-        return json(res, 200, { ...r, models: filterToolCallModels(cfg.provider, r.models) });
+        return json(res, 200, { ...r, models: filterToolCallModels(cfg.provider, r.models, baseUrlFor(cfg.provider, cfg)) });
       }
       json(res, 200, r);
     },

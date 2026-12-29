@@ -75,6 +75,20 @@ export function compactCatalog(raw) {
   return out;
 }
 
+/** Every provider's declared API base (lower-cased, no trailing slash) → models.dev provider id.
+ *  A custom endpoint (openai or compatible pointed at OpenCode Go, say) is not matched by name,
+ *  but its base URL is the provider's own, so its window/output/tool_call limits still apply. */
+export function compactApis(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [pid, p] of Object.entries(raw)) {
+    if (!p || typeof p !== 'object' || typeof p.api !== 'string' || !p.api.trim()) continue;
+    const key = p.api.trim().toLowerCase().replace(/\/+$/, '');
+    if (key) out[key] = pid;
+  }
+  return out;
+}
+
 /** Read the on-disk copy (if any) into context-window's in-memory catalog. */
 export function loadCachedCatalog() {
   // `COACH_MODELS_URL=off` is the operator's switch for the whole catalog, not just refreshes:
@@ -83,7 +97,7 @@ export function loadCachedCatalog() {
   try {
     const raw = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
     if (!raw || typeof raw !== 'object' || !raw.providers || typeof raw.providers !== 'object') return null;
-    setModelCatalog(raw.providers);
+    setModelCatalog(raw.providers, raw.apis && typeof raw.apis === 'object' ? raw.apis : {});
     return { fetchedAt: Number(raw.fetchedAt) || 0, providers: Object.keys(raw.providers).length };
   } catch { return null; }
 }
@@ -108,12 +122,13 @@ export async function refreshModelsCatalog({ fetch: fetchImpl = globalThis.fetch
     const raw = await res.json();
     const providers = compactCatalog(raw);
     if (!Object.keys(providers).length) throw new Error('the catalog held no models');
+    const apis = compactApis(raw);
     const file = cacheFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify({ fetchedAt: now, providers }));
+    fs.writeFileSync(tmp, JSON.stringify({ fetchedAt: now, providers, apis }));
     fs.renameSync(tmp, file);
-    setModelCatalog(providers);
+    setModelCatalog(providers, apis);
     lastError = null;
     return { ok: true, fetchedAt: now, providers: Object.keys(providers).length };
   } catch (e) {
