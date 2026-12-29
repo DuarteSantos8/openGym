@@ -36,6 +36,8 @@ import {
   dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
+import { bindHost, startHomeAssistant } from './home-assistant.js';
+import { handleFor } from './coach/handle.js';
 import { installShutdown } from './shutdown.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
@@ -735,8 +737,9 @@ const sessionVersion = user => user.sv || 0;
 // before the field have none and are renewed as before; the cookies among them expire on their own.
 // A fifth field, when present, is when the provider signed this session in (base 36 ms): a
 // sign-in there a few minutes ago counts as proof for a change to a way in (proveOwner).
-function makeSession(user, kind = 'b', at = null) {
-  const exp = Date.now() + SESSION_DAYS * 86400000;
+// `ms`: how long it lives. Only the Home Assistant listener asks for less (home-assistant.js).
+function makeSession(user, kind = 'b', at = null, ms = SESSION_DAYS * 86400000) {
+  const exp = Date.now() + ms;
   return sign(user.id + ':' + exp + ':' + sessionVersion(user) + ':' + kind + (at ? ':' + Math.floor(at).toString(36) : ''));
 }
 // With the __Host- prefix the *browser* guarantees the cookie is host-only (no Domain attribute
@@ -3831,11 +3834,17 @@ const server = http.createServer(async (req, res) => {
 // every other route's body still has to arrive within five minutes (bodyDeadline above).
 server.requestTimeout = 30 * 60000;
 server.headersTimeout = 60000;
+// HOME_ASSISTANT=on only, null otherwise: a Unix socket the Home Assistant add-on's gateway asks for
+// each user's profile and a one-minute session. Before the public server, so that is up last.
+const homeAssistant = startHomeAssistant({
+  users: () => db.users, isAdmin, claimFirstAdmin, makeSession, livePresence, handleFor,
+  saveDb, audit, json, readBody, text, HttpError
+});
 // The port is read back off the listener rather than echoed from PORT, so the line states the
 // port that was actually bound: with PORT=0 the OS picks one, and a caller that did not choose it
 // (the tests spawn the server that way, and so does anyone running two instances on one box) has
 // no other way to learn it.
-server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpID=${RP_ID}, origin=${ORIGIN})`));
+server.listen(PORT, bindHost(), () => console.log(`gym-api on :${server.address().port} (rpID=${RP_ID}, origin=${ORIGIN})`));
 
 // The server's own command for a locked-out owner or admin (#584, recover.js): asked over a local
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
@@ -3864,5 +3873,6 @@ installShutdown({
   closers: [
     () => saveDb(),
     () => adminSocket?.close(),
+    () => homeAssistant?.close(),
   ],
 });

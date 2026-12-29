@@ -34,13 +34,9 @@ previous version.
 
 ### What it changes, so you can judge it
 
-The add-on does not fork openGym. It carries **one small patch to `api/server.js`**, applied at
-build with no fuzz, which does two things: the api can bind to loopback (`HOST`), and a second
-listener on a unix socket (`HA_INTERNAL_SOCKET`, mode 0600, off unless set) lets the add-on's
-gateway find or create the profile for a Home Assistant user and ask for a one-minute session.
-Those sessions are openGym's own (`makeSession`), so "sign out everywhere", disabling and
-deleting a profile end them as they end any other. Nothing in the public listener, its routes or
-its CSRF and origin checks is touched.
+The add-on does not fork openGym. What it needs from the api is Home Assistant mode, below, which
+is part of openGym and off unless it is switched on. (Before openGym had the mode, the
+add-on carried the same thing as a patch to `api/server.js`.)
 
 **Taking someone's access away.** Home Assistant decides who can open the panel, so removing the
 person from Home Assistant is the first step. In openGym, use **Disable account** (Admin) on their
@@ -55,7 +51,49 @@ If the person leaving is the owner, make another admin the owner first (**Make o
 Direct access from outside Home Assistant is off by default; when it is turned on, openGym's own
 sign-in (passkeys, or a password if `PASSWORD_LOGIN` is on) applies as usual.
 
-### Install
+## Home Assistant mode (`HOME_ASSISTANT`)
+
+```
+HOME_ASSISTANT=on
+```
+
+Off by default, and then nothing here exists: no listener, no file read, no change to any request
+or to anything the Coach is sent. The add-on switches it on for itself. You only need it in `.env`
+if you run a gateway of your own between Home Assistant and openGym. It can also be built into an
+image: `docker build --build-arg HOME_ASSISTANT=on ./api`.
+
+It adds two things to the api.
+
+**A sign-in for the gateway.** A second listener on a Unix socket (mode 0600) finds or creates the
+profile of a Home Assistant user and hands out a one-minute session for it. The sessions are
+openGym's own, so "sign out everywhere", disabling and deleting a profile end them as they end any
+other. The public listener, its routes and its CSRF and origin checks stay as they are.
+
+| Request on the socket | Answer |
+|---|---|
+| `POST /internal/ha-session` `{ha_user_id, name}` | `{user, created, token}`; `token` is `null` for a disabled profile |
+| `POST /internal/session` `{uid}` | `{token}` for a profile that exists |
+| `GET /internal/users` | every profile, with its Home Assistant user and since when it is training |
+| `POST /internal/coach-profile` `{handle}` | `{uid}` of the profile a Coach request is for |
+
+Whoever can open the socket can sign in as anybody, the same as whoever can read `data/secret`.
+Keep it between the api and the gateway, and never on a volume something else can reach.
+
+**The Coach reads a person's own notes.** The gateway keeps them per profile:
+`<dir>/<profile id>/MEMORY.md` (up to 8000 characters) is what the person wants the Coach to know,
+and `SOUL.md` (up to 4000) is the tone they asked for, used only when `settings.json` beside it
+says `{"soul": true}`. They go with that person's Coach requests to the provider the instance uses,
+and a deleted account takes its notes with it. The rules a Coach answer is checked against stay the
+same.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `HOME_ASSISTANT` | `off` | the mode; the three below do nothing without it |
+| `HA_INTERNAL_SOCKET` | `home-assistant.sock` next to the admin socket | where the socket goes; the folder has to exist |
+| `HA_COACH_MEMORY_DIR` | `coach-memory` in the data directory | where the Coach notes are |
+| `HOST` | every interface | the address the public listener binds, `127.0.0.1` behind a gateway on the same machine |
+
+## Install the add-on
 
 1. In Home Assistant: *Settings → Add-ons → Add-on store → ⋮ → Repositories*, add
    `https://github.com/Amantux/opengym-ha`, install **openGym** and start it.

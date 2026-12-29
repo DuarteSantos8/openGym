@@ -1133,6 +1133,13 @@ instances whose users you trust. Connections live in `data/integrations/`, the U
 secret encrypted with a key from `data/secret`. Payloads, signatures and retries are in
 [INTEGRATIONS.md](INTEGRATIONS.md).
 
+### Home Assistant mode (`HOME_ASSISTANT`)
+
+`HOME_ASSISTANT=on` lets a gateway next to the api, such as the community add-on's, sign Home
+Assistant's users in to their openGym profiles, and lets the Coach read the notes it keeps for them.
+Off by default. The add-on sets it by itself, so it does not belong in the `.env` of an ordinary
+instance. [HOME_ASSISTANT.md](HOME_ASSISTANT.md#home-assistant-mode-home_assistant) has the rest.
+
 ### The community library (`LIBRARY`)
 
 ```
