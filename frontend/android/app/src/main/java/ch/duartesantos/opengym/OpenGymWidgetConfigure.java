@@ -295,10 +295,10 @@ public class OpenGymWidgetConfigure extends Activity {
         return d;
     }
 
-    /** A fill that takes a ring in the accent while the keyboard or a D-pad is on it. */
+    /** A fill that takes a ring while the keyboard or a D-pad is on it, in the text colour: an accent can be as dark as the fill. */
     private Drawable ringed(int color, int radius) {
         GradientDrawable focused = round(color, radius);
-        focused.setStroke(dp(2), OpenGymWidgetProvider.readableOn(accent, getColor(R.color.widget_bg)));
+        focused.setStroke(dp(2), getColor(R.color.widget_text));
         StateListDrawable d = new StateListDrawable();
         d.addState(new int[]{android.R.attr.state_focused}, focused);
         d.addState(new int[0], round(color, radius));
