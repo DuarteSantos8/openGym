@@ -136,7 +136,45 @@ function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
   </>
 }
 
-function Plan({ d, onAssign, onRemove, levels }) {
+function routineExerciseLine(e, unit) {
+  const parts = []
+  if (e.sets && e.reps) parts.push(`${e.sets} × ${e.reps}`)
+  else if (e.sets && e.sec) parts.push(`${e.sets} × ${e.sec}s`)
+  else if (e.sets) parts.push(t('{0} sets', e.sets))
+  if (e.weight > 0) parts.push(`${fmtNum(e.weight)} ${unit}`)
+  return parts.join(' · ')
+}
+
+function RoutineCard({ r, d, onRemove, onCopy, levels }) {
+  const [open, setOpen] = useState(false)
+  const exList = Array.isArray(r.ex) ? r.ex : []
+  const interactive = !!onCopy
+  return <div className="tr-routine">
+    <div className="tr-line">
+      {interactive ? <button className="tr-line-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
+        <span className="tr-line-v muted">{t('{0} exercises', exList.length)}</span>
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} className="tr-wo-c" />
+      </button> : <>
+        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
+        <span className="tr-line-v muted">{t('{0} exercises', exList.length)}</span>
+      </>}
+      {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
+    </div>
+    {interactive && open && <div className="tr-routine-b">
+      {!exList.length && <p className="tr-empty">{t('No exercises in this routine.')}</p>}
+      {exList.map((e, i) => <div key={i} className="tr-line tr-routine-ex">
+        <span className="tr-line-t">{exName(e.id, d.customEx)}</span>
+        <span className="tr-line-v muted">{isoRun(routineExerciseLine(e, d.unit))}</span>
+      </div>)}
+      {onCopy && <div className="tr-wo-a">
+        <Button size="xs" variant="tinted" icon="copy" onClick={() => onCopy(r)}>{t('Copy to my routines')}</Button>
+      </div>}
+    </div>}
+  </div>
+}
+
+function Plan({ d, onAssign, onRemove, onCopyRoutine, levels }) {
   const p = d.plans
   const name = id => p.routines.find(r => r.id === id)?.name
   const order = weekOrder(weekStartOf(p))
@@ -157,11 +195,7 @@ function Plan({ d, onAssign, onRemove, levels }) {
     <div className="tr-card">
       <div className="tr-card-t">{t('Routines')}</div>
       {!p.routines.length && <p className="tr-empty">{t('No routines yet.')}</p>}
-      {p.routines.map(r => <div key={r.id} className="tr-line">
-        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
-        <span className="tr-line-v muted">{t('{0} exercises', r.ex.length)}</span>
-        {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
-      </div>)}
+      {p.routines.map(r => <RoutineCard key={r.id} r={r} d={d} onRemove={onRemove} onCopy={onCopyRoutine} levels={levels} />)}
     </div>
     {onAssign && <Button variant="primary" icon="plus" onClick={onAssign}>{levels?.plans === 'apply' ? t('Assign a routine') : t('Suggest a routine')}</Button>}
   </>
@@ -217,7 +251,7 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
-export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onDisconnect, onMore, more, preview = false }) {
+export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
   const shared = useMemo(() => new Set(d.shared || []), [d])
   const tabs = useMemo(() => [
     { value: 'overview', label: t('Overview') },
@@ -225,11 +259,12 @@ export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onA
     shared.has('plans') && { value: 'plan', label: t('Plan') },
     (shared.has('bodyweight') || shared.has('measurements')) && { value: 'body', label: t('Body') },
     shared.has('notes') && { value: 'notes', label: t('Notes') },
-    !preview && { value: 'activity', label: t('You') },
-  ].filter(Boolean), [shared, preview])
+    !preview && !subtitle && { value: 'activity', label: t('You') },
+  ].filter(Boolean), [shared, preview, subtitle])
   const [tab, setTab] = useState('overview')
   useEffect(() => { if (!tabs.some(x => x.value === tab)) setTab('overview') }, [tabs])
-  const notShared = CATEGORY_IDS.filter(c => !shared.has(c))
+  const catPool = notSharedCategories || CATEGORY_IDS
+  const notShared = catPool.filter(c => !shared.has(c))
   const levels = d.levels || {}
   const gym = (d.grants || []).find(g => g.gym)?.gym
   return <div className="tr-detail">
@@ -238,14 +273,14 @@ export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onA
       <Avatar id={d.member?.id} name={d.member?.name} size={52} />
       <div className="tr-dh-t">
         <h2>{d.member?.name}</h2>
-        <div className="sub">{preview ? t('This is exactly what they see.') : gym ? t('At {0}', gym.name) : t('Private client')}</div>
+        <div className="sub">{preview ? t('This is exactly what they see.') : subtitle || (gym ? t('At {0}', gym.name) : t('Private client'))}</div>
       </div>
     </div>
     {tabs.length > 1 && <Segmented className="tr-tabs" options={tabs} value={tab} onChange={setTab} />}
     <div className="tr-pane" key={tab}>
       {tab === 'overview' && <Overview d={d} />}
       {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
-      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} levels={levels} />}
+      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} onCopyRoutine={onCopyRoutine} levels={levels} />}
       {tab === 'body' && <Body d={d} onWeigh={onWeigh} onMeasure={onMeasure} levels={levels} />}
       {tab === 'notes' && <Notes d={d} />}
       {tab === 'activity' && <Activity d={d} />}

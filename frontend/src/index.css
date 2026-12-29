@@ -4338,6 +4338,19 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:transform var(--fast) var(--ease)}
 .tr-notice:active{transform:scale(var(--press-scale-card))}
 .tr-notice-t{flex:1;min-width:0;font-size:var(--fs-callout);font-weight:500;line-height:var(--lh-small)}
+
+/* expandable friend routines & friends screen */
+.tr-routine+.tr-routine{border-top:var(--hair) solid var(--sep)}
+.tr-line-btn{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:40px}
+.tr-routine-b{padding:4px 0 10px;display:flex;flex-direction:column;gap:4px}
+.tr-routine-ex{padding-inline-start:12px;font-size:var(--fs-subhead)}
+.fr-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+@media (max-width:360px){.fr-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fr-code-row{display:flex;gap:8px;align-items:center;padding:10px 14px}
+.fr-code-row input{flex:1;min-width:0}
+.fr-optin{text-align:center;padding:16px 8px}
+.fr-optin h2{margin:8px 0 6px}
+.fr-optin p{margin:0 0 16px;color:var(--label-2);line-height:var(--lh-small)}
 .tr-controls .tr-chips{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .tr-controls .tr-chips::-webkit-scrollbar{display:none}
 .tr-sort{flex:none}

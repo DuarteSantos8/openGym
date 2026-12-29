@@ -46,6 +46,8 @@ export const MODULES = [
     desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
   { id: 'community', group: 'extras', icon: 'globe', tint: 'var(--blue)', title: 'Community',
     desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.' },
+  { id: 'friends', group: 'extras', icon: 'people', tint: 'var(--mint)', title: 'Friends',
+    desc: 'Connect with friends on your server to see each other’s plans and progress.' },
   { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
     desc: 'Halloween and friends, little extras for the time of year. All optional.' },
 ]

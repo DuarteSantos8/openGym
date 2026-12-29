@@ -12,6 +12,7 @@ import { DEMO } from '../lib/demo.js'
 import { platformNow } from '../lib/platform-now.js'
 import { api } from '../lib/api.js'
 import { libraryOn } from '../lib/shared-api.js'
+import { friendsOn } from '../lib/friends-api.ts'
 import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff, moduleBuilt } from '../lib/modules.js'
 import { readWatchStatus, readGarminLink } from '../lib/watch-settings.js'
 import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.js'
@@ -98,8 +99,10 @@ export default function ModulesPage() {
   ]
   // Community only where the server has a library (LIBRARY=on): elsewhere it would switch nothing.
   const libOn = useStore(st => libraryOn(st.config, st.user))
-  // openGym Offline has no Coach, Integrations or Community (lib/build-caps.js): not offered at all.
-  const shown = MODULES.filter(m => moduleBuilt(m.id) && (m.id !== 'community' || libOn))
+  // Friends only where the server has FRIENDS=on: elsewhere it would switch nothing.
+  const frOn = useStore(st => friendsOn(st.config, st.user))
+  // openGym Offline has no Coach, Integrations, Community or Friends (lib/build-caps.js): not offered at all.
+  const shown = MODULES.filter(m => moduleBuilt(m.id) && (m.id !== 'community' || libOn) && (m.id !== 'friends' || frOn))
   return <div className="modules">
     <p className="sect-f modules-intro">{t('Switch off what you don’t use. Nothing gets deleted: switch it back on and it’s all still there.')}</p>
     <Section footer={preset === 'custom' ? t('{0} of {1} modules on.', shown.filter(m => isOn(S, m.id)).length, shown.length) : null}>

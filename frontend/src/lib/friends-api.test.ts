@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { extractFriendCode, copyFriendRoutineToState, friendsOn, FRIEND_DEFAULTS } from './friends-api.ts'
+
+describe('friends-api helpers', () => {
+  it('friendsOn requires signed-in non-guest user and server flag', () => {
+    expect(friendsOn({ friends: { on: true } }, { id: 'u1' })).toBe(true)
+    expect(friendsOn({ friends: { on: true } }, { id: 'g', guest: true })).toBe(false)
+    expect(friendsOn({}, { id: 'u1' })).toBe(false)
+    expect(friendsOn(null, null)).toBe(false)
+  })
+
+  it('extractFriendCode parses formatted codes, raw strings and QR URLs', () => {
+    expect(extractFriendCode('FR-ABCDE-23456')).toBe('FR-ABCDE-23456')
+    expect(extractFriendCode('fr abcde 23456')).toBe('FR-ABCDE-23456')
+    expect(extractFriendCode('abcde23456')).toBe('FR-ABCDE-23456')
+    expect(extractFriendCode('https://gym.example.com/#/friends?code=FR-ABCDE-23456')).toBe('FR-ABCDE-23456')
+    expect(extractFriendCode('https://gym.example.com/?code=FR-ABCDE-23456&x=1')).toBe('FR-ABCDE-23456')
+    expect(extractFriendCode('bad')).toBeNull()
+    expect(extractFriendCode('')).toBeNull()
+  })
+
+  it('copyFriendRoutineToState clones routine, deduplicates name and custom exercises, and converts units', () => {
+    const S: {
+      unit: string
+      routines: Array<Record<string, any>>
+      customEx: Array<Record<string, any>>
+    } = {
+      unit: 'kg',
+      routines: [{ id: 'mine1', name: 'Push Day', ex: [] }],
+      customEx: [{ id: 'my_c1', name: 'My Press', muscles: ['chest'] }],
+    }
+    const friendRoutine = {
+      id: 'fr1',
+      name: 'Push Day',
+      _by: { kind: 'trainer', id: 't1', name: 'T' },
+      ex: [
+        { id: '0025', sets: 3, reps: 8, weight: 220, inc: 5 },
+        { id: 'fc_1', sets: 3, reps: 10, weight: 100 },
+        { id: 'fc_2', sets: 2, reps: 12, weight: 50 },
+      ],
+    }
+    const customEx = [
+      { id: 'fc_1', name: 'my press', muscles: ['chest'] },
+      { id: 'fc_2', name: 'Cable Fly', muscles: ['chest'], equip: 'cable' },
+    ]
+
+    const res = copyFriendRoutineToState(S, friendRoutine, customEx, 'lb')
+    expect(res.name).toBe('Push Day (2)')
+    expect(res.id).not.toBe('fr1')
+    expect(S.routines).toHaveLength(2)
+    const added = S.routines[1]!
+    expect(added._by).toBeUndefined()
+    // First exercise converted lb -> kg
+    expect(added.ex[0].weight).toBeGreaterThan(95)
+    expect(added.ex[0].weight).toBeLessThan(105)
+    // Existing custom exercise reused by name
+    expect(added.ex[1].id).toBe('my_c1')
+    // New custom exercise created with fresh id
+    expect(added.ex[2].id).toMatch(/^c_/)
+    expect(S.customEx).toHaveLength(2)
+    expect(S.customEx[1]!.name).toBe('Cable Fly')
+  })
+
+  it('has expected default scopes', () => {
+    expect(FRIEND_DEFAULTS).toEqual({
+      metrics: 'view',
+      plans: 'view',
+      workouts: 'view',
+      bodyweight: 'off',
+    })
+  })
+})
