@@ -4340,6 +4340,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tr-notice-t{flex:1;min-width:0;font-size:var(--fs-callout);font-weight:500;line-height:var(--lh-small)}
 
 /* expandable friend routines & friends screen */
+.fr-head{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.fr-head h1{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .tr-routine+.tr-routine{border-top:var(--hair) solid var(--sep)}
 .tr-line-btn{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:40px}
 .tr-routine-b{padding:4px 0 10px;display:flex;flex-direction:column;gap:4px}

@@ -183,7 +183,7 @@ export default function FriendDetail() {
 
   if (loading && !data) {
     return <div className="page">
-      <div className="ph">
+      <div className="fr-head">
         <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{t('Friend')}</h1>
       </div>
@@ -227,14 +227,14 @@ export default function FriendDetail() {
       more={more}
     />}
     {mode === 'compare' && <>
-      <div className="ph">
+      <div className="fr-head">
         <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{data.friend.name}</h1>
       </div>
       <FriendCompare friend={data.friend} onData={setCmpData} />
     </>}
     {mode === 'challenges' && <>
-      <div className="ph">
+      <div className="fr-head">
         <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{data.friend.name}</h1>
       </div>

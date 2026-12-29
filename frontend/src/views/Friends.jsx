@@ -194,7 +194,7 @@ function FriendsSettingsSheet({ data, close, reload }) {
   return <>
     <h3>{t('Friends settings')}</h3>
     <Section title={t('Privacy')} footer={t('Leave this off if you only want to connect using your QR code.')}>
-      <Row icon="search" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Let others find your name in search')}>
+      <Row icon="magnifier" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Let others find your name in search')}>
         <Switch aria-label={t('Findable on this server')} checked={discoverable} disabled={busy} onChange={toggleDiscover} />
       </Row>
       <Row icon="bell" iconTint="var(--orange)" title={t('Friend notifications')} subtitle={t('Requests, kudos and challenge invites')}>
@@ -330,7 +330,7 @@ export default function Friends() {
 
   if (!enabledOnServer) {
     return <div className="page">
-      <div className="ph">
+      <div className="fr-head">
         <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{t('Friends')}</h1>
       </div>
@@ -339,9 +339,9 @@ export default function Friends() {
   }
 
   return <div className="page">
-    <div className="ph">
+    <div className="fr-head">
       <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <h1 style={{ flex: 1 }}>{t('Friends')}</h1>
+      <h1>{t('Friends')}</h1>
       {data?.enabled && <button className="iconbtn" onClick={() => openSheet(c => <FriendsSettingsSheet data={data} close={c} reload={load} />)} aria-label={t('Friends settings')}><Icon name="gear" /></button>}
     </div>
 
@@ -352,7 +352,7 @@ export default function Friends() {
       <h2>{t('Train with friends')}</h2>
       <p>{t('Connect with people on this server to see each other’s plan, recent workouts and progress. Always read-only, and you choose what you share with each friend.')}</p>
       <Section>
-        <Row icon="search" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Optional. Leave off to connect only by QR code.')}>
+        <Row icon="magnifier" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Optional. Leave off to connect only by QR code.')}>
           <Switch aria-label={t('Findable on this server')} checked={optInDiscover} onChange={setOptInDiscover} />
         </Row>
       </Section>
@@ -363,7 +363,7 @@ export default function Friends() {
       <div className="fr-actions">
         <Button variant="tinted" icon="qr" onClick={() => openSheet(c => <InviteFriendSheet close={c} onChanged={load} />)}>{t('My QR')}</Button>
         <Button variant="tinted" icon="camera" onClick={startScan}>{t('Scan QR')}</Button>
-        <Button variant="tinted" icon="search" onClick={() => openSheet(c => <DiscoverSheet defaults={data.defaults} consent={data.consent} lang={lang} close={c} done={load} />)}>{t('Find')}</Button>
+        <Button variant="tinted" icon="magnifier" onClick={() => openSheet(c => <DiscoverSheet defaults={data.defaults} consent={data.consent} lang={lang} close={c} done={load} />)}>{t('Find')}</Button>
       </div>
 
       <Section title={t('Enter a code')}>
