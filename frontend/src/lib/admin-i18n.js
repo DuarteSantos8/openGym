@@ -1,10 +1,11 @@
 import { getLang } from './i18n-core.ts'
+import fi from '../admin-locales/fi.ts'
 import it from '../admin-locales/it.js'
 import zh from '../admin-locales/zh.ts'
 
 // Operator-only dashboard packs. English is the source and remains the fallback for any key a
 // pack does not carry.
-const PACKS = { it, zh }
+const PACKS = { fi, it, zh }
 
 /** Whether the selected language has its own admin pack, rather than falling back to English. */
 export const adminHasPack = lang => !!PACKS[lang]

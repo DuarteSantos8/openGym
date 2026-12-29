@@ -78,6 +78,7 @@ describe('admin moderation vocabulary', () => {
   })
 
   it('knows which languages have their own admin pack', () => {
+    expect(adminHasPack('fi')).toBe(true)
     expect(adminHasPack('it')).toBe(true)
     expect(adminHasPack('zh')).toBe(true)
     expect(adminHasPack('zh-TW')).toBe(false)
