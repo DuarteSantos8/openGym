@@ -3044,7 +3044,8 @@ function ActiveWorkout() {
                 {units.length > 1 && !working && <button type="button" className="reorder-grip" aria-label={t('Move {0}', unitName)} title={t('Drag to reorder')} {...unitReorder.handle(ui)}>
                   <Icon name="grip" />
                 </button>}
-                <span className="muted small">{multi ? t('Superset {0} / {1}', ui + 1, units.length) : t('Exercise {0} / {1}', ui + 1, units.length)}</span>
+                <span className="wl-n" aria-hidden="true">{finished(u) ? <Icon name="check" /> : ui + 1}</span>
+                <span className="muted small">{multi ? t('Superset {0} / {1}', ui + 1, units.length) : t('Exercise {0} / {1}', ui + 1, units.length)} · {t('{0} sets', setsDoneActive({ entries: u.map(idx => A.entries[idx]) }) + '/' + setUnitsTotal(u.map(idx => A.entries[idx])))}</span>
               </span>
               <span className="row" style={{ gap: 6 }}>
                 {/* One of each per exercise down the list, so each says which (P4): "Exercise 2 / 5: Set current". */}
@@ -3121,6 +3122,7 @@ function ActiveWorkout() {
       </SwipeCards>
     </>) : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout. Add your first exercise and off you go.')}</div>}
 
+    {listMode && <NextSetJump next={nextOpenSet(A.entries, cur)} rowOf={n => setRefs.current.get(A.entries[n.idx])?.get(n.i) || listRef.current?.querySelectorAll(`[data-exidx="${n.idx}"] :is(.setrow-side,.setrow:not(.side))`)[n.i]} />}
     <div style={{ height: 12 }} />
     {!listMode && <div className="row">
       <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>
@@ -3176,6 +3178,25 @@ function ActiveWorkout() {
     })()}
     <div className="workout-end-spacer" />
   </WorkoutScrollAnchor>
+}
+
+// The list is long: while the next set to do is off the screen, one button brings it back.
+function NextSetJump({ next, rowOf }) {
+  const [away, setAway] = useState(false)
+  const row = useRef(null)
+  row.current = () => next && rowOf(next)
+  useEffect(() => {
+    const el = row.current()
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: '-130px 0px -90px' })
+    io.observe(el)
+    return () => { io.disconnect(); setAway(false) }
+  }, [next?.idx, next?.i])
+  return away && next ? <button type="button" className="btn primary pill nextset" onClick={() => {
+    const el = row.current()
+    el?.closest('details')?.setAttribute('open', '')   // a round folded by hand
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }}>{t('Next set')}</button> : null
 }
 
 // Workouts whose circuit player already opened by itself (ActiveWorkout), so closing it sticks.

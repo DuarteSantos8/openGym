@@ -2233,6 +2233,23 @@ describe('workout focus view', () => {
 })
 
 describe('workout list view', () => {
+  it('offers the next set while its row is off the screen, and goes there', async () => {
+    let seen
+    globalThis.IntersectionObserver = class { constructor(cb) { seen = cb } observe(el) { this.el = el; seen.el = el } disconnect() {} }
+    try {
+      await mount([exercise('bench', [true, false]), exercise('row', [false])], 0, { workoutView: 'list' })
+      const jump = () => container.querySelector('.nextset')
+      expect(jump()).toBeNull()
+      expect(seen.el).toBe(container.querySelectorAll('.setrow')[1])
+      await act(async () => seen([{ isIntersecting: false }]))
+      mocks.scrollCalls.length = 0
+      await act(async () => { jump().dispatchEvent(new dom.Event('click', { bubbles: true })) })
+      expect(mocks.scrollCalls.map(c => c.node)).toEqual([container.querySelectorAll('.setrow')[1]])
+      await act(async () => seen([{ isIntersecting: true }]))
+      expect(jump()).toBeNull()
+    } finally { delete globalThis.IntersectionObserver }
+  })
+
   const units = () => [...container.querySelectorAll('.wl-unit')]
   const focusButton = unit => [...unit.querySelectorAll('button')].find(b => b.textContent.trim() === 'Set current')
 
@@ -2280,7 +2297,7 @@ describe('workout list view', () => {
     // Every set in the session is visible at once: 2 + 1 checkboxes, not just the current one.
     expect(container.querySelectorAll('[role="checkbox"]').length).toBe(3)
     expect(units().map(u => u.querySelector('.wl-hd .muted')?.textContent)).toEqual([
-      'Exercise 1 / 2', 'Exercise 2 / 2',
+      'Exercise 1 / 2 · 0/2 sets', 'Exercise 2 / 2 · 0/1 sets',
     ])
     expect(units()[0].textContent).toContain('Current')
     expect(focusButton(units()[1])).toBeTruthy()
@@ -2369,7 +2386,7 @@ describe('workout list view', () => {
     expect(units()[0].querySelector('.ss-card')).toBeTruthy()
     expect(units()[1].querySelector('.ss-card')).toBeNull()
     expect(units().map(u => u.querySelector('.wl-hd .muted')?.textContent)).toEqual([
-      'Superset 1 / 2', 'Exercise 2 / 2',
+      'Superset 1 / 2 · 0/2 sets', 'Exercise 2 / 2 · 0/1 sets',
     ])
   })
 

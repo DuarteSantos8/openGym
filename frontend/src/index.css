@@ -3460,11 +3460,11 @@ button.cal-wk:active{background:var(--press-fill)}
 /* minmax(0, …): a grid's default `auto` track is at least as wide as its widest content, so a set
    row whose cells have floors (see .setrow .stp) would widen the whole unit past the screen and
    push the ticks off it. Capped, a row that does not fit overflows its own card instead. */
-.workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.wl-unit{
-  border-radius:var(--r-lg);padding:14px 14px 4px;
-  background:var(--surface-2);
-}
+.workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+/* a hairline between two exercises, no box around each */
+.wl-unit{padding:4px 0 6px}
+.wl-unit+.wl-unit{border-top:var(--hair) solid var(--sep)}
+.wl-unit .ss-card{padding:0;background:none;box-shadow:none}
 /* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
    measures the header (--whdr-h on .workout-list, safe area included) because it grows when
    the session name wraps; the fallback is the height of a one-line header. */
@@ -3474,8 +3474,16 @@ button.cal-wk:active{background:var(--press-fill)}
    since scroll-margin does not inherit from the .wl-unit around it. Scoped to the list so Cards,
    which has no pinned header, is untouched. */
 .workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
-.wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
-.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+/* Which exercise you are in stays under the pinned header while its sets scroll by. */
+.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:4px;position:sticky;top:var(--whdr-h,0px);z-index:3;background:var(--bg)}
+.wl-hd>.row{min-width:0}
+.wl-hd>.row:last-child{max-width:46%;flex:none}
+.wl-hd .chip{flex:0 1 auto;min-width:0;white-space:normal;text-align:center;height:auto;min-height:32px;line-height:1.15}
+.wl-n{display:grid;place-items:center;flex:none;width:26px;height:26px;margin-inline-end:4px;border-radius:50%;background:var(--surface-2);color:var(--label-2);font-size:var(--fs-caption);font-weight:600}
+.wl-unit.cur .wl-n{background:var(--acc-soft);color:var(--acc-ink)}
+.nextset{position:fixed;z-index:15;inset-inline-start:50%;transform:translateX(-50%);bottom:calc(20px + var(--sab));width:auto;min-height:44px;padding:0 20px;border-radius:22px;box-shadow:0 8px 20px -6px rgba(0,0,0,.6)}
+[dir="rtl"] .nextset{transform:translateX(50%)}
+body.resting .nextset{bottom:calc(108px + var(--sab))}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
@@ -3511,7 +3519,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (prefers-reduced-motion:reduce){.wchip::before{transition:background-color 200ms}}
 /* part of the give-back above — one edge for all three insets of a row in the list view */
 @media (max-width:404px){
-  .wl-unit{padding:10px 8px 2px}
+  .wl-unit{padding-block:2px}
 }
 
 /* --- home: today's session row --- */
