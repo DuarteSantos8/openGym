@@ -485,8 +485,9 @@ export function buildSessionEntries(st, r, { day = null } = {}) {
       const [was, is] = [base && onEmom(base, saved), onEmom(cfg, r)]
       built.dayEdit = dayMark(edit.at, dayDiff(was, is, r, profileRule(st)), was, is)
     }
-    // A programme's deload week stays out of progression, as a deload routine does.
-    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
+    // A programme's deload week stays out of progression, as a deload routine does. `deload` says why,
+    // so the statistics still count it once the switch or the deload weeks changed (#2326).
+    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true, deload: true } : {}) }
   })
   // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
   // in place of the prescription's; the routine and its targets stay what they built.
