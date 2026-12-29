@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { bindHost, homeAssistantOn, homeAssistantRoutes, haSocketPath } from '../home-assistant.js';
+import { bindHost, homeAssistantOn, homeAssistantRoutes, haSocketPath, startHomeAssistant } from '../home-assistant.js';
 import { assertMode, boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -218,6 +218,17 @@ test('a second server on the same socket does not start, and the first keeps ans
   const h = await start(t);
   await assert.rejects(start(t, { env: { HA_INTERNAL_SOCKET: h.sock } }), /another server is already listening/);
   assert.equal((await h.internal('GET', '/internal/users')).status, 200);
+});
+
+test('it is listening once started, and a folder that is not there is an error for the caller', { skip }, async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-ha-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const go = file => startHomeAssistant({ env: { HOME_ASSISTANT: 'on', HA_INTERNAL_SOCKET: file }, log: { log() {}, error() {} } });
+  const server = await go(path.join(dir, 'ha.sock'));
+  t.after(() => server.close());
+  assert.equal(server.listening, true);
+  assertMode(t, path.join(dir, 'ha.sock'), 0o600);
+  await assert.rejects(go(path.join(dir, 'missing', 'ha.sock')), { code: /ENOENT|EACCES/ });
 });
 
 test('the socket is 0600, one left by a killed server is replaced, and any other file stops the boot', { skip }, async t => {

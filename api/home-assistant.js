@@ -140,8 +140,14 @@ export async function startHomeAssistant({ env = process.env, log = console, ...
     if (await answers(file)) throw new Error(`home assistant: another server is already listening on ${file}`);
     fs.rmSync(file, { force: true });
   }
-  const old = process.umask(0o177);
-  try { server.listen(file, () => { fs.chmodSync(file, 0o600); log.log(`home assistant: listening on ${file}`); }); }
-  finally { process.umask(old); }
+  // Resolved once it is bound, so a path that cannot be used stops the boot here.
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    const old = process.umask(0o177);
+    try { server.listen(file, () => { server.off('error', reject); resolve(); }); }
+    finally { process.umask(old); }
+  });
+  fs.chmodSync(file, 0o600);
+  log.log(`home assistant: listening on ${file}`);
   return server;
 }
