@@ -240,6 +240,12 @@ export function finishCompare(st, w) {
           const tmDeload = tmTop && built.plan?.policy === 'wendler' && built.target?.wk === 3
           // Harder than today's weight: more of it, or less help from an assistance machine (#2066).
           const step = nw == null ? 0 : (nw - top(today, assisted)) * (assisted ? -1 : 1)
+          // With no weight the reps say it all, held against what today's plan asked for: its own reps
+          // again are "same again", whether today fell short of them or went past them. A step the
+          // rule itself makes is the step up.
+          const askedR = Number(entry.target?.reps) || topR
+          const repsUp = nw == null && nr != null && (built.plan?.kind === 'up' || (nr > topR && nr > askedR))
+          const repsDown = nw == null && nr != null && nr < topR && nr < askedR
           const plannedSets = Number(built.target?.sets) || 0
           // A set more than today's plan had, the reps back at the bottom (#2099): that is the step.
           const moreSets = built.plan?.kind === 'up' && plannedSets > (Number(entry.target?.sets) || today.length)
@@ -249,8 +255,8 @@ export function finishCompare(st, w) {
             : bandUp ? 'up'
               : step > 1e-9 ? 'up'
                 : step < -1e-9 ? 'down'
-                  : moreSets || (nw == null && nr != null && nr > topR) ? 'up'
-                    : nw == null && nr != null && nr < topR ? 'down'
+                  : moreSets || repsUp ? 'up'
+                    : repsDown ? 'down'
                       // The same weight for more reps, where the rule itself moved up (accumulation
                       // climbing its rep range, double progression a rep at a time): that is the
                       // step up, not "same again" (QA 1.4.7).

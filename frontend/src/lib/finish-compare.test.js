@@ -79,6 +79,21 @@ describe('next time for lifts with no weight', () => {
     expect(row.next.w).toBeNull()
     if (row.next.r > 6) expect(row.next.kind).toBe('up')
   })
+  it('reads the next reps against the plan, not against the best set', () => {
+    const cfg = { id: '0251', sets: 3, reps: 8, weight: 0, mode: 'reps' }
+    const next = (reps, prog = 'linear') => {
+      const r = { id: 'r1', name: 'A', prog, ex: [cfg] }
+      const now = { id: 'w1', d: '2026-10-03', start: 1, end: 2, entries: [{ id: '0251', rid: 'r1', target: { ...cfg }, sets: reps.map(n => set(0, n)) }] }
+      return finishCompare({ unit: 'kg', routines: [r], workouts: [now], exWeights: {} }, now)[0].next
+    }
+    expect(next([7, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([8, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([7, 6, 5], 'off')).toMatchObject({ w: null, r: 8, kind: 'hold' })
+    expect(next([8, 8, 8])).toMatchObject({ w: null, r: 9, kind: 'up' })
+    // Past the plan's reps: not "a bit lighter" for the next step, nor for the same reps again.
+    expect(next([10, 10, 10])).toMatchObject({ w: null, r: 9, kind: 'up' })
+    expect(next([10, 6, 5])).toMatchObject({ w: null, r: 8, kind: 'hold' })
+  })
   it('a band curl that climbs a band names the band and calls it a step up', () => {
     const cfg = { id: '0005', sets: 2, reps: 12, weight: 0, mode: 'reps', bands: ['r'] }
     const r = { id: 'r1', name: 'A', ex: [cfg] }
