@@ -154,7 +154,7 @@ const _askCoach = async text => {
   if (DEMO) return (await demo()).demoAsk(S(), text)
   const st = S()
   const [vitals, routines] = await Promise.all([vitalsForCoach(st), routinesForCoach(st, text)])
-  return LOCAL() ? (await local()).localAsk(st, text, todayForCoach(st), vitals, routines)
+  return LOCAL() ? (await local()).localAsk(st, text, todayForCoach(st), vitals, routines, S)
     : api('/api/coach/ask', { method: 'POST', body: JSON.stringify({ text, today: todayForCoach(st), lang: getLang(), vitals, routines }) })
 }
 export const askCoach = (...a) => asked(_askCoach)(...a).then(track)
@@ -166,9 +166,61 @@ const _requestAdapt = async ({ entry, reason, text } = {}) => {
   const today = todayForCoach(st)
   if (!today) throw Object.assign(new Error(t('There’s no workout running.')), { code: 'invalid' })
   const body = { today, entry, reason: reason || 'other', text: String(text || '').trim(), activeId: st.active?.id || null }
-  return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
+  return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body, S) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
 }
 export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
+
+/* ---------- the Coach session (server owns the conversation; the client is a UI) ----------
+ * The server keeps one JSONL file per session (api/coach/sessions.js). The client reads the
+ * chat thread from it (`readForUI` on the server, sent here as messages) and posts the UI-only
+ * lines it produces (applied, dismissed, reverted, error, …) back as ui_message rows. DEMO and
+ * the phone's BYOK mode keep their old state chat for now. */
+/** The Coach session, or null when the profile has none yet. Throws when the lookup itself
+ *  failed — "could not ask" is not "there is none", and must never create a second session. */
+async function coachSession() {
+  const r = await api('/api/agent/sessions')
+  return (r?.sessions || []).find(s => s.kind === 'coach') || null
+}
+
+/** The phone's own session: import the old synced chat once, then read it (localStorage). */
+async function localSessionModule() {
+  const m = await import('./coach-local-session.js')
+  try { m.localSessionImportChat(S()?.coach?.chat) } catch { /* nothing to import */ }
+  return m
+}
+
+/** The thread to render: the Coach session's UI messages (server) or the phone's own session
+ *  (BYOK, localStorage), or null in the demo build. A failed request rejects: an empty array
+ *  means the session really has no messages, so the caller must not take an error for that. */
+export async function coachSessionMessages() {
+  if (DEMO) return null
+  if (LOCAL()) {
+    try { return (await localSessionModule()).localSessionUi() } catch { return [] }
+  }
+  const s = await coachSession()
+  if (!s) return []
+  const r = await api(`/api/agent/sessions/${encodeURIComponent(s.id)}`)
+  return Array.isArray(r?.messages) ? r.messages : []
+}
+
+/** Append a UI-only line (applied / dismissed / reverted / error / intake …) to the session. */
+export async function appendSessionUiMessage(entry) {
+  if (DEMO) return null
+  if (LOCAL()) {
+    try { const m = await localSessionModule(); m.localSessionUiMessage(entry); return { ok: true } } catch { return null }
+  }
+  let s = null
+  try { s = await coachSession() } catch { return null }   // a failed lookup is not "no session"
+  try {
+    if (!s) {
+      const made = await api('/api/agent/sessions', { method: 'POST', body: JSON.stringify({ kind: 'coach' }) })
+      s = made?.session || null
+    }
+    if (!s?.id) return null
+    return await api(`/api/agent/sessions/${encodeURIComponent(s.id)}/messages`, { method: 'POST', body: JSON.stringify(entry) })
+  } catch { return null }
+}
+
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
 // phone with its own key runs them here; a server runs its own on its tick. The data-sharing
 // question was asked when they were switched on, and nobody is there to ask it now: a "yes"

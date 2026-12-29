@@ -315,6 +315,16 @@ describe('the Coach on a phone with its own key', () => {
     expect(device.data.pending).toBeNull()
   })
 
+  it('stops a phone ask before the provider call when sharing is switched off after it starts', async () => {
+    const S = state()
+    const revoked = { ...S, coach: { ...S.coach, share: { records: false, measurements: false } } }
+    wire.answer = chat(JSON.stringify({ coach_contract: 1, answer: 'Two sets.' }))
+    await local.localAsk(S, 'how much do I lift?', null, null, null, () => revoked)
+    const s = await settle()
+    expect(wire.calls).toHaveLength(0)
+    expect(s.lastError.errorClass).toBe('consent')
+  })
+
   it('creates a plan from an intake, and refines it against the previous bundle', async () => {
     const plan = { coach_contract: 1, opengym_plan: 1, name: 'P', summary: 's', basedOn: 'b', week: { 1: 'r1', 3: 'r2', 5: 'r1' },
       routines: [
@@ -377,7 +387,10 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     expect(sent.messages[0].content).toContain('# Task: adapt the workout in progress')
     expect(sent.messages[1].content).toContain('"focus":{"entry":0')
     expect(sent.messages[1].content).toContain('"userNote":"10 min left"')
-    expect(sent.response_format?.json_schema?.schema?.properties?.changes).toBeTruthy()
+    // The tool-offering turn carries no response_format (some gateways drop tool_calls when JSON
+    // mode is set alongside tools); the schema still rides on the final answer turn.
+    expect(sent.tools?.length).toBeGreaterThan(0)
+    expect(sent.response_format).toBeUndefined()
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()

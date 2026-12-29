@@ -134,6 +134,12 @@ export const COMPAT_STEPS = Object.freeze(['strict', 'json_object', 'tokens', 't
 const GENERIC_COMPAT_STEPS = COMPAT_STEPS.filter(s => s !== 'non_reasoning');
 const compatProfiles = new Map();
 const compatKey = (id, base, model) => `${id} ${base} ${model}`;
+// What a model listing said about each model's window (Gemini's inputTokenLimit, OpenRouter's
+// context_length, Anthropic's max_input_tokens when present): remembered like the compatibility
+// profile above, so the Coach can size its conversation budget without asking again per job.
+const modelLimitCache = new Map();
+/** The window a model list reported for this provider/endpoint/model, or null. */
+export const modelLimits = (id, cfg, model) => modelLimitCache.get(compatKey(id, baseUrlFor(id, cfg), model)) || null;
 const cleanSteps = steps => (Array.isArray(steps) ? COMPAT_STEPS.filter(s => steps.includes(s)) : []);
 /** The rungs an endpoint and model needed last time, or null. */
 export const compatProfile = (id, cfg, model) => compatProfiles.get(compatKey(id, baseUrlFor(id, cfg), model)) || null;
@@ -337,6 +343,9 @@ export function httpAdapter(spec) {
     // The two facts the server's job runner branches on. Stated, not inferred from absence.
     spawns: false,
     needsRuntime: false,
+    // Native tool calling (a `spec.chat` section): only some providers can hold a tool loop.
+    // The pipeline reads this, never the provider's name.
+    supportsTools: !!spec.chat,
 
     baseUrl: cfg => baseUrlFor(id, cfg),
 
@@ -383,6 +392,18 @@ export function httpAdapter(spec) {
       if (!Array.isArray(models)) return { ok: false, error: 'unexpected model list shape', models: [] };
       let prices = null;
       if (spec.readPrices) { try { prices = spec.readPrices(data); } catch { prices = null; } }
+      if (spec.readLimits) {
+        let limits = null;
+        try { limits = spec.readLimits(data); } catch { limits = null; }
+        if (limits && typeof limits === 'object') {
+          for (const [m, l] of Object.entries(limits)) {
+            if (!l || typeof l !== 'object') continue;
+            const context = Number(l.context);
+            if (!Number.isFinite(context) || context <= 0) continue;
+            modelLimitCache.set(compatKey(id, base, m), { context, ...(Number(l.output) > 0 ? { output: Number(l.output) } : {}) });
+          }
+        }
+      }
       return { ok: true, models: models.filter(m => typeof m === 'string' && m).sort(), ...(prices ? { prices } : {}) };
     },
 
@@ -392,7 +413,10 @@ export function httpAdapter(spec) {
      * native HTTP and a test can hand in a fake.
      */
     async invoke(opts = {}) {
-      const { cfg, prompt, system, schema, env, model, timeoutMs = DEFAULT_TIMEOUT_MS, maxTokens = MAX_OUTPUT_TOKENS, fetch: fetchImpl = globalThis.fetch, signal } = opts;
+      const { cfg, prompt, system, schema, env, model, timeoutMs = DEFAULT_TIMEOUT_MS, maxTokens = MAX_OUTPUT_TOKENS, fetch: fetchImpl = globalThis.fetch, signal, messages, tools } = opts;
+      // The tool loop's turn: a neutral message list and tool definitions, built by spec.chat.
+      // A spec without `chat` (minimax, compatible, the CLI adapters) never reaches here.
+      const useChat = Array.isArray(messages) && messages.length > 0 && !!spec.chat;
       const base = adapter.baseUrl(cfg);
       if (!base) return { code: -1, text: '', stderr: `no endpoint configured for ${id}`, spawnError: true };
       const key = keyOf(env);
@@ -404,7 +428,9 @@ export function httpAdapter(spec) {
       const streamKey = () => `${id} ${base} ${chosen}`;
       let useStream = !!spec.stream && opts.stream !== false && !noStream.has(streamKey());
       const build = () => {
-        const b = spec.body({ model: chosen, prompt, system: system || null, schema: schema || null, maxTokens, base, ...(opts.web ? { web: true } : {}) });
+        const b = useChat
+          ? spec.chat.body({ model: chosen, system: system || null, schema: schema || null, messages, tools: tools || null, maxTokens, base })
+          : spec.body({ model: chosen, prompt, system: system || null, schema: schema || null, maxTokens, base, ...(opts.web ? { web: true } : {}) });
         return useStream ? spec.stream.body(b) : b;
       };
       // Drops the stream for this endpoint and model, remembered; true when that changed anything.
@@ -538,11 +564,16 @@ export function httpAdapter(spec) {
           return { code: 1, text: '', stderr: `${status} ${shownError(spec, data, 280)}` };
         }
         let out;
-        try { out = spec.readText(data); } catch (e) { out = { error: `unexpected response shape: ${trim(e.message, 100)}` }; }
+        try { out = useChat ? spec.chat.read(data) : spec.readText(data); } catch (e) { out = { error: `unexpected response shape: ${trim(e.message, 100)}` }; }
         if (out.error) return { code: 1, text: '', stderr: out.error };
         if (out.truncated) return { code: 1, text: '', stderr: 'the answer was cut off at the output limit; try a smaller plan or a bigger model' };
         if (spec.compat) rememberCompatProfile(id, cfg, chosen, steps);
-        return { code: 0, text: String(out.text || '').trim(), stderr: '', ...(chosen !== asked ? { model: chosen } : {}), ...(Array.isArray(out.sources) && out.sources.length ? { sources: out.sources } : {}) };
+        return {
+          code: 0, text: String(out.text || '').trim(), stderr: '',
+          ...(chosen !== asked ? { model: chosen } : {}),
+          ...(Array.isArray(out.sources) && out.sources.length ? { sources: out.sources } : {}),
+          ...(Array.isArray(out.toolCalls) && out.toolCalls.length ? { toolCalls: out.toolCalls } : {})
+        };
       }
     }
   };

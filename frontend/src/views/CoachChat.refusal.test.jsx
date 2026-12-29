@@ -53,6 +53,8 @@ vi.mock('../lib/coach-api.js', () => ({
   agreeCadence: vi.fn(() => Promise.resolve('openai|api.openai.com')),
   recheckCadence: vi.fn(() => Promise.resolve()),
   isDeclined: e => e?.code === 'declined',
+  coachSessionMessages: vi.fn(() => Promise.resolve(null)),
+  appendSessionUiMessage: vi.fn(() => Promise.resolve(null)),
 }))
 vi.mock('../sheets.jsx', () => ({ startFlow: vi.fn(), confirmSheet: vi.fn() }))
 vi.mock('../lib/api.js', () => ({

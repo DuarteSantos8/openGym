@@ -20,10 +20,13 @@ import * as cfgStore from './config.js';
 import { adapterFor } from './adapters/index.js';
 import * as payloadLib from './core/payload.js';
 import { runPipeline } from './core/pipeline.js';
+import { jobMaxOutputTokens } from './core/context-window.js';
 import { extractJSON } from './core/parse.js';
 import { userMessageFor } from './core/failure.js';
 import { hashPlan } from './core/plan-hash.js';
-import { buildPrompt } from './core/prompt.js';
+import { buildPrompt, taskOf, agentSystemPrompt } from './core/prompt.js';
+import { modelEntries, latestCompacted, transcriptRow } from './core/session.js';
+import * as sessions from './sessions.js';
 import { waitingProposal } from './core/pending.js';
 import { handleFor } from './handle.js';
 import { fetchFor } from './node-fetch.js';
@@ -78,10 +81,13 @@ export function clearUser(uid) {
   const { daily } = readUser(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing to clear */ }
   if (daily?.date === todayISO()) writeUser(uid, { ...EMPTY, daily });
-  const queued = queue.findIndex(j => j.uid === uid);
-  if (queued >= 0) { queue.splice(queued, 1); inflight.delete(uid); }
-  aborts.get(uid)?.abort();
+  // Only a job still waiting in the queue releases its claim here: one already running keeps it
+  // (released in the queue's finally) so a successor cannot start on the same key before the
+  // old run ends — its finally would then delete the successor's abort controller.
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].uid === uid) { inflight.delete(queue[i].flightKey || queue[i].uid); queue.splice(i, 1); }
+  for (const [k, ctl] of [...aborts]) if (k === uid || k.startsWith(uid + ':')) { ctl.abort(); aborts.delete(k); }
   forgetSeq.set(uid, (forgetSeq.get(uid) || 0) + 1);
+  sessions.forget(uid);            // the session files go with the profile (no server-side residue)
   invalidateCohort();
 }
 
@@ -125,6 +131,8 @@ function bumpDaily(uid) {
   patchUser(uid, { daily });
   return daily.count;
 }
+// A run counts once here; an ask/adapt run in the agent loop may make up to 8 provider calls
+// (summary + five tool rounds + final + repair), so this is a run cap, not a call cap.
 export function capState(uid) {
   const caps = cfgStore.load().caps || {};
   const rec = readUser(uid);
@@ -177,7 +185,7 @@ const queue = [];
 let running = 0;
 const inflight = new Set();     // uids with a job queued or running (FR-07 single-flight)
 const forgetSeq = new Map();    // uid → bumped by every clearUser; a job carries the value it saw at enqueue
-const aborts = new Map();       // uid → AbortController of the provider call in flight, for clearUser to pull
+const aborts = new Map();       // flight key (uid or uid:sessionId) → AbortController of the call in flight
 
 class CoachError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -203,7 +211,6 @@ export function clampMessage(text) {
  */
 export function enqueue(uid, opts) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
-  if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
   const S = readState(uid);
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
@@ -236,10 +243,27 @@ export function enqueue(uid, opts) {
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
   cfgStore.bindInstanceCredential(uid);
 
+  // One job at a time per profile (FR-07), claimed before any session file is touched: a
+  // refused enqueue leaves no session behind. The job record (current / pending) is one slot
+  // per profile, so two jobs of one profile — across sessions or kinds — must never overlap.
+  if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
+  // The loop jobs (ask/adapt) belong to the coach session: resolve (or create) it now.
+  let sessionId = opts.sessionId || null;
+  if (!sessionId && (opts.kind === 'ask' || opts.kind === 'adapt')) {
+    sessions.importCoachChat(uid, S?.coach?.chat);   // one-time import of the 1.4.7 chat
+    sessionId = sessions.getOrCreateCoach(uid);
+  }
+  const flightKey = uid;
+
   const job = {
     id: crypto.randomBytes(8).toString('hex'),
     uid,
     forgetSeq: forgetSeq.get(uid) || 0,
+    // The Coach session this job writes into (ask/adapt only), its turn id and the single-flight
+    // key the queue releases on finish.
+    sessionId,
+    turnId: crypto.randomBytes(8).toString('hex'),
+    flightKey,
     kind: opts.kind,                                  // 'create' | 'review' | 'debrief' | 'ask' | 'adapt'
     trigger: opts.trigger || 'manual',                // 'manual' | 'scheduled'
     workoutId: opts.workoutId ? String(opts.workoutId).slice(0, 40) : null,
@@ -264,7 +288,7 @@ export function enqueue(uid, opts) {
   };
   // The write comes first: if it throws, nothing is left held for a job that was never queued.
   patchUser(uid, { current: { id: job.id, kind: job.kind, state: 'queued', startedAt: job.startedAt } });
-  inflight.add(uid);
+  inflight.add(flightKey);
   // Counted at enqueue, not at completion: the cap exists to bound what one profile can spend
   // of the owner's provider account, and queueing twenty jobs spends it whether or not the
   // twentieth ever finishes.
@@ -282,7 +306,7 @@ function pump() {
     execute(job)
       .catch(e => { console.error('coach job crashed', job.id, e); finish(job, { outcome: 'failed', errorClass: 'internal' }); })
       .catch(e => console.error('coach finish failed', job.id, e)) // a failed bookkeeping write must not become an unhandled rejection
-      .finally(() => { running--; inflight.delete(job.uid); pump(); });
+      .finally(() => { running--; inflight.delete(job.flightKey || job.uid); pump(); });
   }
 }
 
@@ -332,6 +356,10 @@ function finish(job, result) {
     pending: result.pending !== undefined ? result.pending : rec.pending,
     history
   });
+  // Nothing else of this profile can be running (one job at a time), so the claim is released
+  // here — before the cleanup, whose trim skips a session that still has a job in flight.
+  inflight.delete(job.flightKey || job.uid);
+  try { sessions.cleanup(job.uid); } catch (e) { console.error('coach sessions cleanup failed', e.message); }
   if (result.outcome === 'ready' && onProposal) {
     try { onProposal(job.uid, result.pending, job); } catch (e) { console.error('coach notify failed', e); }
   }
@@ -341,6 +369,14 @@ function finish(job, result) {
 // importing the web-push plumbing (and dragging it into every test that touches the queue).
 let onProposal = null;
 export function setProposalHook(fn) { onProposal = fn; }
+
+/** Whether this profile (or one session of it) has a job queued or running. */
+export function sessionBusy(uid, sid = null) {
+  if (inflight.has(uid)) return true;
+  return !!sid && inflight.has(`${uid}:${sid}`);
+}
+// A trim renumbers the session's ordinals: never while a job that read them is still running.
+sessions.setBusyCheck((uid, sid) => sessionBusy(uid, sid));
 
 /* ---------- execution ---------- */
 
@@ -399,20 +435,90 @@ async function execute(job) {
     return finish(job, { outcome: 'failed', errorClass: 'toolarge', detail: `payload of ${Math.round(size / 1000)}k characters` });
   }
 
+  // The session transcript for the loop jobs (ask/adapt): this turn's context, the world it
+  // was shown, and the user's line go down before the loop runs. Best effort — a session
+  // write must never fail the answer.
+  const sid = job.sessionId || null;
+  const sessionGen = sessions.generationOf(job.uid);
+  let sessionLines = null;
+  if (sid) {
+    try {
+      const task = taskOf(job.kind, payload);
+      const model = cfgStore.modelFor(cfg);
+      const system = agentSystemPrompt(task);
+      const rows = [{
+        type: 'turn_context',
+        payload: {
+          turn_id: job.turnId, task, model: model || null,
+          lang: (payload.meta && payload.meta.lang) || null,
+          prompt_hash: crypto.createHash('sha256').update(system).digest('hex').slice(0, 16)
+        }
+      }];
+      const s0 = sessions.readSession(job.uid, sid);
+      const prev = s0 ? sessions.worldStateOf(s0.lines) : null;
+      if (!prev) rows.push({ type: 'world_state', payload: { full: true, state: payload } });
+      else {
+        const row = sessions.worldStateRow(prev, payload);
+        if (row) rows.push({ type: 'world_state', payload: row });
+      }
+      const userText = job.kind === 'ask' ? (payload.question || '') : (payload.userNote || '');
+      if (userText) rows.push({
+        type: 'response_item',
+        payload: { id: 'u-' + job.turnId, turn_id: job.turnId, type: 'message', role: 'user', content: [{ type: 'input_text', text: userText }], at: Date.now(), kind: 'text' }
+      });
+      sessions.append(job.uid, sid, rows);
+      sessionLines = sessions.readSession(job.uid, sid)?.lines || null;
+    } catch (e) { console.error('coach session write failed', e.message); }
+  }
+  const transcript = sid ? (item) => {
+    if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
+    if (sessions.generationOf(job.uid) !== sessionGen) return;
+    try {
+      const row = transcriptRow(item, job.turnId);
+      if (row) sessions.append(job.uid, sid, [row]);
+    } catch (e) { console.error('coach transcript write failed', e.message); }
+  } : null;
+  const onCompacted = sid ? ({ upTo, summary }) => {
+    if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
+    if (sessions.generationOf(job.uid) !== sessionGen) return;
+    try { sessions.appendCompacted(job.uid, sid, upTo, summary); }
+    catch (e) { console.error('coach compaction write failed', e.message); }
+  } : null;
+  const priorSummary = sid && sessionLines ? (latestCompacted(sessionLines)?.summary || null) : null;
+
   // An HTTPS provider has no child process, so no directory for one to live in either.
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
   const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
   const ctl = new AbortController();
-  aborts.set(job.uid, ctl);
+  aborts.set(job.flightKey || job.uid, ctl);
   try {
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
 
+    const model = cfgStore.modelFor(cfg);
+    // The output ceiling: the admin's value (0 = auto), capped by the model's own output limit
+    // (provider listing or models.dev) and by half its window.
+    const maxTokens = jobMaxOutputTokens({ id: adapter.id || cfg.provider, cfg, model, configured: cfg.maxOutputTokens || 0 });
     const attempt = await runPipeline({
-      adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      adapter, cfg, kind: job.kind, payload, model, timeoutMs: TIMEOUT_MS,
+      // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+      // history for its messages (core/agent.js). The other kinds ignore both.
+      state: S,
+      // A tool round may happen minutes after the job started: re-read the profile before each
+      // round so a "What the Coach sees" switch turned off while the Coach is thinking is
+      // honoured by the next read (and never lets a tool read past it).
+      stateAt: job.kind === 'ask' || job.kind === 'adapt' ? () => readState(job.uid) : null,
+      // The loop's conversation history comes from the session file now (modelEntries keeps the
+      // ordinals the compaction boundary needs); the other kinds never get a history here.
+      history: job.kind === 'ask' || job.kind === 'adapt'
+        ? (sessionLines ? modelEntries(sessionLines) : (S.coach?.chat || []))
+        : null,
+      priorSummary,
+      onTranscript: transcript,
+      onCompacted,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
-      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens, ...(useWeb ? { web: true } : {}) }
     });
     if (!attempt.ok) {
       // Cancelled by a forget, not failed by the provider: the log must not blame the job budget.
@@ -424,6 +530,10 @@ async function execute(job) {
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;
+    // The client shows an ask from the session's response_item and acknowledges it right away.
+    // If that write failed (disk full, a deleted file), say so on the pending: the client then
+    // shows `answer` itself instead of acknowledging an answer nobody can see.
+    const answerUnwritten = !!sid && kind === 'ask' && !sessions.hasAnswerFor(job.uid, sid, job.turnId);
     const pending = {
       id: job.id,
       kind,
@@ -439,11 +549,12 @@ async function execute(job) {
       ...(kind === 'ask' || kind === 'adapt' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
       ...(kind !== job.kind ? { from: job.kind } : {}),
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),
+      ...(answerUnwritten ? { answer_unwritten: true } : {}),
       ...attempt.result
     };
     return finish(job, { outcome: 'ready', pending });
   } finally {
-    aborts.delete(job.uid);
+    aborts.delete(job.flightKey || job.uid);
     if (jobDir) removeJobDir(jobDir, unprivilegedIds());
   }
 }

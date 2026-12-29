@@ -4429,6 +4429,180 @@ paths:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/agent/sessions:
+    get:
+      tags: [coach]
+      operationId: listCoachSessions
+      summary: List the Coach's chat sessions
+      description: |
+        The sessions in the server's session directory (newest first). There is no index file:
+        the list is read from each session file's first line (session_meta) and its last line's
+        timestamp. The coach conversation is one session of `kind: coach`.
+      parameters:
+        - name: archived
+          in: query
+          required: false
+          schema: { type: string, enum: ['1'] }
+          description: List the archived sessions instead of the active ones.
+      responses:
+        '200':
+          description: The sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [coach]
+      operationId: createCoachSession
+      summary: Get (or create) the Coach session
+      description: |
+        The Coach session is a singleton: when one of `kind: coach` already exists it is
+        returned as is; otherwise a new session file is written with its session_meta line.
+        Only `kind: coach` exists today.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [coach], default: coach }
+      responses:
+        '200':
+          description: The existing Coach session.
+          content:
+            application/json:
+              schema: { type: object }
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { description: 'Unsupported session kind (`coach` only) or a missing field.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/agent/sessions/{id}/messages:
+    post:
+      tags: [coach]
+      operationId: postCoachSessionMessage
+      summary: Append a UI-only chat line to a session
+      description: |
+        A line the chat screen shows but the model never sees (`ui_message`): applied, dismissed,
+        reverted, error, intake, … Bodies follow the chat entry shape: role (user|coach), kind,
+        text, optional ref.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: ['user', 'coach'] }
+                kind: { type: string }
+                text: { type: string }
+                ref: {}
+      responses:
+        '200':
+          description: Appended.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+
+  /api/agent/sessions/{id}/turns:
+    post:
+      tags: [coach]
+      operationId: postCoachSessionTurn
+      summary: Ask a question (or a mid-workout adapt) in an existing session
+      description: |
+        The general turn entry. `kind: "ask"` (the default) queues an ask job, same body as
+        POST /api/coach/ask; `kind: "adapt"` queues an adapt job, same body as POST /api/coach/adapt
+        (`today`, `entry`, `reason`, `text`, `activeId`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CoachSessionAskTurn'
+                - $ref: '#/components/schemas/CoachSessionAdaptTurn'
+      responses:
+        '202': { $ref: '#/components/responses/CoachJobQueued' }
+        '400': { description: 'A question needs `text`; an adapt needs `today` and a valid `entry`.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+
+  /api/agent/sessions/{id}:
+    get:
+      tags: [coach]
+      operationId: getCoachSession
+      summary: One Coach session and its messages
+      description: |
+        The session's messages as the chat screen renders them (`readForUI`): the visible
+        user/assistant turns, the UI-only lines (applied, dismissed, error, …) and a compacted
+        marker where the summary boundary is. The summary text itself is never returned.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 'The session id (ses_…).' }
+      responses:
+        '200':
+          description: The session and its messages.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+    patch:
+      tags: [coach]
+      operationId: renameCoachSession
+      summary: Rename a Coach session
+      description: Appends a title record to the session file (the last one wins).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+      responses:
+        '200':
+          description: Renamed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such session. }
+    delete:
+      tags: [coach]
+      operationId: deleteCoachSession
+      summary: Delete a Coach session
+      description: |
+        Refused with 409 while a job of this session is queued or running: the turn would have
+        nowhere to be written. The old synced chat is not imported again after a delete.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: A job is running for this session. }
+
   /api/admin/oidc:
     get:
       tags: [admin]
@@ -7156,6 +7330,31 @@ components:
           oneOf: [{ type: integer }, { type: 'null' }]
           description: Share of the others at or below this profile, averaged over the listed exercises.
 
+    CoachSessionAskTurn:
+      type: object
+      description: 'A chat question in a session (`kind: ask`, the default).'
+      required: [text]
+      properties:
+        kind: { type: string, enum: [ask], default: ask }
+        text: { type: string, description: The question. }
+        today: { type: object, description: The running workout, if any. }
+        vitals: { type: object, description: The health summary, when shared with the Coach. }
+        routines: { type: array, items: { type: object }, description: Library routines found for the question. }
+        lang: { type: string }
+    CoachSessionAdaptTurn:
+      type: object
+      description: |
+        A mid-workout ask (`kind: adapt`): one exercise of the running workout, and why.
+        `text` is optional here.
+      required: [kind, today, entry]
+      properties:
+        kind: { type: string, enum: [adapt] }
+        today: { type: object, description: The running workout (must carry `entries`). }
+        entry: { type: integer, description: The index of the exercise in today.entries. }
+        reason: { type: string, description: 'pain | busy | short | great | tired | other' }
+        activeId: { type: string, description: The running workout id. }
+        text: { type: string }
+        lang: { type: string }
     AdminCoach:
       type: object
       description: The whole admin card in one answer. Never a credential, only whether one is filed.

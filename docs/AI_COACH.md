@@ -239,12 +239,14 @@ that way:
 #### When a plan comes back cut off
 
 Every answer has a ceiling on how much the provider may write, set on **Settings → Admin
-dashboard → AI Coach → Advanced → Max output tokens** (16000 by default). A reasoning model — a
-DeepSeek V3/R1-class endpoint, or a "thinking" Gemini or OpenAI model — counts its hidden
-reasoning against that same ceiling, so a `create` or `refine` can be cut off even though the
-plan itself is short. If a job fails with *"the answer was cut off at the output limit"*, raise
-it; keep it within the model's own output limit (65536 on most current hosted models, lower on a
-small local one).
+dashboard → AI Coach → Advanced → Max output tokens**. It defaults to **0 = auto**: the
+model's own output limit from models.dev (`limit.output`, or the provider's model listing),
+capped at 32000 and at half the model's context window, or 16000 when the model is unknown. A
+reasoning model — a DeepSeek V3/R1-class endpoint, or a "thinking" Gemini or OpenAI model —
+counts its hidden reasoning against that same ceiling, so a `create` or `refine` can be cut off
+even though the plan itself is short. If a job still fails with *"the answer was cut off at the
+output limit"*, set a number (clamped to 1024–65536; it is also capped by the model's own output
+limit so the provider never gets a 400 for asking for more than the model allows).
 
 ### With a runtime in the container (Claude Agent SDK, Codex CLI)
 
@@ -400,6 +402,63 @@ you say yes, and the plan-shaped ones go through the same validators as everythi
 
 Catalogue ids only, checked against your equipment. A question gets a library slice to pick from
 (only exercises that need nothing, when it asks for bodyweight).
+
+### The question's tool loop (ask and adapt)
+
+A `review`, a `create`, a `refine` and a `debrief` stay one prompt and one answer: they read a
+bounded payload and answer in one shape. A question in the chat (`ask`) and a mid-workout ask
+(`adapt`) can let the model look things up for itself, on the providers with native tool calling
+(Anthropic, OpenAI, Gemini, OpenRouter — not the CLI runtimes, MiniMax, a generic compatible
+endpoint, or a request with web research on):
+
+- the tools are **read-only** (`api/coach/core/tools.js`) and follow the names and meanings of
+  the mcp server's read tools: `list_workouts`, `get_workout`, `estimate_1rm`, `muscle_balance`,
+  `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `get_bodyweight`,
+  `get_measurements`, `search_exercises`, `list_favourites`;
+- the tools read only inside the consent window: the same **12 weeks or 60 sessions** the
+  review payload is built from (and the last 28 days of weigh-ins, with body measurements
+  bounded to the same 12 weeks);
+- the profile is re-read before every provider request and every tool call: switching a
+  category off under "What the Coach sees" stops the running loop before the next request, and
+  an unreadable profile stops it rather than using the stale snapshot;
+- the model decides which to call and how often, up to **five tool rounds** per answer (up to
+  six calls each); at the cap (or when it gives its final answer) the answer is judged by the
+  same `validateAsk` / `validateAdapt` as before, with the same single repair round;
+- no write tool exists in the loop: a change still reaches the app only as a proposal you
+  confirm (`ask-actions.js` / the review change types), and the validator stays the security
+  boundary;
+- the whole loop shares the job's timeout, and the caps are unchanged (10 runs a day per
+  profile, one job at a time, ten minutes). The daily cap counts runs, not provider calls: one
+  ask/adapt run can make several provider calls — the conversation summary (one call per
+  `SUMMARY_INPUT_TOKENS`-sized group of older turns, usually one), up to five tool rounds, the
+  final answer and one repair (so eight calls when the summary takes one group).
+
+### The conversation
+
+A question's chat (`ask` and the mid-workout `adapt`) is read as append-only messages: the
+lifter's own turns and the Coach's answers (`text`, `nochange`) travel ahead of the payload, in
+order, with no six-line cut. The budget is in estimated tokens and comes from the model's own
+context window where it is known — Gemini's `inputTokenLimit` and OpenRouter's `context_length`
+from the model list, Anthropic's `max_input_tokens` when its list carries it, then the
+models.dev catalog (fetched when the admin switches the Coach's provider in the admin card,
+into `./data/models-dev.json`; `COACH_MODELS_URL=off` disables the catalog and ignores any
+cached copy), then a static table by
+model family, and a conservative 32k default — minus
+the configured output ceiling, the rules, the tool definitions and the payload; capped at 10k
+tokens for the conversation (`api/coach/core/context-window.js`, `api/coach/models-catalog.js`).
+An instance with no internet keeps the last catalog copy, or the built-in table. Only when the
+conversation outgrows that budget is the
+oldest stretch compressed: in the agent loop the model writes a short summary of it first
+(`api/coach/prompts/summary.md`, one call per group of older turns on the same provider inside
+the same job, in the lifter's language, each group folding in the summary so far), and the
+newest turns stay verbatim (`api/coach/core/conversation.js`). The live consent check runs
+before every summary group as it does before every other provider request.
+If that call fails, a plain per-line digest stands in so the answer still runs. The synced chat
+log keeps the last 200 lines (it was 40);
+the 256 KB namespace guard still trims from the oldest if a profile ever outgrows it. Providers
+without tool calling (and web research) get the same conversation as text ahead of the payload
+in their single prompt, with the plain digest when it is over the default 6k-token budget.
+Reviews and plan jobs still carry the short `conversation` list in the payload, as before.
 
 ### Routines library
 

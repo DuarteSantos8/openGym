@@ -14,9 +14,11 @@ import {
 import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
+import * as coachSessions from './coach/sessions.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
+import { loadCachedCatalog } from './coach/models-catalog.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
@@ -591,6 +593,12 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // A finished workout, a record or a weigh-in the profile's integrations asked to hear about:
   // queued for delivery (integrations/outbox.js), never sent from inside this request.
   try { integrations.onStateWrite(uid, cur, state, { active: running }); } catch (e) { console.error('integrations onStateWrite', e); }
+  // "Reset everything" wipes the profile: the Coach's session files live outside the document
+  // now, so they go with it, the same as when consent is withdrawn. A write without a newer
+  // reset stamp leaves them alone.
+  if ((Number(state.resetAt) || 0) > (Number(cur?.resetAt) || 0)) {
+    try { coachJobs.clearUser(uid); } catch (e) { console.error('coach: could not clear after reset of', uid, e.message); }
+  }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
@@ -3685,6 +3693,9 @@ const routes = {
 // A job that was running when the process died is not coming back; say so rather than leaving
 // a spinner that never resolves.
 coachJobs.recoverOnBoot();
+// The lazy session cleanup a write would do (50-session cap, 20-day archive TTL, 5 MB trim)
+// also runs once at boot.
+try { coachSessions.sweep(); } catch (e) { console.warn('coach sessions sweep failed', e.message); }
 // A ready proposal is the one Coach event worth a notification. Failures and "nothing to
 // change" stay silent on purpose (FR-38/E4).
 coachJobs.setProposalHook((uid, pending) => {
@@ -3699,6 +3710,9 @@ coachJobs.setProposalHook((uid, pending) => {
 integrations.start();
 startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
 startWarmup();
+// Read the models.dev catalog saved by the last provider switch, so the first job can size its
+// conversation from it. No network at boot: a refresh happens when the admin switches provider.
+loadCachedCatalog();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the
 // sake of one: a video uploaded over a slow uplink. Every other request keeps node's old five
@@ -3777,6 +3791,10 @@ const server = http.createServer(async (req, res) => {
   if (lc) { key = req.method + ' /api/calendar/{token}.ics'; req.calToken = lc[1]; }
   const lu = /^\/api\/admin\/users\/([A-Za-z0-9_-]{1,64})\/sharing$/.exec(url.pathname);
   if (lu) { key = req.method + ' /api/admin/users/{uid}/sharing'; req.targetUid = lu[1]; }
+  const lsm = /^\/api\/agent\/sessions\/(ses_[a-z0-9]{1,40})\/(messages|turns)$/.exec(url.pathname);
+  if (lsm) { key = `${req.method} /api/agent/sessions/{id}/${lsm[2]}`; req.sessionId = lsm[1]; }
+  const lse = /^\/api\/agent\/sessions\/(ses_[a-z0-9]{1,40})$/.exec(url.pathname);
+  if (lse) { key = req.method + ' /api/agent/sessions/{id}'; req.sessionId = lse[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return;

@@ -32,7 +32,9 @@ import { modelSubstitute, compatProfile, rememberCompatProfile } from '../../../
 import { nativeFetch } from './capacitor-fetch.js'
 import { getApiKey } from './coach-secrets.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'
+import * as localSession from './coach-local-session.js'
 import { planHash } from './coach.js'
+import { jobMaxOutputTokens } from '../../../api/coach/core/context-window.js'
 import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
 
@@ -116,17 +118,21 @@ export const localRefine = async (S, text) => {
   return start(S, 'create', { refine: String(text || '').slice(0, coachLimits(d).maxMessageLen), previous: pendingCreate?.bundle || null, iteration: (pendingCreate?.iteration || 1) + 1 })
 }
 export const localDebrief = (S, workoutId) => start(S, 'debrief', { workoutId: workoutId || null })
-export const localAsk = async (S, text, today, vitals, routines) => {
+export const localAsk = async (S, text, today, vitals, routines, stateAt) => {
   const d = await loadCoachDevice()
-  return start(S, 'ask', { note: String(text || '').slice(0, coachLimits(d).maxMessageLen), today: today || null, vitals: vitals || null, routines: routines || null })
+  return start(S, 'ask', {
+    note: String(text || '').slice(0, coachLimits(d).maxMessageLen), today: today || null, vitals: vitals || null,
+    routines: routines || null, stateAt: typeof stateAt === 'function' ? stateAt : null
+  })
 }
 
 // An exercise of the running session, and why it needs a rethink (the `adapt` job).
-export const localAdapt = async (S, { today, entry, reason, text, activeId } = {}) => {
+export const localAdapt = async (S, { today, entry, reason, text, activeId } = {}, stateAt) => {
   const d = await loadCoachDevice()
   return start(S, 'adapt', {
     today: today || null, focus: { entry, reason }, activeId: typeof activeId === 'string' ? activeId : null,
     note: text ? String(text).slice(0, coachLimits(d).maxMessageLen) : null,
+    stateAt: typeof stateAt === 'function' ? stateAt : null
   })
 }
 
@@ -167,7 +173,8 @@ export async function localResolve(body) {
   await saveCoachDevice({ pending: d.pending?.kind === 'ask' || d.pending?.kind === 'adapt' ? waitingProposal(d.pending.prev) : null })
   return { ok: true }
 }
-export async function localForget() {
+/** Stop the running BYOK job and invalidate its writers: a sign-out / account switch. */
+export function localAbortAll() {
   jobAbort?.abort()
   jobAbort = null
   forgetSeq++
@@ -175,7 +182,12 @@ export async function localForget() {
   lastError = null
   last = null
   foregroundWaiters.splice(0).forEach(f => f())
+}
+
+export async function localForget() {
+  localAbortAll()
   await saveCoachDevice({ pending: null, daily: null, reviewedAt: null })
+  try { localSession.localSessionReset() } catch { /* nothing kept */ }
   return { ok: true }
 }
 
@@ -199,6 +211,13 @@ export async function localModels(settings, key) {
 }
 
 const hostOf = url => { try { return new URL(url).host } catch { return url || '' } }
+// The output ceiling: the device dial (0 = auto) capped by the model's own limit from the
+// provider listing / models.dev, and by half its context window.
+const maxTokensFor = (d, model) => {
+  try {
+    return jobMaxOutputTokens({ id: d.provider, cfg: cfgOf(d), model, configured: coachLimits(d).maxOutputTokens || 0 })
+  } catch { return 16000 }
+}
 
 /* ---------- the app going to the background (#1290) ----------
    The request runs inside the app, and Android and iOS cut its socket a little after the app
@@ -270,10 +289,34 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   // simpler request is asked that way first instead of paying for the same 400s every launch.
   const base = baseUrlFor(d.provider, cfgOf(d))
   if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  // The phone's own session file (localStorage, same JSONL as the server's): write this turn's
+  // context and the user line, then hand the loop its history from there.
+  const loopKind = kind === 'ask' || kind === 'adapt'
+  const turnId = myJob.id
+  const sessionGen = localSession.localSessionGen()
+  const mayWrite = () => seq === forgetSeq && localSession.localSessionGen() === sessionGen
+  if (loopKind) {
+    // The old synced chat (1.4.7) is this device's conversation until the session takes over:
+    // import it before the first turn would hide it.
+    try { localSession.localSessionImportChat(S?.coach?.chat) } catch { /* quota */ }
+    try { localSession.localSessionTurnStart({ turnId, kind, model, lang: getLang(), payload }) } catch { /* quota */ }
+  }
+  const sessionHistory = loopKind ? localSession.localSessionModel() : null
+  const priorSummary = loopKind ? (localSession.localSessionCompacted()?.summary || null) : null
+  const onTranscript = loopKind ? (item => { if (!mayWrite()) return; try { localSession.localSessionTranscript(item, turnId) } catch { /* quota */ } }) : null
+  const onCompacted = loopKind ? ({ upTo, summary }) => { if (!mayWrite()) return; try { localSession.localSessionCompactedRecord(upTo, summary) } catch { /* quota */ } } : null
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
-    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+    // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+    // history for its messages; the other kinds ignore both.
+    state: S,
+    stateAt: typeof opts.stateAt === 'function' ? opts.stateAt : null,
+    history: loopKind ? (sessionHistory.length ? sessionHistory : (S.coach?.chat || [])) : null,
+    priorSummary,
+    onTranscript,
+    onCompacted,
+    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: maxTokensFor(d, model), ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()
   if (seq !== forgetSeq) return

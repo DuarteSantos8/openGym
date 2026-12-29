@@ -11,6 +11,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+/* Tests never call models.dev. The api loads its model-window catalog in the background from
+ * any server it spawns, and a test has no business downloading 7 MB from the internet (or
+ * waiting on the request when the network is down). A test that exercises the catalog sets
+ * COACH_MODELS_URL to its own URL (or calls refreshModelsCatalog with an injected fetch). */
+process.env.COACH_MODELS_URL = process.env.COACH_MODELS_URL || 'off';
+
 /* The port a spawned server.js actually bound.
  *
  * Never pick one for it. Opening a listener on 0, reading the port, closing it and handing the

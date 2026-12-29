@@ -74,6 +74,14 @@ test('PUT /api/data keeps the reset stamp when a write lacks it or carries an ol
   assert.equal(r.status, 200);
   assert.equal(onDisk().resetAt, 9000);
   assert.deepEqual(onDisk().resetIds, { workouts: ['w-new'] });
+
+  // …and the Coach session files (which live outside the document) go with it.
+  const sessDir = path.join(h.dataDir, 'sessions', UID);
+  fs.mkdirSync(sessDir, { recursive: true });
+  fs.writeFileSync(path.join(sessDir, 'ses_old.jsonl'), JSON.stringify({ timestamp: 't', ordinal: 0, type: 'session_meta', payload: { session_id: 'ses_old', kind: 'coach' } }) + '\n');
+  r = await put({ state: { _ts: 80, workouts: [], routines: [], resetAt: 9500, resetIds: {} } });
+  assert.equal(r.status, 200);
+  assert.equal(fs.existsSync(sessDir), false, 'coach sessions cleared by the reset');
 });
 
 test('PUT /api/data: a profile never reset gets no stamp', async t => {

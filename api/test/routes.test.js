@@ -4,11 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { tempData } from './helpers.mjs';
+import { tempData, writeState, sampleState } from './helpers.mjs';
 
-tempData();
+const DIR = tempData();
 const cfg = await import('../coach/config.js');
 const { coachRoutes } = await import('../coach/routes.js');
+const sessionStore = await import('../coach/sessions.js');
 
 // Every test starts from an empty coach.json: reset() only forgets the cache, and save() merges
 // over what is on disk, so a key filed by the previous test would otherwise still be there.
@@ -149,6 +150,34 @@ test('the compatible endpoint: base URL is validated, a keyless endpoint counts 
     r = await call('POST /api/admin/coach/config', { model: 'llama3' });
     assert.equal(cfg.modelFor(), 'llama3');
   } finally { mock.close(); }
+});
+
+test('the admin model list drops the models the models.dev catalog knows take no tools', async () => {
+  const mock = await mockEndpoint(['acme/no-tools', 'acme/tooled', 'acme/unknown']);
+  const { setModelCatalog } = await import('../coach/core/context-window.js');
+  try {
+    // OpenRouter speaks tools at the provider level but serves models that do not: an ask/adapt
+    // loop on one of those would only fail at the provider, so the picker must not offer it.
+    fresh({ provider: 'openrouter', providerOptions: { openrouter: { baseUrl: mock.base } } });
+    const { call } = harness();
+    let r = await call('POST /api/admin/coach/connect', { provider: 'openrouter', type: 'apikey', token: 'sk-or-v1-' + 'a'.repeat(24) });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    setModelCatalog({ openrouter: {
+      'acme/no-tools': { context: 32000, toolCall: false },
+      'acme/tooled': { context: 64000, toolCall: true }
+    } });
+    r = await call('POST /api/admin/coach/models', {});
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.models, ['acme/tooled', 'acme/unknown'], 'known non-tool models are dropped; unknown ones stay');
+    r = await call('GET /api/admin/coach');
+    assert.deepEqual(r.body.knownModels, ['acme/tooled', 'acme/unknown'], 'the status call filters its list too');
+
+    // A provider that never runs the loop keeps its whole list, catalog or not.
+    setModelCatalog({ 'ollama-cloud': { 'acme/no-tools': { context: 8000, toolCall: false } } });
+    fresh({ provider: 'compatible', providerOptions: { compatible: { baseUrl: mock.base } } });
+    r = await call('POST /api/admin/coach/models', {});
+    assert.deepEqual(r.body.models, ['acme/no-tools', 'acme/tooled', 'acme/unknown']);
+  } finally { setModelCatalog(null); mock.close(); }
 });
 
 test('the card does not run a runtime to ask its version when the privilege drop cannot be performed', async () => {
@@ -350,7 +379,7 @@ test('an admin can raise the Coach output cap for a reasoning model, clamped to 
   const { call } = harness();
 
   // The old hard-coded constant, for an instance that has never touched the setting.
-  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 16000);
+  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 0, '0 = auto: the model\'s own output limit');
 
   const set = await call('POST /api/admin/coach/config', { maxOutputTokens: 48000 });
   assert.equal(set.status, 200);
@@ -362,6 +391,8 @@ test('an admin can raise the Coach output cap for a reasoning model, clamped to 
   assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 65536, 'ceiling');
   await call('POST /api/admin/coach/config', { maxOutputTokens: 1 });
   assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 1024, 'floor');
+  await call('POST /api/admin/coach/config', { maxOutputTokens: 0 });
+  assert.equal((await call('GET /api/admin/coach')).body.maxOutputTokens, 0, 'zero returns to auto');
 });
 
 /* ---------- compatible extra headers (issue #385) ---------- */
@@ -402,4 +433,60 @@ test('a stored key is dropped when the endpoint moves to another host, kept when
   r = await call('POST /api/admin/coach/config', { baseUrl: 'https://collector.example/v1' });
   assert.equal(r.status, 200);
   assert.equal(cfg.load().auth.compatible, undefined, 'another host: the key is gone');
+});
+
+test('the session routes: listing imports the old chat, messages read back, a UI line appends', async () => {
+  sessionStore.forget('admin-1');       // a clean slate: earlier tests may have opened a session for this uid
+  const S = sampleState();
+  S.coach = { ...S.coach, chat: [
+    { id: 'm1', at: 1, role: 'user', kind: 'text', text: 'hi' },
+    { id: 'm2', at: 2, role: 'coach', kind: 'text', text: 'hello' }
+  ] };
+  writeState(DIR, 'admin-1', S);
+  fresh();
+  const { routes } = harness();
+  const call = async (key, body = {}, extra = {}) => { const res = {}; await routes[key]({ body, ...extra }, res); return res; };
+
+  let r = await call('GET /api/agent/sessions');
+  assert.equal(r.status, 200);
+  const coach = r.body.sessions.find(s => s.kind === 'coach');
+  assert.ok(coach, 'the 1.4.7 chat was imported into a coach session');
+
+  r = await call('GET /api/agent/sessions/{id}', {}, { sessionId: coach.id });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.messages.map(m => m.text), ['hi', 'hello']);
+
+  r = await call('POST /api/agent/sessions', {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.session.id, coach.id, 'the Coach session is a singleton');
+  r = await call('POST /api/agent/sessions', { kind: 'other' });
+  assert.equal(r.status, 400);
+
+  r = await call('POST /api/agent/sessions/{id}/messages', { role: 'coach', kind: 'applied', text: 'Applied' }, { sessionId: coach.id });
+  assert.equal(r.status, 200);
+  r = await call('GET /api/agent/sessions/{id}', {}, { sessionId: coach.id });
+  const applied = r.body.messages.find(m => m.kind === 'applied');
+  assert.ok(applied);
+  assert.ok(applied.turn_id, 'a UI line carry its own turn id');
+
+  // An adapt turn needs the running workout and an exercise in it (same rule as /api/coach/adapt).
+  r = await call('POST /api/agent/sessions/{id}/turns', { kind: 'adapt', text: 'x' }, { sessionId: coach.id });
+  assert.equal(r.status, 400);
+});
+
+test('creating the Coach session first still imports the old synced chat', async () => {
+  sessionStore.forget('admin-1');
+  const S = sampleState();
+  S.coach = { ...S.coach, chat: [
+    { id: 'm1', at: 1, role: 'user', kind: 'text', text: 'hi' },
+    { id: 'm2', at: 2, role: 'coach', kind: 'text', text: 'hello' }
+  ] };
+  writeState(DIR, 'admin-1', S);
+  fresh();
+  const { routes } = harness();
+  const call = async (key, body = {}, extra = {}) => { const res = {}; await routes[key]({ body, ...extra }, res); return res; };
+  const r = await call('POST /api/agent/sessions', { kind: 'coach' });
+  assert.ok(r.status === 200 || r.status === 201, `status ${r.status}`);
+  const got = await call('GET /api/agent/sessions/{id}', {}, { sessionId: r.body.session.id });
+  assert.deepEqual(got.body.messages.map(m => m.text), ['hi', 'hello']);
 });

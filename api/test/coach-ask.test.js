@@ -6,6 +6,7 @@ import { tempData } from './helpers.mjs';
 
 tempData();
 const payloadLib = await import('../coach/core/payload.js');
+const { chatHistory } = await import('../coach/core/conversation.js');
 const { runPipeline } = await import('../coach/core/pipeline.js');
 const { buildPromptParts } = await import('../coach/core/prompt.js');
 const { validateAsk } = await import('../coach/core/validate.js');
@@ -27,12 +28,15 @@ const S = {
   coach: { consent: { agreedAt: 1 }, chat: [{ role: 'user', kind: 'text', text: 'ciao' }, { role: 'coach', kind: 'text', text: 'Ciao!' }] }
 };
 
-test('ask payload: the question, the recent sessions, the chat so far', () => {
+test('ask payload: the question, the recent sessions, the chat as messages', () => {
   const p = payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'Quanto recupero tra le serie?' });
   assert.equal(p.task, 'ask');
   assert.equal(p.question, 'Quanto recupero tra le serie?');
   assert.deepEqual(p.window.workouts[0].entries.map(e => e.id), ['0001', '0002']);
-  assert.deepEqual(p.conversation.map(c => c.who), ['user', 'coach']);
+  // The chat is no longer a 6-line field in the payload: ask/adapt carry it as append-only
+  // messages ahead of the payload (core/conversation.js), compressed only when over budget.
+  assert.equal(p.conversation, undefined);
+  assert.deepEqual(chatHistory(S.coach.chat).map(m => [m.role, m.content]), [['user', 'ciao'], ['assistant', 'Ciao!']]);
   // coach-146: an answer may carry actions that name exercises, so it gets a library slice,
   // what they train first.
   assert.deepEqual(p.library.slice(0, 2).map(e => e.id), ['0001', '0002']);

@@ -5,6 +5,7 @@
  * of a cycle (and trivially testable against fakes).
  */
 import { candidatesFor, discoverLocal } from './core/local-discovery.js';
+import crypto from 'node:crypto';
 import * as cfgStore from './config.js';
 import * as jobs from './jobs.js';
 import { computeCohort } from './cohort.js';
@@ -14,6 +15,9 @@ import { disconnectSession, PROVIDER as CHATGPT } from './adapters/chatgpt.js';
 import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.js';
 import { DATA_CATEGORIES } from './core/payload.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
+import { refreshModelsCatalog } from './models-catalog.js';
+import { filterToolCallModels, catalogModelOutput } from './core/context-window.js';
+import * as sessionStore from './sessions.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
 // them — it goes to the admin card, which is where someone can act on it (FR-47).
@@ -194,6 +198,124 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       json(res, 200, { ok: true });
     },
 
+    /* The Coach sessions: the server owns the conversation (session JSONL files); the client
+       is a UI that reads them and posts turns through the existing /api/coach/ask. */
+    'GET /api/agent/sessions': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      // A 1.4.7 profile with chat history but no session yet: import it on first touch.
+      try { sessionStore.importCoachChat(user.id, jobs.readState(user.id)?.coach?.chat); } catch { /* optional */ }
+      const archived = /[?&]archived=1\b/.test(String(req.url || ''));
+      json(res, 200, { sessions: sessionStore.list(user.id, { archived }) });
+    },
+
+    'POST /api/agent/sessions': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'coach';
+      // Only the Coach session exists today, and it is a singleton: posting again returns the
+      // one there is instead of adding files cleanup would have to exempt.
+      if (kind !== 'coach') return json(res, 400, { error: 'only the Coach session kind is supported', code: 'invalid' });
+      // First touch may be this POST rather than the list: import the 1.4.7 chat before the
+      // session is created, or it would never be carried over.
+      try { sessionStore.importCoachChat(user.id, jobs.readState(user.id)?.coach?.chat); } catch { /* optional */ }
+      const existing = sessionStore.list(user.id).find(s => s.kind === 'coach');
+      if (existing) return json(res, 200, { session: { id: existing.id, kind: 'coach' } });
+      const id = sessionStore.create(user.id, { kind });
+      json(res, 201, { session: { id, kind } });
+    },
+
+    // A UI-only chat line (applied, dismissed, reverted, error, intake, …): not model-visible,
+    // so it is a ui_message row and the loop never reads it. The client posts these after the
+    // local action it describes (applying a proposal, dismissing one).
+    'POST /api/agent/sessions/{id}/messages': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      const kind = typeof body.kind === 'string' && body.kind ? body.kind.slice(0, 32) : 'text';
+      const role = body.role === 'user' ? 'user' : 'coach';
+      const text = typeof body.text === 'string' ? body.text.slice(0, 4000) : '';
+      // Every interaction is a turn of its own (§8.6): the UI line carries its turn id too.
+      const payload = { id: 'ui_' + crypto.randomBytes(8).toString('hex'), turn_id: 'ui-' + crypto.randomBytes(6).toString('hex'), role, kind, text, at: Date.now() };
+      if (body.ref != null) payload.ref = body.ref;
+      if (Array.isArray(body.actions) && body.actions.length) payload.actions = body.actions.slice(0, 6);
+      if (Array.isArray(body.sources) && body.sources.length) payload.sources = body.sources.slice(0, 8);
+      sessionStore.append(user.id, req.sessionId, [{ type: 'ui_message', payload }]);
+      // Every write runs the lazy cleanup (archive / TTL / trim); a no-op when nothing is due.
+      try { sessionStore.cleanup(user.id); } catch { /* never fails the append */ }
+      json(res, 200, { ok: true, id: payload.id });
+    },
+
+    // A turn in an existing session: the general entry. Today it is an `ask` (the coach chat
+    // question); the question text and the running workout ride along exactly as /api/coach/ask.
+    'POST /api/agent/sessions/{id}/turns': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      if (s.meta.kind !== 'coach') return json(res, 400, { error: 'only the Coach session takes turns', code: 'invalid' });
+      try {
+        if (body.kind === 'adapt') {
+          // The same body as POST /api/coach/adapt: the running workout and one exercise in it.
+          const today = body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null;
+          const entry = Number.isInteger(body.entry) ? body.entry : -1;
+          if (!today || !Array.isArray(today.entries) || entry < 0 || entry >= today.entries.length) {
+            return json(res, 400, { error: 'a running workout and one of its exercises are required', code: 'invalid' });
+          }
+          const job = jobs.enqueue(user.id, {
+            kind: 'adapt', sessionId: req.sessionId, lang: body.lang,
+            note: typeof body.text === 'string' && body.text.trim() ? body.text.trim().slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
+            today,
+            focus: { entry, reason: typeof body.reason === 'string' ? body.reason.slice(0, 16) : 'other' },
+            activeId: typeof body.activeId === 'string' ? body.activeId.slice(0, 64) : null
+          });
+          return json(res, 202, { job });
+        }
+        const text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (!text) return json(res, 400, { error: 'a question is required', code: 'invalid' });
+        const job = jobs.enqueue(user.id, {
+          kind: 'ask',
+          sessionId: req.sessionId,
+          lang: body.lang,
+          note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
+          today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
+          vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null,
+          routines: Array.isArray(body.routines) ? body.routines.slice(0, 8) : null
+        });
+        json(res, 202, { job });
+      } catch (e) { failEnqueue(res, e); }
+    },
+
+    'GET /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const sid = req.sessionId;
+      const s = sessionStore.readSession(user.id, sid);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      json(res, 200, {
+        session: { id: sid, kind: s.meta.kind || null, title: s.title, createdAt: s.meta.created_at || null },
+        messages: sessionStore.uiHistory(user.id, sid)
+      });
+    },
+
+    'PATCH /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      const s = sessionStore.readSession(user.id, req.sessionId);
+      if (!s || !s.meta) return json(res, 404, { error: 'no such session' });
+      sessionStore.appendTitle(user.id, req.sessionId, String(body.title || '').slice(0, 120));
+      try { sessionStore.cleanup(user.id); } catch { /* never fails the append */ }
+      json(res, 200, { ok: true });
+    },
+
+    'DELETE /api/agent/sessions/{id}': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      // A job in flight holds ordinals of this file and would keep writing its turn into nothing:
+      // refuse until it ends instead of deleting the file underneath it.
+      if (jobs.sessionBusy(user.id, req.sessionId)) return json(res, 409, { error: 'a Coach job is running for this session', code: 'busy' });
+      sessionStore.remove(user.id, req.sessionId);
+      json(res, 200, { ok: true });
+    },
+
     /* ------------------------------ admin ------------------------------ */
 
     'GET /api/admin/coach': async (req, res) => {
@@ -232,10 +354,18 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // Values, not just names: the admin wrote them and needs to see them to edit them.
         // Plaintext next to baseUrl — routing aids, not credentials (the key stays encrypted).
         headers: cfgStore.providerMeta(cfg).http ? (cfgStore.optionsFor(cfg).headers || null) : null,
-        knownModels: check.models || null,
+        // A provider that holds the ask/adapt tool loop must not offer a model the models.dev
+        // catalog knows cannot call tools (OpenRouter serves both kinds); other providers keep
+        // their whole list, since nothing here sends them tools.
+        knownModels: adapter && adapter.supportsTools && check.models
+          ? filterToolCallModels(cfg.provider, check.models, baseUrlFor(cfg.provider, cfg))
+          : (check.models || null),
         caps: cfg.caps,
         maxMessageLen: cfg.maxMessageLen,
         maxOutputTokens: cfg.maxOutputTokens,
+        // The chosen model's own output limit from models.dev (or null): the admin card shows it
+        // as the hint for what "auto" (0) and the ceiling mean.
+        modelOutputTokens: catalogModelOutput(cfg.provider, cfgStore.modelFor(cfg), baseUrlFor(cfg.provider, cfg)) || null,
         community: !!cfg.community,
         web: !!cfg.web, routinesUrl: cfg.routinesUrl || null,
         runtime: { ok: !!check.ok, version: check.version || null, error: check.error || null, needsKey: !!check.needsKey },
@@ -326,14 +456,24 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         );
       }
       if (body.maxOutputTokens !== undefined) {
-        patch.maxOutputTokens = Math.max(
+        // 0 = auto: the model's own output limit from models.dev (capped at 32k), the adapter's
+        // 16k when the model is unknown. Anything else is clamped to [floor, ceiling].
+        const wanted = +body.maxOutputTokens;
+        patch.maxOutputTokens = wanted === 0 ? 0 : Math.max(
           cfgStore.MAX_OUTPUT_TOKENS_FLOOR,
-          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, +body.maxOutputTokens || current.maxOutputTokens)
+          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, wanted || current.maxOutputTokens)
         );
       }
       const hostOf = cfg => { try { return new URL(baseUrlFor(target, cfg) || '').host; } catch { return ''; } };
       const before = hostOf(current);
       const saved = cfgStore.save(patch);
+      // Picking a provider in the admin card is the one moment the models.dev catalog is
+      // (re)fetched: a deliberate, rare action, and exactly when a fresh window list is worth
+      // having. It runs in the background, so saving never waits on the download; the copy on
+      // disk keeps serving until it lands. Other patches (model, caps, toggle) do not refetch.
+      if (patch.provider !== undefined && patch.provider !== current.provider) {
+        refreshModelsCatalog().catch(() => {});
+      }
       // The stored key is never read back, and it should not leave by another door either: sent
       // to a new host it is handed to whoever runs that host on the next model list or job. A
       // different host for the same provider means the key is entered again.
@@ -359,7 +499,11 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (!adapter || typeof adapter.models !== 'function') return json(res, 200, { ok: false, error: 'this provider does not list models', models: [] });
       const cred = cfgStore.credentialFor(cfgStore.boundUidFor(cfg));
       const env = cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred.ok ? cred : undefined);
-      json(res, 200, await adapter.models(cfg, env));
+      const r = await adapter.models(cfg, env);
+      if (r && r.ok && adapter.supportsTools && Array.isArray(r.models)) {
+        return json(res, 200, { ...r, models: filterToolCallModels(cfg.provider, r.models, baseUrlFor(cfg.provider, cfg)) });
+      }
+      json(res, 200, r);
     },
 
     /* Ollama, LM Studio or llama.cpp next to the api (same compose project, the Docker host, this
