@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 /* A save runs syncReminder, and a ticked set is a save. It used to take back and book again every
    reminder each time; now only when something about them changed (1.4.9). The other way round is the
    danger, a reminder that keeps an old day, name or permission, so each of those has its test. */
-const m = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { perm: 'granted', exact: 'granted', phone: new Map(), cancels: 0, books: 0, fail: '', slow: null, status: vi.fn(), arm: vi.fn(async () => true), channel: null } })
+const m = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { perm: 'granted', exact: 'granted', phone: new Map(), cancels: 0, books: 0, removed: [], fail: '', slow: null, status: vi.fn(), arm: vi.fn(async () => true), channel: null } })
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
+    removeDeliveredNotificationsById: async ({ ids }) => { m.removed.push(ids) },
     cancel: async ({ notifications }) => { m.cancels++; if (m.fail === 'cancel') throw new Error('no'); await m.slow; for (const { id } of notifications) m.phone.delete(id) },
     checkPermissions: async () => ({ display: m.perm }),
     requestPermissions: async () => ({ display: m.perm }),
@@ -35,7 +36,7 @@ const quiet = async S => { const was = [m.cancels, m.books]; await syncReminder(
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-16T06:00:00'), toFake: ['Date'] })
   _resetReminderSync()
-  Object.assign(m, { perm: 'granted', exact: 'granted', cancels: 0, books: 0, fail: '', slow: null })
+  Object.assign(m, { perm: 'granted', exact: 'granted', cancels: 0, books: 0, removed: [], fail: '', slow: null })
   m.phone.clear(); m.status.mockClear(); m.arm.mockClear()
 })
 afterEach(() => vi.useRealTimers())
@@ -139,5 +140,22 @@ describe('syncReminder books again only what changed', () => {
     await Promise.all([a, b])
     expect(await quiet(state({ week: { 1: ['push'] } }))).toBe(false)
     expect(await quiet(state({ week: { 1: ['push'] } }))).toBe(true)
+  })
+})
+
+describe('a reminder on the screen (#2311)', () => {
+  const done = [...LAST, { id: 't', d: '2026-12-16', start: 1, end: 2, entries: [] }]
+  it('goes when today’s workout is logged, once, and not before', async () => {
+    await syncReminder(state())
+    expect(m.removed).toEqual([])
+    await syncReminder(state({ workouts: done }))
+    await syncReminder(state({ workouts: done }))
+    expect(m.removed).toHaveLength(1)
+    expect(m.removed[0]).toEqual(expect.arrayContaining([1000, 1059, 2000, 2006]))
+    expect(m.removed[0].some(id => id >= 4000)).toBe(false)
+  })
+  it('stays when it may be about tomorrow', async () => {
+    await syncReminder(state({ workouts: done, reminder: { on: true, nudge: true, eve: true, time: '20:00' } }))
+    expect(m.removed[0].some(id => id < 2000)).toBe(false)
   })
 })

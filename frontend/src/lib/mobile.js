@@ -278,6 +278,7 @@ export async function syncReminder(S, interactive = false, rebuild = interactive
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     const r = S.reminder
+    if (r?.on) clearShown(LocalNotifications, S).catch(() => {})
     // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
     // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
@@ -318,8 +319,22 @@ export async function syncReminder(S, interactive = false, rebuild = interactive
   } catch (e) { return false }
 }
 
+// A reminder already on the screen goes once today's workout is logged (#2311): cancelling only takes
+// back the ones still to come. Once a day per run. One that comes the evening before is left alone,
+// the one showing may be about tomorrow.
+let cleared = null
+async function clearShown(LocalNotifications, S) {
+  const today = todayISO()
+  if (cleared === today || !(S.workouts || []).some(w => w.d === today)) return
+  cleared = today
+  const ids = (base, n) => Array.from({ length: n }, (_, d) => base + d)
+  await LocalNotifications.removeDeliveredNotificationsById({
+    ids: [...(S.reminder?.eve === true ? [] : ids(REMINDER_ID_BASE, REMINDER_WINDOW_DAYS)), ...ids(NUDGE_ID_BASE, NUDGE_WINDOW_DAYS)],
+  }).catch(() => { cleared = null })
+}
+
 /** Tests only: a fresh start of the app. */
-export function _resetReminderSync() { booked = null; bookingNow = 0; bookings = 0 }
+export function _resetReminderSync() { cleared = null; booked = null; bookingNow = 0; bookings = 0 }
 
 // Capacitor emits appStateChange when the native shell returns to the foreground. The visibility
 // listener also covers WebView/browser transitions, and both are harmless on a non-mobile build.
