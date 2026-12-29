@@ -4628,7 +4628,6 @@ export const PT_BR_OVERRIDES = {
   "Scan friend QR code": "Escanear QR code de amigo",
   "Search by name": "Buscar por nome",
   "See friends’ plans and progress on this server.": "Ver planos e progresso de amigos neste servidor.",
-  "See what they see": "Ver o que eles veem",
   "Send request": "Enviar pedido",
   "Sent requests": "Pedidos enviados",
   "Sharing updated": "Compartilhamento atualizado",
@@ -4688,6 +4687,13 @@ export const PT_BR_OVERRIDES = {
   "You won": "Você venceu",
   "wk": "sem",
   "{0} won": "{0} venceu",
+  "Ended": "Encerrado",
+  "Fire": "Fogo",
+  "Friend sections": "Seções de amigos",
+  "Invite code revoked": "Código de convite revogado",
+  "Love": "Amei",
+  "Strong": "Forte",
+  "{0} lb in 2 weeks": "{0} lb em 2 semanas",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
