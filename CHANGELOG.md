@@ -40,6 +40,24 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - CSV import: one date like 12/25/24 now settles day and month for the whole file, so 12/05/24 in it is 5 December and not 12 May. A file that never says stays day first (#2188, #2199, thanks @tuandinh0801).
 - Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
 
+- 33 animations (165 in the Plus and HD builds) froze on one picture, some of them for minutes. They move again (#2384, thanks @fraatti).
+- A run typed in afterwards counts its calories in full, up to 3 hours. It used to count only as long as the workout was open (#2367, reported by @fraatti).
+- A set ticked with 0 reps is no record any more, and it no longer sets your next weight (#2350, thanks @fraatti).
+- Deleting a workout with a mistyped weight takes that weight out of "Best" and out of your next session too (#2348, thanks @fraatti).
+- Workouts from a trip keep their day and time when you change their date or bring them back from a CSV file (#2377, #2379, thanks @fraatti).
+- Circuits: every round keeps its own reps and weight, and progression no longer adds a set the clock has no round for. An EMOM whose minutes don't divide evenly no longer looks like missed sets (#2370, #2371, #2376, thanks @fraatti).
+- Records shows the most reps you did at your best weight, and a sprint gets a chart in metres (#2372, #2373, thanks @fraatti).
+- Finish summary: no more "0 kg, lighter" after a first session, and bodyweight reps are compared with the plan (#2364, #2365, thanks @fraatti).
+- Landmine, plate and sandbag exercises ask for a weight when you log them at 0 (#2343, thanks @fraatti).
+- Rotation: deleting the last routine left in a round starts the next round (#2349, thanks @fraatti).
+- Switching between kg and lb converts the plan of a backup exercise too (#2347, thanks @fraatti).
+- Typing "31:20" into a minutes field means 31 minutes, not 3120 (#2366, thanks @fraatti).
+- A double tap on the bin deletes one weigh-in, not two (#2357, thanks @fraatti).
+- The tour, a seasonal theme or Your year can fail to load without taking the whole screen with it (#2356, thanks @fraatti).
+- Long gym names stay on the screen (#2385), and two exercises show what they describe (#2333, thanks @fraatti).
+- Body weight: a change towards your goal is green in every accent colour (#2381, thanks @lajawi).
+- Trainer view and webhook: volume and estimated 1RM match the app, drop sets and pairs of dumbbells included. The webhook lists the drops, and only the side you did (#2374, reported by @fraatti).
+
 **Look and feel**
 - Home: Start is a real button now, and so is Resume. It is the one thing on the page that shouts; "Show me my year" uses its indoor voice.
 - Home: a finished or running workout keeps its plain name. The tag beside it already says Done or Resume.
@@ -64,6 +82,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Catalan: toe and foot touches, tiptoe squats, seated ankle work and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
 
 **Self-hosting**
+- MCP container: set `TZ` in `.env` and an assistant reads and logs times in your time zone (#2380, reported by @fraatti).
 - The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
 - MCP server: an assistant now reads the note on a routine's exercise, sees a superset or circuit as one block with its name and rounds, and knows whether the week is a planner's or your own rotation. Recent workouts say which have notes (#1350, thanks @kurktchiev).
 
