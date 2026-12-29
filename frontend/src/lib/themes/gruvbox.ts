@@ -22,6 +22,6 @@ const gruvbox: AppStyle = {
   },
   deco: `:style #tabbar{border-top:2px solid #98971a}
 		 :style[data-media="dark"] .exmedia.cat,
-		 :style[data-media="dark"] .thumb.cat{filtet:invert(1) hue-rotate(180deg) contrast(.71) brightness(.88) sepia(.65)}`,
+		 :style[data-media="dark"] .thumb.cat{filter:invert(1) hue-rotate(180deg) contrast(.71) brightness(.88) sepia(.65)}`,
 }
 export default gruvbox
