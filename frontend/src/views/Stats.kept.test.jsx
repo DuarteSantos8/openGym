@@ -45,6 +45,9 @@ function same(live, fresh, what = '') {
   expect(a === b ? '' : what + ' open: ' + a.slice(Math.max(0, i - 80), i + 120) + '\nfresh: ' + b.slice(Math.max(0, i - 80), i + 120)).toBe('')
 }
 const open = []
+// Out of season: in December Stats would start loading the theme's decorations, and one that
+// arrives after the last test fails the whole run.
+const offSeason = () => localStorage.setItem('og_season_clock', '2026-06-15')
 function mount() {
   const host = document.body.appendChild(document.createElement('div')), root = createRoot(host)
   open.push(() => { act(() => root.unmount()); host.remove() })
@@ -55,12 +58,14 @@ const update = fn => act(() => useStore.getState().update(fn))
 
 // The body map's shapes come in their own chunk: here before the first page is compared.
 beforeAll(async () => {
+  offSeason()
   useStore.setState({ S: base(), user: null })
   const host = mount()
   for (let i = 0; i < 100 && !host.querySelector('.bm-m'); i++) await act(() => new Promise(r => setTimeout(r, 20)))
   open.pop()()
 }, 60000)
 beforeEach(async () => {
+  offSeason()
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   await setLang('en')
   registerCustom([])
