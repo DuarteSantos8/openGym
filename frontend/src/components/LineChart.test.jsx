@@ -311,3 +311,28 @@ describe('LineChart text selection', () => {
     }
   })
 })
+
+describe('LineChart low/high band', () => {
+  const banded = [{ ...firstPoints[0], low: 76, high: 90 }, { ...firstPoints[1], low: 78, high: 92 }]
+
+  it('draws the band behind the line and reads the range in the tooltip', () => {
+    renderChart(banded)
+
+    expect(container.querySelector('.cband')).not.toBeNull()
+    expect(hoverAt(0)).toContain('80 kg (76–90)')
+  })
+
+  it('keeps the whole band inside the chart', () => {
+    renderChart(banded)
+
+    const ys = container.querySelector('.cband').getAttribute('points').split(' ').map(p => Number(p.split(',')[1]))
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...ys)).toBeLessThanOrEqual(150)
+  })
+
+  it('draws no band for points without a range', () => {
+    renderChart(firstPoints)
+
+    expect(container.querySelector('.cband')).toBeNull()
+  })
+})

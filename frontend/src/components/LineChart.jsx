@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
+import { isoRun } from '../lib/bidi.js'
 
 const W = 340   // viewBox width; the svg stretches to its container, height comes from `h`
 
-// points: [{ t: ms, y: num, d?: iso, m?: 0..1, note?: str }] sorted by t.
+// points: [{ t: ms, y: num, d?: iso, m?: 0..1, note?: str, low?: num, high?: num }] sorted by t.
+//   low/high draw a band behind the line (how far the readings behind a point disagree) and
+//   ride in the tooltip.
 //   m    marks the point — a second reading carried by the same dot (bigger and more solid =
 //        more of it). Used for effort on the weight curve, where the two belong on one line:
 //        the same weight with less left in the tank is not the same session.
@@ -59,7 +62,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
   const single = points.length === 1
   const pts = single ? [points[0], points[0]] : points
   const multi = Array.isArray(series) && series.length > 0
-  const ys = multi ? series.flatMap(s => s.points.map(p => p.y)) : pts.map(p => p.y)
+  const ys = multi ? series.flatMap(s => s.points.map(p => p.y)) : pts.flatMap(p => [p.y, p.low ?? p.y, p.high ?? p.y])
   let ymin = Math.min(...ys), ymax = Math.max(...ys)
   if (goal != null && isFinite(goal)) { ymin = Math.min(ymin, goal); ymax = Math.max(ymax, goal) }
   if (ymin === ymax) { ymin -= 1; ymax += 1 }
@@ -120,12 +123,16 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
   }
 
   const poly = pts.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const banded = !multi && pts.some(p => p.high > p.low)
+  // Out along the highs, back along the lows. A point without a range pinches the band to the line.
+  const band = banded && [...pts.map(p => [p.t, p.high ?? p.y]), ...[...pts].reverse().map(p => [p.t, p.low ?? p.y])]
+    .map(([t, v]) => X(t).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')
   const last = pts[pts.length - 1]
   const gid = 'g' + Math.round(t0 % 1e7) + '_' + H
   const hoverSource = single ? [points[0]] : points
   const hoverDates = hoverSource.map(p => p.d || isoOf(new Date(p.t)))
   const showYear = new Set(hoverDates.map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
-  const hoverPts = hoverSource.map((p, i) => ({ x: X(p.t), y: Y(p.y), t: p.t, iso: hoverDates[i], v: p.y, note: p.note }))
+  const hoverPts = hoverSource.map((p, i) => ({ x: X(p.t), y: Y(p.y), t: p.t, iso: hoverDates[i], v: p.y, note: p.note, low: p.low, high: p.high }))
   const marked = points.some(p => p.m != null)
 
   // Spoken for a screen reader: the two ends of the line, not every point. A year of weigh-ins
@@ -216,7 +223,9 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
             {s.points.map((p, i) => <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={sw / 2 + 1.2} fill={s.color} />)}
           </g>
         }) : <>
-          <polygon points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />
+          {/* The band takes the place of the fill under the line: two tints would not read apart. */}
+          {banded ? <polygon className="cband" points={band} fill={color} opacity=".18" />
+            : <polygon points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />}
           <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           {marked && pts.map((p, i) => (p.m == null ? null :
             <circle key={'m' + i} cx={X(p.t)} cy={Y(p.y)} r={2.4 + p.m * 3} fill={color} opacity={0.3 + p.m * 0.7} />))}
@@ -236,7 +245,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
       {hover && <div className="ctip" ref={tipRef}>
         {multi
           ? <>{fmtDate(hover.iso, true, showYear)}{hover.note ? ' · ' + hover.note : ''}</>
-          : <>{fmtDate(hover.iso, true, showYear)} · {fmtNum(hover.v)}{unit ? ' ' + unit : ''}{hover.note ? ' · ' + hover.note : ''}</>}
+          : <>{fmtDate(hover.iso, true, showYear)} · {fmtNum(hover.v)}{unit ? ' ' + unit : ''}{hover.high > hover.low ? ' (' + isoRun(fmtNum(hover.low) + '–' + fmtNum(hover.high)) + ')' : ''}{hover.note ? ' · ' + hover.note : ''}</>}
       </div>}
     </div>
   )
