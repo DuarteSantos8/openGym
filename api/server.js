@@ -51,6 +51,7 @@ import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from '.
 import { createOrgStore } from './trainers/org-store.js';
 import { createFriendsStore } from './friends/store.js';
 import { friendRoutes } from './friends/routes.js';
+import { createFriendNotify } from './friends/notify.js';
 import { trainerRoutes } from './trainers/routes.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
 import { createNotify } from './trainers/notify.js';
@@ -3694,7 +3695,12 @@ const routes = {
     addressOf: req => limitAddress(req),
     friends: friendsStore, perms, log: shareLog, budgets, codeGuard,
     on: () => FRIENDS, origin: APP_ORIGIN,
-    state: { read: uid => readStateCached(uid) }
+    state: { read: uid => readStateCached(uid) },
+    notify: createFriendNotify({
+      sendPush: (uid, p) => sendPush(uid, p),
+      langOf: uid => readStateCached(uid)?.lang || 'en',
+      prefsOf: uid => friendsStore.getPrefs(uid),
+    })
   }).routes,
 
   /* ---------- the community library ---------- */

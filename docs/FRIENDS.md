@@ -43,6 +43,19 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
 The recipient accepts (picking their own sharing scopes) or declines. Changes, removals and
 blocks take effect on the very next request.
 
+## Social extras (Phase 2)
+
+- **Kudos:** React to a friend's workout with `fire`, `clap`, `muscle` or `trophy`
+  (`POST /api/friends/kudos`). Requires `workouts` to be shared.
+- **Head-to-head comparison:** Compare 30-day workouts, streak, volume, PRs and common lifts
+  estimated-1RM curves over the last 180 days (`GET /api/friends/compare`), converted into your
+  own display unit (`kg` or `lb`).
+- **1:1 challenges:** Create challenges for most workouts, most volume or best estimated 1RM over
+  a date window up to 90 days (`/api/friends/challenges*`). Both friends must share the required
+  category; live scores are computed server-side from their logs.
+- **Push notifications:** Non-blocking notifications for friend requests, accepted requests,
+  kudos and challenge invites, controllable via `notifications` in Friends settings.
+
 ## Endpoints
 
 All endpoints live under `/api/friends/*` and are documented in [api/openapi.yaml](../api/openapi.yaml).

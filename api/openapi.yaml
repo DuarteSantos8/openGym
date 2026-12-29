@@ -6529,6 +6529,195 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /api/friends/kudos:
+    post:
+      tags: [friends]
+      summary: Toggle a kudos reaction on a friend's workout
+      description: Requires the friend to share `workouts` with you. Reactions are `fire`, `clap`, `muscle` or `trophy`. Sending the same reaction again removes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [friendId, workoutId, kind]
+              properties:
+                friendId: { type: string }
+                workoutId: { type: string }
+                kind: { type: string, enum: [fire, clap, muscle, trophy] }
+      responses:
+        '200':
+          description: Updated reactions for that workout.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing` or `bad-kind`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`level`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/compare:
+    get:
+      tags: [friends]
+      summary: Head-to-head comparison with a friend
+      description: Compares 30-day metrics and (when `workouts` is shared) volume, PRs and common lifts e1RM series over the last 180 days, converted into your display unit.
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Head-to-head comparison.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges:
+    get:
+      tags: [friends]
+      summary: List your 1:1 friend challenges with live scores
+      parameters:
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Challenges list with live scores.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [friends]
+      summary: Create a 1:1 challenge with a friend
+      description: Both friends must share the category the challenge scores (`metrics` for `sessions`, `workouts` for `volume` or `e1rm`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [friendId, metric, startDate, endDate]
+              properties:
+                friendId: { type: string }
+                metric: { type: string, enum: [sessions, volume, e1rm] }
+                exId: { type: string }
+                title: { type: string }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses:
+        '200':
+          description: Created pending challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`, `bad-metric`, `missing-ex` or `bad-dates`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`scope-required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`too-many-challenges`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges/answer:
+    post:
+      tags: [friends]
+      summary: Accept or decline a friend challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, accept]
+              properties:
+                id: { type: string }
+                accept: { type: boolean }
+      responses:
+        '200':
+          description: Updated challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-challenge`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges/cancel:
+    post:
+      tags: [friends]
+      summary: Cancel or end a friend challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: Ended challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-challenge`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
 components:
   securitySchemes:
     cookieAuth:

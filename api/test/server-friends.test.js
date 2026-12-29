@@ -209,3 +209,77 @@ test('code lookup backoff triggers 429 after repeated wrong codes', async t => {
   assert.equal(blocked.status, 429);
   assert.equal(blocked.body.code, 'code-paused');
 });
+
+test('phase 2: kudos toggle, compare head-to-head, challenges lifecycle and cleanup', async t => {
+  const h = await start(t);
+  const { call } = h;
+  const sA = await call('u_alice', 'POST', '/api/friends/settings', { enabled: true, notifications: false });
+  assert.equal(sA.body.notifications, false);
+  await call('u_bob', 'POST', '/api/friends/settings', { enabled: true });
+  const consent = sA.body.consent;
+
+  const mk = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
+  const rq = await call('u_bob', 'POST', '/api/friends/request', {
+    code: mk.body.code,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+  await call('u_alice', 'POST', '/api/friends/request/answer', {
+    id: rq.body.id,
+    accept: true,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+
+  // Kudos add, verify on profile, switch kind, toggle off
+  const k1 = await call('u_bob', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'fire' });
+  assert.equal(k1.status, 200);
+  assert.equal(k1.body.active, true);
+  assert.equal(k1.body.reactions.length, 1);
+  assert.equal(k1.body.reactions[0].kind, 'fire');
+  assert.equal(k1.body.reactions[0].mine, true);
+
+  const prof = await call('u_bob', 'GET', `/api/friends/profile?id=u_alice&today=${TODAY}`);
+  assert.equal(prof.body.kudos.w1[0].kind, 'fire');
+
+  const k2 = await call('u_bob', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'fire' });
+  assert.equal(k2.body.active, false);
+  assert.equal(k2.body.reactions.length, 0);
+
+  // Carol cannot send kudos to Alice (404)
+  const kCarol = await call('u_carol', 'POST', '/api/friends/kudos', { friendId: 'u_alice', workoutId: 'w1', kind: 'clap' });
+  assert.equal(kCarol.status, 404);
+
+  // Compare endpoint
+  const cmp = await call('u_bob', 'GET', `/api/friends/compare?id=u_alice&today=${TODAY}`);
+  assert.equal(cmp.status, 200);
+  assert.equal(cmp.body.summary.friend.sessions30d, 1);
+  assert.equal(cmp.body.summary.me.sessions30d, 0);
+  assert.equal((await call('u_carol', 'GET', `/api/friends/compare?id=u_alice&today=${TODAY}`)).status, 404);
+
+  // Challenges create -> list -> accept -> cancel
+  const chCreate = await call('u_alice', 'POST', '/api/friends/challenges', {
+    friendId: 'u_bob',
+    metric: 'sessions',
+    title: 'Month Duel',
+    startDate: TODAY,
+    endDate: TODAY,
+  });
+  assert.equal(chCreate.status, 200);
+  assert.equal(chCreate.body.challenge.status, 'pending');
+
+  const chListB = await call('u_bob', 'GET', `/api/friends/challenges?today=${TODAY}`);
+  assert.equal(chListB.status, 200);
+  assert.equal(chListB.body.challenges.length, 1);
+  assert.equal(chListB.body.challenges[0].myScore, 0);
+  assert.equal(chListB.body.challenges[0].peerScore, 1);
+  assert.equal(chListB.body.challenges[0].leader, 'peer');
+
+  const chAns = await call('u_bob', 'POST', '/api/friends/challenges/answer', { id: chCreate.body.challenge.id, accept: true });
+  assert.equal(chAns.status, 200);
+  assert.equal(chAns.body.challenge.status, 'active');
+
+  const chCancel = await call('u_alice', 'POST', '/api/friends/challenges/cancel', { id: chCreate.body.challenge.id });
+  assert.equal(chCancel.status, 200);
+  assert.equal(chCancel.body.challenge.status, 'ended');
+});

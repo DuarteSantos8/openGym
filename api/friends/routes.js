@@ -6,6 +6,8 @@ import { FriendError, normalizeFriendCode } from './store.js';
 import { FRIEND_CATEGORIES, FRIEND_DEFAULTS, cleanFriendScopes } from './scopes.js';
 import { currentConsent, consentCurrent } from '../consent.js';
 import { summarize, project, customNames } from '../trainers/projections.js';
+import { compareFriends } from './compare.js';
+import { scoreChallenge } from './challenges.js';
 import { originFor } from '../origin.js';
 
 const DAY = 86400000;
@@ -28,6 +30,7 @@ export function friendRoutes({
   on,
   origin,
   state,
+  notify = null,
 }) {
   const guard = (budget, fn) => async (req, res) => {
     if (!on()) return json(res, 404, { error: 'friends are off on this server', code: 'friends-off' });
@@ -123,6 +126,7 @@ export function friendRoutes({
       const patch = {};
       if (typeof body.enabled === 'boolean') patch.enabled = body.enabled;
       if (typeof body.discoverable === 'boolean') patch.discoverable = body.discoverable;
+      if (typeof body.notifications === 'boolean') patch.notifications = body.notifications;
       if (body.defaults && typeof body.defaults === 'object') patch.defaults = body.defaults;
       const out = friends.setPrefs(user.id, patch);
       if (patch.enabled === false) {
@@ -266,6 +270,7 @@ export function friendRoutes({
       const scopes = cleanFriendScopes(body.scopes, friends.getPrefs(user.id).defaults);
       const row = friends.request({ fromId: user.id, toId, scopes, viaCode, lang: body.lang });
       log?.append?.(user.id, { ev: 'friend.request', actor: selfActor(user), grantId: row.id, peer: friendActor(userById(toId)) });
+      notify?.push?.(toId, 'request', [user.name]);
       json(res, 200, { ok: true, id: row.id, status: row.status });
     }),
 
@@ -282,6 +287,7 @@ export function friendRoutes({
         const peer = userById(peerId);
         log?.append?.(user.id, { ev: 'friend.accept', actor: selfActor(user), grantId: row.id, peer: friendActor(peer) });
         log?.append?.(peerId, { ev: 'friend.accept', actor: friendActor(user), grantId: row.id, peer: selfActor(peer) });
+        notify?.push?.(peerId, 'accepted', [user.name]);
       }
       json(res, 200, { ok: true, id: row.id, status: row.status });
     }),
@@ -341,14 +347,121 @@ export function friendRoutes({
       for (const c of sharedCats) {
         try { log?.noteAccess?.(peerId, friendActor(user), c); } catch { /* logging must not break reads */ }
       }
+      const workoutIds = (detail.workouts?.list || []).map(w => String(w.id));
+      const kudos = levels.workouts === 'view' ? friends.kudosForOwner(peerId, user.id, workoutIds) : {};
       json(res, 200, {
         ...detail,
+        kudos,
         friendshipId: f.id,
         friend: person(peerId),
         levels,
         myScopes: cleanFriendScopes(f.scopes?.[user.id]),
         today,
       });
+    }),
+
+    'POST /api/friends/kudos': guard('friends.write', async (req, res, user) => {
+      const body = await readBody(req);
+      const friendId = idOf(body.friendId);
+      if (!friendId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
+      const check = perms.can(user, 'friend:view', { memberId: friendId }, 'workouts');
+      if (!check.ok) return json(res, check.status, { error: 'not allowed', code: check.reason });
+      const out = friends.toggleKudos({ fromId: user.id, toId: friendId, workoutId: body.workoutId, kind: body.kind });
+      if (out.active) notify?.push?.(friendId, 'kudos', [user.name]);
+      const kudos = friends.kudosForOwner(friendId, user.id, [String(body.workoutId)]);
+      json(res, 200, { ok: true, active: out.active, workoutId: String(body.workoutId), reactions: kudos[String(body.workoutId)] || [] });
+    }),
+
+    'GET /api/friends/compare': guard('friends.read', async (req, res, user) => {
+      const q = query(req);
+      const peerId = idOf(q.get('id'));
+      if (!peerId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
+      const f = friends.activeBetween(user.id, peerId);
+      const peer = userById(peerId);
+      if (!f || !usable(peer)) return json(res, 404, { error: 'no such friend', code: 'not-found' });
+      const { levels } = friendLevels(user, peerId);
+      const today = todayOf(req);
+      const cmp = compareFriends(state.read(user.id) || {}, state.read(peerId) || {}, levels, { today });
+      json(res, 200, { ...cmp, friend: person(peerId), levels });
+    }),
+
+    'GET /api/friends/challenges': guard('friends.read', async (req, res, user) => {
+      const today = todayOf(req);
+      const myState = state.read(user.id) || {};
+      const myUnit = myState.unit === 'lb' ? 'lb' : 'kg';
+      const rows = friends.challengesFor(user.id)
+        .filter(ch => {
+          const peerId = ch.fromId === user.id ? ch.toId : ch.fromId;
+          const peer = userById(peerId);
+          if (!usable(peer)) return false;
+          const needCat = ch.metric === 'sessions' ? 'metrics' : 'workouts';
+          const canSeePeer = perms.can(user, 'friend:view', { memberId: peerId }, needCat).ok;
+          const peerCanSeeMe = perms.can(peer, 'friend:view', { memberId: user.id }, needCat).ok;
+          return canSeePeer && peerCanSeeMe;
+        })
+        .map(ch => {
+          const peerId = ch.fromId === user.id ? ch.toId : ch.fromId;
+          const fromState = ch.fromId === user.id ? myState : (state.read(ch.fromId) || {});
+          const toState = ch.toId === user.id ? myState : (state.read(ch.toId) || {});
+          const score = scoreChallenge(ch, fromState, toState, { unit: myUnit, today });
+          const exIds = ch.exId ? [ch.exId] : [];
+          const customEx = [...customNames(fromState, exIds), ...customNames(toState, exIds)]
+            .filter((c, i, arr) => arr.findIndex(x => String(x.id) === String(c.id)) === i);
+          return {
+            ...ch,
+            peer: person(peerId),
+            isSender: ch.fromId === user.id,
+            myScore: ch.fromId === user.id ? score.scoreFrom : score.scoreTo,
+            peerScore: ch.fromId === user.id ? score.scoreTo : score.scoreFrom,
+            unit: score.unit,
+            finished: score.finished,
+            leader: score.leader ? (score.leader === user.id ? 'me' : 'peer') : null,
+            customEx,
+          };
+        })
+        .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      json(res, 200, { challenges: rows, today, unit: myUnit });
+    }),
+
+    'POST /api/friends/challenges': guard('friends.write', async (req, res, user) => {
+      const body = await readBody(req);
+      const friendId = idOf(body.friendId);
+      if (!friendId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
+      const peer = userById(friendId);
+      if (!usable(peer) || !friends.activeBetween(user.id, friendId)) {
+        return json(res, 404, { error: 'no such friend', code: 'not-found' });
+      }
+      const needCat = body.metric === 'sessions' ? 'metrics' : 'workouts';
+      if (!perms.can(user, 'friend:view', { memberId: friendId }, needCat).ok || !perms.can(peer, 'friend:view', { memberId: user.id }, needCat).ok) {
+        return json(res, 403, { error: 'both friends must share this category', code: 'scope-required' });
+      }
+      const row = friends.createChallenge({
+        fromId: user.id,
+        toId: friendId,
+        metric: body.metric,
+        exId: body.exId,
+        title: body.title,
+        startDate: body.startDate,
+        endDate: body.endDate,
+      });
+      notify?.push?.(friendId, 'challenge', [user.name]);
+      json(res, 200, { ok: true, challenge: row });
+    }),
+
+    'POST /api/friends/challenges/answer': guard('friends.write', async (req, res, user) => {
+      const body = await readBody(req);
+      const cid = idOf(body.id);
+      if (!cid) return json(res, 400, { error: 'missing challenge id', code: 'missing' });
+      const row = friends.answerChallenge({ uid: user.id, id: cid, accept: body.accept === true });
+      json(res, 200, { ok: true, challenge: row });
+    }),
+
+    'POST /api/friends/challenges/cancel': guard('friends.write', async (req, res, user) => {
+      const body = await readBody(req);
+      const cid = idOf(body.id);
+      if (!cid) return json(res, 400, { error: 'missing challenge id', code: 'missing' });
+      const row = friends.cancelChallenge({ uid: user.id, id: cid });
+      json(res, 200, { ok: true, challenge: row });
     }),
 
     'GET /api/friends/preview': guard('friends.read', async (req, res, user) => {

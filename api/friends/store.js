@@ -16,10 +16,13 @@ import crypto from 'node:crypto';
 import { atomicWrite } from '../durable.js';
 import { consentRecord } from '../consent.js';
 import { cleanFriendScopes, FRIEND_DEFAULTS } from './scopes.js';
+import { CHALLENGE_METRICS } from './challenges.js';
 
 const DAY = 86400000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I
-const empty = () => ({ v: 1, prefs: {}, codes: [], friendships: [], blocks: [], consents: [] });
+const KUDOS_KINDS = new Set(['fire', 'clap', 'muscle', 'trophy']);
+const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
+const empty = () => ({ v: 1, prefs: {}, codes: [], friendships: [], blocks: [], consents: [], kudos: [], challenges: [] });
 const id = prefix => prefix + crypto.randomBytes(9).toString('base64url');
 const hashCode = norm => crypto.createHash('sha256').update('friend-code:' + norm).digest('hex');
 
@@ -68,7 +71,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     };
     const fill = v => {
       if (!v.prefs || typeof v.prefs !== 'object' || Array.isArray(v.prefs)) v.prefs = {};
-      for (const k of ['codes', 'friendships', 'blocks', 'consents']) {
+      for (const k of ['codes', 'friendships', 'blocks', 'consents', 'kudos', 'challenges']) {
         if (!Array.isArray(v[k])) v[k] = [];
       }
       v.v = 1;
@@ -108,10 +111,11 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
 
   const getPrefs = uid => {
     const p = data.prefs[uid];
-    if (!p) return { enabled: false, discoverable: false, defaults: { ...FRIEND_DEFAULTS }, updated: 0 };
+    if (!p) return { enabled: false, discoverable: false, notifications: true, defaults: { ...FRIEND_DEFAULTS }, updated: 0 };
     return {
       enabled: !!p.enabled,
       discoverable: !!p.enabled && !!p.discoverable,
+      notifications: p.notifications !== false,
       defaults: cleanFriendScopes(p.defaults, FRIEND_DEFAULTS),
       updated: p.updated || 0,
     };
@@ -130,6 +134,17 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     f.updated = now();
     for (const c of d.consents) {
       if (c.subjectId === f.id && !c.revokedAt) c.revokedAt = now();
+    }
+  }
+
+  function endPairExtras(d, u1, u2) {
+    const t = now();
+    d.kudos = d.kudos.filter(k => !((k.fromId === u1 && k.toId === u2) || (k.fromId === u2 && k.toId === u1)));
+    for (const ch of d.challenges) {
+      if (((ch.fromId === u1 && ch.toId === u2) || (ch.fromId === u2 && ch.toId === u1)) && (ch.status === 'pending' || ch.status === 'active')) {
+        ch.status = 'ended';
+        ch.updated = t;
+      }
     }
   }
 
@@ -167,10 +182,11 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         const discoverable = enabled
           ? (typeof patch.discoverable === 'boolean' ? patch.discoverable : cur.discoverable)
           : false;
+        const notifications = typeof patch.notifications === 'boolean' ? patch.notifications : cur.notifications;
         const defaults = patch.defaults !== undefined
           ? cleanFriendScopes(patch.defaults, cur.defaults)
           : cur.defaults;
-        const next = { enabled, discoverable, defaults, updated: now() };
+        const next = { enabled, discoverable, notifications, defaults, updated: now() };
         d.prefs[uid] = next;
         let ended = 0;
         if (!enabled) {
@@ -180,6 +196,13 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
               ended++;
             }
           }
+          for (const ch of d.challenges) {
+            if ((ch.fromId === uid || ch.toId === uid) && (ch.status === 'pending' || ch.status === 'active')) {
+              ch.status = 'ended';
+              ch.updated = now();
+            }
+          }
+          d.kudos = d.kudos.filter(k => k.fromId !== uid && k.toId !== uid);
           revokeUserCodes(d, uid);
         }
         return { ...next, ended };
@@ -368,6 +391,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         const f = d.friendships.find(x => x.id === friendshipId && involves(x, uid) && x.status !== 'ended');
         if (!f) throw new FriendError(404, 'no-friendship', 'no such friend');
         endFriendship(d, f, 'removed');
+        endPairExtras(d, f.a, f.b);
         return f;
       });
     },
@@ -386,6 +410,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         if (!d.blocks.some(b => b.by === by && b.target === target)) {
           d.blocks.push({ by, target, at: now() });
         }
+        endPairExtras(d, by, target);
         return { by, target, endedId: ended?.id || null };
       });
     },
@@ -446,6 +471,111 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
       return { active, incoming, outgoing, blocks: data.blocks.filter(b => b.by === uid) };
     },
 
+    /** Toggle or switch a kudos reaction on a friend's workout. */
+    toggleKudos({ fromId, toId, workoutId, kind }) {
+      return mutate(d => {
+        if (!KUDOS_KINDS.has(kind)) throw new FriendError(400, 'bad-kind', 'unknown reaction');
+        const wid = String(workoutId || '').slice(0, 128);
+        if (!wid) throw new FriendError(400, 'missing', 'missing workout id');
+        const cutoff = now() - 365 * DAY;
+        d.kudos = d.kudos.filter(k => (k.at || 0) >= cutoff);
+        const idx = d.kudos.findIndex(k => k.fromId === fromId && k.toId === toId && k.workoutId === wid);
+        if (idx >= 0) {
+          if (d.kudos[idx].kind === kind) {
+            d.kudos.splice(idx, 1);
+            return { active: false };
+          }
+          d.kudos[idx].kind = kind;
+          d.kudos[idx].at = now();
+          return { active: true, row: d.kudos[idx] };
+        }
+        const row = { id: id('kd_'), fromId, toId, workoutId: wid, kind, at: now() };
+        d.kudos.push(row);
+        return { active: true, row };
+      });
+    },
+
+    kudosForOwner(ownerId, viewerId, workoutIds = null) {
+      const want = workoutIds ? new Set(workoutIds.map(String)) : null;
+      const out = {};
+      for (const k of data.kudos) {
+        if (k.toId !== ownerId) continue;
+        if (want && !want.has(k.workoutId)) continue;
+        if (!out[k.workoutId]) out[k.workoutId] = [];
+        out[k.workoutId].push({ id: k.id, fromId: k.fromId, kind: k.kind, mine: k.fromId === viewerId, at: k.at });
+      }
+      return out;
+    },
+
+    /** Create a 1:1 challenge between two active friends. */
+    createChallenge({ fromId, toId, metric, exId = null, title = '', startDate, endDate }) {
+      return mutate(d => {
+        if (!activeBetween(fromId, toId)) throw new FriendError(404, 'not-found', 'no such friend');
+        if (!CHALLENGE_METRICS.includes(metric)) throw new FriendError(400, 'bad-metric', 'invalid challenge metric');
+        const cleanExId = metric === 'e1rm' ? String(exId || '').trim().slice(0, 64) : null;
+        if (metric === 'e1rm' && !cleanExId) throw new FriendError(400, 'missing-ex', 'exercise required for e1rm challenge');
+        if (!isISO(startDate) || !isISO(endDate) || startDate > endDate) {
+          throw new FriendError(400, 'bad-dates', 'invalid challenge dates');
+        }
+        const spanDays = Math.round((Date.parse(endDate + 'T12:00:00Z') - Date.parse(startDate + 'T12:00:00Z')) / DAY);
+        if (spanDays > 90) throw new FriendError(400, 'bad-dates', 'challenge cannot exceed 90 days');
+        const liveCount = d.challenges.filter(ch => (ch.fromId === fromId || ch.toId === fromId) && (ch.status === 'pending' || ch.status === 'active')).length;
+        if (liveCount >= 10) throw new FriendError(409, 'too-many-challenges', 'too many active challenges');
+        const t = now();
+        const row = {
+          id: id('ch_'),
+          fromId,
+          toId,
+          metric,
+          exId: cleanExId,
+          title: String(title || '').trim().slice(0, 80),
+          startDate,
+          endDate,
+          status: 'pending',
+          created: t,
+          updated: t,
+        };
+        d.challenges.push(row);
+        return row;
+      });
+    },
+
+    answerChallenge({ uid, id: chId, accept }) {
+      return mutate(d => {
+        const ch = d.challenges.find(c => c.id === chId && c.toId === uid && c.status === 'pending');
+        if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
+        if (accept && !activeBetween(ch.fromId, ch.toId)) {
+          ch.status = 'ended';
+          ch.updated = now();
+          throw new FriendError(404, 'not-found', 'no such friend');
+        }
+        ch.status = accept ? 'active' : 'declined';
+        ch.updated = now();
+        return ch;
+      });
+    },
+
+    cancelChallenge({ uid, id: chId }) {
+      return mutate(d => {
+        const ch = d.challenges.find(c => c.id === chId && (c.fromId === uid || c.toId === uid) && (c.status === 'pending' || c.status === 'active'));
+        if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
+        ch.status = 'ended';
+        ch.updated = now();
+        return ch;
+      });
+    },
+
+    challengesFor(uid) {
+      const cut = now() - 30 * DAY;
+      return data.challenges.filter(ch => {
+        if (ch.fromId !== uid && ch.toId !== uid) return false;
+        const peerId = ch.fromId === uid ? ch.toId : ch.fromId;
+        if (isBlocked(uid, peerId)) return false;
+        if (ch.status === 'pending' || ch.status === 'active') return !!activeBetween(uid, peerId);
+        return ch.status === 'ended' && (ch.updated || 0) >= cut;
+      });
+    },
+
     /** Remove every reference to a deleted user. Returns the IDs of former peers (for shareLog.anonymize). */
     removeUser(uid) {
       return mutate(d => {
@@ -458,6 +588,8 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         d.friendships = d.friendships.filter(f => !involves(f, uid));
         d.blocks = d.blocks.filter(b => b.by !== uid && b.target !== uid);
         d.consents = d.consents.filter(c => c.memberId !== uid);
+        d.kudos = d.kudos.filter(k => k.fromId !== uid && k.toId !== uid);
+        d.challenges = d.challenges.filter(ch => ch.fromId !== uid && ch.toId !== uid);
         return [...peers];
       });
     },
