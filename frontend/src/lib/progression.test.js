@@ -409,7 +409,15 @@ describe('a loaded lift logged at 0 kg', () => {
     expect(nextPrescription(zero, { id: BENCH, sets: 3, reps: 10, weight: 60, prog: 'double' })).toMatchObject({ kind: 'hold', weight: 60 })
   })
 
-  // Only a bar, a bell, a stack or a sled has a load nobody typed in. An ab wheel, a stability
+  for (const [id, name] of Object.entries({ 2976: 'landmine squat', 10189: 'weight plate lunge', 10384: 'sandbag squat' })) {
+    it(`holds on a ${name} too`, () => {
+      const p = nextPrescription(hist(id, [[0, 10, 10, 10]], { sets: 3, reps: 10 }), { id, sets: 3, reps: 10, weight: 0, prog: 'linear' })
+      expect(p.kind).toBe('hold')
+      expect(p.why[0]).toMatch(/No weight logged/)
+    })
+  }
+
+  // Only a bar, a bell, a stack, a sled, a plate or a sandbag has a load nobody typed in. An ab wheel, a stability
   // ball, a bosu or the straps of an assisted knee raise are logged at 0 because there is no
   // load to enter, and they climb reps the way a push-up does — they always have.
   const noLoad = { '0857': 'wheel rollerout', '0271': 'crunch on a stability ball', '0653': 'push-up on a bosu ball', '0011': 'assisted hanging knee raise' }
