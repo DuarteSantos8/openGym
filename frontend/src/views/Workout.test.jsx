@@ -3508,7 +3508,7 @@ describe('set-row column header', () => {
     await mount([exercise('plain-bench', [false, false, false], {
       sets: [{ w: 30, r: 5, done: false, warmup: true }, { w: 60, r: 5, done: false, rir: 2 }, { w: 60, r: 5, done: false }, { w: 60, r: 5, done: false }],
     })], 0, { effort: 'rir' })
-    const card = container.querySelector('.setrow').closest('.card')
+    const card = container.querySelector('.setrow').closest('.sets')
     const names = namesIn(card)
     expect(repeated(names)).toEqual([])
     expect(names).toEqual(expect.arrayContaining([

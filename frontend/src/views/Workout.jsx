@@ -90,7 +90,7 @@ import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-tre
 import { formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
-import { RecordMark, RecordHintLine } from '../components/SetRecord.jsx'
+import { RecordMark, RecordCup, RecordHintLine, recordKindsText } from '../components/SetRecord.jsx'
 import { setNoteOf } from '../lib/set-notes.js'
 import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
 import { isOn } from '../lib/modules.js'
@@ -358,7 +358,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const trends = setTrendOn(S) ? setTrendsFor(entry, last, { formula: formulaOf(S), unit: S.unit, bands: bandsOf(S) }) : null
   const trendMark = i => {
     const tr = trends?.[i]
-    return tr ? <span className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true">{trendGlyph(tr)}</span> : null
+    return tr ? <span className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true"><Icon name="history" />{trendGlyph(tr)}</span> : null
   }
   const trendSay = (i, label) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
   const standingNote = exNoteFor(S, entry.id)
@@ -388,8 +388,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const side = isSideSet(row) ? (!row.sides.L.done ? row.sides.L : row.sides.R) : row
     return recordHint({ w: side.w, r: side.r }, recBase, formulaOf(S))
   })() : null
+  const isRec = i => recs?.[i]?.length > 0
   const recordLine = i => <>
-    {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
+    {isRec(i) && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
     {hint && hintAt === i && <RecordHintLine hint={hint} assisted={recBase.assisted} />}
   </>
   const bestKept = (H.exWeights[entry.id] || {}).w || 0
@@ -678,8 +679,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       ] },
     ],
   })
-  // The set number is the set's own menu: drop / burst / remove — three things that used to
-  // sit as chips and an X on every single row.
+  // The dots at the end of a row are the set's own menu: drop / burst / remove — three things that
+  // used to sit as chips and an X on every single row.
   // A timed per-side exercise plans in L/R pairs (buildWorkSets, addSet below), so the two
   // halves of a pair read as one set number — "Set 1 — Left" then "Set 1 — Right" — rather than
   // counting every row and making the second half look like an extra set.
@@ -755,7 +756,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const tagItem = { icon: 'palette', label: t('Colour tag'), sub: tagHere ? `${tagHere.shape} ${setTagName(tagHere.id)}` : t('Your own code for this set'), onClick: () => tagSheet(spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) }
     menuSheet({
       title: warm ? t('Warm-up') : sideTag ? t('Set {0} ({1})', setNumOf(s, i), sideTag) : t('Set {0}', setNumOf(s, i)),
-      subtitle: setLabel(entry.id, s, entry.target, speedUnit),
+      subtitle: setLabel(entry.id, s, entry.target, speedUnit) + (isRec(i) ? ' · ' + t('Record: {0}', recordKindsText(recs[i], recBase.assisted)) : ''),
       // What you do to a set mid-workout comes first (failure, a drop or a burst on top, a copy);
       // the phase and the set's own rest are rarer and fold under More (v1.4.4). Remove stays last.
       sections: [
@@ -899,7 +900,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {sideCell(s, sd, i, side, col1, 'w')}
       {col2 && sideCell(s, sd, i, side, col2, 'r')}
       {col3 && sideEffortCell(s, sd, i, side, col3)}
-      <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />
+      <Check checked={sd.done} className={sd.done && isRec(i) ? 'rec' : ''} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)}>{sd.done && isRec(i) && <RecordCup />}</Check>
     </div>
   }
   // A side's own drop-set/rest-pause sub-rows (issue #60): the intensifier is logged per limb, so
@@ -939,15 +940,21 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   )
   // A plain set row (anything but a reps L/R stack). Its own function since a timed per-side
   // hold draws two of them, L then R, inside one swipe so the pair slides as the one set it is.
-  // A set taken to failure wears a small "F" on its number, the button every row's menu opens
+  // A set taken to failure wears a small "F" on its dots, the button every row's menu opens
   // from. The button's own label speaks for it, so a screen reader hears it with the set number.
   const failMark = s => isFailureSet(s) ? <span className="failmark" aria-hidden="true">{t('F')}</span> : null
   // The set's colour tag: its shape in its colour, beside the number; said with the number.
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
+  // The row up next is highlighted, in the one exercise you are on. A card that is not current yet
+  // is the one sliding in (SwipeCards): it opens on its first exercise, and shows that already.
+  const unitHere = unitOf(supersetUnits(S.active.entries), entryIdx)
+  const onNow = unitHere.includes(S.active.cur) ? S.active.cur
+    : ['list', 'compact'].includes(S.active.workoutView || S.workoutView) ? -1 : unitHere[0]
+  const nextAt = !editing && onNow === entryIdx ? entry.sets.findIndex(x => !x.done) : -1
+  const rowState = (s, i) => (s.done ? ' done' : '') + (isWarmupRow(s) ? ' wu' : '') + (i === nextAt ? ' next' : '')
   const plainRow = (s, i) => (
-    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
-      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + rowState(s, i) + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
@@ -959,7 +966,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
       {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
-      <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
+      <Check checked={s.done} className={isRec(i) ? 'rec' : ''} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)}>{isRec(i) && <RecordCup />}</Check>
+      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}><Icon name="more" />{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
     </div>
   )
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
@@ -1055,13 +1063,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
     {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
     </>}
-    <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
+    <div className="sets">
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
-          columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
-      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
+          columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell,
+          and in every row the set's menu after the tick */}
+      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}>{perSide && <span className="sd-sp" />}<span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /><span className="n-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -1085,17 +1094,17 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))
           })()}</div>}
           {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (
-            // Unilateral set: the number sits beside a two-row L/R stack, each side logged and
-            // ticked on its own (issue #60). Warm-ups split the same way as the work sets they
+            // Unilateral set: one menu beside a two-row L/R stack, each side logged and ticked
+            // on its own (issue #60). Warm-ups split the same way as the work sets they
             // ramp toward, so a warm-up side set shows L/R too (#388).
-            <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>
-              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+            <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + rowState(s, i)}>
               <div className="side-rows">
                 {sideRow(s, i, 'L', col1, col2, col3)}
                 {sideExtras(s, i, 'L')}
                 {sideRow(s, i, 'R', col1, col2, col3)}
                 {sideExtras(s, i, 'R')}
               </div>
+              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}><Icon name="more" />{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
             </div>
           ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}
           {/* Cardio's "how hard it felt", on the row instead of only in the set menu (Q5). Its own
@@ -1157,7 +1166,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
         <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
         <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
-      </div> : <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>}
+      </div> : <div className="row" style={{ flexWrap: 'wrap', columnGap: 14 }}>
+        <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
+        {/* On show until the first work set is ticked: after that a warm-up is behind you, and the ⋯ menu still has it. */}
+        {mode === 'reps' && !editing && !entry.sets.some(x => x.done && !isWarmupRow(x)) && <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>}
+      </div>}
     </div>
   </>
 }

@@ -367,7 +367,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, onEnd, c
 
 /* ============================ checkbox ============================ */
 
-export function Check({ checked, onChange, className = '', size, label, tour }) {
+export function Check({ checked, onChange, className = '', size, label, tour, children }) {
   return (
     <button
       data-tour={tour}
@@ -379,6 +379,7 @@ export function Check({ checked, onChange, className = '', size, label, tour }) 
       onClick={() => onChange(!checked)}
     >
       <Icon name="check" />
+      {children}
     </button>
   )
 }

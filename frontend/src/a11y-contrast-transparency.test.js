@@ -131,11 +131,19 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
     expect(ratio(ink, pill)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('a ticked set keeps its text at 4.5:1 once faded', () => {
-    const k = +rule(css, '.setrow.done>*:not(.n)').match(/opacity:\s*([\d.]+)/)[1]
-    for (const [theme, t] of [['dark', dark], ['light', light]]) {
-      const card = hex(token(t, '--surface')), label = hex(token(t, '--label'))
-      expect(ratio(mix(label, card, k), card), theme).toBeGreaterThanOrEqual(4.5)
+  it('a ticked set reads at 4.5:1 in its own colours, on every ground a row stands on', () => {
+    const done = rule(css, '.setrow.done .stp:not(.effcell-stp) .num,.subrow.done .stp .num')
+    const k = +done.match(/var\(--acc-ink\) (\d+)%/)[1] / 100
+    const wk = +rule(css, '.setrow.wu.done .stp:not(.effcell-stp) .num').match(/var\(--orange-ink\) (\d+)%/)[1] / 100
+    const tint = +rule(css, '.setrow.wu,.setrow-side.wu').match(/var\(--orange\) (\d+)%/)[1] / 100
+    // the green and the warm-up orange as ink, per theme (index.css --acc-ink, --orange-ink)
+    for (const [theme, t, acc, orange] of [['dark', dark, '#30d158', '#ff9f0a'], ['light', light, '#1a7f37', '#a85200']]) {
+      for (const ground of ['--bg', '--surface', '--surface-2']) {
+        const bg = hex(token(t, ground))
+        expect(ratio(mix(hex(acc), hex(token(t, '--label')), k), bg), theme + ground).toBeGreaterThanOrEqual(4.5)
+        const warm = mix(hex('#ff9f0a'), bg, tint)
+        expect(ratio(mix(hex(orange), hex(token(t, '--label')), wk), warm), theme + ground + ' warm-up').toBeGreaterThanOrEqual(4.5)
+      }
     }
   })
 

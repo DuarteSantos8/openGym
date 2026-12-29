@@ -158,10 +158,11 @@ describe('1.4.5 features pass', () => {
       if (!/settrend|recap-v/.test(sel)) expect(decls, sel).not.toMatch(/font-size:\d+px/)
     }
   })
-  it('a ticked set fades its parts, not the number that carries the arrow', () => {
+  it('a ticked set keeps its full strength: its numbers take the accent, nothing fades', () => {
     expect(rule('.setrow.done')).toBe('')
-    expect(rule('.setrow.done>*:not(.n)')).toMatch(/opacity:\.6\b/)
-    expect(rule('.setrow.done .n')).toMatch(/background:var\(--acc\);color:var\(--on-acc\)/)
+    expect(css).not.toMatch(/\.setrow\.done[^{]*\{[^}]*opacity/)
+    expect(rule('.setrow.done .stp:not(.effcell-stp) .num,.subrow.done .stp .num')).toMatch(/^color:color-mix/)
+    expect(rule('.setrow.done .chk')).toMatch(/background:var\(--acc-soft\);color:var\(--acc-ink\)/)
   })
 })
 
