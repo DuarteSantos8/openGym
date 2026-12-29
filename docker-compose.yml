@@ -93,6 +93,8 @@ services:
         condition: service_started
     environment:
       - MCP_PORT=${MCP_PORT:-3100}
+      # Your time zone (Europe/Zurich): "today" and the times an assistant logs are read in it.
+      - TZ=${TZ:-UTC}
       - OPENGYM_API_URL=http://${BACKEND:-api}:${PORT:-3000}
       # The app's address, so a browser page from anywhere else is turned away (DNS rebinding).
       - ORIGIN=${ORIGIN:-}
