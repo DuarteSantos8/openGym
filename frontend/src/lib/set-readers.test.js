@@ -37,7 +37,8 @@ const log = n => { let t = T0; return Array.from({ length: n }, (_, i) => {
 function bestOfRows(e) {
   const reps = metricRowsForEntry(e, 'reps')
   const rows = reps.length ? reps : e.sets.filter(s => phaseForSet(s) === 'work' && hasCompletedWork(s) && !isWarmupRow(s))
-  const loads = rows.flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x.done === true) : [s])).map(s => Number(s.w))
+  const loads = rows.flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x.done === true) : [s]))
+    .filter(s => !(reps.length && s.r != null && Number(s.r) === 0)).map(s => Number(s.w))   // 0 reps: nothing lifted
     .filter(w => Number.isFinite(w) && (!isAssisted({ id: e.id }) || w > 0))
   return loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : null
 }
