@@ -1,18 +1,18 @@
 {
   "id": "5784",
-  "name": "lever reverse vertical hack squat",
+  "name": "lever reverse v-squat",
   "bodyPart": "upper legs",
   "equipment": "leverage machine",
-  "machineKind": "hack-squat",
+  "machineKind": "squat-machine",
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
     "hamstrings"
   ],
   "category": "strength",
-  "description": "A machine squat facing the pad with a vertical lever path. Hits the thighs and glutes with back-friendly support.",
+  "description": "A machine squat facing the pad, with the weight on your shoulders and the lever moving in an arc. Hits the thighs and glutes with back-friendly support.",
   "instructions": [
-    "Set the machine and stand with your chest against the pad, feet on the platform.",
+    "Set the machine and stand facing the pad, shoulders under the shoulder pads and feet on the platform.",
     "Grip the handles and brace your core.",
     "Bend your knees and lower until your thighs are about parallel.",
     "Press through your whole foot to stand.",
