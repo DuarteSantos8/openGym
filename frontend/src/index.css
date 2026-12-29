@@ -2263,7 +2263,23 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* The plan and the last time are what you read between sets, so they sit in the secondary grey, not
    the tertiary one (2.5:1, which the gym's light washed out). .dim stays on them for the markup. */
 .planline.dim,.refline.dim{color:var(--label-2)}
-.planline{min-width:0;overflow-wrap:anywhere}   /* one item in the tag row: wraps inside itself, never clips */
+.planline{min-width:0;overflow-wrap:anywhere}   /* wraps inside its pill, never clips */
+/* the plan on one line, and behind it last time, the progression and the tags (Workout.jsx) */
+.planpill{margin-bottom:10px;border-radius:var(--r);background:rgba(120,120,128,.16)}
+:root[data-theme="light"] .planpill{background:rgba(120,120,128,.1)}
+.planpill summary{display:flex;align-items:center;gap:4px 10px;min-height:40px;padding:6px 12px;cursor:pointer;list-style:none;font-size:var(--fs-footnote);font-variant-numeric:tabular-nums}
+.planpill summary::-webkit-details-marker{display:none}
+.planpill summary>span{display:flex;align-items:center;gap:3px;min-width:0;font-size:inherit}
+.planpill summary>span.dim{color:var(--label)}
+.planpill summary .icn{flex:none;font-size:var(--fs-subhead);color:var(--label-2)}
+.planpill summary .why{color:var(--acc-ink)}
+.planpill summary .why.warn{color:var(--gold-ink)}
+.planpill summary .chev{margin-inline-start:auto;transition:transform var(--fast)}
+.planpill[open] .chev{transform:rotate(180deg)}
+.planpill>:not(summary){margin-inline:12px;width:auto}
+.planpill[open]{padding-bottom:10px}
+.extags{gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.extags:empty{display:none}
 .refline svg{flex:none;margin-top:2px;font-size:var(--fs-caption)}
 /* an exercise kept out of progression for this session, with its undo */
 .noprog{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:var(--fs-footnote);line-height:1.38;color:var(--orange)}

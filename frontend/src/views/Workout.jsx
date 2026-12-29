@@ -456,6 +456,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <span>{ref ? <>{refLabel} (<time dateTime={ref.d} title={fmtDate(ref.d, true, true)}>{refAgo}</time>): {refSets.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi dir={isoDir(l)}>{l}</bdi></Fragment>)}</> : refText}</span>
     <Icon name="history" />
   </button> : null
+  // What the plan pill says beside its sets and reps: one load for every set (a back-off, a pyramid
+  // and a training max have several), and the rest. A superset rests after the round, not here.
+  const planLoad = planned && mode === 'reps' && entry.target?.weight > 0 && !entry.sessionTarget && !isPyramid(entry.target) && !entry.target.backoffStep && !entry.target.rowWeights && !(entry.target.tm > 0)
+    && (plan?.weight != null || S.startFrom !== 'last') ? fmtWeight(entry.target.weight, S.unit) : null
+  const planRest = !cardio && !entry.sg ? restSecFor([entry], [0], S.restSec) : 0
   // Zero added weight must stay editable: a bodyweight set can become weighted
   // later, or return to zero without losing its load control (issue #460).
   const cfg = { ...(entry.target || {}), id: entry.id }
@@ -1030,18 +1035,39 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Icon name="chartLineSlash" /><span>{t('Not counted for progression')}</span>
       {onNoProg && <button type="button" className="chip" onClick={() => onNoProg(false)}>{t('Undo')}</button>}
     </div>}
-    {/* compact view keeps the plan line: it is what the rows are measured against */}
-    {dense && planLine && <div style={{ marginBottom: 4 }}>{planLine}</div>}
     {wc.pairButtons && !compact && !dense && (onPairPrev || onPairNext) && <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
       {onPairPrev && <Button size="xs" variant="tinted" icon="link" title={t('Make superset with previous')} aria-label={several ? inEx(t('Make superset with previous')) : undefined} onClick={onPairPrev}>{t('Make superset with previous')}</Button>}
       {onPairNext && <Button size="xs" variant="tinted" icon="link" title={t('Make superset with next')} aria-label={several ? inEx(t('Make superset with next')) : undefined} onClick={onPairNext}>{t('Make superset with next')}</Button>}
     </div>}
-    {/* compact view drops everything from here to the sets card — it is all still on the ⋯ menu
-        (note, details, history, bar weight, progression) or is display-only (tags, "last time"). */}
+    {/* The plan on one line, in every view: it is what the rows are measured against. Opened, it says
+        what they were last time, why the numbers are what they are, and what the exercise trains.
+        A new rung on a skill ladder asks for an answer, so that one starts open. */}
+    <details className="planpill" open={(plan?.kind === 'ladder' && !!plan.next) || undefined}>
+    <summary>
+      {planLine || <span className="small">{ref ? `${refLabel} (${refAgo})` : capFirst(t(cardio ? 'Cardio' : MUSCLE_NAME[ex.tg] || ex.tg || ex.bp || 'Exercise'))}</span>}
+      {planLoad && <span>{planLoad}</span>}
+      {planRest > 0 && <span><Icon name="timer" />{fmtRest(planRest)}</span>}
+      {guidance && <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : 'lightbulb'} className={'why' + (plan.kind === 'deload' ? ' warn' : '')} />}
+      <Icon name="chevronDown" className="chev" />
+    </summary>
+    <div className="row extags">
+      {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp))}</span>}
+      {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
+      {best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
+    </div>
+    {refLine}
+    {guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
+      aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>
+      <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : plan.kind === 'programme' ? 'calendar' : 'lightbulb'} />
+      <span>{!guidance.named && <><strong>{t(guidance.policyLabel)}</strong> · </>}{t(...guidance.why)}{guidance.prog?.rpe != null && <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>}</span>
+    </button>}
+    {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
+    {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
+    </details>
+    {/* compact view drops everything from here to the sets — it is all still on the ⋯ menu
+        (note, details, history, bar weight, progression) or is display-only (tags). */}
     {!dense && <>
-    <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
-      {/* The plan is the quiet first item of the tag row, so plan and pills share one wrapping line. */}
-      {planLine}
+    <div className="row extags">
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}
       {/* A unilateral exercise is logged per side directly (the L/R rows below for reps, a
           "Left"/"Right" tag on each doubled row for a timed hold), so the old "{n} per side"
@@ -1051,9 +1077,6 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {/* Tempo (#572): the next set's, which is the exercise's unless that set has its own. */}
       {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
       {holdNow > 0 && <RepHoldTag hold={holdNow} onClick={openHoldGuide} />}
-      {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp))}</span>}
-      {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
-      {best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
       {splitTag && <span className="tag nocap"><Icon name="mapPin" />{splitTag}</span>}
     </div>
     {/* Three notes can apply to one exercise and they are not interchangeable, so each keeps its
@@ -1071,14 +1094,6 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
       <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
-    {refLine}
-    {guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
-      aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>
-      <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : plan.kind === 'programme' ? 'calendar' : 'lightbulb'} />
-      <span>{!guidance.named && <><strong>{t(guidance.policyLabel)}</strong> · </>}{t(...guidance.why)}{guidance.prog?.rpe != null && <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>}</span>
-    </button>}
-    {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
-    {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
     </>}
     <div className="sets">
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their

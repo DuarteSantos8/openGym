@@ -2455,17 +2455,19 @@ describe('workout compact view', () => {
     expect(units()[0].textContent).toContain('Current')
   })
 
-  it('strips the progression line, tags and last-time recap that list mode shows', async () => {
+  it('keeps the progression line, tags and last-time recap folded in the plan pill, and drops the notes', async () => {
     const state = {
       workoutView: 'compact',
       exWeights: { 'plain-bench': { w: 80 } },
       workouts: [{ d: '2026-08-27', entries: [{ id: 'plain-bench', target: { reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: true }] }] }],
     }
-    await mount([withExtras([false])], 0, state)
+    await mount([{ ...withExtras([false]), note: 'Seat 4' }], 0, state)
 
-    expect(container.querySelector('.progline')).toBeNull()
-    expect(container.textContent).not.toContain('Best:')
-    expect(container.textContent).not.toContain('Last time')
+    const pill = container.querySelector('.planpill')
+    expect(pill.hasAttribute('open')).toBe(false)
+    expect(container.querySelector('.progline').closest('.planpill')).toBe(pill)
+    expect(container.querySelector('.refline').closest('.planpill')).toBe(pill)
+    expect(container.querySelector('.exnote')).toBeNull()
     // The sets card and the ⋯ menu button survive — nothing is truly unreachable.
     expect(container.querySelector('.setrow')).toBeTruthy()
     expect(container.querySelector('button[aria-label^="More"]')).toBeTruthy()
@@ -2512,11 +2514,13 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 2 × 10')
   })
 
-  it('leads the same row as the muscle and equipment pills', async () => {
+  it('leads the pill, with the load and the rest; the muscle and equipment are behind it', async () => {
     await mount([{ ...planned(), id: '0025' }])   // a real exercise, so it has muscle and equipment pills
-    const row = container.querySelector('.planline').parentElement
+    const row = container.querySelector('.planpill summary')
     expect(row.firstElementChild).toBe(container.querySelector('.planline'))
-    expect(row.querySelectorAll('.tag').length).toBeGreaterThan(0)
+    expect(row.textContent).toContain('62.5 kg')
+    expect(row.querySelector('.tag')).toBeNull()
+    expect(row.parentElement.querySelectorAll('.tag').length).toBeGreaterThan(0)
   })
 
   it('says when progression moved the sets or reps', async () => {
