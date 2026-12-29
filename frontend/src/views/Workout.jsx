@@ -3124,30 +3124,16 @@ function ActiveWorkout() {
 
     {listMode && <NextSetJump next={nextOpenSet(A.entries, cur)} rowOf={n => setRefs.current.get(A.entries[n.idx])?.get(n.i) || listRef.current?.querySelectorAll(`[data-exidx="${n.idx}"] :is(.setrow-side,.setrow:not(.side))`)[n.i]} />}
     <div style={{ height: 12 }} />
-    {!listMode && <div className="row">
-      <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>
-    </div>}
-    {!listMode && <div style={{ height: 10 }} />}
     {wc.exerciseButtons && listMode && A.entries.length > 0 && <div className="muted small" style={{ marginBottom: 6 }}>{t('Move, swap and remove below act on the exercise marked {0}.', t('Current'))}</div>}
-    {/* The end of the workout (redesign 1.4.5, P3): adding an exercise and the session's note are
-        one inset list of two rows, not two centred text buttons 40px apart, so the finish button
-        under them is the one thing that stands out. Wrapping up is when you know how the session
-        went, so the note sits here with the finish rather than in the header. */}
-    <div className="sect-b wk-end">
-      <button type="button" className="lrow tap wk-end-row acc" onClick={addExercise}>
-        <Icon name="plusCircle" className="wk-end-i" />
-        <span className="lrow-m"><span className="lrow-t">{t('Add exercise')}</span></span>
-      </button>
-      <button type="button" className={'lrow tap wk-end-row' + (A.note ? ' has-note' : '')} onClick={sessionNoteSheet}>
-        <Icon name="note" className="wk-end-i" />
-        <span className="lrow-m">
-          <span className="lrow-t">{A.note ? t('Edit session note') : t('Add session note')}</span>
-          {A.note && <span className="lrow-s wk-end-note">{A.note}</span>}
-        </span>
-        <Icon name="chevronRight" className="lrow-c" />
-      </button>
+    {/* The end of the workout, one row: the exercises either side where one is on screen at a time,
+        the session's note and a new exercise. The finish button under them stands on its own. */}
+    <div className="wk-end">
+      {!listMode && <Button icon="chevronLeft" className="ico" aria-label={t('Prev')} title={t('Prev')} disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)} />}
+      {!listMode && <Button trailingIcon="chevronRight" className="grow" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>}
+      <Button icon="note" className={A.note ? 'has-note' : ''} aria-label={A.note ? t('Edit session note') : t('Add session note')} onClick={sessionNoteSheet}>{t('Note')}</Button>
+      <Button icon="plus" className={listMode ? 'grow' : 'ico'} aria-label={t('Add exercise')} title={t('Add exercise')} onClick={addExercise}>{listMode && t('Add exercise')}</Button>
     </div>
+    {A.note && <button type="button" className="wk-end-note" aria-label={t('Edit session note') + ': ' + A.note} onClick={sessionNoteSheet}>{A.note}</button>}
     {wc.exerciseButtons && A.entries.length > 0 && <>
       <div style={{ height: 6 }} />
       <div className="row">

@@ -329,14 +329,14 @@ body.resting #app{padding-bottom:calc(166px + var(--sab))}
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #app{padding-bottom:calc(124px + var(--sab))}
 .workout-end-spacer{height:0}
-/* The end of a workout (Workout.jsx, P3): Add exercise and the session note as one inset list. */
-.wk-end{margin-top:2px}
-.wk-end-row{min-height:46px}
-.wk-end-i{flex:none;font-size:var(--fs-title3);color:var(--label-2)}
-.wk-end-row.acc,.wk-end-row.acc .wk-end-i{color:var(--acc-ink)}
-.wk-end-row.has-note .wk-end-i{color:var(--gold-ink)}
-.wk-end-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.wk-end .lrow+.lrow::before{inset-inline-start:46px}
+/* The end of a workout (Workout.jsx): one row of buttons, and the session's note under it. */
+.wk-end{display:flex;flex-wrap:wrap;gap:8px}
+.wk-end .btn.btn{width:auto;min-width:0;min-height:44px;padding:0 14px;background:var(--surface);color:var(--label);font-size:var(--fs-subhead);font-weight:600}
+.wk-end .btn.grow{flex:1 1 auto}
+.wk-end .btn.btn.ico{flex:none;width:48px;padding:0}
+.wk-end .has-note .icn{color:var(--gold-ink)}
+@media (max-width:359px){.wk-end .btn.btn{padding:0 8px;gap:4px}.wk-end .btn.btn.ico{width:40px;padding:0}}
+.wk-end-note{width:100%;margin-top:8px;padding:0 4px;text-align:start;font-size:var(--fs-footnote);color:var(--label-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @keyframes viewfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app > .page.vfade{animation:viewfade var(--med) var(--ease)}
 /* Drilling into a settings page and back (App.jsx pageMotion): the iPhone's own push and pop.
