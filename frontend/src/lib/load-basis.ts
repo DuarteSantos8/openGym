@@ -11,13 +11,13 @@
 // them and trains the slot at its `weight` and `inc`. Pyramids, holds, carries, cardio and the
 // training-max rules plan their weights their own way, and do not read them.
 import { best1RM, formulaOf, weightedEstimate, FORMULAS, REP_CAP } from './onerm.ts'
-import { loadAt, tmIn } from './training-max.ts'
+import { isTmPolicy, loadAt, tmIn } from './training-max.ts'
 import { dbLoadFor, historyAs, ownedFloor } from './dumbbells.ts'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
-import { modeOf } from './history/modes.ts'
+import { isBw, modeOf } from './history/modes.ts'
 import { isAssisted } from './exercises.ts'
-import type { State } from '../types/model.ts'
+import type { State, Workout } from '../types/model.ts'
 import type { ExerciseCfg, LoadRef, Loads, LoadShare, Why } from '../types/training.ts'
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? v as Record<string, unknown> : {})
@@ -62,6 +62,18 @@ export function loadBasis(S: State, cfg: ExerciseCfg): LoadBasis | null {
 function refOf(S: State, best: { est: number; w: number; r: number; d: string }): LoadRef {
   const same = repsOf(best.r) && Math.abs(best.w * perKilo(S, best.r) - best.est) < 0.06
   return { w: same ? best.w : best.est, reps: same ? best.r : 1, u: S.unit || 'kg', d: best.d }
+}
+
+/**
+ * The best set logged since the slot's reference that says more than it: what the workout offers to
+ * update it to. Only sets of later days count, so a record from before it is never offered (#1630).
+ */
+export function betterRef(S: State, cfg: ExerciseCfg): LoadRef | null {
+  const basis = usesRm(cfg) ? loadBasis(S, cfg) : null
+  if (!basis?.ref.d) return null
+  const V = historyAs(gymSplitView(S, cfg.id!), cfg.id!, dbLoadFor(S, cfg))
+  const best = best1RM({ ...V, workouts: (V.workouts || []).filter((w: Workout) => String(w.d) > String(basis.ref.d)) }, cfg.id!)
+  return best && best.est > basis.oneRm + 0.05 ? refOf(S, best) : null
 }
 
 /** The slot's `rm`-rep max (1RM unless it says otherwise), or null without a reference. */
@@ -140,4 +152,23 @@ export function cleanLoads(cfg: ExerciseCfg, unit: 'kg' | 'lb'): Loads {
   const refW = tmIn(ref.w, ref.u, unit), reps = repsOf(ref.reps)
   if (rm && refW && reps) out.loadRef = { w: refW, reps, u: unit, d: /^\d{4}-\d\d-\d\d$/.test(String(ref.d)) ? String(ref.d) : '' }
   return out
+}
+
+/**
+ * Which percentage loads a slot can use under `policy`: what the exercise sheet offers. The
+ * training-max rules have their own percentages, a rule that never adds weight has no use for a
+ * target or a step, and undulating days take their weights from the estimated max.
+ */
+export function loadsOffered(cfg: ExerciseCfg, policy: string): { start: boolean; goal: boolean; step: boolean } {
+  const loaded = modeOf(cfg) === 'reps' && !isPyramid(cfg) && !isTmPolicy(policy) && (!isBw(cfg) || cfg.weight! > 0 || !!cfg.loadStart)
+  const adds = loaded && policy !== 'off' && policy !== 'ladder'
+  return { start: loaded && !isAssisted(cfg), goal: adds, step: adds && policy !== 'undulating' }
+}
+
+/** The percentage loads the exercise sheet writes: the offered ones, the typed set only when a share is taken of it. */
+export function loadsToSave(cfg: ExerciseCfg, policy: string, unit: 'kg' | 'lb'): Loads {
+  const { loadGoal, loadStart, loadStep, loadRef } = cleanLoads(cfg, unit)
+  const on = loadsOffered(cfg, policy)
+  const out: Loads = { ...(on.goal && loadGoal ? { loadGoal } : {}), ...(on.start && loadStart ? { loadStart } : {}), ...(on.step && loadStep ? { loadStep } : {}) }
+  return loadRef && usesRm(out as ExerciseCfg) ? { ...out, loadRef } : out
 }

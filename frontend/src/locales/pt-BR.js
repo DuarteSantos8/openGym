@@ -4576,6 +4576,19 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   "You reached your target of {0} {1}, so the weight stays.": "Você chegou à sua meta de {0} {1}, então o peso fica.",
   "{0}% of your {1}RM: {2} {3}.": "{0}% do seu {1}RM: {2} {3}.",
+  "Initial load": "Carga inicial",
+  "Target load": "Carga alvo",
+  "Raise by": "Aumentar",
+  "Percentages are of": "Porcentagens sobre",
+  "From your log": "Do seu registro",
+  "A set you type in": "Uma série que você digita",
+  "% of {0}RM": "% de {0}RM",
+  "% of the current load": "% da carga atual",
+  "% of the target load": "% da carga alvo",
+  "Opens your first session, and every session when progression is off.": "Abre seu primeiro treino, e todos quando a progressão está desligada.",
+  "The weight goes up to the target and stays there.": "O peso sobe até o alvo e fica aí.",
+  "Based on {0}": "Com base em {0}",
+  "Update to {0}": "Atualizar para {0}",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

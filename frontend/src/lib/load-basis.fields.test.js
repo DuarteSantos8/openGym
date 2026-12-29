@@ -8,7 +8,7 @@ import { applyChangeSet } from './coach.js'
 import { updateRoutine } from './routine-write.ts'
 import { routineOffers, updatedRoutineEx } from './routine-update.ts'
 import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'
-import { cleanLoads } from './load-basis.ts'
+import { betterRef, cleanLoads, loadsToSave } from './load-basis.ts'
 import { exLine } from './history.ts'
 import { loadsAtFor, tmAtFor } from './progression.ts'
 
@@ -159,5 +159,39 @@ describe('the routine line', () => {
   it('is in the unit the exercise is pinned to', () => {
     const S = state([slot({ loadStart: undefined, loadGoal: { w: 45.3592, u: 'kg' } })], { exUnit: { [BENCH]: { unit: 'lb', _ts: 1 } } })
     expect(planPrintHTML(S, 'me')).toContain('Target 100 lb')
+  })
+})
+
+describe('what the exercise sheet saves', () => {
+  const kept = (policy, more = {}) => Object.keys(loadsToSave(slot(more), policy, 'kg'))
+
+  it('is what the rule reads', () => {
+    for (const p of ['linear', 'greyskull', 'double', 'steady', 'triple', 'density']) expect(kept(p), p).toEqual(['loadGoal', 'loadStart', 'loadStep', 'loadRef'])
+    expect(kept('undulating')).toEqual(['loadGoal', 'loadStart', 'loadRef'])
+    expect(kept('off')).toEqual(['loadStart', 'loadRef'])
+    expect(kept('ladder')).toEqual(['loadStart', 'loadRef'])
+    expect(kept('wendler')).toEqual([])
+    expect(kept('linear', { bodyweight: true, weight: 0, loadStart: undefined })).toEqual([])
+  })
+
+  it('keeps the typed set only while something is a share of it', () => {
+    expect(kept('linear', { loadGoal: { w: 100, u: 'kg' }, loadStart: undefined })).toEqual(['loadGoal', 'loadStep'])
+    expect(kept('linear', { loadGoal: undefined, loadStart: undefined, loadStep: { pct: 2, of: 'rm', rm: 1 } })).toEqual(['loadStep', 'loadRef'])
+  })
+})
+
+describe('the offer to update the reference', () => {
+  const at = (d, w, r) => ({ id: d, d, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w, r, done: true }] }] })
+  const S = (...workouts) => ({ unit: 'kg', workouts })
+  const cfg = { id: '0025', mode: 'reps', sets: 3, reps: 5, weight: 60, loadStart: { pct: 80, rm: 1 }, loadRef: { w: 100, reps: 5, u: 'kg', d: '2026-08-01' } }
+
+  it('is the best set logged after it that beats it', () => {
+    expect(betterRef(S(at('2026-08-10', 105, 5), at('2026-08-20', 110, 5), at('2026-08-30', 90, 5)), cfg)).toEqual({ w: 110, reps: 5, u: 'kg', d: '2026-08-20' })
+  })
+  it('is not an older record, one of the same day, or a set that says the same (#1630)', () => {
+    for (const w of [at('2026-07-01', 140, 5), at('2026-08-01', 140, 5), at('2026-08-10', 100, 5)]) expect(betterRef(S(w), cfg)).toBeNull()
+  })
+  it('is not made where nothing is a share of a rep max', () => {
+    expect(betterRef(S(at('2026-08-10', 110, 5)), { ...cfg, loadStart: undefined })).toBeNull()
   })
 })
