@@ -1792,10 +1792,10 @@ describe('workout focus view', () => {
 
     expect(container.querySelector('[data-testid="focus-view"]')).toBeTruthy()
     expect(container.querySelectorAll('[data-testid="focus-set"]').length).toBe(1)
-    expect(container.textContent).toContain('2/3')
-    expect(container.textContent).toContain('3–5 Reps')
-    expect(container.textContent).toContain('@ 60 kg')
-    expect(container.textContent).toContain('Rest 120s')
+    expect(container.textContent).toContain('Set 2 of 3')
+    expect(container.textContent).toContain('× 3–5')
+    expect(container.textContent).toContain('· 60 kg')
+    expect(container.textContent).toContain('2:00')
     expect(buttonNamed('Previous set').disabled).toBe(false)
     expect(buttonNamed('Next set').disabled).toBe(false)
   })
@@ -1804,13 +1804,13 @@ describe('workout focus view', () => {
     await mount([exercise('plain-bench', [false, false, false])], 0, { active: { workoutView: 'focus' } })
 
     await click(buttonNamed('Next set'))
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
     await click(container.querySelector('button[aria-label="Set 3"]'))
-    expect(container.textContent).toContain('3/3')
+    expect(container.textContent).toContain('Set 3 of 3')
     await click(buttonNamed('Previous set'))
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
     await click(buttonNamed('Skip set'))
-    expect(container.textContent).toContain('3/3')
+    expect(container.textContent).toContain('Set 3 of 3')
     expect(mocks.S.active.entries[0].sets.every(set => !set.done)).toBe(true)
   })
 
@@ -2089,7 +2089,7 @@ describe('workout focus view', () => {
     await click(buttonNamed('Complete set'))
     expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
 
     await click(buttonNamed('Complete set'))
     expect(mocks.S.active.entries[0].sets[1].done).toBe(true)
@@ -2154,7 +2154,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(container.textContent).toContain('Round 2')
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
   })
 
   it('clears a manually selected set when an uneven superset auto-selects the same entry', async () => {
@@ -2169,7 +2169,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(container.textContent).toContain('Round 2')
-    expect(container.textContent).toContain('2/2')
+    expect(container.textContent).toContain('Set 2 of 2')
   })
 
   it('omits missing member sets from the superset sequence', async () => {
@@ -2199,7 +2199,7 @@ describe('workout focus view', () => {
     await click(container.querySelector('button[aria-label="Move up"]'))
     await rerender()
 
-    expect(container.textContent).toContain('1/3')
+    expect(container.textContent).toContain('Set 1 of 3')
   })
 
   it('clears an inspected set pointer before Focus swaps the exercise', async () => {
@@ -2214,7 +2214,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
   })
 
   it('clears an inspected set pointer before the Focus bottom swap button', async () => {
@@ -2228,7 +2228,7 @@ describe('workout focus view', () => {
     await rerender()
 
     expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledWith(0)
-    expect(container.textContent).toContain('2/3')
+    expect(container.textContent).toContain('Set 2 of 3')
   })
 })
 
