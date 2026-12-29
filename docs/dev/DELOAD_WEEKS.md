@@ -11,7 +11,8 @@ training plain routines.
   a deload this or next week, never within 3 weeks of the last one, at most once a week.
 - **What a deload week does** (`lib/session-start.js`): every lifting exercise of a routine trains
   60 % of its work sets (at least one) at last session's weight and the routine's reps, and the
-  entry is `noProg`, so the week neither raises nor lowers anything. The workout's progression
+  entry is `noProg`, so the week neither raises nor lowers anything; `deload` beside it keeps the
+  week in the statistics (`lib/counted-log.js`). The workout's progression
   line says "Deload week: 2 of 3 sets, same weight".
 
 State: `S.deloadCycle = { every, from, auto, shift, extra, skip, dismissed }`, one whole setting.

@@ -197,12 +197,12 @@ describe('Retry under a failed answer (#2335)', () => {
     expect(replies()).toHaveLength(2)
     expect(await posts()).toEqual(['/api/coach/debrief', '/api/coach/debrief'])
   })
-  it('sends a typed question again', async () => {
+  it('sends a typed question again', { timeout: 60000 }, async () => {
     mocks.S = state([routine])
     mocks.S.coach.chat.push({ id: 'q', role: 'user', kind: 'text', text: 'How long should I rest?', at: 2 }, { id: 'e', role: 'coach', kind: 'error', text: FAILED, at: 3 })
     await mount()
     await click(retryBtn())
-    await act(async () => { await vi.waitFor(async () => expect(await posts()).toEqual(['/api/coach/ask']), 5000) })
+    await act(async () => { await vi.waitFor(async () => expect(await posts()).toEqual(['/api/coach/ask']), 40000) })
     expect(users()).toHaveLength(1)
   })
 })

@@ -76,7 +76,7 @@ function newEntry(s, id, cfg, slot) {
   return joinSessionNoProg(s.active, {
     id, ...built,
     ...(slot?.rid ? { rid: slot.rid, addedInSession: true } : {}),
-    ...(routine && builtOutOfProgression(slot, routine) ? { noProg: true } : {}),
+    ...(routine && builtOutOfProgression(slot, routine) ? { noProg: true, deload: true } : {}),
   })
 }
 

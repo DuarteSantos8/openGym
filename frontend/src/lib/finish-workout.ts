@@ -160,7 +160,7 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
       // only when set/true, so a single-routine non-excluded session is byte-for-byte the
       // shape it always was. Without this the whitelist drops both at finish.
       ...(entry.rid ? { rid: entry.rid } : {}),
-      ...(entry.noProg === true ? { noProg: true } : {}),
+      ...(entry.noProg === true ? { noProg: true, ...(entry.deload === true ? { deload: true } : {}) } : {}),
       // What the routine asked for when the session was built (session-start.js), next to the
       // target the prescription moved — how the next session tells an edited plan (#275).
       ...(entry.planned ? { planned: entry.planned } : {}),

@@ -215,6 +215,7 @@ export interface FinishEntry extends Entry {
   /** The routine it came from. */
   rid?: string | null
   noProg?: boolean
+  deload?: boolean
   sg?: string | number | null
   swapFrom?: unknown
   brand?: unknown

@@ -199,7 +199,7 @@ function draftRecord(active, current, key) {
     delete merged.plan
     delete merged.carried
     delete merged.racked
-    for (const k of ['note', 'notePin', 'swapPins', 'noProg', 'muscleSnapshot', 'rid', 'planned', 'dayEdit']) if (!(k in entry)) delete merged[k]
+    for (const k of ['note', 'notePin', 'swapPins', 'noProg', 'deload', 'muscleSnapshot', 'rid', 'planned', 'dayEdit']) if (!(k in entry)) delete merged[k]
     return merged
   })
   const record = { ...current, ...updated, id: key, d: current.d, start: current.start, end: current.end }
