@@ -26,8 +26,8 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
-import { goalLoad, startLoad } from './load-basis.ts'
-import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
+import { goalLoad, startLoad, stepShare } from './load-basis.ts'
+import { isTmPolicy, loadAt, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
@@ -629,13 +629,22 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const goal = mode === 'reps' ? goalLoad(S, cfg, inc, owned) : null
   const atGoal = (weight: number): boolean => goal != null && (assisted ? weight <= goal + 1e-6 : weight >= goal - 1e-6)
   const harder = (weight: number, step: number): number => {
-    const next = assisted ? Math.max(0, addStep(weight, -step, inc))
-      : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
+    const times = step > inc ? 2 : 1
+    let next = assisted ? Math.max(0, addStep(weight, -step, inc))
+      : owned ? ownedUp(owned, weight, times) ?? weight
         : addStep(weight, step, inc)
+    // A step given as a share (lib/load-basis.ts) lands on what can be loaded, one plain step at least.
+    const share = stepShare(S, cfg, weight, goal)
+    if (share != null) {
+      const by = Math.max(inc, snapWeight(share, inc)) * times
+      next = assisted ? Math.max(0, snapWeight(weight - by, inc))
+        : owned ? Math.max(next, loadAt(weight + by, 100, inc, owned))
+          : snapWeight(weight + by, inc)
+    }
     return goal == null ? next : assisted ? Math.max(goal, next) : Math.min(goal, next)
   }
-  // The step a raise says it took: the plain one, unless a rack or the target made it another.
-  const stepTaken = (from: number, to: number, step: number): number => (owned || goal != null ? Math.round(Math.abs(to - from) * 100) / 100 : step)
+  // The step a raise says it took: the plain one, unless a rack, the target or a share made it another.
+  const stepTaken = (from: number, to: number, step: number): number => (owned || goal != null || cfg.loadStep ? Math.round(Math.abs(to - from) * 100) / 100 : step)
   const easier = (weight: number): number => (assisted ? addStep(weight, inc, inc) : owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : deloadTo(weight, inc))
   // At the heaviest bell there is nothing to raise to: the weight holds and the line says why.
   const topped = (weight: number): boolean => atGoal(weight) || (!!owned && ownedUp(owned, weight) == null)

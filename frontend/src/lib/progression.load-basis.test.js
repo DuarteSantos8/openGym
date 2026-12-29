@@ -122,6 +122,10 @@ describe('the reference a session used', () => {
     expect(start(plan('linear', { loadRef: REF, loadGoal: { pct: 80, rm: 1 } }), log).planned.loadRef).toEqual(REF)
   })
 
+  it.each([{ loadStart: { pct: 80, rm: 1 } }, { loadStep: { pct: 2, of: 'rm', rm: 1 } }])('is stamped for %o', more => {
+    expect(start(plan('linear', more), log).target.loadRef).toMatchObject({ w: 100, reps: 1 })
+  })
+
   it('is not stamped where nothing reads it', () => {
     expect('loadRef' in start(plan('linear', { loadGoal: { w: 80, u: 'kg' } }), log).target).toBe(false)
   })
@@ -193,5 +197,51 @@ describe('initial load', () => {
       const build = c => buildSessionEntries(st, { id: 'A', name: 'A', ex: [c] })[0].sets
       expect(build({ ...cfg, ...start })).toEqual(build(cfg))
     }
+  })
+})
+
+describe('progression by a share', () => {
+  const from100 = (more, prog = 'linear') => weights(run(plan(prog, { weight: 100, ...more }), { script: 'cccc' }))
+
+  it('adds a share of the weight on the bar, rounded to what can be loaded', () => {
+    expect(from100({ loadStep: { pct: 5, of: 'load' } })).toEqual([100, 105, 110, 115])
+    expect(from100({ loadStep: { pct: 10, of: 'load' } })).toEqual([100, 110, 120, 132.5])
+  })
+
+  it('adds a share of the target or of a rep max', () => {
+    expect(from100({ loadStep: { pct: 5, of: 'goal' }, loadGoal: { w: 150, u: 'kg' } })).toEqual([100, 107.5, 115, 122.5])
+    expect(from100({ loadStep: { pct: 10, of: 'rm', rm: 5 }, loadRef: REF })).toEqual([100, 110, 120, 130])
+  })
+
+  it('is one step at least, and the plain step while there is nothing to take the share of', () => {
+    expect(from100({ loadStep: { pct: 0.5, of: 'load' } })).toEqual([100, 102.5, 105, 107.5])
+    expect(from100({ loadStep: { pct: 5, of: 'goal' } })).toEqual([100, 102.5, 105, 107.5])
+  })
+
+  it('doubles on Greyskull’s big day, and says what it added', () => {
+    const seen = run(plan('greyskull', { weight: 100, loadStep: { pct: 5, of: 'load' } }), { script: 'cd' + 'c' })
+    expect(weights(seen)).toEqual([100, 105, 115])
+    expect(seen[2]).toContain('|10|kg')
+  })
+
+  it('stops at the target', () => {
+    expect(from100({ loadStep: { pct: 10, of: 'load' }, loadGoal: { w: 115, u: 'kg' } })).toEqual([100, 110, 115, 115])
+  })
+
+  it('goes to the nearest dumbbell owned, one up at least', () => {
+    const state = { dumbbells: { kg: { weights: [16, 18, 20, 24, 28], _ts: 1 } } }
+    const bells = pct => weights(run({ ...plan('linear'), id: '0289', weight: 16, loadStep: { pct, of: 'load' } }, { state, script: 'ccc' }))
+    expect(bells(1)).toEqual([16, 18, 20])
+    expect(bells(25)).toEqual([16, 20, 24])
+  })
+
+  it('takes a share of the help off an assistance machine', () => {
+    expect(weights(run({ ...plan('linear', { weight: 60 }), id: ASSISTED, loadStep: { pct: 20, of: 'load' } }, { script: 'ccc' }))).toEqual([60, 50, 40])
+  })
+
+  it.each(['double', 'steady', 'triple', 'density'])('is the raise of %s too', prog => {
+    const seen = run(plan(prog, { weight: 100, repsMin: 7, restSec: 60, loadStep: { pct: 10, of: 'load' } }), { script: CLEAN })
+    expect(weights(seen).find(w => w > 100)).toBe(110)
+    expect(seen.find(l => / 110x/.test(l))).toContain('|10|kg')
   })
 })

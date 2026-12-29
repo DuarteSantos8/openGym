@@ -1,5 +1,5 @@
-// Loads given as a percentage (#2303): a slot's target load and the load it opens at as a share of
-// a rep max, beside the kg/lb the app always took.
+// Loads given as a percentage (#2303): a slot's target load, the load it opens at and the step it
+// goes up by as a share of a rep max, beside the kg/lb the app always took.
 //
 // The share is of a reference: a set that says how strong the lifter is, `{ w, reps, u, d }` (100 kg
 // × 5, in `u`, since `d`). It is the one typed on the slot (`loadRef`), else the one the exercise's
@@ -67,7 +67,7 @@ export function xrmOf(S: State, cfg: ExerciseCfg, rm: unknown): number | null {
 }
 
 /** Whether any of the slot's loads is a share of a rep max, so its session keeps the reference it used. */
-export const usesRm = (cfg: ExerciseCfg): boolean => [cfg.loadGoal, cfg.loadStart].some(v => positive(obj(v).pct) != null)
+export const usesRm = (cfg: ExerciseCfg): boolean => [cfg.loadGoal, cfg.loadStart].some(v => positive(obj(v).pct) != null) || obj(cfg.loadStep).of === 'rm'
 
 /**
  * The load a slot opens at (`loadStart`), a share of a rep max on what can be loaded, and the line
@@ -81,6 +81,18 @@ export function startLoad(S: State, cfg: ExerciseCfg, step: number, owned: numbe
   if (!rm) return null
   const weight = loadAt(rm, pct, step, owned)
   return { weight, why: ['{0}% of your {1}RM: {2} {3}.', pct, repsOf(start.rm) || 1, weight, S.unit || 'kg'] }
+}
+
+/**
+ * What a raise from `weight` adds before rounding (`loadStep`): a share of that weight, of the
+ * slot's target (`goal`) or of a rep max. Null for the plain step, and while there is nothing to
+ * take the share of.
+ */
+export function stepShare(S: State, cfg: ExerciseCfg, weight: number, goal: number | null): number | null {
+  const step = obj(cfg.loadStep)
+  const pct = positive(step.pct)
+  const of = !pct ? null : step.of === 'goal' ? goal : step.of === 'rm' ? xrmOf(S, cfg, step.rm) : weight
+  return of ? of * pct! / 100 : null
 }
 
 /**
