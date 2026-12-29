@@ -41,6 +41,8 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Dumbbells switched between "each" and "both together": back-off sets and a training max move over with the weights, so the next session no longer starts from half or double the plan (thanks @Creatgame in #2312).
 
 - 33 animations (165 in the Plus and HD builds) froze on one picture, some of them for minutes. They move again (#2384, thanks @fraatti).
+- The workout reminder leaves your phone's notifications by itself once today's workout is logged (#2311, thanks @xwr3).
+- Coach: when an answer fails, a Retry button asks the same thing again (#2335, thanks @pgavrilov).
 - A run typed in afterwards counts its calories in full, up to 3 hours. It used to count only as long as the workout was open (#2367, reported by @fraatti).
 - A set ticked with 0 reps is no record any more, and it no longer sets your next weight (#2350, thanks @fraatti).
 - Deleting a workout with a mistyped weight takes that weight out of "Best" and out of your next session too (#2348, thanks @fraatti).
