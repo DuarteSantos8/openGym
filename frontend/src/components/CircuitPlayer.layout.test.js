@@ -11,7 +11,7 @@ describe('Circuit timer on short landscape screens (#1911)', () => {
     expect(landscape).toContain('.cp-run .cp-time{font-size:min(10vw,10vh,4rem)}')
   })
   it('keeps station information beside the clock and controls below', () => {
-    expect(landscape).toContain('grid-template-columns:minmax(0,2fr) minmax(0,3fr)')
+    expect(landscape).toContain('grid-template-columns:minmax(0,3fr) minmax(0,7fr)')
     expect(landscape).toContain('.cp-run .cp-station{grid-column:2;grid-row:2;min-width:0')
     expect(landscape).toContain('.cp-run .cp-ctrl{grid-column:1/-1;grid-row:4')
   })
@@ -30,9 +30,19 @@ describe('Circuit timer taller than the screen', () => {
     expect(rule('.cp-screen')).toContain('calc(var(--sab) + 16px)')
     expect(rule('.cp-body')).toContain('min-height:100%')
   })
+  it('gives the picture up to 200px, and the ring what is left', () => {
+    expect(css).toContain('.cp-run{--cp-pic:clamp(120px,calc(var(--dvh100) - var(--sat) - var(--sab) - 510px),200px)')
+    expect(css).toContain('.cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:var(--cp-pic)}')
+    expect(rule('.cp-clock')).toContain('- 360px - var(--cp-pic,120px)')
+    // Without a picture the ring gets its room too.
+    expect(css).toContain('.cp-run:not(:has(.exmedia)){--cp-pic:0px}')
+  })
+  it('sets "Then" and the next exercise on one baseline', () => {
+    expect(rule('.cp-after')).toContain('align-items:baseline')
+  })
   it('shrinks the ring, and the digits with it, before the buttons leave the screen', () => {
     expect(rule('.cp-clock')).toContain('var(--dvh100) - var(--sat) - var(--sab)')
     expect(rule('.cp-clock')).toContain('width:min(72vw,40vh,320px,var(--cp-fit))')
-    expect(css).toContain('@media (max-width:600px){.cp-time{font-size:min(clamp(3.5rem,19vw,6.5rem),27cqw)}}')
+    expect(rule('.cp-time')).toContain('font-size:min(clamp(3.5rem,19vw,6.5rem),31cqw)')
   })
 })
