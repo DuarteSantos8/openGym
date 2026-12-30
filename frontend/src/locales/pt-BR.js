@@ -4574,6 +4574,25 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Comandos de voz',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Escuta comandos falados durante os treinos. Nenhum áudio ou transcrição é salvo.',
+  'Start voice commands': 'Iniciar comandos de voz',
+  'Stop voice commands': 'Parar comandos de voz',
+  'Listening': 'Ouvindo',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Os comandos de voz precisam de acesso ao microfone. Permita o acesso ao openGym nas configurações do Android e tente novamente.',
+  'Speech recognition is not available on this device.': 'O reconhecimento de voz não está disponível neste dispositivo.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'O reconhecimento de voz está ocupado agora. Aguarde um momento e tente novamente.',
+  'Speech recognition did not start in time. Try again.': 'O reconhecimento de voz não iniciou a tempo. Tente novamente.',
+  'Speech recognition needs a network connection right now.': 'O reconhecimento de voz precisa de conexão de rede agora.',
+  'Speech recognition failed. Try again.': 'O reconhecimento de voz falhou. Tente novamente.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'O reconhecimento de voz offline em inglês não está instalado ou não conseguiu iniciar. Baixe o reconhecimento de voz offline em inglês nas configurações de fala do telefone.',
+  'Voice commands failed. Try again.': 'Os comandos de voz falharam. Tente novamente.',
+  'Use online speech recognition?': 'Usar reconhecimento de voz online?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'O reconhecimento de voz no dispositivo não está disponível neste telefone. O reconhecimento online pode enviar áudio do telefone para o serviço de reconhecimento de voz.',
+  'Use online recognition': 'Usar reconhecimento online',
+  'OK': 'OK',
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

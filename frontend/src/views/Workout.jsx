@@ -101,11 +101,29 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand, bandsOf } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
 import { isoDir } from '../lib/bidi.js'
+import { MOBILE, isAndroid } from '../lib/mobile.js'
+import { voiceCommandStep } from '../lib/voice-commands.js'
+import { loadVoicePrefs, subscribeVoice, subscribeVoiceEnabled, onVoiceResult, getVoiceState, toggleVoice, startListening as startVoiceListening, stopListening as stopVoice } from '../lib/voice-control.js'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
 // and the second logged it at one second.
 const HOLD_KEY_GRACE_MS = 1500
+
+// Localized messages for the voice error codes (lib/voice-control.js). No
+// transcript or recognition alternative ever appears here.
+function voiceErrorText(code) {
+  switch (code) {
+    case 'permission-denied': return t('Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.')
+    case 'unavailable': return t('Speech recognition is not available on this device.')
+    case 'busy': return t('Speech recognition is busy right now. Wait a moment and try again.')
+    case 'timeout': return t('Speech recognition did not start in time. Try again.')
+    case 'network': return t('Speech recognition needs a network connection right now.')
+    case 'on-device-unavailable': return t('English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.')
+    case 'failed': return t('Speech recognition failed. Try again.')
+    default: return t('Voice commands failed. Try again.')
+  }
+}
 
 /* ---------- start chooser (no active workout) ---------- */
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
@@ -2267,11 +2285,15 @@ function ActiveWorkout() {
   // behave exactly as they do for a reps set.
   // `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.js).
   const startTimed = (idx, i, onFocusProgress, { startedAt = null } = {}) => {
-    if (editing) return
-    const e = A.entries[idx]
+    // Read live: a voice start has no tap of its own, and must never start against a workout that
+    // became an editor or changed shape since this render.
+    const liveS = useStore.getState().S
+    if (!liveS.active || liveS.active.editingWorkoutId) return
+    const e = liveS.active.entries?.[idx]
+    if (!e?.sets?.[i]) return
     // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
     // get the audio context running while it still counts as a gesture (iOS, #152).
-    unlock(S.sound)
+    unlock(liveS.sound)
     // How long to hold: the row's own seconds, unless it is carrying a plan from a hold that was
     // displaced before it finished. `sec` on a timed row is both the plan and the log, so writing
     // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
@@ -2377,6 +2399,277 @@ function ActiveWorkout() {
       holdAt = { owner, idx: owner.idx, i: owner.i }
       return (...a) => holdDoneRef.current(owner, wk.total)(...a)
     })
+  }, [])
+
+  /* ---------------- workout voice commands (Android app only) ---------------- */
+  const [voiceAndroid, setVoiceAndroid] = useState(false)
+  const [voiceState, setVoiceState] = useState(() => {
+    try { return getVoiceState?.() || {} } catch { return {} }
+  })
+  const voiceStateRef = useRef(voiceState)
+  voiceStateRef.current = voiceState
+  const mountedRef = useRef(true)
+  const voiceEnabledRef = useRef(voiceState.enabled === true)
+  const voiceListeningRef = useRef(voiceState.listening === true)
+  const lastActedRef = useRef(null)
+  const consentSheetRef = useRef(null)
+  const voiceErrorShownRef = useRef({ code: null, at: 0 })
+  const voiceErrorSheetRef = useRef(null)
+  const startVoiceFlowRef = useRef(null)
+  const stopVoiceAndClearRef = useRef(null)
+  const askVoiceConsentRef = useRef(null)
+  const showVoiceErrorRef = useRef(null)
+  const handleVoiceFlowResultRef = useRef(null)
+  const handleVoiceResultRef = useRef(null)
+  const voiceEnabled = voiceState.enabled === true
+  const voiceListening = voiceState.listening === true
+
+  const askOnlineVoiceConsent = () => new Promise(resolve => {
+    let done = false
+    let unsub = null
+    const finish = value => {
+      if (done) return
+      done = true
+      if (typeof unsub === 'function') { try { unsub() } catch { /* */ } }
+      resolve(value === true)
+    }
+    try {
+      const ui = useUI.getState()
+      const opened = ui.openSheet(close => (
+        <div className="voice-consent" style={{ textAlign: 'center' }}>
+          <h3>{t('Use online speech recognition?')}</h3>
+          <div className="muted" style={{ lineHeight: 1.5, margin: '8px 0 16px' }}>
+            {t('On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.')}
+          </div>
+          <Button variant="primary" onClick={() => { finish(true); close() }}>{t('Allow')}</Button>
+          <div style={{ height: 8 }} />
+          <Button onClick={() => { finish(false); close() }}>{t('Not now')}</Button>
+        </div>
+      ), { kind: 'center' })
+      const id = opened?.id
+      consentSheetRef.current = id ?? null
+      unsub = useUI.subscribe?.(s => {
+        if (id != null && !s.sheets.some(x => x.id === id)) { consentSheetRef.current = null; finish(false) }
+      })
+    } catch { finish(false) }
+  })
+  askVoiceConsentRef.current = askOnlineVoiceConsent
+
+  const showVoiceError = (code, opts = {}) => {
+    const message = voiceErrorText(code)
+    if (!message || !mountedRef.current) return
+    const now = Date.now()
+    const prev = voiceErrorShownRef.current
+    if (prev && prev.code === code && Math.abs(now - prev.at) < 100) return
+    // An error state event and the start-flow rejection for the same failure can arrive apart
+    // (for example after an online retry waits); never stack a second sheet for the same code.
+    const openNotice = voiceErrorSheetRef.current
+    if (openNotice) {
+      let stillOpen = false
+      try { stillOpen = !!useUI.getState().sheets?.some(x => x.id === openNotice.id) } catch { stillOpen = false }
+      if (!stillOpen) voiceErrorSheetRef.current = null
+      else if (openNotice.code === code) return
+    }
+    voiceErrorShownRef.current = { code, at: now }
+    const onlineAvailable = code === 'on-device-unavailable' &&
+      (opts.onlineAvailable === true || voiceStateRef.current?.onlineAvailable === true || voiceStateRef.current?.error?.onlineAvailable === true)
+    try {
+      const opened = useUI.getState().openSheet(close => (
+        <div className="voice-notice" style={{ textAlign: 'center' }}>
+          <h3>{t('Voice commands')}</h3>
+          <div className="muted" style={{ lineHeight: 1.5, margin: '8px 0 16px' }}>{message}</div>
+          {onlineAvailable && <>
+            <Button variant="primary" onClick={() => { close(); startVoiceFlowRef.current?.(true) }}>{t('Use online recognition')}</Button>
+            <div style={{ height: 8 }} />
+          </>}
+          <Button variant={onlineAvailable ? undefined : 'primary'} onClick={close}>{t('OK')}</Button>
+        </div>
+      ), { kind: 'center' })
+      voiceErrorSheetRef.current = { id: opened?.id ?? null, code }
+    } catch { /* a failed notice must never crash the workout */ }
+  }
+  showVoiceErrorRef.current = showVoiceError
+
+  const handleVoiceFlowResult = res => {
+    if (!res || res.ok) {
+      if (res && res.ok) voiceErrorShownRef.current = { code: null, at: 0 }
+      return
+    }
+    const code = res.code
+    if (!code || code === 'cancelled' || code === 'consent-declined' || code === 'disabled' || code === 'stopped') return
+    if (code === 'consent-required') {
+      if (res.notice && mountedRef.current && voiceEnabledRef.current) startVoiceFlowRef.current?.(true)
+      return
+    }
+    showVoiceErrorRef.current?.(code, { onlineAvailable: res.onlineAvailable === true })
+  }
+  handleVoiceFlowResultRef.current = handleVoiceFlowResult
+
+  const startVoiceFlow = async forceOnline => {
+    if (!mountedRef.current || !voiceEnabledRef.current || !voiceAndroid) return
+    try {
+      const opts = {
+        askOnlineConsent: () => askVoiceConsentRef.current?.(),
+        isMounted: () => mountedRef.current,
+        forceOnline: forceOnline === true,
+      }
+      const res = forceOnline === true ? await startVoiceListening(opts) : await toggleVoice(opts)
+      handleVoiceFlowResultRef.current?.(res)
+    } catch {
+      handleVoiceFlowResultRef.current?.({ ok: false, code: 'failed' })
+    }
+  }
+  startVoiceFlowRef.current = startVoiceFlow
+
+  const stopVoiceAndClear = () => {
+    const sid = consentSheetRef.current
+    if (sid != null) {
+      try { useUI.getState().closeSheet?.(sid) } catch { /* */ }
+      consentSheetRef.current = null
+    }
+    lastActedRef.current = null
+    voiceListeningRef.current = false
+    setVoiceState(prev => ({ ...prev, listening: false, pending: false, sessionActive: false, starting: false, restarting: false }))
+    try {
+      const p = stopVoice()
+      if (p && typeof p.catch === 'function') p.catch(() => {})
+    } catch { /* */ }
+  }
+  stopVoiceAndClearRef.current = stopVoiceAndClear
+
+  const onVoiceMicTap = () => {
+    if (!MOBILE || !voiceAndroid || !voiceEnabledRef.current || editing) return
+    unlock(useStore.getState().S.sound)
+    const vs = voiceStateRef.current || {}
+    const active = vs.listening === true || vs.pending === true || vs.sessionActive === true || vs.starting === true || vs.restarting === true || voiceListeningRef.current
+    if (active) { stopVoiceAndClear(); return }
+    voiceErrorShownRef.current = { code: null, at: 0 }
+    startVoiceFlowRef.current?.(false)
+  }
+
+  // Subscribe once to the voice module; the handler dispatches against live store state and the
+  // latest render's startTimed/handlers (never a stale render closure).
+  handleVoiceResultRef.current = event => {
+    if (!mountedRef.current || !voiceEnabledRef.current || !voiceListeningRef.current) return
+    if (!event || !Array.isArray(event.alternatives)) return
+    const liveS = useStore.getState().S
+    const liveUi = useUI.getState()
+    const active = liveS?.active
+    if (!active) return
+    const step = voiceCommandStep({
+      alternatives: event.alternatives,
+      now: Date.now(),
+      state: {
+        editing: !!active.editingWorkoutId,
+        sheetsOpen: (liveUi.sheets?.length || 0) > 0,
+        entries: active.entries,
+        cur: active.cur,
+        paused: isPaused(active),
+        work: liveUi.work,
+        countIn: liveUi.countIn,
+        timer: liveUi.timer,
+      },
+      lastActed: lastActedRef.current,
+    })
+    lastActedRef.current = step.lastActed
+    const action = step.action
+    if (!action) return
+    if (action.type === 'start') {
+      const fresh = useStore.getState().S.active
+      if (!fresh || fresh.editingWorkoutId) return
+      if (!mountedRef.current || !voiceEnabledRef.current) return
+      startTimed(action.idx, action.i)
+    } else if (action.type === 'go') useUI.getState().goNow()
+    else if (action.type === 'done') useUI.getState().finishWorkEarly()
+    else if (action.type === 'cancel') useUI.getState().stopWork()
+    else if (action.type === 'skip') useUI.getState().skipRest()
+  }
+
+  useEffect(() => {
+    mountedRef.current = true
+    if (!MOBILE) return () => { mountedRef.current = false }
+    let gone = false
+    const prevError = { code: null }
+    const sync = snapshot => {
+      if (gone) return
+      const next = snapshot && typeof snapshot === 'object' ? snapshot : {}
+      const wasEnabled = voiceEnabledRef.current
+      const enabled = next.enabled === true
+      voiceEnabledRef.current = enabled
+      voiceListeningRef.current = next.listening === true
+      voiceStateRef.current = next
+      setVoiceState(next)
+      if (!enabled && wasEnabled) stopVoiceAndClearRef.current?.()
+      const err = next.error
+      if (err && err.code) {
+        if (err.code !== prevError.code) {
+          prevError.code = err.code
+          showVoiceErrorRef.current?.(err.code, { onlineAvailable: err.onlineAvailable === true || next.onlineAvailable === true })
+        }
+      } else {
+        prevError.code = null
+      }
+    }
+    const unsub = subscribeVoice(sync)
+    let unsubEnabled = null
+    if (typeof subscribeVoiceEnabled === 'function') {
+      unsubEnabled = subscribeVoiceEnabled(on => {
+        if (gone) return
+        const nextOn = on === true
+        if (nextOn === voiceEnabledRef.current) return
+        const was = voiceEnabledRef.current
+        voiceEnabledRef.current = nextOn
+        setVoiceState(prev => ({ ...prev, enabled: nextOn }))
+        if (!nextOn && was) stopVoiceAndClearRef.current?.()
+      })
+    }
+    Promise.resolve(getVoiceState?.()).then(s => { if (!gone && s) sync(s) }).catch(() => {})
+    if (typeof isAndroid === 'function') isAndroid().then(ok => { if (!gone) setVoiceAndroid(!!ok) }).catch(() => {})
+    if (typeof loadVoicePrefs === 'function') Promise.resolve(loadVoicePrefs()).catch(() => {})
+    return () => {
+      gone = true
+      mountedRef.current = false
+      if (typeof unsub === 'function') unsub()
+      if (typeof unsubEnabled === 'function') unsubEnabled()
+      const sid = consentSheetRef.current
+      if (sid != null) {
+        try { useUI.getState().closeSheet?.(sid) } catch { /* */ }
+        consentSheetRef.current = null
+      }
+      lastActedRef.current = null
+      voiceListeningRef.current = false
+      try {
+        const p = stopVoice()
+        if (p && typeof p.catch === 'function') p.catch(() => {})
+      } catch { /* */ }
+    }
+  }, [])
+
+  useEffect(() => {
+    const unsub = onVoiceResult(ev => handleVoiceResultRef.current?.(ev))
+    return () => { if (typeof unsub === 'function') unsub() }
+  }, [])
+
+  useEffect(() => {
+    if (!MOBILE) return
+    const stop = () => stopVoiceAndClearRef.current?.()
+    const onVis = () => {
+      if (typeof document !== 'undefined' && (document.visibilityState === 'hidden' || document.hidden)) stop()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    let gone = false
+    let handle = null
+    import('@capacitor/app').then(({ App }) => {
+      if (gone || !App || typeof App.addListener !== 'function') return
+      const h = App.addListener('appStateChange', ev => { if (ev && ev.isActive === false) stop() })
+      if (h && typeof h.then === 'function') h.then(x => { if (gone) { try { x?.remove?.() } catch { /* */ } } else handle = x }).catch(() => {})
+      else handle = h
+    }).catch(() => {})
+    return () => {
+      gone = true
+      document.removeEventListener('visibilitychange', onVis)
+      try { if (handle && typeof handle.remove === 'function') handle.remove() } catch { /* */ }
+    }
   }, [])
 
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern
@@ -2916,6 +3209,13 @@ function ActiveWorkout() {
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
+      {MOBILE && voiceAndroid && voiceEnabled && !editing && <>
+        <button type="button" className={'iconbtn voice-mic' + (voiceListening ? ' on' : '')}
+          aria-label={voiceListening ? t('Stop voice commands') : t('Start voice commands')}
+          aria-pressed={voiceListening} title={voiceListening ? t('Stop voice commands') : t('Start voice commands')}
+          onClick={onVoiceMicTap}><Icon name="mic" /></button>
+        {voiceListening && <span className="voice-status" role="status">{t('Listening')}</span>}
+      </>}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>

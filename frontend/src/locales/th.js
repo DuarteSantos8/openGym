@@ -6183,4 +6183,23 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'คำสั่งด้วยเสียง',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'ฟังคำสั่งที่พูดระหว่างการออกกำลังกาย ไม่บันทึกเสียงหรือข้อความถอดเสียง',
+  'Start voice commands': 'เริ่มคำสั่งด้วยเสียง',
+  'Stop voice commands': 'หยุดคำสั่งด้วยเสียง',
+  'Listening': 'กำลังฟัง',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'คำสั่งด้วยเสียงต้องใช้สิทธิ์ไมโครโฟน อนุญาตให้ openGym ในการตั้งค่า Android แล้วลองอีกครั้ง',
+  'Speech recognition is not available on this device.': 'อุปกรณ์นี้ไม่รองรับการรู้จำเสียงพูด',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'การรู้จำเสียงพูดกำลังยุ่งอยู่ รอสักครู่แล้วลองอีกครั้ง',
+  'Speech recognition did not start in time. Try again.': 'การรู้จำเสียงพูดไม่เริ่มทันเวลา ลองอีกครั้ง',
+  'Speech recognition needs a network connection right now.': 'การรู้จำเสียงพูดต้องใช้การเชื่อมต่อเครือข่ายในตอนนี้',
+  'Speech recognition failed. Try again.': 'การรู้จำเสียงพูดล้มเหลว ลองอีกครั้ง',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'การรู้จำเสียงพูดภาษาอังกฤษแบบออฟไลน์ไม่ได้ติดตั้งหรือไม่สามารถเริ่มได้ ดาวน์โหลดการรู้จำเสียงพูดภาษาอังกฤษแบบออฟไลน์ในการตั้งค่าเสียงพูดของโทรศัพท์',
+  'Voice commands failed. Try again.': 'คำสั่งด้วยเสียงล้มเหลว ลองอีกครั้ง',
+  'Use online speech recognition?': 'ใช้การรู้จำเสียงพูดออนไลน์หรือไม่?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'การรู้จำเสียงพูดบนอุปกรณ์ไม่พร้อมใช้งานบนโทรศัพท์นี้ การรู้จำออนไลน์อาจส่งเสียงออกจากโทรศัพท์ไปยังบริการรู้จำเสียงพูด',
+  'Use online recognition': 'ใช้การรู้จำออนไลน์',
+  'OK': 'ตกลง',
 }

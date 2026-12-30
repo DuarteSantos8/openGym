@@ -6176,4 +6176,23 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Голосовые команды',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Слушает произнесённые команды во время тренировок. Аудио и расшифровки не сохраняются.',
+  'Start voice commands': 'Включить голосовые команды',
+  'Stop voice commands': 'Остановить голосовые команды',
+  'Listening': 'Слушаю',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Голосовым командам нужен доступ к микрофону. Разрешите его для openGym в настройках Android и попробуйте снова.',
+  'Speech recognition is not available on this device.': 'Распознавание речи недоступно на этом устройстве.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Распознавание речи сейчас занято. Подождите немного и попробуйте снова.',
+  'Speech recognition did not start in time. Try again.': 'Распознавание речи не запустилось вовремя. Попробуйте снова.',
+  'Speech recognition needs a network connection right now.': 'Распознаванию речи сейчас нужно сетевое подключение.',
+  'Speech recognition failed. Try again.': 'Распознавание речи не удалось. Попробуйте снова.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Английское офлайн-распознавание речи не установлено или не запустилось. Загрузите английское офлайн-распознавание речи в настройках речи телефона.',
+  'Voice commands failed. Try again.': 'Голосовые команды не сработали. Попробуйте снова.',
+  'Use online speech recognition?': 'Использовать онлайн-распознавание речи?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Распознавание речи на устройстве недоступно на этом телефоне. Онлайн-распознавание может отправлять аудио с телефона в службу распознавания речи.',
+  'Use online recognition': 'Использовать онлайн-распознавание',
+  'OK': 'ОК',
 }

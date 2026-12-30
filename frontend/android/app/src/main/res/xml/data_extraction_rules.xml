@@ -13,11 +13,15 @@
         <exclude domain="file" path="opengym-health.json" />
         <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
+        <exclude domain="file" path="opengym-voice.json" />
+        <exclude domain="file" path="opengym-voice.next.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="opengym-remote.json" />
         <exclude domain="file" path="opengym-health.json" />
         <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
+        <exclude domain="file" path="opengym-voice.json" />
+        <exclude domain="file" path="opengym-voice.next.json" />
     </device-transfer>
 </data-extraction-rules>

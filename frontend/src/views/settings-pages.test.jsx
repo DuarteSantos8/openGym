@@ -379,6 +379,9 @@ describe('the search lands on a row', () => {
     expect(searchSettings('install', web, tr).map(h => h.title)).toEqual(['In Chrome or Edge: the install icon in the address bar'])
     expect(searchSettings('backup folder', { ...guestWeb, mobile: true, android: true, autoBackup: true }, tr).map(h => h.title)).toEqual(['Backup folder'])
     expect(searchSettings('backup folder', { ...guestWeb, mobile: true, android: true }, tr)).toEqual([])
+    expect(searchSettings('hands free listen', { ...guestWeb, mobile: true, android: true }, tr).map(h => h.title)).toEqual(['Voice commands'])
+    expect(searchSettings('hands free listen', { ...guestWeb, mobile: true }, tr)).toEqual([])
+    expect(searchSettings('hands free listen', guestWeb, tr)).toEqual([])
   })
 
   // Checked in Chrome, signed in on the web: "gym" offered the Gym reminder page, a phone-only

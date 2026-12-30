@@ -6138,4 +6138,23 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Lệnh thoại',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Nghe lệnh thoại trong lúc tập. Không lưu âm thanh hay bản ghi lời nói.',
+  'Start voice commands': 'Bật lệnh thoại',
+  'Stop voice commands': 'Dừng lệnh thoại',
+  'Listening': 'Đang nghe',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Lệnh thoại cần quyền truy cập micrô. Hãy cho phép openGym trong cài đặt hệ thống Android rồi thử lại.',
+  'Speech recognition is not available on this device.': 'Thiết bị này không có tính năng nhận dạng giọng nói.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Tính năng nhận dạng giọng nói đang bận. Chờ một lát rồi thử lại.',
+  'Speech recognition did not start in time. Try again.': 'Tính năng nhận dạng giọng nói không khởi động kịp. Hãy thử lại.',
+  'Speech recognition needs a network connection right now.': 'Tính năng nhận dạng giọng nói hiện cần kết nối mạng.',
+  'Speech recognition failed. Try again.': 'Nhận dạng giọng nói không thành công. Hãy thử lại.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Chưa cài đặt hoặc không khởi động được nhận dạng giọng nói tiếng Anh ngoại tuyến. Hãy tải xuống trong cài đặt giọng nói của điện thoại.',
+  'Voice commands failed. Try again.': 'Lệnh thoại không thành công. Hãy thử lại.',
+  'Use online speech recognition?': 'Dùng nhận dạng giọng nói trực tuyến?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Điện thoại này không có nhận dạng giọng nói trên thiết bị. Nhận dạng trực tuyến có thể gửi âm thanh ra khỏi điện thoại đến dịch vụ nhận dạng giọng nói của điện thoại.',
+  'Use online recognition': 'Dùng nhận dạng trực tuyến',
+  'OK': 'OK',
 };

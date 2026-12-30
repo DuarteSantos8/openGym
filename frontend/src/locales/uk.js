@@ -6169,4 +6169,23 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Голосові команди',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Слухає вимовлені команди під час тренувань. Аудіо та розшифровки не зберігаються.',
+  'Start voice commands': 'Увімкнути голосові команди',
+  'Stop voice commands': 'Зупинити голосові команди',
+  'Listening': 'Слухаю',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Голосовим командам потрібен доступ до мікрофона. Дозвольте його для openGym у налаштуваннях Android і спробуйте ще раз.',
+  'Speech recognition is not available on this device.': 'Розпізнавання мовлення недоступне на цьому пристрої.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Розпізнавання мовлення зараз зайняте. Зачекайте мить і спробуйте ще раз.',
+  'Speech recognition did not start in time. Try again.': 'Розпізнавання мовлення не запустилося вчасно. Спробуйте ще раз.',
+  'Speech recognition needs a network connection right now.': 'Розпізнаванню мовлення зараз потрібне мережеве з’єднання.',
+  'Speech recognition failed. Try again.': 'Розпізнавання мовлення не вдалося. Спробуйте ще раз.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Англійське офлайн-розпізнавання мовлення не встановлено або воно не запустилося. Завантажте англійське офлайн-розпізнавання мовлення в налаштуваннях мовлення телефона.',
+  'Voice commands failed. Try again.': 'Голосові команди не спрацювали. Спробуйте ще раз.',
+  'Use online speech recognition?': 'Використати онлайн-розпізнавання мовлення?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Розпізнавання мовлення на пристрої недоступне на цьому телефоні. Онлайн-розпізнавання може надсилати аудіо з телефона до служби розпізнавання мовлення.',
+  'Use online recognition': 'Використати онлайн-розпізнавання',
+  'OK': 'OK',
 }

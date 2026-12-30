@@ -6227,4 +6227,23 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'أوامر صوتية',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'يستمع إلى الأوامر المنطوقة أثناء التمارين. لا يتم حفظ أي صوت أو نصوص.',
+  'Start voice commands': 'بدء الأوامر الصوتية',
+  'Stop voice commands': 'إيقاف الأوامر الصوتية',
+  'Listening': 'جارٍ الاستماع',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'تحتاج الأوامر الصوتية إلى إذن الميكروفون. اسمح به لتطبيق openGym من إعدادات Android ثم حاول مرة أخرى.',
+  'Speech recognition is not available on this device.': 'التعرّف على الكلام غير متوفر على هذا الجهاز.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'التعرّف على الكلام مشغول الآن. انتظر لحظة وحاول مرة أخرى.',
+  'Speech recognition did not start in time. Try again.': 'لم يبدأ التعرّف على الكلام في الوقت المحدد. حاول مرة أخرى.',
+  'Speech recognition needs a network connection right now.': 'يحتاج التعرّف على الكلام إلى اتصال بالشبكة الآن.',
+  'Speech recognition failed. Try again.': 'فشل التعرّف على الكلام. حاول مرة أخرى.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'التعرّف على الكلام الإنجليزي دون اتصال غير مثبّت أو تعذّر تشغيله. نزّل التعرّف على الكلام الإنجليزي دون اتصال من إعدادات الكلام في هاتفك.',
+  'Voice commands failed. Try again.': 'فشلت الأوامر الصوتية. حاول مرة أخرى.',
+  'Use online speech recognition?': 'استخدام التعرّف على الكلام عبر الإنترنت؟',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'التعرّف على الكلام على الجهاز غير متوفر على هذا الهاتف. قد يرسل التعرّف عبر الإنترنت الصوت خارج الهاتف إلى خدمة التعرّف على الكلام.',
+  'Use online recognition': 'استخدام التعرّف عبر الإنترنت',
+  'OK': 'موافق',
 }

@@ -6104,4 +6104,23 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': '音声コマンド',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'ワークアウト中に音声コマンドを聞き取ります。音声や文字起こしは保存されません。',
+  'Start voice commands': '音声コマンドを開始',
+  'Stop voice commands': '音声コマンドを停止',
+  'Listening': '聞き取り中',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': '音声コマンドにはマイクへのアクセスが必要です。Androidのシステム設定でopenGymに許可してから、もう一度お試しください。',
+  'Speech recognition is not available on this device.': 'このデバイスでは音声認識を利用できません。',
+  'Speech recognition is busy right now. Wait a moment and try again.': '音声認識は現在使用中です。少し待ってからもう一度お試しください。',
+  'Speech recognition did not start in time. Try again.': '音声認識が時間内に開始しませんでした。もう一度お試しください。',
+  'Speech recognition needs a network connection right now.': '音声認識には現在ネットワーク接続が必要です。',
+  'Speech recognition failed. Try again.': '音声認識に失敗しました。もう一度お試しください。',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': '英語のオフライン音声認識がインストールされていないか、開始できませんでした。スマートフォンの音声設定からダウンロードしてください。',
+  'Voice commands failed. Try again.': '音声コマンドに失敗しました。もう一度お試しください。',
+  'Use online speech recognition?': 'オンライン音声認識を使いますか？',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'このスマートフォンでは端末上の音声認識を利用できません。オンライン認識では、音声がスマートフォンの外にある音声認識サービスへ送信されることがあります。',
+  'Use online recognition': 'オンライン認識を使う',
+  'OK': 'OK',
 }

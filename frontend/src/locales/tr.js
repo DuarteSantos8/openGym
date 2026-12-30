@@ -6172,4 +6172,23 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Sesli komutlar',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Antrenmanlar sırasında söylenen komutları dinler. Ses veya metin dökümü kaydedilmez.',
+  'Start voice commands': 'Sesli komutları başlat',
+  'Stop voice commands': 'Sesli komutları durdur',
+  'Listening': 'Dinliyor',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Sesli komutlar için mikrofon erişimi gerekir. Android ayarlarında openGym için izin verin ve tekrar deneyin.',
+  'Speech recognition is not available on this device.': 'Bu cihazda konuşma tanıma kullanılamıyor.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Konuşma tanıma şu anda meşgul. Biraz bekleyip tekrar deneyin.',
+  'Speech recognition did not start in time. Try again.': 'Konuşma tanıma zamanında başlamadı. Tekrar deneyin.',
+  'Speech recognition needs a network connection right now.': 'Konuşma tanımanın şu anda ağ bağlantısına ihtiyacı var.',
+  'Speech recognition failed. Try again.': 'Konuşma tanıma başarısız oldu. Tekrar deneyin.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'İngilizce çevrimdışı konuşma tanıma yüklü değil veya başlatılamadı. Telefonun konuşma ayarlarından İngilizce çevrimdışı konuşma tanımayı indirin.',
+  'Voice commands failed. Try again.': 'Sesli komutlar başarısız oldu. Tekrar deneyin.',
+  'Use online speech recognition?': 'Çevrimiçi konuşma tanıma kullanılsın mı?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Bu telefonda cihaz üzerindeki konuşma tanıma kullanılamıyor. Çevrimiçi tanıma sesi telefondan telefonun konuşma tanıma hizmetine gönderebilir.',
+  'Use online recognition': 'Çevrimiçi tanımayı kullan',
+  'OK': 'Tamam',
 }

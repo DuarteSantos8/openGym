@@ -6172,4 +6172,23 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'वॉयस कमांड',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'वर्कआउट के दौरान बोले गए कमांड सुनता है। कोई ऑडियो या ट्रांसक्रिप्ट सहेजा नहीं जाता।',
+  'Start voice commands': 'वॉयस कमांड शुरू करें',
+  'Stop voice commands': 'वॉयस कमांड रोकें',
+  'Listening': 'सुन रहा है',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'वॉयस कमांड के लिए माइक्रोफ़ोन एक्सेस चाहिए। Android सेटिंग्स में openGym के लिए इसे अनुमति दें, फिर से कोशिश करें।',
+  'Speech recognition is not available on this device.': 'इस डिवाइस पर स्पीच रिकग्निशन उपलब्ध नहीं है।',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'स्पीच रिकग्निशन अभी व्यस्त है। थोड़ी देर रुककर फिर कोशिश करें।',
+  'Speech recognition did not start in time. Try again.': 'स्पीच रिकग्निशन समय पर शुरू नहीं हुआ। फिर कोशिश करें।',
+  'Speech recognition needs a network connection right now.': 'स्पीच रिकग्निशन को अभी नेटवर्क कनेक्शन चाहिए।',
+  'Speech recognition failed. Try again.': 'स्पीच रिकग्निशन विफल रहा। फिर कोशिश करें।',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'अंग्रेज़ी ऑफ़लाइन स्पीच रिकग्निशन इंस्टॉल नहीं है या शुरू नहीं हो सका। फ़ोन की स्पीच सेटिंग्स में अंग्रेज़ी ऑफ़लाइन स्पीच रिकग्निशन डाउनलोड करें।',
+  'Voice commands failed. Try again.': 'वॉयस कमांड विफल रहे। फिर कोशिश करें।',
+  'Use online speech recognition?': 'ऑनलाइन स्पीच रिकग्निशन का उपयोग करें?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'इस फ़ोन पर ऑन-डिवाइस स्पीच रिकग्निशन उपलब्ध नहीं है। ऑनलाइन रिकग्निशन ऑडियो फ़ोन से बाहर फ़ोन की स्पीच रिकग्निशन सेवा को भेज सकता है।',
+  'Use online recognition': 'ऑनलाइन रिकग्निशन का उपयोग करें',
+  'OK': 'ठीक है',
 }

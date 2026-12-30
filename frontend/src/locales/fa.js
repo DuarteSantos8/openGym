@@ -6138,4 +6138,23 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'فرمان‌های صوتی',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'هنگام تمرین به فرمان‌های گفتاری گوش می‌دهد. هیچ صدا یا متنی ذخیره نمی‌شود.',
+  'Start voice commands': 'شروع فرمان‌های صوتی',
+  'Stop voice commands': 'توقف فرمان‌های صوتی',
+  'Listening': 'در حال گوش دادن',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'فرمان‌های صوتی به دسترسی میکروفون نیاز دارند. در تنظیمات سیستم اندروید آن را برای openGym مجاز کن و دوباره امتحان کن.',
+  'Speech recognition is not available on this device.': 'تشخیص گفتار در این دستگاه در دسترس نیست.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'تشخیص گفتار الان مشغول است. کمی صبر کن و دوباره امتحان کن.',
+  'Speech recognition did not start in time. Try again.': 'تشخیص گفتار به‌موقع شروع نشد. دوباره امتحان کن.',
+  'Speech recognition needs a network connection right now.': 'تشخیص گفتار الان به اتصال شبکه نیاز دارد.',
+  'Speech recognition failed. Try again.': 'تشخیص گفتار ناموفق بود. دوباره امتحان کن.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'تشخیص گفتار آفلاین انگلیسی نصب نیست یا شروع نشد. آن را از تنظیمات گفتار گوشی دانلود کن.',
+  'Voice commands failed. Try again.': 'فرمان‌های صوتی ناموفق بودند. دوباره امتحان کن.',
+  'Use online speech recognition?': 'از تشخیص گفتار آنلاین استفاده شود؟',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'تشخیص گفتار روی دستگاه در این گوشی در دسترس نیست. تشخیص آنلاین ممکن است صدا را به بیرون از گوشی، به سرویس تشخیص گفتار گوشی بفرستد.',
+  'Use online recognition': 'استفاده از تشخیص آنلاین',
+  'OK': 'باشه',
 }

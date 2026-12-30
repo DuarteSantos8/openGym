@@ -6192,4 +6192,23 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Sprachbefehle',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Hört während des Trainings auf gesprochene Befehle. Keine Audioaufnahmen oder Transkripte werden gespeichert.',
+  'Start voice commands': 'Sprachbefehle starten',
+  'Stop voice commands': 'Sprachbefehle stoppen',
+  'Listening': 'Hört zu',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Sprachbefehle brauchen Mikrofonzugriff. Erlaube ihn für openGym in den Android-Systemeinstellungen und versuche es erneut.',
+  'Speech recognition is not available on this device.': 'Spracherkennung ist auf diesem Gerät nicht verfügbar.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Spracherkennung ist gerade beschäftigt. Warte einen Moment und versuche es erneut.',
+  'Speech recognition did not start in time. Try again.': 'Spracherkennung ist nicht rechtzeitig gestartet. Versuche es erneut.',
+  'Speech recognition needs a network connection right now.': 'Spracherkennung braucht gerade eine Netzwerkverbindung.',
+  'Speech recognition failed. Try again.': 'Spracherkennung ist fehlgeschlagen. Versuche es erneut.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Die englische Offline-Spracherkennung ist nicht installiert oder konnte nicht starten. Lade die englische Offline-Spracherkennung in den Spracheinstellungen deines Telefons herunter.',
+  'Voice commands failed. Try again.': 'Sprachbefehle sind fehlgeschlagen. Versuche es erneut.',
+  'Use online speech recognition?': 'Online-Spracherkennung verwenden?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Die Spracherkennung auf dem Gerät ist auf diesem Telefon nicht verfügbar. Die Online-Erkennung kann Audio vom Telefon an den Spracherkennungsdienst des Telefons senden.',
+  'Use online recognition': 'Online-Erkennung verwenden',
+  'OK': 'OK',
 }

@@ -4,6 +4,14 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+**Voice commands during a workout (Android app)**
+- Say "start" to begin the next timed set, "done" to finish a hold and log the time you held, "cancel" to stop it without logging, and "skip" to end the rest. The words are English in every language.
+- Off by default: Settings → Workout → Voice commands. A mic button on the workout screen then starts and stops listening, and shows when it is on.
+- It uses the phone's own offline speech recognition where there is one. Online recognition may send audio off the phone, so the app asks you first. openGym never saves audio or what was said.
+- Android's speech service may beep each time it starts and stops listening; the app cannot turn that off.
+
 ## v1.4.7 (2026-12-13)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

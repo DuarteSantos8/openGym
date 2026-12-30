@@ -6079,4 +6079,23 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'פקודות קוליות',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'מאזין לפקודות קוליות בזמן האימון. לא נשמרים הקלטות או תמלולים.',
+  'Start voice commands': 'הפעלת פקודות קוליות',
+  'Stop voice commands': 'עצירת פקודות קוליות',
+  'Listening': 'מאזין',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'פקודות קוליות צריכות גישה למיקרופון. צריך לאשר אותה ל-openGym בהגדרות המערכת של Android ולנסות שוב.',
+  'Speech recognition is not available on this device.': 'זיהוי דיבור לא זמין במכשיר הזה.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'זיהוי הדיבור עסוק כרגע. כדאי לחכות רגע ולנסות שוב.',
+  'Speech recognition did not start in time. Try again.': 'זיהוי הדיבור לא התחיל בזמן. אפשר לנסות שוב.',
+  'Speech recognition needs a network connection right now.': 'זיהוי הדיבור צריך כרגע חיבור לרשת.',
+  'Speech recognition failed. Try again.': 'זיהוי הדיבור נכשל. אפשר לנסות שוב.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'זיהוי דיבור באנגלית ללא חיבור לא מותקן או לא הצליח להתחיל. אפשר להוריד אותו בהגדרות הדיבור של הטלפון.',
+  'Voice commands failed. Try again.': 'הפקודות הקוליות נכשלו. אפשר לנסות שוב.',
+  'Use online speech recognition?': 'להשתמש בזיהוי דיבור מקוון?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'זיהוי דיבור במכשיר לא זמין בטלפון הזה. זיהוי מקוון עשוי לשלוח קול מהטלפון אל שירות זיהוי הדיבור של הטלפון.',
+  'Use online recognition': 'שימוש בזיהוי מקוון',
+  'OK': 'אישור',
 }

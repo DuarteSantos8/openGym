@@ -6172,4 +6172,23 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': '语音命令',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': '训练期间聆听口头命令。不会保存音频或转录文本。',
+  'Start voice commands': '开始语音命令',
+  'Stop voice commands': '停止语音命令',
+  'Listening': '正在聆听',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': '语音命令需要麦克风权限。请在 Android 系统设置中允许 openGym 使用麦克风，然后重试。',
+  'Speech recognition is not available on this device.': '此设备不支持语音识别。',
+  'Speech recognition is busy right now. Wait a moment and try again.': '语音识别当前正忙。请稍候片刻再试。',
+  'Speech recognition did not start in time. Try again.': '语音识别未能及时启动。请重试。',
+  'Speech recognition needs a network connection right now.': '语音识别当前需要网络连接。',
+  'Speech recognition failed. Try again.': '语音识别失败。请重试。',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': '英语离线语音识别未安装或无法启动。请在手机的语音设置中下载英语离线语音识别。',
+  'Voice commands failed. Try again.': '语音命令失败。请重试。',
+  'Use online speech recognition?': '使用在线语音识别？',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': '此手机不支持设备端语音识别。在线识别可能会将音频发送到手机之外，交给手机的语音识别服务。',
+  'Use online recognition': '使用在线识别',
+  'OK': '确定',
 }

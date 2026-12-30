@@ -6172,4 +6172,23 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': '음성 명령',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': '운동 중 말한 명령을 듣습니다. 오디오나 자막은 저장되지 않습니다.',
+  'Start voice commands': '음성 명령 시작',
+  'Stop voice commands': '음성 명령 중지',
+  'Listening': '듣는 중',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': '음성 명령에는 마이크 접근 권한이 필요합니다. Android 설정에서 openGym에 권한을 허용한 뒤 다시 시도하세요.',
+  'Speech recognition is not available on this device.': '이 기기에서는 음성 인식을 사용할 수 없습니다.',
+  'Speech recognition is busy right now. Wait a moment and try again.': '음성 인식이 지금 사용 중입니다. 잠시 후 다시 시도하세요.',
+  'Speech recognition did not start in time. Try again.': '음성 인식이 제시간에 시작되지 않았습니다. 다시 시도하세요.',
+  'Speech recognition needs a network connection right now.': '음성 인식에 지금 네트워크 연결이 필요합니다.',
+  'Speech recognition failed. Try again.': '음성 인식에 실패했습니다. 다시 시도하세요.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': '영어 오프라인 음성 인식이 설치되어 있지 않거나 시작할 수 없습니다. 휴대전화의 음성 설정에서 영어 오프라인 음성 인식을 다운로드하세요.',
+  'Voice commands failed. Try again.': '음성 명령에 실패했습니다. 다시 시도하세요.',
+  'Use online speech recognition?': '온라인 음성 인식을 사용할까요?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': '이 휴대전화에서는 기기 내 음성 인식을 사용할 수 없습니다. 온라인 인식은 오디오를 휴대전화 밖의 음성 인식 서비스로 보낼 수 있습니다.',
+  'Use online recognition': '온라인 인식 사용',
+  'OK': '확인',
 }

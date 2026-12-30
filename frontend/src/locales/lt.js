@@ -6168,4 +6168,23 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Balso komandos',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Treniruotės metu klausosi balso komandų. Garsas ir tekstas nesaugomi.',
+  'Start voice commands': 'Įjungti balso komandas',
+  'Stop voice commands': 'Sustabdyti balso komandas',
+  'Listening': 'Klausoma',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Balso komandoms reikia prieigos prie mikrofono. Leisk ją openGym „Android“ sistemos nustatymuose ir bandyk dar kartą.',
+  'Speech recognition is not available on this device.': 'Šiame įrenginyje kalbos atpažinimas nepasiekiamas.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Kalbos atpažinimas šiuo metu užimtas. Palauk akimirką ir bandyk dar kartą.',
+  'Speech recognition did not start in time. Try again.': 'Kalbos atpažinimas nepasileido laiku. Bandyk dar kartą.',
+  'Speech recognition needs a network connection right now.': 'Kalbos atpažinimui dabar reikia tinklo ryšio.',
+  'Speech recognition failed. Try again.': 'Kalbos atpažinimas nepavyko. Bandyk dar kartą.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Anglų kalbos atpažinimas neprisijungus neįdiegtas arba nepasileido. Atsisiųsk jį telefono kalbos nustatymuose.',
+  'Voice commands failed. Try again.': 'Balso komandos nepavyko. Bandyk dar kartą.',
+  'Use online speech recognition?': 'Naudoti internetinį kalbos atpažinimą?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Šiame telefone kalbos atpažinimas įrenginyje nepasiekiamas. Internetinis atpažinimas gali siųsti garsą iš telefono į telefono kalbos atpažinimo paslaugą.',
+  'Use online recognition': 'Naudoti internetinį atpažinimą',
+  'OK': 'Gerai',
 }

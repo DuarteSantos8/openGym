@@ -6201,4 +6201,23 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Ordres de veu',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Escolta ordres parlades durant els entrenaments. No es desa cap àudio ni transcripció.',
+  'Start voice commands': 'Inicia les ordres de veu',
+  'Stop voice commands': 'Atura les ordres de veu',
+  'Listening': 'Escoltant',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Les ordres de veu necessiten accés al micròfon. Permet-lo per a openGym a la configuració del sistema Android i torna-ho a provar.',
+  'Speech recognition is not available on this device.': 'El reconeixement de veu no està disponible en aquest dispositiu.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'El reconeixement de veu està ocupat ara mateix. Espera un moment i torna-ho a provar.',
+  'Speech recognition did not start in time. Try again.': 'El reconeixement de veu no s’ha iniciat a temps. Torna-ho a provar.',
+  'Speech recognition needs a network connection right now.': 'El reconeixement de veu necessita connexió a la xarxa ara mateix.',
+  'Speech recognition failed. Try again.': 'El reconeixement de veu ha fallat. Torna-ho a provar.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'El reconeixement de veu en anglès sense connexió no està instal·lat o no s’ha pogut iniciar. Baixa’l a la configuració de veu del telèfon.',
+  'Voice commands failed. Try again.': 'Les ordres de veu han fallat. Torna-ho a provar.',
+  'Use online speech recognition?': 'Vols fer servir el reconeixement de veu en línia?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'El reconeixement de veu al dispositiu no està disponible en aquest telèfon. El reconeixement en línia pot enviar àudio fora del telèfon, al servei de reconeixement de veu del telèfon.',
+  'Use online recognition': 'Fes servir el reconeixement en línia',
+  'OK': 'D’acord',
 }

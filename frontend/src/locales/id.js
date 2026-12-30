@@ -6137,4 +6137,23 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Perintah suara',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Mendengarkan perintah lisan selama latihan. Tidak ada audio atau transkrip yang disimpan.',
+  'Start voice commands': 'Mulai perintah suara',
+  'Stop voice commands': 'Hentikan perintah suara',
+  'Listening': 'Mendengarkan',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Perintah suara memerlukan akses mikrofon. Izinkan untuk openGym di setelan sistem Android, lalu coba lagi.',
+  'Speech recognition is not available on this device.': 'Pengenalan ucapan tidak tersedia di perangkat ini.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Pengenalan ucapan sedang sibuk. Tunggu sebentar lalu coba lagi.',
+  'Speech recognition did not start in time. Try again.': 'Pengenalan ucapan tidak dimulai tepat waktu. Coba lagi.',
+  'Speech recognition needs a network connection right now.': 'Pengenalan ucapan memerlukan koneksi jaringan saat ini.',
+  'Speech recognition failed. Try again.': 'Pengenalan ucapan gagal. Coba lagi.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Pengenalan ucapan bahasa Inggris offline belum terpasang atau tidak dapat dimulai. Unduh di setelan ucapan ponselmu.',
+  'Voice commands failed. Try again.': 'Perintah suara gagal. Coba lagi.',
+  'Use online speech recognition?': 'Gunakan pengenalan ucapan online?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Pengenalan ucapan di perangkat tidak tersedia di ponsel ini. Pengenalan online dapat mengirim audio keluar dari ponsel ke layanan pengenalan ucapan ponsel.',
+  'Use online recognition': 'Gunakan pengenalan online',
+  'OK': 'OK',
 };

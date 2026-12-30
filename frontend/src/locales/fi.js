@@ -6079,4 +6079,23 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Äänikomennot',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Kuuntelee puhuttuja komentoja treenin aikana. Ääntä tai tekstiä ei tallenneta.',
+  'Start voice commands': 'Aloita äänikomennot',
+  'Stop voice commands': 'Lopeta äänikomennot',
+  'Listening': 'Kuuntelee',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Äänikomennot tarvitsevat mikrofonin käyttöoikeuden. Salli se openGymille Androidin asetuksissa ja yritä uudelleen.',
+  'Speech recognition is not available on this device.': 'Puheentunnistus ei ole käytettävissä tällä laitteella.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Puheentunnistus on juuri nyt varattu. Odota hetki ja yritä uudelleen.',
+  'Speech recognition did not start in time. Try again.': 'Puheentunnistus ei käynnistynyt ajoissa. Yritä uudelleen.',
+  'Speech recognition needs a network connection right now.': 'Puheentunnistus tarvitsee nyt verkkoyhteyden.',
+  'Speech recognition failed. Try again.': 'Puheentunnistus epäonnistui. Yritä uudelleen.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Englannin offline-puheentunnistusta ei ole asennettu tai se ei käynnistynyt. Lataa se puhelimen puheasetuksista.',
+  'Voice commands failed. Try again.': 'Äänikomennot epäonnistuivat. Yritä uudelleen.',
+  'Use online speech recognition?': 'Käytetäänkö puheentunnistusta verkossa?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Laitteen oma puheentunnistus ei ole käytettävissä tässä puhelimessa. Verkossa toimiva tunnistus voi lähettää ääntä puhelimesta puhelimen puheentunnistuspalveluun.',
+  'Use online recognition': 'Käytä verkkotunnistusta',
+  'OK': 'OK',
 }

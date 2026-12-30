@@ -6172,4 +6172,23 @@ export default {
   "Hold each rep (s)": "Przytrzymanie w każdym powtórzeniu (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Każde powtórzenie: do pozycji, przytrzymaj {0} s, powrót do spoczynku. Na treningu przewodnik liczy za ciebie.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Do rehabilitacji i kontrolowanej pracy: zatrzymaj się w pozycji w każdym powtórzeniu. 0 to wyłączone.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Polecenia głosowe',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Nasłuchuje poleceń głosowych podczas treningów. Żadne nagrania audio ani transkrypcje nie są zapisywane.',
+  'Start voice commands': 'Uruchom polecenia głosowe',
+  'Stop voice commands': 'Zatrzymaj polecenia głosowe',
+  'Listening': 'Nasłuchiwanie',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Polecenia głosowe wymagają dostępu do mikrofonu. Zezwól na niego dla openGym w ustawieniach Androida i spróbuj ponownie.',
+  'Speech recognition is not available on this device.': 'Rozpoznawanie mowy nie jest dostępne na tym urządzeniu.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Rozpoznawanie mowy jest teraz zajęte. Poczekaj chwilę i spróbuj ponownie.',
+  'Speech recognition did not start in time. Try again.': 'Rozpoznawanie mowy nie uruchomiło się na czas. Spróbuj ponownie.',
+  'Speech recognition needs a network connection right now.': 'Rozpoznawanie mowy wymaga teraz połączenia sieciowego.',
+  'Speech recognition failed. Try again.': 'Rozpoznawanie mowy nie powiodło się. Spróbuj ponownie.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Angielskie rozpoznawanie mowy offline nie jest zainstalowane lub nie mogło się uruchomić. Pobierz angielskie rozpoznawanie mowy offline w ustawieniach mowy telefonu.',
+  'Voice commands failed. Try again.': 'Polecenia głosowe nie powiodły się. Spróbuj ponownie.',
+  'Use online speech recognition?': 'Użyć rozpoznawania mowy online?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Rozpoznawanie mowy na urządzeniu nie jest dostępne na tym telefonie. Rozpoznawanie online może wysłać dźwięk z telefonu do usługi rozpoznawania mowy.',
+  'Use online recognition': 'Użyj rozpoznawania online',
+  'OK': 'OK',
 }

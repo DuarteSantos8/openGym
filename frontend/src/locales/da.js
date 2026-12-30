@@ -6112,4 +6112,23 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Stemmekommandoer',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Lytter efter talte kommandoer under træningen. Hverken lyd eller udskrifter gemmes.',
+  'Start voice commands': 'Start stemmekommandoer',
+  'Stop voice commands': 'Stop stemmekommandoer',
+  'Listening': 'Lytter',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Stemmekommandoer kræver adgang til mikrofonen. Tillad det for openGym i Androids systemindstillinger, og prøv igen.',
+  'Speech recognition is not available on this device.': 'Talegenkendelse er ikke tilgængelig på denne enhed.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Talegenkendelsen er optaget lige nu. Vent et øjeblik, og prøv igen.',
+  'Speech recognition did not start in time. Try again.': 'Talegenkendelsen startede ikke i tide. Prøv igen.',
+  'Speech recognition needs a network connection right now.': 'Talegenkendelsen kræver en netværksforbindelse lige nu.',
+  'Speech recognition failed. Try again.': 'Talegenkendelsen mislykkedes. Prøv igen.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Engelsk offline talegenkendelse er ikke installeret eller kunne ikke starte. Hent den i telefonens taleindstillinger.',
+  'Voice commands failed. Try again.': 'Stemmekommandoer mislykkedes. Prøv igen.',
+  'Use online speech recognition?': 'Brug online talegenkendelse?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Talegenkendelse på enheden er ikke tilgængelig på denne telefon. Online genkendelse kan sende lyd ud af telefonen til telefonens talegenkendelsestjeneste.',
+  'Use online recognition': 'Brug online genkendelse',
+  'OK': 'OK',
 }

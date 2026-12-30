@@ -6165,4 +6165,23 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': '語音指令',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': '訓練期間聆聽口說指令。不會儲存音訊或逐字稿。',
+  'Start voice commands': '開始語音指令',
+  'Stop voice commands': '停止語音指令',
+  'Listening': '正在聆聽',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': '語音指令需要麥克風權限。請在 Android 系統設定中允許 openGym 使用麥克風，然後再試一次。',
+  'Speech recognition is not available on this device.': '此裝置不支援語音辨識。',
+  'Speech recognition is busy right now. Wait a moment and try again.': '語音辨識目前忙碌中。請稍候片刻再試一次。',
+  'Speech recognition did not start in time. Try again.': '語音辨識未及時啟動。請再試一次。',
+  'Speech recognition needs a network connection right now.': '語音辨識目前需要網路連線。',
+  'Speech recognition failed. Try again.': '語音辨識失敗。請再試一次。',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': '英文離線語音辨識尚未安裝或無法啟動。請在手機的語音設定中下載英文離線語音辨識。',
+  'Voice commands failed. Try again.': '語音指令失敗。請再試一次。',
+  'Use online speech recognition?': '使用線上語音辨識？',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': '此手機不支援裝置端語音辨識。線上辨識可能會將音訊傳送到手機之外，交給手機的語音辨識服務。',
+  'Use online recognition': '使用線上辨識',
+  'OK': '確定',
 }

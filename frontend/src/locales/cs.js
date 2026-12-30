@@ -6138,4 +6138,23 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Hlasové povely',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Během tréninku poslouchá mluvené povely. Neukládá se žádný zvuk ani přepis.',
+  'Start voice commands': 'Spustit hlasové povely',
+  'Stop voice commands': 'Zastavit hlasové povely',
+  'Listening': 'Poslouchám',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'Hlasové povely potřebují přístup k mikrofonu. Povol ho pro openGym v nastavení systému Android a zkus to znovu.',
+  'Speech recognition is not available on this device.': 'Rozpoznávání řeči není na tomto zařízení k dispozici.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'Rozpoznávání řeči je právě zaneprázdněné. Chvíli počkej a zkus to znovu.',
+  'Speech recognition did not start in time. Try again.': 'Rozpoznávání řeči se nespustilo včas. Zkus to znovu.',
+  'Speech recognition needs a network connection right now.': 'Rozpoznávání řeči teď potřebuje připojení k síti.',
+  'Speech recognition failed. Try again.': 'Rozpoznávání řeči selhalo. Zkus to znovu.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Anglické offline rozpoznávání řeči není nainstalované nebo se nepodařilo spustit. Stáhni si ho v nastavení řeči v telefonu.',
+  'Voice commands failed. Try again.': 'Hlasové povely selhaly. Zkus to znovu.',
+  'Use online speech recognition?': 'Použít online rozpoznávání řeči?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Rozpoznávání řeči přímo v zařízení není na tomto telefonu k dispozici. Online rozpoznávání může odesílat zvuk mimo telefon službě rozpoznávání řeči telefonu.',
+  'Use online recognition': 'Použít online rozpoznávání',
+  'OK': 'OK',
 }

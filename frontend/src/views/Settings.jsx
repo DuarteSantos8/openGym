@@ -56,6 +56,7 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
+import { loadVoicePrefs, setVoiceEnabled, subscribeVoiceEnabled } from '../lib/voice-control.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
 import { referencedFiles } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
@@ -256,6 +257,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // --- update check state ---
   const [updateInfo, setUpdateInfo] = useState(null) // { hasUpdate, latestVersion, apkUrl, hashUrl } | null
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
+  const [voiceOn, setVoiceOn] = useState(false)
   const [ios, setIos] = useState(() => MOBILE && platformNow() === 'ios')   // the iPhone app: Settings → Apple Watch
   const [selfUpdate, setSelfUpdate] = useState(false)   // the sideloaded APK, which updates itself
   const [play, setPlay] = useState(false)   // the Google Play build: no donation links (Play payments policy)
@@ -288,6 +290,15 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       if (own && page === 'about') checkForUpdate().then(info => { setUpdateInfo(info); if (!info?.hasUpdate) forgetDownloadedUpdate() }).catch(() => {})
     })
   }, [page])
+
+  // Voice commands are an Android-app device fact, kept outside S in opengym-voice.json.
+  useEffect(() => {
+    if (!MOBILE) return
+    let gone = false
+    const unsub = subscribeVoiceEnabled(on => { if (!gone) setVoiceOn(!!on) })
+    loadVoicePrefs().then(p => { if (!gone) setVoiceOn(!!p?.enabled) }).catch(() => {})
+    return () => { gone = true; if (typeof unsub === 'function') unsub() }
+  }, [])
 
   // A search hit: scroll its row (or button) into view and flash it once. A row that shows only
   // once the page has heard back from the server (web push, the passkey list) is waited for a
@@ -760,6 +771,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             <Segmented className="seg-inline"
               options={[{ value: 'auto', label: t('Follow phone') }, { value: 'portrait', label: t('Portrait') }, { value: 'landscape', label: t('Landscape') }]}
               value={orient} onChange={v => { setOrient(v); setOrientation(v) }} />
+          </Row>
+        )}
+        {MOBILE && android && (
+          <Row icon="mic" iconTint="var(--green)" title={t('Voice commands')}
+            subtitle={t('Listens for spoken commands during workouts. No audio or transcripts are saved.')}>
+            <Switch aria-label={t('Voice commands')} checked={voiceOn}
+              onChange={v => { setVoiceOn(v); if (v) unlock(S.sound); setVoiceEnabled(v) }} />
           </Row>
         )}
         {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides

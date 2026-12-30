@@ -13,6 +13,7 @@ const legacy = read('res/xml/backup_rules.xml')
 const modern = read('res/xml/data_extraction_rules.xml')
 const EXCLUDE = /<exclude\s+domain="file"\s+path="opengym-media\/"\s*\/>/
 const TOKEN = /<exclude\s+domain="file"\s+path="opengym-remote\.json"\s*\/>/
+const VOICE = /path="opengym-voice\.json"[^>]*>\s*<exclude\s+domain="file"\s+path="opengym-voice\.next\.json"\s*\/>/
 
 describe('Android backup rules', () => {
   it('the manifest names both rule files', () => {
@@ -30,10 +31,10 @@ describe('Android backup rules', () => {
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
     // Device transfer takes everything but the pairing, the gym reminder's places and the
-    // health file (with its next copy, #1694).
+    // health file (with its next copy, #1694), and the voice command choices of this phone.
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(4)
+    expect(transfer.match(/<exclude/g)).toHaveLength(6)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -62,6 +63,12 @@ describe('Android backup rules', () => {
     // the file name the page writes
     const js = readFileSync(new URL('./health-sync.js', import.meta.url), 'utf8')
     expect(js).toMatch(/HEALTH_FILE = 'opengym-health\.json'/)
+  })
+
+  it('the voice command choices of this phone, and the copy a write goes through, stay out of every backup and transfer', () => {
+    expect(legacy).toMatch(VOICE)
+    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(VOICE)
+    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(VOICE)
   })
 
   it('no comment carries a double dash, which breaks the Android build (v1.3.6)', () => {

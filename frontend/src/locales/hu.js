@@ -6175,4 +6175,23 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+
+  // --- workout voice commands (Android app) ---
+  'Voice commands': 'Hangvezérlés',
+  'Listens for spoken commands during workouts. No audio or transcripts are saved.': 'Az edzések alatt a kimondott parancsokat figyeli. Hangfelvétel vagy átirat nem kerül mentésre.',
+  'Start voice commands': 'Hangvezérlés indítása',
+  'Stop voice commands': 'Hangvezérlés leállítása',
+  'Listening': 'Figyelés',
+  'Voice commands need microphone access. Allow it in Android system settings for openGym, then try again.': 'A hangvezérléshez mikrofonhozzáférés kell. Engedélyezd az openGymnek az Android beállításaiban, majd próbáld újra.',
+  'Speech recognition is not available on this device.': 'A beszédfelismerés nem elérhető ezen az eszközön.',
+  'Speech recognition is busy right now. Wait a moment and try again.': 'A beszédfelismerés most foglalt. Várj egy pillanatot, és próbáld újra.',
+  'Speech recognition did not start in time. Try again.': 'A beszédfelismerés nem indult el időben. Próbáld újra.',
+  'Speech recognition needs a network connection right now.': 'A beszédfelismeréshez most hálózati kapcsolat kell.',
+  'Speech recognition failed. Try again.': 'A beszédfelismerés sikertelen volt. Próbáld újra.',
+  'English offline speech recognition is not installed or could not start. Download English offline speech recognition in your phone’s speech settings.': 'Az angol offline beszédfelismerés nincs telepítve, vagy nem indult el. Töltsd le az angol offline beszédfelismerést a telefon beszédbeállításaiban.',
+  'Voice commands failed. Try again.': 'A hangvezérlés sikertelen volt. Próbáld újra.',
+  'Use online speech recognition?': 'Online beszédfelismerés használata?',
+  'On-device speech recognition is not available on this phone. Online recognition may send audio off the phone to the phone’s speech recognition service.': 'Az eszközön lévő beszédfelismerés nem elérhető ezen a telefonon. Az online felismerés a hangot elküldheti a telefontól a telefon beszédfelismerő szolgáltatásához.',
+  'Use online recognition': 'Online felismerés használata',
+  'OK': 'OK',
 }

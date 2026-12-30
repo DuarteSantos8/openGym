@@ -467,6 +467,9 @@ button.conn:active{filter:brightness(1.12)}
 .sp-version{position:relative;z-index:0}
 .sp-version a>span{position:relative;z-index:1}
 .iconbtn.on-ss{background:var(--acc-soft);color:var(--acc-ink)}
+.iconbtn.voice-mic.on{background:var(--acc-soft);color:var(--acc-ink)}
+/* Out of the header flex flow so the mic button never moves sideways while the label shows: a second tap still hits the same button. */
+.voice-status{position:absolute;left:0;right:0;top:100%;margin-top:1px;text-align:center;font-size:11px;line-height:1;font-weight:600;color:var(--acc-ink);white-space:nowrap;pointer-events:none}
 .iconbtn:disabled{opacity:.32}
 
 h4.sec{
@@ -1398,7 +1401,7 @@ body.chips-dragging *{cursor:inherit}
 /* The workout's own header (v1.3.11): ⌄ (or the editor's ✕), the name with the clock and set
    count, ⋯, and a labelled Finish pill. The name block takes what is left and truncates; the pill
    never shrinks. */
-.hdr.whdr-bar{align-items:center;gap:8px;margin:4px 0 12px}
+.hdr.whdr-bar{align-items:center;gap:8px;margin:4px 0 12px;position:relative}
 .whdr-mid{flex:1;min-width:0;text-align:center}
 .whdr-name{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-callout)}
 .whdr-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -37,6 +37,36 @@ private data directory on every change (iOS is allowed to evict WebView storage 
 pressure; the file mirror is the durable copy and is restored on launch). Backups go out
 through the OS share sheet instead of a browser download.
 
+### Voice commands (Android app)
+
+Say a word instead of touching the phone. Android app only, off by default: Settings → Workout →
+**Voice commands**. A mic button then appears on the workout screen; one tap starts listening, the
+next stops it. The first tap asks for the microphone.
+
+| Say | What it does |
+|---|---|
+| **start** | Starts the next set, when that is a timed one, as its play button does; during the 3-2-1 of a hold that starts by itself, goes now |
+| **done** | Ends the running hold and logs the time actually held |
+| **cancel** | Stops the hold and logs nothing |
+| **skip** | Ends the rest, or the pause before the other side |
+
+- The words are English whatever the app's language, and count only on their own: "start" works,
+  "start the timer" does not. A reps set is never started or ticked by voice, and a paused workout
+  or an open sheet ignores everything.
+- Listening ends when you leave the workout screen, lock the phone, switch to another app or turn
+  the setting off, and never comes back by itself. A running hold or rest carries on.
+- **Where the audio goes.** On Android 12 and later the phone's offline recognizer is tried first.
+  When there is none, or its English pack is missing, the app asks before it uses the phone's online
+  recognizer, which may send audio off the phone. That yes is kept on this phone only
+  (`opengym-voice.json`, out of backups and sync), and from then on the app goes online by itself
+  when the offline recognizer is not available. openGym never saves or sends audio or what was said.
+- **Beeps.** Android's speech service may play a sound each time it starts and stops listening, and
+  the app restarts it after every phrase or silence. The app cannot turn that sound off reliably.
+
+The matching is in `src/lib/voice-commands.js`, the listening in `src/lib/voice-control.js` and
+`VoiceCommandsPlugin.java`. Tested on a Samsung Galaxy A73 (Android 16, Google's speech service,
+online); not yet in the noise of a gym.
+
 ### Connecting the app to your own server
 
 On first launch the app asks how you want to use it. Alongside the fully local mode above,
