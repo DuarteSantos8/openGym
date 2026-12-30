@@ -696,13 +696,27 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         const ch = d.challenges.find(c => c.id === chId && (c.fromId === uid || c.toId === uid) && (c.status === 'pending' || c.status === 'active' || c.status === 'ended'));
         if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
         const expired = !!(today && isISO(today) && ch.endDate < today);
-        if (ch.status === 'ended' || (ch.status === 'active' && expired)) {
+        if (ch.status === 'pending') {
           ch.status = 'ended';
+          ch.dismissedBy = [ch.fromId, ch.toId];
+          ch.updated = now();
+          return ch;
+        }
+        if (ch.status === 'active' && expired) {
           const dismissed = Array.isArray(ch.dismissedBy) ? ch.dismissedBy : [];
           if (!dismissed.includes(uid)) ch.dismissedBy = [...dismissed, uid];
-        } else {
-          ch.status = 'ended';
+          if (ch.dismissedBy.includes(ch.fromId) && ch.dismissedBy.includes(ch.toId)) {
+            ch.status = 'ended';
+            ch.updated = now();
+          }
+          return ch;
         }
+        if (ch.status === 'ended') {
+          const dismissed = Array.isArray(ch.dismissedBy) ? ch.dismissedBy : [];
+          if (!dismissed.includes(uid)) ch.dismissedBy = [...dismissed, uid];
+          return ch;
+        }
+        ch.status = 'ended';
         ch.updated = now();
         return ch;
       });

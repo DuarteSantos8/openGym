@@ -308,6 +308,30 @@ test('phase 2: kudos toggle, compare head-to-head, challenges lifecycle and clea
   const chCancel = await call('u_alice', 'POST', '/api/friends/challenges/cancel', { id: chCreate.body.challenge.id });
   assert.equal(chCancel.status, 200);
   assert.equal(chCancel.body.challenge.status, 'ended');
+
+  // Pending challenge cancel hides from both users (no 0:0 ended scoreboard)
+  const addDays = (iso, d) => new Date(Date.parse(iso + 'T12:00:00Z') + d * 86400000).toISOString().slice(0, 10);
+  const chPend = await call('u_alice', 'POST', `/api/friends/challenges?today=${TODAY}`, {
+    friendId: 'u_bob', metric: 'sessions', title: 'Cancel Me', startDate: TODAY, endDate: addDays(TODAY, 7),
+  });
+  assert.equal(chPend.status, 200);
+  assert.equal((await call('u_alice', 'POST', `/api/friends/challenges/cancel?today=${TODAY}`, { id: chPend.body.challenge.id })).status, 200);
+  assert.equal((await call('u_alice', 'GET', `/api/friends/challenges?today=${TODAY}`)).body.challenges.some(c => c.id === chPend.body.challenge.id), false);
+  assert.equal((await call('u_bob', 'GET', `/api/friends/challenges?today=${TODAY}`)).body.challenges.some(c => c.id === chPend.body.challenge.id), false);
+
+  // Finished challenge dismissed by Alice preserves winner status ('active' + finished: true) for Bob
+  const chFin = await call('u_alice', 'POST', `/api/friends/challenges?today=${TODAY}`, {
+    friendId: 'u_bob', metric: 'sessions', title: 'Finish Duel', startDate: addDays(TODAY, -7), endDate: TODAY,
+  });
+  assert.equal(chFin.status, 200);
+  assert.equal((await call('u_bob', 'POST', `/api/friends/challenges/answer?today=${TODAY}`, { id: chFin.body.challenge.id, accept: true })).status, 200);
+  const tomorrow = addDays(TODAY, 1);
+  assert.equal((await call('u_alice', 'POST', `/api/friends/challenges/cancel?today=${tomorrow}`, { id: chFin.body.challenge.id })).status, 200);
+  assert.equal((await call('u_alice', 'GET', `/api/friends/challenges?today=${tomorrow}`)).body.challenges.some(c => c.id === chFin.body.challenge.id), false);
+  const bobFin = (await call('u_bob', 'GET', `/api/friends/challenges?today=${tomorrow}`)).body.challenges.find(c => c.id === chFin.body.challenge.id);
+  assert.ok(bobFin);
+  assert.equal(bobFin.status, 'active');
+  assert.equal(bobFin.finished, true);
 });
 
 test('security regressions: block oracle, routine notes leak, subs customEx, non-string code, disabled-peer challenge, sharing log/export with TRAINERS=off', async t => {

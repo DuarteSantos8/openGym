@@ -3,7 +3,7 @@
 // is held in component state only, never in the store or localStorage: it is someone else's.
 import { api, apiBlob } from './api.js'
 import { t } from './i18n.js'
-import { todayISO, exerciseNameText, DAYN } from './format.ts'
+import { todayISO, exerciseNameText, fmtNum, DAYN } from './format.ts'
 import { exOr } from './exercises.ts'
 
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) })
@@ -94,7 +94,7 @@ export function flagText(f, exNames, unit = 'kg') {
       const one = f.n === 1 && f.ex?.[0] ? exName(f.ex[0], exNames) : null
       return { kind: f.kind, tone: 'good', icon: 'trophy', text: one ? t('PR: {0}', one) : t('{0} new PRs', f.n) }
     }
-    case 'weight': return { kind: f.kind, tone: 'info', icon: 'scale', text: unit === 'lb' ? t('{0} lb in 2 weeks', (f.delta > 0 ? '+' : '') + f.delta) : t('{0} kg in 2 weeks', (f.delta > 0 ? '+' : '') + f.delta) }
+    case 'weight': return { kind: f.kind, tone: 'info', icon: 'scale', text: unit === 'lb' ? t('{0} lb in 2 weeks', (f.delta > 0 ? '+' : '') + fmtNum(f.delta)) : t('{0} kg in 2 weeks', (f.delta > 0 ? '+' : '') + fmtNum(f.delta)) }
     case 'pending': return { kind: f.kind, tone: 'info', icon: 'envelope', text: t('{0} waiting for an answer', f.n) }
     default: return { kind: f.kind, tone: 'info', icon: 'info', text: f.kind }
   }

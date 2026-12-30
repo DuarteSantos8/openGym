@@ -2,7 +2,7 @@
 // and pure routine cloning helper so a friend's routine can be copied into the user's own Plan.
 import { api } from './api.js'
 import { t } from './i18n.js'
-import { uid, fmtNum } from './format.ts'
+import { uid, fmtNum, todayISO } from './format.ts'
 import { convertWeight, convertStep, mapTargetWeights } from './units.js'
 
 export const FRIEND_CATEGORIES = ['metrics', 'plans', 'workouts', 'bodyweight'] as const
@@ -290,13 +290,14 @@ export const createFriendChallenge = (body: {
   title?: string
   startDate: string
   endDate: string
-}) => send('POST', '/api/friends/challenges', body)
+}, today: string = todayISO()) =>
+  send('POST', `/api/friends/challenges?today=${encodeURIComponent(today)}`, body)
 
-export const answerFriendChallenge = (id: string, accept: boolean) =>
-  send('POST', '/api/friends/challenges/answer', { id, accept })
+export const answerFriendChallenge = (id: string, accept: boolean, today: string = todayISO()) =>
+  send('POST', `/api/friends/challenges/answer?today=${encodeURIComponent(today)}`, { id, accept })
 
-export const cancelFriendChallenge = (id: string) =>
-  send('POST', '/api/friends/challenges/cancel', { id })
+export const cancelFriendChallenge = (id: string, today: string = todayISO()) =>
+  send('POST', `/api/friends/challenges/cancel?today=${encodeURIComponent(today)}`, { id })
 
 /** Pure helper: turns a `CompareLift` into multi-series `LineChart` props. */
 export function buildCompareChartData(

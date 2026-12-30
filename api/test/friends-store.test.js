@@ -300,11 +300,26 @@ test('expired challenges do not consume 10-cap, cannot be accepted, and can be d
     startDate: '2026-12-20', endDate: '2026-12-27', today: '2026-12-20',
   });
   s.answerChallenge({ uid: 'b', id: fresh.id, accept: true, today: '2026-12-20' });
-  // Dismissing an ended challenge hides it only for the dismissing user
+  // Dismissing a finished challenge hides it only for the dismissing user and preserves 'active' status (winner badge) for the peer
   s.cancelChallenge({ uid: 'a', id: fresh.id, today: '2026-12-30' });
   s.cancelChallenge({ uid: 'a', id: fresh.id, today: '2026-12-30' });
   assert.equal(s.challengesFor('a').some(c => c.id === fresh.id), false);
-  assert.equal(s.challengesFor('b').some(c => c.id === fresh.id), true);
+  const forB = s.challengesFor('b').find(c => c.id === fresh.id);
+  assert.ok(forB);
+  assert.equal(forB.status, 'active');
+  // Once both dismiss, it flips to ended and hides for both
+  s.cancelChallenge({ uid: 'b', id: fresh.id, today: '2026-12-30' });
+  assert.equal(s.challengesFor('b').some(c => c.id === fresh.id), false);
+  assert.equal(s.get().challenges.find(c => c.id === fresh.id).status, 'ended');
+
+  // Cancelling a pending challenge hides it immediately from both users (no 0:0 Ended scoreboard)
+  const pend = s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Pending Cancel',
+    startDate: '2026-12-28', endDate: '2026-12-31', today: '2026-12-28',
+  });
+  s.cancelChallenge({ uid: 'a', id: pend.id, today: '2026-12-28' });
+  assert.equal(s.challengesFor('a').some(c => c.id === pend.id), false);
+  assert.equal(s.challengesFor('b').some(c => c.id === pend.id), false);
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
 
