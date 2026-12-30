@@ -119,6 +119,9 @@ describe('FriendDetail view', () => {
     await mount()
     expect(host.textContent).toContain('Max')
     expect(host.textContent).toContain('Friend')
+    const tabGroup = host.querySelector('.seg.tr-tabs.seg-scroll')
+    expect(tabGroup?.getAttribute('role')).toBe('group')
+    expect(tabGroup?.getAttribute('aria-label')).toBe('Friend sections')
     // Only friend-relevant unshared category listed
     expect(host.textContent).toContain('Not shared: Body weight')
     expect(host.textContent).not.toContain('Progress photos')
