@@ -384,7 +384,7 @@ function Friends() {
             return
           }
         } catch (e) {
-          if (e?.message !== MODULE_MISSING) {
+          if (e?.message !== MODULE_MISSING && e?.message !== 'unsupported') {
             toast(e?.message === 'permission-denied' ? t('Camera access is blocked. Allow it in your phone settings.') : t('Could not scan a QR code.'))
             return
           }

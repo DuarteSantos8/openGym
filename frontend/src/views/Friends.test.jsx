@@ -191,6 +191,18 @@ describe('Friends view', () => {
     s.unmount()
   })
 
+  it('falls back to CameraScan when native scanner reports unsupported (e.g. iOS Simulator)', async () => {
+    mocks.webScanner.mockResolvedValue(false)
+    mocks.scanCode.mockRejectedValue(new Error('unsupported'))
+    mocks.getFriends.mockResolvedValue({ enabled: true, discoverable: false, defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: CONSENT, friends: [], incoming: [], outgoing: [], blocks: [], codes: [], today: '2026-12-29' })
+    await mountAt()
+    const scanBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Scan QR'))
+    await act(async () => { scanBtn.click() })
+    const s = await renderLastSheet()
+    expect(s.box.querySelector('[data-testid="mock-cam-found"]')).toBeTruthy()
+    s.unmount()
+  })
+
   it('filters discoverable friends when typing and clearing SearchField', async () => {
     vi.useFakeTimers()
     try {
