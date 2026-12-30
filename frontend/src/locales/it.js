@@ -2,6 +2,17 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // Client certificates
+  "Test connection": "Prova connessione",
+  "Issued by {0}": "Emesso da {0}",
+  "Client certificate key is unavailable": "Chiave del certificato client non disponibile",
+  "Client certificate required": "Certificato client richiesto",
+  "Client certificate rejected": "Certificato client rifiutato",
+  "Server certificate is not trusted": "Il certificato del server non è attendibile",
+  "Secure connection failed": "Connessione sicura non riuscita",
+  "Client certificate (mTLS)": "Certificato client (mTLS)",
+  "Server certificate does not match the hostname": "Il certificato del server non corrisponde al nome host",
+  "Could not import certificate. Check the file and password.": "Impossibile importare il certificato. Controlla il file e la password.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,16 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Testa anslutningen",
+  "Issued by {0}": "Utfärdat av {0}",
+  "Client certificate key is unavailable": "Klientcertifikatets nyckel är inte tillgänglig",
+  "Client certificate required": "Klientcertifikat krävs",
+  "Client certificate rejected": "Klientcertifikat avvisat",
+  "Server certificate is not trusted": "Servercertifikatet är inte betrott",
+  "Secure connection failed": "Säker anslutning misslyckades",
+  "Client certificate (mTLS)": "Klientcertifikat (mTLS)",
+  "Server certificate does not match the hostname": "Servercertifikatet matchar inte värdnamnet",
+  "Could not import certificate. Check the file and password.": "Kunde inte importera certifikatet. Kontrollera filen och lösenordet.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

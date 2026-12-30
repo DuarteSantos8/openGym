@@ -1,5 +1,16 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // Client certificates
+  "Test connection": "آزمایش اتصال",
+  "Issued by {0}": "صادرکننده: {0}",
+  "Client certificate key is unavailable": "کلید گواهی کارخواه در دسترس نیست",
+  "Client certificate required": "گواهی کارخواه لازم است",
+  "Client certificate rejected": "گواهی کارخواه رد شد",
+  "Server certificate is not trusted": "گواهی سرور قابل اعتماد نیست",
+  "Secure connection failed": "اتصال امن برقرار نشد",
+  "Client certificate (mTLS)": "گواهی کارخواه (mTLS)",
+  "Server certificate does not match the hostname": "گواهی سرور با نام میزبان مطابقت ندارد",
+  "Could not import certificate. Check the file and password.": "گواهی وارد نشد. فایل و گذرواژه را بررسی کنید.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

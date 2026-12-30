@@ -1,5 +1,16 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "בדיקת החיבור",
+  "Issued by {0}": "הונפק על ידי {0}",
+  "Client certificate key is unavailable": "מפתח אישור הלקוח אינו זמין",
+  "Client certificate required": "נדרש אישור לקוח",
+  "Client certificate rejected": "אישור הלקוח נדחה",
+  "Server certificate is not trusted": "אישור השרת אינו מהימן",
+  "Secure connection failed": "החיבור המאובטח נכשל",
+  "Client certificate (mTLS)": "אישור לקוח (mTLS)",
+  "Server certificate does not match the hostname": "אישור השרת אינו תואם לשם המארח",
+  "Could not import certificate. Check the file and password.": "ייבוא האישור נכשל. יש לבדוק את הקובץ והסיסמה.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
   // --- Home: change today's plan in rotation mode (#1974) ---

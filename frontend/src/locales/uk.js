@@ -1,5 +1,16 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Перевірити підключення",
+  "Issued by {0}": "Видавець: {0}",
+  "Client certificate key is unavailable": "Ключ клієнтського сертифіката недоступний",
+  "Client certificate required": "Потрібен клієнтський сертифікат",
+  "Client certificate rejected": "Сервер відхилив клієнтський сертифікат",
+  "Server certificate is not trusted": "Немає довіри до сертифіката сервера",
+  "Secure connection failed": "Не вдалося встановити захищене з’єднання",
+  "Client certificate (mTLS)": "Клієнтський сертифікат (mTLS)",
+  "Server certificate does not match the hostname": "Сертифікат сервера не відповідає імені хоста",
+  "Could not import certificate. Check the file and password.": "Не вдалося імпортувати сертифікат. Перевірте файл і пароль.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

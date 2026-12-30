@@ -250,11 +250,40 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
     /// Whether the paired server says `today` was trained or excused. Calls back false without a
     /// server, offline, on any error and after 3 seconds, always on the main queue.
     func trainedElsewhere(today: String, _ done: @escaping (Bool) -> Void) {
-        guard let auth = GymReminderCenter.loadServer(), var base = auth["server"] as? String, !base.isEmpty else { done(false); return }
+        let deadline = DispatchTime.now() + 3
+        var active: URLSession?
+        var finished = false
+        let finish: (Bool) -> Void = { value in
+            dispatchPrecondition(condition: .onQueue(.main))
+            guard !finished else { return }
+            finished = true
+            active?.invalidateAndCancel()
+            done(value)
+        }
+        // Both the pairing token and the client identity can block in Keychain.
+        DispatchQueue.main.asyncAfter(deadline: deadline) { finish(false) }
+        DispatchQueue.global(qos: .utility).async {
+            let check = GymReminderCenter.prepareCheck(today: today) { value in
+                DispatchQueue.main.async { finish(value) }
+            }
+            DispatchQueue.main.async {
+                guard let (session, task) = check else { finish(false); return }
+                guard !finished, DispatchTime.now() < deadline else {
+                    session.invalidateAndCancel()
+                    return
+                }
+                active = session
+                task.resume()
+            }
+        }
+    }
+
+    private static func prepareCheck(today: String, finish: @escaping (Bool) -> Void) -> (URLSession, URLSessionDataTask)? {
+        guard let auth = loadServer(), var base = auth["server"] as? String, !base.isEmpty else { return nil }
         while base.hasSuffix("/") { base.removeLast() }
-        guard var parts = URLComponents(string: base + "/api/nudge-check") else { done(false); return }
+        guard var parts = URLComponents(string: base + "/api/nudge-check") else { return nil }
         parts.queryItems = [URLQueryItem(name: "date", value: today)]
-        guard let url = parts.url else { done(false); return }
+        guard let url = parts.url else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 3)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         for (k, v) in auth["headers"] as? [String: String] ?? [:] { request.setValue(v, forHTTPHeaderField: k) }
@@ -262,23 +291,14 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         cfg.timeoutIntervalForRequest = 3
         cfg.timeoutIntervalForResource = 3
         cfg.waitsForConnectivity = false
-        let session = URLSession(configuration: cfg)
-        var finished = false
-        let finish: (Bool) -> Void = { v in
-            DispatchQueue.main.async {
-                if finished { return }
-                finished = true
-                session.invalidateAndCancel()
-                done(v)
-            }
-        }
-        session.dataTask(with: request) { data, response, _ in
+        guard let session = try? IdentitySession.background(url, config: cfg) else { return nil }
+        let task = session.dataTask(with: request) { data, response, _ in
             guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
                   let a = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { finish(false); return }
             finish((a["date"] as? String) == today && (a["done"] as? Bool) == true)
-        }.resume()
-        // The hard stop, whatever URLSession does with DNS or a half-open socket.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { finish(false) }
+        }
+        IdentitySession.track(task, in: session)
+        return (session, task)
     }
 
     // MARK: permissions

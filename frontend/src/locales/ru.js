@@ -1,5 +1,16 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Проверить подключение",
+  "Issued by {0}": "Издатель: {0}",
+  "Client certificate key is unavailable": "Ключ клиентского сертификата недоступен",
+  "Client certificate required": "Требуется клиентский сертификат",
+  "Client certificate rejected": "Сервер отклонил клиентский сертификат",
+  "Server certificate is not trusted": "Нет доверия к сертификату сервера",
+  "Secure connection failed": "Не удалось установить защищённое соединение",
+  "Client certificate (mTLS)": "Клиентский сертификат (mTLS)",
+  "Server certificate does not match the hostname": "Сертификат сервера не соответствует имени хоста",
+  "Could not import certificate. Check the file and password.": "Не удалось импортировать сертификат. Проверьте файл и пароль.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

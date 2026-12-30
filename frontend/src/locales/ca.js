@@ -1,5 +1,16 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Prova la connexió",
+  "Issued by {0}": "Emès per {0}",
+  "Client certificate key is unavailable": "La clau del certificat de client no està disponible",
+  "Client certificate required": "Cal un certificat de client",
+  "Client certificate rejected": "S’ha rebutjat el certificat de client",
+  "Server certificate is not trusted": "El certificat del servidor no és de confiança",
+  "Secure connection failed": "Ha fallat la connexió segura",
+  "Client certificate (mTLS)": "Certificat de client (mTLS)",
+  "Server certificate does not match the hostname": "El certificat del servidor no coincideix amb el nom de l’amfitrió",
+  "Could not import certificate. Check the file and password.": "No s’ha pogut importar el certificat. Comprova el fitxer i la contrasenya.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---

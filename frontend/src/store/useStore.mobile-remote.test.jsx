@@ -40,7 +40,22 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true, isPluginAvailable: name => name === 'ClientCertificate' },
+  registerPlugin: name => name !== 'ClientCertificate' ? {} : {
+    status: async ({ server }) => ({ revision: 'original', configured: h.bindings.has(server) }),
+    clear: async ({ server }) => {
+      await h.beforeClear?.()
+      if (h.refuse.has('certificate')) throw new Error('Keychain unavailable')
+      h.bindings.delete(server)
+    },
+    request: async ({ url, method, body }) => {
+      const response = h.server(new URL(url).pathname, method, { body })
+      return { status: response.status, body: btoa(await response.text()) }
+    },
+    cancel: async () => {},
+  },
+}))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
 const BASE = 'https://gym.example.com'
@@ -87,6 +102,7 @@ function serverWith(doc) {
       return json(200, { ok: true, rev: srv.doc._rev })
     }
     if (path === '/api/logout') return json(200, { ok: true })
+    if (path === '/api/account/delete') return json(200, { ok: true })
     return json(404, { error: 'not found' })
   }
   h.server = srv.handle
@@ -148,7 +164,7 @@ async function freshStore() {
   return useStore
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear() })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear(); h.bindings = new Set() })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
@@ -156,6 +172,107 @@ afterEach(async () => {
   stores = []
   localStorage.clear()
   vi.useRealTimers()
+})
+
+it.each(['signOut', 'disconnectServer', 'deleteAccount'])('%s keeps certificate bindings only for retained servers', async action => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.bindings.add(BASE + ':8443')
+  await store.getState()[action]()
+  expect(h.bindings.has(BASE)).toBe(action === 'signOut')
+  expect(h.bindings.has(BASE + ':8443')).toBe(true)
+})
+
+it.each(['disconnectServer', 'deleteAccount'])('%s finishes locally if the certificate cannot be removed', async action => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.refuse.add('certificate')
+  const result = await store.getState()[action]()
+  expect(readFile('opengym-remote.json')).toEqual({ mode: 'local', pendingRemovals: [BASE] })
+  expect(store.getState()).toMatchObject({ ready: true, user: null, sync: { server: null } })
+  expect(store.getState().isGuest()).toBe(true)
+  expect(h.bindings.has(BASE)).toBe(true)
+  expect(result.certificateRemovalFailed).toBe(BASE)
+})
+
+it('recovers a pending removal on cold boot and retires it after retry', async () => {
+  h.files.clear()
+  h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local', pendingRemovals: [BASE] }))
+  h.bindings.add(BASE)
+  const restored = await freshStore()
+  await restored.getState().boot()
+  expect(restored.getState().pendingRemovals).toEqual([BASE])
+  expect(readFile('opengym-remote.json')).toEqual({ mode: 'local', pendingRemovals: [BASE] })
+  await restored.getState().finishRemoval(BASE, true)
+  expect(h.bindings.has(BASE)).toBe(false)
+  expect(readFile('opengym-remote.json')).toEqual({ mode: 'local' })
+})
+
+it('preserves the selection when local mode cannot be written', async () => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.refuse.add('opengym-remote.json')
+  await expect(store.getState().disconnectServer()).rejects.toThrow()
+  expect(h.bindings.has(BASE)).toBe(true)
+  expect(readFile('opengym-remote.json')).toMatchObject({ mode: 'remote', base: BASE })
+})
+
+it('reports a local write failure separately from the completed deletion', async () => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.refuse.add('opengym-remote.json')
+  expect(await store.getState().deleteAccount('One')).toEqual({ pairingSaveFailed: true })
+  expect(h.bindings.has(BASE)).toBe(true)
+})
+
+it('does not retry removal against a new pairing at the same origin', async () => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  h.refuse.add('certificate')
+  await store.getState().disconnectServer()
+  h.refuse.delete('certificate')
+  await store.getState().connectToServer(BASE, 'ABCD2345', async () => false)
+  await store.getState().finishRemoval(BASE, true)
+  expect(h.bindings.has(BASE)).toBe(true)
+  expect(store.getState().pendingRemovals).toEqual([])
+})
+
+it('preserves a replacement pairing started during native cleanup', async () => {
+  pairedPhone()
+  serverWith(SERVER_STATE)
+  const store = await freshStore()
+  await store.getState().boot()
+  h.bindings.add(BASE)
+  const previous = globalThis.fetch
+  globalThis.fetch = window.fetch = async (url, init) => previous(String(url).replace('https://other.example.com', BASE), init)
+  const started = Promise.withResolvers()
+  const finish = Promise.withResolvers()
+  h.beforeClear = () => { started.resolve(); return finish.promise }
+  try {
+    const leaving = store.getState().disconnectServer()
+    await started.promise
+    const pairing = store.getState().connectToServer('other.example.com', 'ABCD2345', async () => false)
+    await new Promise(resolve => setImmediate(resolve))
+    finish.resolve()
+    await Promise.all([leaving, pairing])
+    expect(store.getState().sync.server).toBe('https://other.example.com')
+    expect(readFile('opengym-remote.json')).toMatchObject({ mode: 'remote', base: 'https://other.example.com' })
+  } finally { finish.resolve(); delete h.beforeClear }
 })
 
 describe('boot when the server refuses the pairing token', () => {
@@ -312,8 +429,11 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
     await useStore.getState().pushState()
 
+    h.bindings.add(BASE)
     expect(await useStore.getState().disconnectServer()).toEqual({ owed: true, count: 1 })
+    expect(h.bindings.has(BASE)).toBe(true)
     const r = await useStore.getState().disconnectServer({ force: true })
+    expect(h.bindings.has(BASE)).toBe(false)
     expect(r).toEqual({ owed: true, count: 1, stashed: true })
     expect(useStore.getState().user).toBeNull()
     expect(useStore.getState().S.workouts).toEqual([])
@@ -632,4 +752,14 @@ describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
     expect(useStore.getState().needsMobileOnboarding).toBe(false)
     expect(useStore.getState().permSteps).toBe(true)
   })
+})
+
+it('keeps pending certificate cleanup when choosing local mode', async () => {
+  h.files.clear()
+  const pairing = { mode: 'local', pendingRemovals: [BASE] }
+  h.files.set('DATA/opengym-remote.json', JSON.stringify(pairing))
+  const store = await freshStore()
+  await store.getState().boot()
+  await store.getState().chooseLocalMode()
+  expect(readFile('opengym-remote.json')).toEqual(pairing)
 })

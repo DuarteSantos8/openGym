@@ -1,5 +1,16 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "연결 테스트",
+  "Issued by {0}": "발급자: {0}",
+  "Client certificate key is unavailable": "클라이언트 인증서 키를 사용할 수 없습니다",
+  "Client certificate required": "클라이언트 인증서가 필요합니다",
+  "Client certificate rejected": "클라이언트 인증서가 거부되었습니다",
+  "Server certificate is not trusted": "서버 인증서를 신뢰할 수 없습니다",
+  "Secure connection failed": "보안 연결에 실패했습니다",
+  "Client certificate (mTLS)": "클라이언트 인증서(mTLS)",
+  "Server certificate does not match the hostname": "서버 인증서가 호스트 이름과 일치하지 않습니다",
+  "Could not import certificate. Check the file and password.": "인증서를 가져오지 못했습니다. 파일과 비밀번호를 확인하세요.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

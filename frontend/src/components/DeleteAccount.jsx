@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
+import { reportCertificateRemoval } from './ClientCertificate.tsx'
 import { api } from '../lib/api.js'
 import { MOBILE } from '../lib/mobile.js'
 import { deviceLock, confirmDeviceOwner } from '../lib/device-auth.js'
@@ -52,10 +53,12 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
     setStep('confirm')
   }
   const remove = async proof => {
-    await useStore.getState().deleteAccount(typed.trim(), proof)
+    const result = await useStore.getState().deleteAccount(typed.trim(), proof)
     close()
-    useUI.getState().toast(t('Your account is gone. Thanks for every rep.'))
+    const message = t('Your account is gone. Thanks for every rep.')
+    useUI.getState().toast(result?.pairingSaveFailed ? message + ' ' + t('Could not save') : message)
     done?.()
+    reportCertificateRemoval(result?.certificateRemovalFailed)
   }
   // The phone app cannot hold a passkey for your server (its own origin is not the server's), so
   // there the password says it is you, or, with none, the pairing and the phone's own lock.

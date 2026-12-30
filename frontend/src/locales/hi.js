@@ -1,5 +1,16 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "कनेक्शन जाँचें",
+  "Issued by {0}": "जारीकर्ता: {0}",
+  "Client certificate key is unavailable": "क्लाइंट प्रमाणपत्र की कुंजी उपलब्ध नहीं है",
+  "Client certificate required": "क्लाइंट प्रमाणपत्र ज़रूरी है",
+  "Client certificate rejected": "क्लाइंट प्रमाणपत्र अस्वीकार हुआ",
+  "Server certificate is not trusted": "सर्वर प्रमाणपत्र भरोसेमंद नहीं है",
+  "Secure connection failed": "सुरक्षित कनेक्शन विफल रहा",
+  "Client certificate (mTLS)": "क्लाइंट प्रमाणपत्र (mTLS)",
+  "Server certificate does not match the hostname": "सर्वर प्रमाणपत्र होस्ट नाम से मेल नहीं खाता",
+  "Could not import certificate. Check the file and password.": "प्रमाणपत्र आयात नहीं हुआ। फ़ाइल और पासवर्ड जाँचें।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

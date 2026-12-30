@@ -23,7 +23,7 @@ import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
-import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, normalizeServerUrl, renewToken } from '../lib/remote.js'
+import { loadRemote, pendingRemovals, finishRemoval, chooseLocal, forgetRemote, connect, connectWithProvider, normalizeServerUrl, renewToken } from '../lib/remote.js'
 import { takeOidcReturn } from '../lib/oidc.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
@@ -527,7 +527,7 @@ export const useStore = create((set, get) => {
        'local'   no server: a phone in local mode, a guest, nobody signed in
        'auth'    the server refuses this device (a 401), or the phone has lost its pairing
        'offline' the server could not be reached at all (no network, DNS, a timeout)
-       'error'   it answered with a failure: 5xx, 403, 413, a page that is not openGym's
+       'error'   TLS failed or the server returned a failure: 5xx, 403, 413, a page that is not openGym's
        'held'    signed in, but the question about this device's own entries is still open
        'pending' reachable, and a change is still waiting to reach it
        'ok'      this device holds what the server holds
@@ -538,7 +538,7 @@ export const useStore = create((set, get) => {
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
   const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
-  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code : a === b)
+  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code && a.tlsReason === b.tlsReason : a === b)
   const setSync = patch => {
     const cur = get().sync
     const next = { ...cur, ...patch }
@@ -555,6 +555,8 @@ export const useStore = create((set, get) => {
   // in again, and nothing on it is lost meanwhile.
   const failed = (e, extra = {}) => {
     const lastError = { status: e?.status ?? 0, code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http') }
+    // Keep only the TLS reason so the banner can translate it in the current language.
+    if (e?.code === 'client-certificate') lastError.tlsReason = e.tlsReason
     if (refused(e)) setSync({ auth: true, offline: false, lastError, ...extra })
     else if (isNetworkError(e)) setSync({ offline: true, lastError, ...extra })
     else setSync({ offline: false, lastError, ...extra })
@@ -624,6 +626,33 @@ export const useStore = create((set, get) => {
     if (base === pairedBase) return
     pairedBase = base
     newSession()
+  }
+
+  // Clearing the user exposes Connect before native cleanup has returned.
+  // Serialize the entire change, including the pairing file and store updates.
+  let pairingChange = Promise.resolve()
+  const changePairing = action => {
+    const next = pairingChange.then(action)
+    pairingChange = next.catch(() => {})
+    return next
+  }
+
+  // Never apply a queued destructive action to the account that replaced it.
+  const leavePairing = action => {
+    const owner = currentSession()
+    return changePairing(() => {
+      if (!isCurrent(owner)) throw new Error('The active account changed')
+      return action()
+    })
+  }
+
+  const finishDisconnect = async result => {
+    const certificateRemovalFailed = await forgetRemote(pairedBase)
+    setPairedBase(null)
+    setSync({ server: null })
+    get().setGuest(true)
+    set({ ready: true, pendingRemovals: pendingRemovals(await loadRemote()) })
+    return certificateRemovalFailed ? { ...result, certificateRemovalFailed } : result
   }
 
   initReminderSync(() => get().S)
@@ -2135,26 +2164,41 @@ export const useStore = create((set, get) => {
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
     },
 
+    pendingRemovals: [],
+    finishRemoval: (server, retry = false) => changePairing(async () => {
+      if (retry || get().pendingRemovals.includes(server)) {
+        set({ pendingRemovals: await finishRemoval(server, retry) })
+      }
+    }),
+
     // Mobile-only ("connect to my server" onboarding, see App.jsx's needsMobileOnboarding).
     // Picking local — even before there's any data — persists the choice so onboarding never
     // asks again.
-    async chooseLocalMode() {
+    chooseLocalMode: () => leavePairing(async () => {
       await chooseLocal()
       set({ needsMobileOnboarding: false, permSteps: true })
-    },
+    }),
+    selectCertificate: (server, select) => changePairing(async () => {
+      // Finish the old removal on disk before a new selection can replace it.
+      // Even a restart during the picker must not leave a destructive retry.
+      if (get().pendingRemovals.includes(server)) {
+        set({ pendingRemovals: await finishRemoval(server, true) })
+      }
+      await select()
+    }),
     // Redeems the pairing code shown in the browser (Settings → "Pair the mobile app") and
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
-    async connectToServer(url, code, ask) {
+    connectToServer: (url, code, ask) => changePairing(async () => {
       const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
       await get().afterConnect(user, url, ask)
-    },
+    }),
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
-    async connectWithProvider(url, label, ask) {
+    connectWithProvider: (url, label, ask) => changePairing(async () => {
       const user = await connectWithProvider(url, label)
       await get().afterConnect(user, url, ask)
-    },
+    }),
     async afterConnect(user, url, ask) {
       // The account first, the address after: a copy another account still owed is kept aside
       // for it under the server it belongs to, not the one being paired.
@@ -2162,6 +2206,8 @@ export const useStore = create((set, get) => {
       if (keeping) { await keeping; keeping = null }
       setPairedBase(normalizeServerUrl(url))
       setSync({ server: pairedBase })
+      const origin = new URL(pairedBase).origin
+      set(st => ({ pendingRemovals: st.pendingRemovals.filter(server => server !== origin) }))
       await get().refreshConfig()   // what this server offers (the Coach, guest mode) — see boot()
       await get().adoptProfile(ask)
       await nativePersist(true)   // the file holds this account's copy before anything else can happen
@@ -2172,16 +2218,11 @@ export const useStore = create((set, get) => {
     // Leaves remote mode and drops back to local-only, the way signOut does: never with changes
     // the server has not seen, unless `force` keeps them aside first. Same result as signOut;
     // the phone stays paired when that comes back owed and not stashed.
-    async disconnectServer(opts) {
+    disconnectServer: opts => leavePairing(async () => {
       const r = await get().signOut(opts)
       if (r.owed && !r.stashed) return r
-      await forgetRemote()
-      setPairedBase(null)
-      setSync({ server: null })
-      get().setGuest(true)
-      set({ ready: true })
-      return r
-    },
+      return finishDisconnect(r)
+    }),
 
     // "Sign out everywhere": the server bumps this profile's session version, which kills every
     // session it has on any device — this browser included, so the app has to end up exactly
@@ -2209,7 +2250,7 @@ export const useStore = create((set, get) => {
     // disconnect does. Nothing is kept aside: there is no account left for kept changes or a
     // running workout to come back to. The request is not swallowed: refused (the name, the
     // proof, the last admin) or not answered, nothing here changes and the caller says why.
-    async deleteAccount(name, proof = {}) {
+    deleteAccount: (name, proof = {}) => leavePairing(async () => {
       const uid = get().user?.id
       await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
       await stopTimers()
@@ -2218,13 +2259,14 @@ export const useStore = create((set, get) => {
       if (all[key]) { delete all[key]; await writeStashes(all) }
       await clearLocalSession()
       if (MOBILE) {
-        await forgetRemote()
-        setPairedBase(null)
-        setSync({ server: null })
-        get().setGuest(true)
-        set({ ready: true })
+        try { return await finishDisconnect() }
+        catch (error) {
+          // The server already deleted this account. Never ask for that proof again.
+          if (error.code === 'pairing-save') return { pairingSaveFailed: true }
+          throw error
+        }
       }
-    },
+    }),
 
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
@@ -2244,6 +2286,7 @@ export const useStore = create((set, get) => {
       // case it behaves exactly like the signed-in web flow below, straight from here.
       if (MOBILE) {
         const remote = await loadRemote()
+        set({ pendingRemovals: pendingRemovals(remote) })
         // Before the first request: a server behind Cloudflare Access answers nothing without it.
         await loadCfAccess({ pairedBase: remote?.mode === 'remote' ? remote.base : '' })
         set({ coachLocal: coachDeviceSettings(await loadCoachDevice()) })

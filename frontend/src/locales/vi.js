@@ -1,5 +1,16 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // Client certificates
+  "Test connection": "Kiểm tra kết nối",
+  "Issued by {0}": "Cấp bởi {0}",
+  "Client certificate key is unavailable": "Không thể dùng khóa của chứng chỉ máy khách",
+  "Client certificate required": "Cần chứng chỉ máy khách",
+  "Client certificate rejected": "Chứng chỉ máy khách bị từ chối",
+  "Server certificate is not trusted": "Chứng chỉ máy chủ không đáng tin cậy",
+  "Secure connection failed": "Kết nối bảo mật thất bại",
+  "Client certificate (mTLS)": "Chứng chỉ máy khách (mTLS)",
+  "Server certificate does not match the hostname": "Chứng chỉ máy chủ không khớp với tên máy chủ",
+  "Could not import certificate. Check the file and password.": "Không thể nhập chứng chỉ. Hãy kiểm tra tệp và mật khẩu.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

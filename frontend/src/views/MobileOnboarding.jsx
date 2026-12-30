@@ -14,12 +14,14 @@ import { normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
+import ClientCertificate from '../components/ClientCertificate.tsx'
+import { offerCertificate, supportsCertificates } from '../lib/client-certificate.ts'
 import { serverConfig } from '../lib/api.js'
 import { oidcOn, oidcLabel } from '../lib/oidc.js'
 
 // Whether the server being typed in offers sign-in with an identity provider, asked once the
 // address has been still for a moment. null while unknown or when it offers none.
-export function useServerProvider(url, { wait = 600, probe } = {}) {
+export function useServerProvider(url, { wait = 600, probe, revision = 0 } = {}) {
   const [provider, setProvider] = useState(null)
   useEffect(() => {
     setProvider(null)
@@ -32,7 +34,7 @@ export function useServerProvider(url, { wait = 600, probe } = {}) {
       catch { /* nothing to ask with */ }
     }, wait)
     return () => { live = false; clearTimeout(tm) }
-  }, [url])
+  }, [url, revision])
   return provider
 }
 
@@ -53,6 +55,28 @@ export const SHEET_SETTLE_MS = 400
 
 // `server`: the address the token is most likely for (the one being typed into ConnectSheet).
 const openCfAccess = server => useUI.getState().openSheet(close => <CfAccessSheet close={close} server={server} />)
+const openCertificate = (server, onChange, required = false) => useUI.getState().openSheet(close =>
+  <ClientCertificate server={server} close={close} onChange={onChange} required={required} />, { locked: true })
+
+// Keep the address independent of the stored Access token, which may belong to another server.
+function ConnectionSettings() {
+  const [addr, setAddr] = useState('')
+  const ref = useRef(null)
+  const onFocus = useSheetKeyboard(ref, true, { reveal: true })
+  const server = normalizeServerUrl(addr)
+  const label = t('Server address (e.g. gym.example.com)')
+  return <div className="kb-lift">
+    <h3>{t('Connection settings')}</h3>
+    <input ref={ref} className="input" placeholder={label} aria-label={label} value={addr}
+      onFocus={onFocus} onChange={e => setAddr(e.target.value)} autoCapitalize="none" autoCorrect="off" inputMode="url" />
+    <div style={{ height: 12 }} />
+    <Button icon="key" disabled={!server?.startsWith('https://')} onClick={() => openCertificate(server)}>
+      {t('Client certificate (mTLS)')}
+    </Button>
+    <div style={{ height: 10 }} />
+    <Button icon="key" onClick={() => openCfAccess(server || '')}>{t('Cloudflare Access')}</Button>
+  </div>
+}
 
 // A server behind Cloudflare Access (lib/cf-access.js): the service token that lets this phone
 // through, entered before pairing because the pairing request has to get through as well. It is
@@ -119,6 +143,14 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
   const [error, setError] = useState('')
   const ref = useRef(null)
   const codeRef = useRef(null)
+  const reportFailure = async (e, base) => {
+    if (!ref.current || normalizeServerUrl(ref.current.value) !== base) return
+    const offer = base && await offerCertificate(base, e)
+    if (!ref.current || normalizeServerUrl(ref.current.value) !== base) return
+    if (offer) {
+      openCertificate(base, () => { setError(''); setRevision(n => n + 1) }, e?.tlsReason === 'required')
+    } else setError(e.message || t('Could not connect'))
+  }
   // The sheet stands on the keyboard and scrolls the focused field into view itself (index.css
   // .kb-lift). On iOS the code field went out of sight above the screen (TestFlight build 26):
   // the sheet sat at the bottom under the keys, so WebKit scrolled the pinned page to reach the
@@ -134,15 +166,17 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
     setBusy(true)
     setError('')
     try { await connectToServer(url.trim(), code.trim(), askAddDeviceData); close(); useUI.getState().toast(t('Connected')) }
-    catch (e) { setError(e.message || t('Could not connect')) }
+    catch (e) { await reportFailure(e, server) }
     finally { setBusy(false) }
   }
-  const provider = useServerProvider(url)
+  const [revision, setRevision] = useState(0)
+  const provider = useServerProvider(url, { revision })
+  const server = normalizeServerUrl(url)
   const viaProvider = async () => {
     setBusy(true)
     setError('')
     try { await connectWithProvider(provider.base, provider.label, askAddDeviceData); close(); useUI.getState().toast(t('Connected')) }
-    catch (e) { if (e?.code !== 'cancelled') setError(e.message || t('Could not connect')) }
+    catch (e) { if (e?.code !== 'cancelled') await reportFailure(e, provider.base) }
     finally { setBusy(false) }
   }
   return <div className="kb-lift">
@@ -171,6 +205,12 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
     <div style={{ height: 12 }} />
     <Button variant={provider ? undefined : 'primary'} onClick={go} disabled={busy}>{busy ? t('Connecting…') : t('Connect')}</Button>
     <div style={{ height: 10 }} />
+    {supportsCertificates() && server?.startsWith('https://') && <>
+      <Button icon="key" disabled={busy} onClick={() => openCertificate(server, () => setRevision(n => n + 1))}>
+        {t('Client certificate (mTLS)')}
+      </Button>
+      <div style={{ height: 10 }} />
+    </>}
     <Button icon="key" onClick={() => openCfAccess(normalizeServerUrl(url) || '')} disabled={busy}>{t('Cloudflare Access')}</Button>
     <Button variant="ghost" className="dim" onClick={openLostAccess} disabled={busy}>{t('Lost access?')}</Button>
   </div>
@@ -178,6 +218,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
 
 export default function MobileOnboarding() {
   const { chooseLocalMode } = useStore()
+  const choose = () => chooseLocalMode().catch(() => useUI.getState().toast(t('Could not save')))
   // openGym Offline (lib/build-caps.js): there is no server to connect to, so one way in.
   const offline = useOfflineBuild()
   const head = <>
@@ -192,20 +233,21 @@ export default function MobileOnboarding() {
       {head}
       {offline ? <>
         <div className="muted" style={{ marginBottom: 34 }}>{t('openGym Offline has no internet permission. Your training stays on this phone, full stop.')}</div>
-        <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Let’s go')}</Button>
+        <Button variant="primary" icon="lock" onClick={choose}>{t('Let’s go')}</Button>
         <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
           {t('Back it up now and then in Settings, Data & backup. A file on your phone is the only copy there is.')}
         </div>
       </> : <>
       <div className="muted" style={{ marginBottom: 34 }}>{t('How do you want to use openGym?')}</div>
-      <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Use on this device')}</Button>
+      <Button variant="primary" icon="lock" onClick={choose}>{t('Use on this device')}</Button>
       <div style={{ height: 10 }} />
       <Button icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
         {t('Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.')}
       </div>
       <div style={{ height: 18 }} />
-      <Button icon="gear" onClick={() => openCfAccess()}>{t('Connection settings')}</Button>
+      <Button icon="gear" onClick={() => supportsCertificates()
+        ? useUI.getState().openSheet(() => <ConnectionSettings />) : openCfAccess()}>{t('Connection settings')}</Button>
       </>}
     </div>
   )

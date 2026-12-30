@@ -1,5 +1,16 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "接続をテスト",
+  "Issued by {0}": "発行者：{0}",
+  "Client certificate key is unavailable": "クライアント証明書の鍵を使用できません",
+  "Client certificate required": "クライアント証明書が必要です",
+  "Client certificate rejected": "クライアント証明書が拒否されました",
+  "Server certificate is not trusted": "サーバー証明書が信頼されていません",
+  "Secure connection failed": "安全な接続に失敗しました",
+  "Client certificate (mTLS)": "クライアント証明書（mTLS）",
+  "Server certificate does not match the hostname": "サーバー証明書がホスト名と一致しません",
+  "Could not import certificate. Check the file and password.": "証明書を読み込めません。ファイルとパスワードを確認してください。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

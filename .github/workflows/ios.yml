@@ -46,6 +46,8 @@ jobs:
           filters: |
             ios:
               - 'frontend/ios/**'
+              - 'frontend/scripts/mtls-apple.swift'
+              - 'frontend/scripts/mtls.test.js'
               - 'frontend/package.json'
               - 'frontend/package-lock.json'
               - 'frontend/capacitor.config.json'
@@ -89,8 +91,15 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            api/package-lock.json
       - run: npm ci
+        working-directory: frontend
+      - run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+        working-directory: api
+      - name: Client certificate handshake with URLSession
+        run: MTLS_TEST=1 npx vitest run scripts/mtls.test.js
         working-directory: frontend
       # The phone build, copied into ios/App/App/public.
       # cap sync runs pod install, which clones some pods from GitHub: a dropped connection
@@ -133,6 +142,9 @@ jobs:
         working-directory: frontend/ios/App
         run: |
           set -o pipefail
+          # The launch check reads Capacitor's RestAlert trace. Enable bridge
+          # logging only in this simulator build with synthetic data.
+          plutil -replace ios.loggingBehavior -string debug App/capacitor.config.json || exit 1
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO build | tee build/xcodebuild.log | grep -E "error:|warning: .*(App/|Swift)|BUILD" || true

@@ -73,6 +73,9 @@ jobs:
               - 'api/sync-stamps.js'
               - 'api/nudge-copy.js'
               - 'api/server.js'
+              - 'api/package*.json'
+              - 'api/test/helpers.mjs'
+              - 'api/test/media-samples.mjs'
               - 'api/test/fixtures/**'
               - 'catalogue/**'
               - 'scripts/build-coach-*.mjs'
@@ -147,15 +150,22 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            api/package-lock.json
       # --ignore-scripts: nothing the tests or the web build need runs an install script.
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: frontend
+      # The client certificate test pairs with the real API behind a local TLS proxy.
+      - run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+        working-directory: api
       # Unit + component suite with v8 coverage and a JSON report for the stats step. No
       # retries: a test that only passes the second time is a bug. Order, time zone and clock
       # are shaken weekly in audit.yml.
       - name: Unit and component tests
         working-directory: frontend
+        env:
+          MTLS_TEST: '1'
         run: >
           npx vitest run
           --reporter=default --reporter=json --outputFile.json=test-results.json
