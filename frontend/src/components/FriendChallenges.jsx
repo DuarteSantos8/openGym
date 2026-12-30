@@ -113,9 +113,10 @@ export default function FriendChallenges({ challenges = [], onChanged, title = n
 
   const cancel = ch => {
     if (busyId) return
+    const dismissing = ch.finished || ch.status === 'ended'
     setBusyId(ch.id)
     cancelFriendChallenge(ch.id)
-      .then(() => { toast(t('Challenge ended')); onChanged?.() })
+      .then(() => { toast(dismissing ? t('Challenge dismissed') : t('Challenge ended')); onChanged?.() })
       .catch(e => toast(friendError(e)))
       .finally(() => setBusyId(null))
   }
@@ -153,6 +154,9 @@ export default function FriendChallenges({ challenges = [], onChanged, title = n
             )}
             {(ch.status === 'active' && !ch.finished) && (
               <Button size="xs" variant="plain" className="dim" disabled={busy} onClick={() => cancel(ch)}>{t('End')}</Button>
+            )}
+            {(ch.finished || ch.status === 'ended') && (
+              <Button size="xs" variant="plain" className="dim" disabled={busy} onClick={() => cancel(ch)}>{t('Dismiss')}</Button>
             )}
           </div>
         )}

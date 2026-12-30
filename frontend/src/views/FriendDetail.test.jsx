@@ -200,4 +200,71 @@ describe('FriendDetail view', () => {
     expect(host.textContent).toBe('Home')
     expect(mocks.getFriendProfile).not.toHaveBeenCalled()
   })
+
+  it('redirects to /home when friends module is disabled', async () => {
+    mocks.S = { ...mocks.S, modules: { friends: false } }
+    await mount()
+    expect(host.textContent).toBe('Home')
+    expect(mocks.getFriendProfile).not.toHaveBeenCalled()
+  })
+
+  it('shows read-only kudos in preview mode and distinct message when workouts are not shared in Compare', async () => {
+    mocks.getFriendPreview.mockResolvedValue({ ...PROFILE, member: { id: 'u_me', name: 'Me' } })
+    mocks.getFriendCompare.mockResolvedValue({
+      unit: 'kg', today: '2026-12-29', shared: ['metrics'], friend: { id: 'u2', name: 'Max' },
+      summary: { me: { streak: 2, sessions30d: 8, sessionsWeek: 2 }, friend: { streak: 4, sessions30d: 10, sessionsWeek: 3 } },
+      commonLifts: [], customEx: [],
+    })
+    await mount()
+    const cmpTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Compare')
+    await act(async () => { cmpTab.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(host.textContent).toContain('Share workouts to compare common lifts.')
+
+    const shareBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('What you share'))
+    await act(async () => { shareBtn.click() })
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    const r2 = createRoot(box)
+    await act(async () => { r2.render(mocks.sheets.at(-1)(() => {})) })
+    await act(async () => { await Promise.resolve() })
+    const prevBtn = [...box.querySelectorAll('button')].find(b => b.textContent.includes('See what Max sees'))
+    await act(async () => { prevBtn.click() })
+    await act(async () => { await Promise.resolve() })
+    const woTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Workouts')
+    await act(async () => { woTab.click() })
+    const badge = host.querySelector('.fr-kudo')
+    expect(badge).toBeTruthy()
+    expect(badge.tagName).toBe('SPAN')
+    act(() => r2.unmount())
+    box.remove()
+  })
+
+  it('SharingSheet disables Save when all scopes are off and updates consent in-place on 409', async () => {
+    const updatedConsent = { kind: 'friend', v: 2, hash: 'h2', text: 'Updated friend consent v2' }
+    mocks.updateFriendScopes.mockRejectedValue({ status: 409, data: { code: 'consent-outdated', consent: updatedConsent } })
+    await mount()
+    const shareBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('What you share'))
+    await act(async () => { shareBtn.click() })
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    const r2 = createRoot(box)
+    await act(async () => { r2.render(mocks.sheets.at(-1)(() => {})) })
+    await act(async () => { await Promise.resolve() })
+    const saveBtn = [...box.querySelectorAll('button')].find(b => b.textContent === 'Save')
+    expect(saveBtn.disabled).toBe(false)
+    await act(async () => { saveBtn.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(box.textContent).toContain('Updated friend consent v2')
+    // Turn off all 3 enabled switches -> Save disabled
+    const switches = [...box.querySelectorAll('button[role="switch"], input[type="checkbox"]')]
+    for (const sw of switches) {
+      const checked = sw.getAttribute('aria-checked') === 'true' || sw.checked === true
+      if (checked) await act(async () => { sw.click() })
+    }
+    expect(box.textContent).toContain('Share at least one thing, or cancel.')
+    expect(saveBtn.disabled).toBe(true)
+    act(() => r2.unmount())
+    box.remove()
+  })
 })

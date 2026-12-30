@@ -106,7 +106,7 @@ function bestSet(e) {
 function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
   const [open, setOpen] = useState(false)
   const mine = comments.filter(c => c.workoutId === String(w.id))
-  const reactions = onKudos ? (d.kudos?.[String(w.id)] || []) : []
+  const reactions = d.kudos?.[String(w.id)] || []
   return <div className="tr-card tr-wo">
     <button className="tr-wo-h" onClick={() => setOpen(!open)} aria-expanded={open}>
       <span className="tr-wo-d">{fmtDate(w.d)}</span>
@@ -130,13 +130,21 @@ function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
       {onComment && <Button variant="plain" size="xs" icon="chat" onClick={() => onComment(w)}>{t('Comment')}</Button>}
       {onEdit && <Button variant="plain" size="xs" icon="pencil" onClick={() => onEdit(w)}>{t('Correct')}</Button>}
     </div>}
-    {onKudos && <div className="fr-kudos" role="group" aria-label={t('Reactions')}>
+    {onKudos ? <div className="fr-kudos" role="group" aria-label={t('Reactions')}>
       {KUDOS_UI.map(([kind, icon, labelFn]) => {
         const count = reactions.filter(r => r.kind === kind).length
         const active = reactions.some(r => r.kind === kind && r.mine)
         return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={labelFn()} onClick={() => onKudos(w, kind)}>
           <Icon name={icon} />{count > 0 && <span className="fr-kudo-n">{count}</span>}
         </button>
+      })}
+    </div> : reactions.length > 0 && <div className="fr-kudos" aria-label={t('Reactions')}>
+      {KUDOS_UI.map(([kind, icon, labelFn]) => {
+        const count = reactions.filter(r => r.kind === kind).length
+        if (!count) return null
+        return <span key={kind} className="fr-kudo" aria-label={`${labelFn()}: ${count}`}>
+          <Icon name={icon} /><span className="fr-kudo-n">{count}</span>
+        </span>
       })}
     </div>}
   </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractFriendCode, copyFriendRoutineToState, buildCompareChartData, friendsOn, FRIEND_DEFAULTS } from './friends-api.ts'
+import { extractFriendCode, copyFriendRoutineToState, buildCompareChartData, friendsOn, friendError, friendSharesNothing, FRIEND_DEFAULTS } from './friends-api.ts'
 
 describe('friends-api helpers', () => {
   it('friendsOn requires signed-in non-guest user and server flag', () => {
@@ -130,5 +130,64 @@ describe('friends-api helpers', () => {
     expect(res.points.map(p => p.d)).toEqual(['2026-12-01', '2026-12-05', '2026-12-10'])
     expect(res.points[2]!.note).toContain('You: 120')
     expect(res.points[2]!.note).toContain('Max: 115')
+  })
+
+  it('friendError reads e.data.code from api() errors and translates all backend codes', () => {
+    expect(friendError({ status: 409, data: { code: 'too-many-challenges' }, message: 'english' })).toMatch(/Too many active challenges/)
+    expect(friendError({ data: { code: 'scope-required' } })).toMatch(/Both friends must share/)
+    expect(friendError({ data: { code: 'duplicate-challenge' } })).toMatch(/already exists/)
+    expect(friendError({ data: { code: 'bad-dates' } })).toMatch(/dates are not valid/)
+    expect(friendError({ data: { code: 'challenge-expired' } })).toMatch(/already ended/)
+    expect(friendError({ data: { code: 'too-many-blocks' } })).toMatch(/block list is full/)
+    expect(friendError({ data: { code: 'no-challenge' } })).toMatch(/challenge is no longer there/)
+    expect(friendError({ data: { code: 'no-code' } })).toMatch(/code is no longer there/)
+    expect(friendError({ data: { code: 'cannot-accept-own' } })).toMatch(/Wait for your friend/)
+    expect(friendError({ data: { code: 'nothing-shared' } })).toMatch(/Share at least one thing/)
+    expect(friendError({ data: { code: 'declined-cooldown' } })).toMatch(/declined recently/)
+    expect(friendSharesNothing({ metrics: 'off', plans: 'off', workouts: 'off', bodyweight: 'off' })).toBe(true)
+    expect(friendSharesNothing(FRIEND_DEFAULTS)).toBe(false)
+  })
+
+  it('copyFriendRoutineToState strips notes everywhere, remaps subs/subCfg, and converts subCfg weights', () => {
+    const S: { unit: string; routines: Array<Record<string, any>>; customEx: Array<Record<string, any>> } = {
+      unit: 'kg',
+      routines: [],
+      customEx: [],
+    }
+    copyFriendRoutineToState(
+      S,
+      {
+        id: 'fr3',
+        name: 'Subs Day',
+        note: 'Private routine note',
+        ex: [
+          {
+            id: '0025',
+            sets: 3,
+            reps: 8,
+            weight: 220,
+            note: 'Private ex note',
+            subs: ['fc_sub', 'c_missing', '0043'],
+            subCfg: {
+              fc_sub: { sets: 3, reps: 10, weight: 110, note: 'Private sub note' },
+              c_missing: { sets: 2, reps: 12, weight: 50 },
+            },
+          },
+        ],
+      },
+      [{ id: 'fc_sub', name: 'DB Bench Sub', bp: 'chest', eq: 'dumbbell' }],
+      'lb',
+    )
+    const r = S.routines[0]!
+    expect(r.note).toBeUndefined()
+    const e = r.ex[0]
+    expect(e.note).toBeUndefined()
+    const mappedSubId = S.customEx[0]!.id
+    expect(mappedSubId).toMatch(/^c_/)
+    expect(e.subs).toEqual([mappedSubId, '0043'])
+    expect(Object.keys(e.subCfg)).toEqual([mappedSubId])
+    expect(e.subCfg[mappedSubId].note).toBeUndefined()
+    expect(e.subCfg[mappedSubId].weight).toBeGreaterThan(45)
+    expect(e.subCfg[mappedSubId].weight).toBeLessThan(55)
   })
 })

@@ -8,10 +8,13 @@ import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { fmtDaysAgo, fmtDate, todayISO } from '../lib/format.ts'
 import { webScanner, scanCode, MODULE_MISSING } from '../lib/scan.js'
+import { MOBILE, shareExport } from '../lib/mobile.js'
+import { isOn, setModule } from '../lib/modules.js'
+import { sharingLog, sharingExport, logLine, sharingError } from '../lib/sharing-api.js'
 import {
-  FRIEND_CATEGORIES, FRIEND_DEFAULTS, friendsOn, extractFriendCode,
+  FRIEND_CATEGORIES, FRIEND_DEFAULTS, friendsOn, friendSharesNothing, extractFriendCode,
   getFriends, saveFriendsSettings, discoverFriends, makeFriendCode, revokeFriendCode,
-  lookupFriendCode, sendFriendRequest, answerFriendRequest, unblockFriend,
+  lookupFriendCode, sendFriendRequest, answerFriendRequest, blockFriend, unblockFriend,
   getFriendChallenges,
   friendConsentWords, friendCategoryLabel, friendError,
 } from '../lib/friends-api.ts'
@@ -105,20 +108,27 @@ function ScanFriendSheet({ close, onCode, onImportError }) {
 function RequestConsentSheet({ target, code, defaults, consent, lang, close, done }) {
   const toast = useUI(s => s.toast)
   const [scopes, setScopes] = useState(defaults || FRIEND_DEFAULTS)
+  const [activeConsent, setActiveConsent] = useState(consent)
   const [busy, setBusy] = useState(false)
+  const nothing = friendSharesNothing(scopes)
   const send = () => {
     setBusy(true)
-    sendFriendRequest({ ...(code ? { code } : { userId: target.id }), scopes, consent, lang })
+    sendFriendRequest({ ...(code ? { code } : { userId: target.id }), scopes, consent: activeConsent, lang })
       .then(() => { close(); toast(t('Request sent to {0}', target.name)); done() })
-      .catch(e => { setBusy(false); toast(friendError(e)) })
+      .catch(e => {
+        setBusy(false)
+        if (e?.data?.code === 'consent-outdated' && e?.data?.consent) setActiveConsent(e.data.consent)
+        toast(friendError(e))
+      })
   }
   return <>
     <h3>{t('Add {0} as a friend?', target.name)}</h3>
     <Section title={t('{0} can see', target.name)} footer={t('Friends are always read-only. You can change this anytime.')}>
       <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
     </Section>
-    <p className="intg-lead">{friendConsentWords(consent)}</p>
-    <Button variant="primary" disabled={busy} onClick={send}>{t('Send request')}</Button>
+    <p className="intg-lead">{friendConsentWords(activeConsent)}</p>
+    {nothing && <p className="intg-problem" role="alert" style={{ marginBottom: 10 }}>{t('Share at least one thing, or cancel.')}</p>}
+    <Button variant="primary" disabled={busy || nothing} onClick={send}>{t('Send request')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close} disabled={busy}>{t('Cancel')}</Button>
   </>
@@ -127,20 +137,27 @@ function RequestConsentSheet({ target, code, defaults, consent, lang, close, don
 function AcceptRequestSheet({ req, defaults, consent, lang, close, done }) {
   const toast = useUI(s => s.toast)
   const [scopes, setScopes] = useState(defaults || FRIEND_DEFAULTS)
+  const [activeConsent, setActiveConsent] = useState(consent)
   const [busy, setBusy] = useState(false)
+  const nothing = friendSharesNothing(scopes)
   const accept = () => {
     setBusy(true)
-    answerFriendRequest({ id: req.id, accept: true, scopes, consent, lang })
+    answerFriendRequest({ id: req.id, accept: true, scopes, consent: activeConsent, lang })
       .then(() => { close(); toast(t('You are now friends with {0}', req.friend.name)); done() })
-      .catch(e => { setBusy(false); toast(friendError(e)) })
+      .catch(e => {
+        setBusy(false)
+        if (e?.data?.code === 'consent-outdated' && e?.data?.consent) setActiveConsent(e.data.consent)
+        toast(friendError(e))
+      })
   }
   return <>
     <h3>{t('Accept {0}?', req.friend.name)}</h3>
     <Section title={t('{0} can see', req.friend.name)} footer={t('Friends are always read-only. You can change this anytime.')}>
       <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
     </Section>
-    <p className="intg-lead">{friendConsentWords(consent)}</p>
-    <Button variant="primary" disabled={busy} onClick={accept}>{t('Accept')}</Button>
+    <p className="intg-lead">{friendConsentWords(activeConsent)}</p>
+    {nothing && <p className="intg-problem" role="alert" style={{ marginBottom: 10 }}>{t('Share at least one thing, or cancel.')}</p>}
+    <Button variant="primary" disabled={busy || nothing} onClick={accept}>{t('Accept')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close} disabled={busy}>{t('Cancel')}</Button>
   </>
@@ -190,7 +207,24 @@ function FriendsSettingsSheet({ data, close, reload }) {
   const [defaults, setDefaults] = useState(data.defaults || FRIEND_DEFAULTS)
   const [blocks, setBlocks] = useState(data.blocks || [])
   const [codes, setCodes] = useState(data.codes || [])
+  const [log, setLog] = useState(null)
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let gone = false
+    sharingLog()
+      .then(r => { if (!gone) setLog(r.log || []) })
+      .catch(() => { if (!gone) setLog([]) })
+    return () => { gone = true }
+  }, [])
+  const download = () => sharingExport().then(r => {
+    const json = JSON.stringify(r, null, 2), name = 'opengym-sharing.json'
+    if (MOBILE) return shareExport(json, name)
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    a.download = name
+    document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }).catch(e => toast(sharingError(e)))
   const save = (patch, rollback) => {
     setBusy(true)
     saveFriendsSettings(patch)
@@ -280,6 +314,15 @@ function FriendsSettingsSheet({ data, close, reload }) {
         </Row>
       ))}
     </Section>}
+    <Section title={t('Sharing log')} footer={t('Only you can read this.')}>
+      {log && !log.length && <Row title={t('Nothing here yet.')} />}
+      {(log || []).slice(0, 10).map(e => (
+        <Row key={e.id} title={logLine(e)}
+          subtitle={fmtDate(new Date(e.last || e.at).toISOString().slice(0, 10))} value={e.n > 1 ? '×' + e.n : null} />
+      ))}
+      <Row icon="download" iconTint="var(--blue)" title={t('Download my sharing record')}
+        subtitle={t('Everything this server keeps about your sharing, in one file.')} accessory="chevron" onClick={download} />
+    </Section>
     <Button variant="plain" className="tr-danger" disabled={busy} onClick={turnOff}>{t('Turn off Friends')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close}>{t('Done')}</Button>
@@ -464,6 +507,13 @@ function Friends() {
             </span>
             <Button size="xs" variant="tinted" onClick={() => openSheet(c => <AcceptRequestSheet req={r} defaults={data.defaults} consent={data.consent} lang={lang} close={c} done={load} />)}>{t('Accept')}</Button>
             <Button size="xs" variant="plain" className="dim" onClick={() => answerFriendRequest({ id: r.id, accept: false }).then(() => { toast(t('Declined')); load() }).catch(e => toast(friendError(e)))}>{t('Decline')}</Button>
+            <Button size="xs" variant="plain" className="tr-danger" onClick={() => confirmSheet({
+              title: t('Block {0}?', r.friend.name),
+              message: t('This removes the friendship and hides both of you from each other. Unblocking later will not restore the friendship.'),
+              confirmText: t('Block'),
+              danger: true,
+              onConfirm: () => blockFriend(r.friend.id).then(() => { toast(t('{0} blocked', r.friend.name)); load() }).catch(e => toast(friendError(e))),
+            })}>{t('Block')}</Button>
           </div>
         ))}
       </Section>}
@@ -508,7 +558,29 @@ function Friends() {
 export default function FriendsPage() {
   const config = useStore(s => s.config)
   const user = useStore(s => s.user)
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const nav = useNavigate()
+  const loc = useLocation()
   if (!config) return <p className="muted small tr-pad">{t('Loading…')}</p>
   if (!friendsOn(config, user)) return <Navigate to="/home" replace />
+  if (!isOn(S, 'friends')) {
+    const hasCode = !!new URLSearchParams(loc.search).get('code')
+    if (!hasCode) return <Navigate to="/home" replace />
+    return <div className="page">
+      <div className="fr-head">
+        <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+        <h1>{t('Friends')}</h1>
+      </div>
+      <div className="card fr-optin">
+        <Icon name="people" style={{ fontSize: 36, color: 'var(--mint)' }} />
+        <h2>{t('Friends module is turned off')}</h2>
+        <p>{t('Turn on the Friends module to open this friend code link.')}</p>
+        <Button variant="primary" icon="people" onClick={() => update(s => { setModule(s, 'friends', true) })}>{t('Turn on Friends module')}</Button>
+        <div style={{ height: 8 }} />
+        <Button onClick={() => nav('/home')}>{t('Back')}</Button>
+      </div>
+    </div>
+  }
   return <Friends />
 }

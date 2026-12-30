@@ -17,6 +17,10 @@ export const FRIEND_DEFAULTS: FriendScopes = {
   bodyweight: 'off',
 }
 
+/** True when none of the friend categories are shared. */
+export const friendSharesNothing = (scopes?: Partial<FriendScopes> | null): boolean =>
+  FRIEND_CATEGORIES.every(c => !scopes || scopes[c] !== 'view')
+
 export interface FriendConsent {
   kind: string
   v: number
@@ -343,8 +347,8 @@ export const friendCategoryLabel = (id: string): string => ({
   bodyweight: t('Body weight'),
 }[id] || id)
 
-export function friendError(e: { code?: string; message?: string } | null | undefined): string {
-  switch (e?.code) {
+export function friendError(e: { status?: number; code?: string; data?: { code?: string }; message?: string } | null | undefined): string {
+  switch (e?.data?.code || e?.code) {
     case 'friends-off': return t('Friends are off on this server.')
     case 'friends-disabled': return t('Turn on Friends first.')
     case 'code-invalid': return t('That code is wrong, used up or expired.')
@@ -353,6 +357,17 @@ export function friendError(e: { code?: string; message?: string } | null | unde
     case 'already-friends': return t('You are already friends.')
     case 'already-pending': return t('A request is already pending.')
     case 'consent-outdated': return t('The sharing text changed. Have a quick read and try again.')
+    case 'nothing-shared': return t('Share at least one thing, or cancel.')
+    case 'declined-cooldown': return t('That request was declined recently. Try again later.')
+    case 'scope-required': return t('Both friends must share this category.')
+    case 'too-many-challenges': return t('Too many active challenges. Finish or dismiss one first.')
+    case 'duplicate-challenge': return t('That challenge already exists.')
+    case 'bad-dates': return t('Those challenge dates are not valid.')
+    case 'challenge-expired': return t('That challenge has already ended.')
+    case 'too-many-blocks': return t('Your block list is full.')
+    case 'no-challenge': return t('That challenge is no longer there.')
+    case 'no-code': return t('That code is no longer there.')
+    case 'cannot-accept-own': return t('Wait for your friend to accept.')
     case 'not-found':
     case 'no-friendship':
     case 'no-request': return t('That friend or request is no longer there.')
@@ -452,6 +467,41 @@ export function copyFriendRoutineToState(
     if (!mappedId) continue
     let next = cloneValue(item) as Record<string, unknown>
     next.id = mappedId
+    delete next.note
+    if (Array.isArray(next.subs)) {
+      const mappedSubs: string[] = []
+      for (const sid of next.subs) {
+        const ms = ensureCustom(sid)
+        if (ms && ms !== mappedId && !mappedSubs.includes(ms)) mappedSubs.push(ms)
+      }
+      if (mappedSubs.length) next.subs = mappedSubs
+      else delete next.subs
+    }
+    if (next.subCfg && typeof next.subCfg === 'object' && !Array.isArray(next.subCfg)) {
+      const mappedSubCfg: Record<string, unknown> = {}
+      for (const [sid, cfg] of Object.entries(next.subCfg as Record<string, unknown>)) {
+        const ms = ensureCustom(sid)
+        if (!ms) continue
+        let cleanCfg = cfg && typeof cfg === 'object' && !Array.isArray(cfg)
+          ? { ...(cfg as Record<string, unknown>) }
+          : cfg
+        if (cleanCfg && typeof cleanCfg === 'object' && !Array.isArray(cleanCfg)) {
+          delete (cleanCfg as Record<string, unknown>).note
+          if (convert) {
+            cleanCfg = mapTargetWeights(
+              cleanCfg as Record<string, unknown>,
+              (w: number) => (w > 0 ? convertWeight(w, srcUnit, toUnit) : w),
+              undefined,
+              (step: number) => (step > 0 ? convertStep(step, srcUnit, toUnit, 2) : step),
+              { from: srcUnit, to: toUnit } as unknown as null,
+            )
+          }
+        }
+        mappedSubCfg[ms] = cleanCfg
+      }
+      if (Object.keys(mappedSubCfg).length) next.subCfg = mappedSubCfg
+      else delete next.subCfg
+    }
     if (convert) {
       next = mapTargetWeights(
         next,
@@ -469,7 +519,7 @@ export function copyFriendRoutineToState(
   )
   const name = uniqueRoutineName(existingNames, String(routine?.name || ''))
   const newId = uid()
-  const { _by, _edit, origin, ...rest } = routine
+  const { _by, _edit, origin, note: _note, ...rest } = routine
   S.routines.push({
     ...rest,
     id: newId,

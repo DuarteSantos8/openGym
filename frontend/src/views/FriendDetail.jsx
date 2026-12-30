@@ -8,8 +8,9 @@ import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
 import { registerCustom } from '../lib/exercises.ts'
+import { isOn } from '../lib/modules.js'
 import {
-  FRIEND_CATEGORIES, friendsOn, getFriendProfile, getFriendPreview, getFriendsSettings,
+  FRIEND_CATEGORIES, friendsOn, friendSharesNothing, getFriendProfile, getFriendPreview, getFriendsSettings,
   updateFriendScopes, removeFriend, blockFriend, copyFriendRoutineToState,
   toggleFriendKudos, getFriendChallenges, getFriendCompare,
   friendConsentWords, friendError,
@@ -40,8 +41,13 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
     setBusy(true)
     updateFriendScopes({ id: friendshipId, scopes, consent, lang })
       .then(() => { close(); toast(t('Sharing updated')); onSaved(scopes) })
-      .catch(e => { setBusy(false); toast(friendError(e)) })
+      .catch(e => {
+        setBusy(false)
+        if (e?.data?.code === 'consent-outdated' && e?.data?.consent) setConsent(e.data.consent)
+        toast(friendError(e))
+      })
   }
+  const nothing = friendSharesNothing(scopes)
   return <>
     <h3>{t('What {0} sees', friendName)}</h3>
     <Section footer={t('Changes apply right away. Friends can never edit your data.')}>
@@ -53,7 +59,8 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
       <div style={{ height: 8 }} />
     </> : <>
       <p className="intg-lead">{friendConsentWords(consent)}</p>
-      <Button variant="primary" disabled={busy || !consent} onClick={save}>{t('Save')}</Button>
+      {nothing && <p className="intg-problem" role="alert" style={{ marginBottom: 10 }}>{t('Share at least one thing, or cancel.')}</p>}
+      <Button variant="primary" disabled={busy || !consent || nothing} onClick={save}>{t('Save')}</Button>
       <div style={{ height: 8 }} />
     </>}
     <Button variant="tinted" icon="magnifier" onClick={() => { close(); onPreview() }}>{t('See what {0} sees', friendName)}</Button>
@@ -307,7 +314,8 @@ function FriendDetail() {
 export default function FriendDetailPage() {
   const config = useStore(s => s.config)
   const user = useStore(s => s.user)
+  const S = useStore(s => s.S)
   if (!config) return <p className="muted small tr-pad">{t('Loading…')}</p>
-  if (!friendsOn(config, user)) return <Navigate to="/home" replace />
+  if (!friendsOn(config, user) || !isOn(S, 'friends')) return <Navigate to="/home" replace />
   return <FriendDetail />
 }

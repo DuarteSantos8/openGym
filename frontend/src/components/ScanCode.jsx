@@ -24,6 +24,7 @@ export async function handleScannedText(text, { indexAddress: at } = {}) {
   if (route.kind === 'routine-link') await openRoutinePayload(route.payload)
   else if (route.kind === 'library') await openLibraryLink(route.link)
   else if (route.kind === 'tag') handleTagLink(route.url)
+  else if (route.kind === 'friend') window.location.hash = '#/friends?code=' + encodeURIComponent(route.code)
   else ui().toast(t('That’s not an openGym code: {0}', shownText(route.text) || '?'))
   return route
 }

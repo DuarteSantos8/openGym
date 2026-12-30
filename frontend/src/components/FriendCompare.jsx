@@ -88,6 +88,6 @@ export default function FriendCompare({ friend, onData }) {
         <span className="me">{t('You')}: {fmtNum(activeLift.me.best)} {data.unit}</span>
         <span className="peer">{friend.name}: {fmtNum(activeLift.friend.best)} {data.unit}</span>
       </div>}
-    </div> : <p className="tr-empty">{t('No shared exercises logged in the last 6 months yet.')}</p>}
+    </div> : <p className="tr-empty">{data.shared?.includes('workouts') ? t('No shared exercises logged in the last 6 months yet.') : t('Share workouts to compare common lifts.')}</p>}
   </div>
 }

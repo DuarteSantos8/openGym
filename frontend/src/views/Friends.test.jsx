@@ -20,11 +20,25 @@ const mocks = vi.hoisted(() => ({
   answerFriendRequest: vi.fn(),
   discoverFriends: vi.fn(),
   getFriendChallenges: vi.fn(),
+  blockFriend: vi.fn(),
   unblockFriend: vi.fn(),
   revokeFriendCode: vi.fn(),
+  sharingLog: vi.fn(),
+  sharingExport: vi.fn(),
+  confirms: [],
   webScanner: vi.fn(),
   scanCode: vi.fn(),
 }))
+
+vi.mock('../sheets.jsx', () => ({ confirmSheet: opts => mocks.confirms.push(opts) }))
+vi.mock('../lib/sharing-api.js', async orig => {
+  const real = await orig()
+  return {
+    ...real,
+    sharingLog: (...a) => mocks.sharingLog(...a),
+    sharingExport: (...a) => mocks.sharingExport(...a),
+  }
+})
 
 vi.mock('../store/useStore.js', () => {
   const snap = () => ({ user: mocks.user, config: mocks.config, S: mocks.S, update: fn => fn(mocks.S) })
@@ -64,6 +78,7 @@ vi.mock('../lib/friends-api.ts', async orig => {
     answerFriendRequest: (...a) => mocks.answerFriendRequest(...a),
     discoverFriends: (...a) => mocks.discoverFriends(...a),
     getFriendChallenges: (...a) => mocks.getFriendChallenges(...a),
+    blockFriend: (...a) => mocks.blockFriend(...a),
     unblockFriend: (...a) => mocks.unblockFriend(...a),
     revokeFriendCode: (...a) => mocks.revokeFriendCode(...a),
   }
@@ -77,11 +92,15 @@ let host, root
 beforeEach(() => {
   mocks.user = { id: 'u_me', name: 'Me' }
   mocks.config = { friends: { on: true } }
+  mocks.S = { lang: 'en', unit: 'kg', routines: [] }
   mocks.toasts = []
   mocks.sheets = []
+  mocks.confirms = []
   vi.clearAllMocks()
   mocks.webScanner.mockResolvedValue(true)
   mocks.getFriendChallenges.mockResolvedValue({ challenges: [] })
+  mocks.sharingLog.mockResolvedValue({ log: [{ id: 'l1', ev: 'friend.accept', actor: { kind: 'self' }, peer: { kind: 'friend', name: 'Max' }, at: Date.now() }] })
+  mocks.sharingExport.mockResolvedValue({ exported: Date.now(), friends: { friendships: [] } })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -91,7 +110,7 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 const mountAt = async (path = '/friends') => {
   await act(async () => {
     root.render(
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter key={path} initialEntries={[path]}>
         <Routes>
           <Route path="/friends" element={<Friends />} />
           <Route path="/friends/:id" element={<div>Detail</div>} />
@@ -272,6 +291,51 @@ describe('Friends view', () => {
     await act(async () => { revokeBtn.click() })
     expect(s.box.textContent).not.toContain('Active invite codes')
     expect(mocks.toasts).toContain('Invite code revoked')
+    expect(s.box.textContent).toContain('Sharing log')
+    expect(s.box.textContent).toContain('You accepted Max as a friend')
     s.unmount()
+  })
+
+  it('offers Block on incoming requests, blocks empty scopes, updates consent on 409, and gates on friends module', async () => {
+    mocks.blockFriend.mockResolvedValue({ ok: true })
+    mocks.getFriends.mockResolvedValue({
+      enabled: true, discoverable: false,
+      defaults: { metrics: 'off', plans: 'off', workouts: 'off', bodyweight: 'off' },
+      consent: CONSENT,
+      friends: [],
+      incoming: [{ id: 'req1', friend: { id: 'u3', name: 'Nina' }, created: 1 }],
+      outgoing: [], blocks: [], codes: [], today: '2026-12-29',
+    })
+    await mountAt()
+    const blockBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Block')
+    expect(blockBtn).toBeTruthy()
+    await act(async () => { blockBtn.click() })
+    expect(mocks.confirms.at(-1).title).toBe('Block Nina?')
+
+    // Accepting with all scopes off disables Accept button
+    const acceptRowBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Accept')
+    await act(async () => { acceptRowBtn.click() })
+    const s = await renderLastSheet()
+    expect(s.box.textContent).toContain('Share at least one thing, or cancel.')
+    const submitBtn = [...s.box.querySelectorAll('button')].find(b => b.textContent === 'Accept')
+    expect(submitBtn.disabled).toBe(true)
+
+    // Turn on one scope and return 409 consent-outdated -> consent text updates in-place
+    const updatedConsent = { kind: 'friend', v: 2, hash: 'h2', text: 'Updated sharing consent text v2' }
+    mocks.answerFriendRequest.mockRejectedValue({ status: 409, data: { code: 'consent-outdated', consent: updatedConsent } })
+    const sw = s.box.querySelector('input[type="checkbox"], button[role="switch"]')
+    await act(async () => { sw.click() })
+    await act(async () => { submitBtn.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(s.box.textContent).toContain('Updated sharing consent text v2')
+    s.unmount()
+
+    // Module disabled: redirects to /home without ?code=, shows re-enable card with ?code=
+    mocks.S = { lang: 'en', unit: 'kg', routines: [], modules: { friends: false } }
+    await mountAt('/friends')
+    expect(host.textContent).toBe('Home')
+    await mountAt('/friends?code=FR-ABCDE-23456')
+    expect(host.textContent).toContain('Friends module is turned off')
+    expect(host.textContent).toContain('Turn on Friends module')
   })
 })

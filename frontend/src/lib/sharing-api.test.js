@@ -24,6 +24,13 @@ describe('sharing helpers', () => {
     expect(logLine({ ev: 'grant.end', actor: { kind: 'trainer', name: 'Marco' } })).toBe('Marco ended the connection')
     expect(logLine({ ev: 'access', actor: { kind: 'trainer', name: 'Marco' }, cat: 'workouts' })).toBe('Marco looked at Workouts')
     expect(logLine({ ev: 'data.admin-view' })).toBe('An admin opened your training data')
+    expect(logLine({ ev: 'friend.request', peer: { kind: 'friend', name: 'Anna' } })).toBe('You sent a friend request to Anna')
+    expect(logLine({ ev: 'friend.accept', actor: { kind: 'self', name: 'Lea' }, peer: { kind: 'friend', name: 'Anna' } })).toBe('You accepted Anna as a friend')
+    expect(logLine({ ev: 'friend.accept', actor: { kind: 'friend', name: '' } })).toBe('A former friend accepted your friend request')
+    expect(logLine({ ev: 'friend.scopes' })).toBe('You changed what a friend sees')
+    expect(logLine({ ev: 'friend.remove', peer: { kind: 'friend', name: '' } })).toBe('You removed A former friend from friends')
+    expect(logLine({ ev: 'friend.block', peer: { kind: 'friend', name: 'Spammer' } })).toBe('You blocked Spammer')
+    expect(logLine({ ev: 'friends.opt-out' })).toBe('You turned off Friends')
   })
   it('words the refusals', () => {
     expect(sharingError({ data: { code: 'code-invalid' } })).toMatch(/wrong, used up or expired/)

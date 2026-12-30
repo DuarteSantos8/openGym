@@ -104,7 +104,9 @@ describe('FriendChallenges', () => {
     expect(done).toHaveBeenCalled()
   })
 
-  it('shows Ended badge for ended challenges and disables e1rm submit without commonLifts', async () => {
+  it('shows Ended badge and Dismiss button for ended challenges and disables e1rm submit without commonLifts', async () => {
+    const onChanged = vi.fn()
+    mocks.cancelFriendChallenge.mockResolvedValue({ ok: true })
     await act(async () => {
       root.render(
         <FriendChallenges
@@ -114,10 +116,16 @@ describe('FriendChallenges', () => {
             startDate: '2026-12-01', endDate: '2026-12-07',
             status: 'ended', myScore: 2, peerScore: 2, unit: '', finished: true, leader: null, customEx: [],
           }]}
+          onChanged={onChanged}
         />
       )
     })
     expect(host.textContent).toContain('Ended')
+    const dismissBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Dismiss')
+    expect(dismissBtn).toBeTruthy()
+    await act(async () => { dismissBtn.click() })
+    expect(mocks.cancelFriendChallenge).toHaveBeenCalledWith('ch3')
+    expect(onChanged).toHaveBeenCalled()
 
     await act(async () => {
       root.render(<NewChallengeSheet friend={{ id: 'u2', name: 'Max' }} commonLifts={[]} close={vi.fn()} done={vi.fn()} />)

@@ -46,7 +46,7 @@ export const consentWords = consent => (consent?.text === TRAINER_CONSENT ? t(TR
 
 /** One line of the sharing log as a sentence. A deleted trainer reads as "A former trainer". */
 export function logLine(e) {
-  const who = p => (p?.name ? p.name : p?.kind === 'gym' ? t('a gym') : t('A former trainer'))
+  const who = p => (p?.name ? p.name : p?.kind === 'gym' ? t('a gym') : p?.kind === 'friend' ? t('A former friend') : t('A former trainer'))
   switch (e?.ev) {
     case 'grant.create': return t('You connected {0}', who(e.peer))
     case 'grant.accept': return t('{0} said yes', who(e.actor))
@@ -56,6 +56,12 @@ export function logLine(e) {
     case 'gym.lead': return t('You joined {0}', who(e.peer))
     case 'gym.leave': return t('You left {0}', who(e.peer))
     case 'invite.decline': return t('You said not now to {0}', who(e.peer))
+    case 'friend.request': return t('You sent a friend request to {0}', who(e.peer))
+    case 'friend.accept': return e.actor?.kind === 'self' ? t('You accepted {0} as a friend', who(e.peer)) : t('{0} accepted your friend request', who(e.actor))
+    case 'friend.scopes': return t('You changed what a friend sees')
+    case 'friend.remove': return t('You removed {0} from friends', who(e.peer))
+    case 'friend.block': return t('You blocked {0}', who(e.peer))
+    case 'friends.opt-out': return t('You turned off Friends')
     case 'access': return t('{0} looked at {1}', who(e.actor), categoryLabel(e.cat))
     case 'data.admin-view': return t('An admin opened your training data')
     case 'gym.join': return t('You joined {0}', who(e.peer))
