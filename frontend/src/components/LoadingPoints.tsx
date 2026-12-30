@@ -1,10 +1,17 @@
+import type { ReactElement } from 'react'
+import type { LoadingPoint, PointWeight, WeightUnit } from '../types/model.ts'
 import { t } from '../lib/i18n.js'
 import { uid } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
 
-export function PointEditor({ points, onChange }) {
-  const add = () => onChange([...points, ...Array.from({ length: points.length ? 1 : 2 }, () => ({ id: uid(), label: '' }))])
+interface EditorProps {
+  points: LoadingPoint[]
+  onChange: (points: LoadingPoint[]) => void
+}
+
+export function PointEditor({ points, onChange }: EditorProps): ReactElement {
+  const add = (): void => onChange([...points, ...Array.from({ length: points.length ? 1 : 2 }, () => ({ id: uid(), label: '' }))])
   if (!points.length) return <Button icon="plus" onClick={add}>{t('Loading points')}</Button>
   return <>
     <h4 className="sec">{t('Loading points')}</h4>
@@ -27,9 +34,18 @@ export function PointEditor({ points, onChange }) {
   </>
 }
 
-export function PointInputs({ row, unit, step, onChange, of, disabled }) {
+interface InputProps {
+  row: { points: PointWeight[] }
+  unit: WeightUnit
+  step: number
+  onChange: (field: 'point', change: { id: string; w: number }) => void
+  of?: string
+  disabled?: boolean
+}
+
+export function PointInputs({ row, unit, step, onChange, of, disabled }: InputProps): ReactElement {
   return <div className="loading-points">
     {row.points.map(p => <Stepper key={p.id} label={p.label} of={of} unit={unit} value={p.w}
-      step={step} disabled={disabled} onChange={w => onChange('point', { id: p.id, w })} />)}
+      step={step} disabled={disabled} onChange={(w: number) => onChange('point', { id: p.id, w })} />)}
   </div>
 }

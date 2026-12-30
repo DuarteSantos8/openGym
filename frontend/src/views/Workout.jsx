@@ -1,5 +1,5 @@
-import { PointInputs } from '../components/LoadingPoints.jsx'
-import { changePoint, layoutOf, seedPointRow } from '../lib/loading-points.js'
+import { PointInputs } from '../components/LoadingPoints.tsx'
+import { changePoint, layoutOf, seedPointRow } from '../lib/loading-points.ts'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'

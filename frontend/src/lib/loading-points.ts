@@ -1,24 +1,26 @@
 // The exercise owns the layout. Each logged set keeps a snapshot, including the names at
 // the time. A rename keeps the id; removing and later recreating a point starts a new series.
+import type { State, SetRow, LoadingPoint, PointWeight } from '../types/model.ts'
 import { isWarmupRow, isSideSet, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 
-export function layoutOf(state, id) {
-  const points = state.loadKind?.[id]?.points
+export function layoutOf(state: Pick<State, 'loadKind'>, id: string): LoadingPoint[] {
+  const config = state.loadKind?.[id]
+  const points = config && typeof config === 'object' ? config.points : undefined
   return Array.isArray(points) && points.length >= 2 ? points : []
 }
 
-export function validLayout(points) {
+export function validLayout(points: LoadingPoint[]): boolean {
   if (!points.length) return true
   const names = points.map(p => p.label.trim().toLowerCase())
   return names.length >= 2 && !names.includes('') && new Set(names).size === names.length
 }
 
-export function withPoints(row, points) {
+export function withPoints(row: SetRow, points: PointWeight[]): SetRow {
   const w = points.reduce((sum, p) => sum + p.w, 0)
   return { ...row, points, w: Math.round(w * 1e6) / 1e6 }
 }
 
-export function seedPointRow(row, layout, previous) {
+export function seedPointRow(row: SetRow, layout: LoadingPoint[], previous?: SetRow): SetRow {
   if (!layout.length) return row
   // A scalar target can't tell us where to put the plates. Keep it as the starting
   // total on the first input until the lifter distributes it.
@@ -30,7 +32,7 @@ export function seedPointRow(row, layout, previous) {
 
 // Keep the same work-set indexing as lastEntryFor, even when warm-ups are present.
 // Never spread an automatic increase across different lever arms.
-export function seedPoints(sets, layout, last) {
+export function seedPoints(sets: SetRow[], layout: LoadingPoint[], last?: { sets: SetRow[] } | null): SetRow[] {
   if (!layout.length) return sets
   let i = 0
   return sets.map(row => {
@@ -41,7 +43,7 @@ export function seedPoints(sets, layout, last) {
   })
 }
 
-export function saveLayout(state, id, draft) {
+export function saveLayout(state: State, id: string, draft: LoadingPoint[]): void {
   if (!validLayout(draft)) return
   const points = draft.map(({ id, label }) => ({ id, label: label.trim() }))
   const prior = state.loadKind?.[id]
@@ -59,10 +61,10 @@ export function saveLayout(state, id, draft) {
 }
 
 // Carry just this point down matching open rows, without overwriting manual exceptions.
-export function changePoint(rows, index, id, value) {
+export function changePoint(rows: SetRow[], index: number, id: string, value: number): SetRow[] {
   const source = rows[index]
   const before = source?.points?.find(p => p.id === id)?.w
-  if (before == null || !Number.isFinite(Number(value))) return rows
+  if (!source || before == null || !Number.isFinite(Number(value))) return rows
   const w = Math.max(0, Number(value))
   return rows.map((row, i) => {
     if (i < index || !row.points) return row
@@ -74,18 +76,23 @@ export function changePoint(rows, index, id, value) {
 }
 
 // Highest completed weight at each point for each session, including explicit zeroes.
-export function pointHistory(sessions) {
-  const series = new Map()
+interface PointSeries extends LoadingPoint {
+  points: { t: number; d: string; y: number }[]
+}
+
+export function pointHistory(sessions: { sets: SetRow[]; t: number; d: string }[]): PointSeries[] {
+  const series = new Map<string, PointSeries>()
   for (const { sets, t, d } of sessions) {
-    const best = new Map()
+    const best = new Map<string, number>()
     for (const row of sets) {
       for (const { id, label, w } of row.points || []) {
-        if (!series.has(id)) series.set(id, { id, points: [] })
-        series.get(id).label = label
+        const existing = series.get(id)
+        if (existing) existing.label = label
+        else series.set(id, { id, label, points: [] })
         best.set(id, Math.max(best.get(id) ?? 0, w))
       }
     }
-    for (const [id, y] of best) series.get(id).points.push({ t, d, y })
+    for (const [id, y] of best) series.get(id)!.points.push({ t, d, y })
   }
   return [...series.values()]
 }

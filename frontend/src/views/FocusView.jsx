@@ -1,4 +1,4 @@
-import { PointInputs } from '../components/LoadingPoints.jsx'
+import { PointInputs } from '../components/LoadingPoints.tsx'
 import { TempoTag, tempoGuideSheet, RepHoldTag, repHoldGuideSheet } from '../components/Tempo.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, guideReps } from '../lib/tempo.js'

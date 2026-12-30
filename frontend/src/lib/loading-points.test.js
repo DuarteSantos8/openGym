@@ -4,7 +4,7 @@ import { buildSessionEntries, buildSessionEntry } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { exerciseHistory } from './exercise-history.js'
 import { setLabel, workoutVolume } from './history.ts'
-import { changePoint, layoutOf, saveLayout, seedPoints, validLayout } from './loading-points.js'
+import { changePoint, layoutOf, saveLayout, seedPoints, validLayout } from './loading-points.ts'
 import { convertStateUnit } from './units.js'
 import { withLoadKind } from './plates.ts'
 

@@ -1,5 +1,5 @@
-import { PointEditor } from './components/LoadingPoints.jsx'
-import { layoutOf, saveLayout, validLayout } from './lib/loading-points.js'
+import { PointEditor } from './components/LoadingPoints.tsx'
+import { layoutOf, saveLayout, validLayout } from './lib/loading-points.ts'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'

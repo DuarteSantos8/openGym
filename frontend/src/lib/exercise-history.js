@@ -1,4 +1,4 @@
-import { pointHistory } from './loading-points.js'
+import { pointHistory } from './loading-points.ts'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
