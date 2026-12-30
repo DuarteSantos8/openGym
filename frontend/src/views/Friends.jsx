@@ -2,7 +2,7 @@
 // cross-platform QR scanning (native ML Kit on iOS/Android, CameraScan + photo import on web/PWA/F-Droid),
 // manual code entry, opt-in server search, incoming/outgoing requests, and privacy settings.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
@@ -286,7 +286,7 @@ function FriendsSettingsSheet({ data, close, reload }) {
   </>
 }
 
-export default function Friends() {
+function Friends() {
   const nav = useNavigate()
   const loc = useLocation()
   const user = useStore(s => s.user)
@@ -408,15 +408,7 @@ export default function Friends() {
       .catch(e => toast(friendError(e)))
   }
 
-  if (!enabledOnServer) {
-    return <div className="page">
-      <div className="fr-head">
-        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-        <h1>{t('Friends')}</h1>
-      </div>
-      <p className="muted">{t('Friends are off on this server.')}</p>
-    </div>
-  }
+  if (!enabledOnServer) return <Navigate to="/home" replace />
 
   return <div className="page">
     <div className="fr-head">
@@ -511,4 +503,12 @@ export default function Friends() {
       </Section>
     </>}
   </div>
+}
+
+export default function FriendsPage() {
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  if (!config) return <p className="muted small tr-pad">{t('Loading…')}</p>
+  if (!friendsOn(config, user)) return <Navigate to="/home" replace />
+  return <Friends />
 }

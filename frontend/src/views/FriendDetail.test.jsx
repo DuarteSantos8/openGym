@@ -8,6 +8,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
   S: { unit: 'kg', lang: 'en', routines: [], customEx: [] },
+  config: { friends: { on: true } },
+  user: { id: 'u_me' },
   toasts: [],
   sheets: [],
   confirms: [],
@@ -23,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../store/useStore.js', () => {
-  const snap = () => ({ S: mocks.S, update: fn => fn(mocks.S) })
+  const snap = () => ({ S: mocks.S, config: mocks.config, user: mocks.user, update: fn => fn(mocks.S) })
   const useStore = sel => (sel ? sel(snap()) : snap())
   useStore.getState = snap
   return { useStore }
@@ -81,6 +83,8 @@ const PROFILE = {
 let host, root
 beforeEach(() => {
   mocks.S = { unit: 'kg', lang: 'en', routines: [], customEx: [] }
+  mocks.config = { friends: { on: true } }
+  mocks.user = { id: 'u_me' }
   mocks.toasts = []
   mocks.sheets = []
   mocks.confirms = []
@@ -107,6 +111,7 @@ const mount = async () => {
         <Routes>
           <Route path="/friends" element={<div>FriendsList</div>} />
           <Route path="/friends/:id" element={<FriendDetail />} />
+          <Route path="/home" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -187,5 +192,12 @@ describe('FriendDetail view', () => {
     expect(mocks.getFriendCompare).toHaveBeenCalledWith('u2', expect.any(String))
     expect(host.textContent).toContain('Last 30 days')
     expect(host.textContent).toContain('12,000 kg')
+  })
+
+  it('redirects to /home when server disables FRIENDS', async () => {
+    mocks.config = {}
+    await mount()
+    expect(host.textContent).toBe('Home')
+    expect(mocks.getFriendProfile).not.toHaveBeenCalled()
   })
 })

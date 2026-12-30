@@ -2,14 +2,14 @@
 // expandable routines (with Copy to my routines), and optional body weight. Also lets you edit
 // what you share with this friend, preview what they see, remove or block them.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
 import { registerCustom } from '../lib/exercises.ts'
 import {
-  FRIEND_CATEGORIES, getFriendProfile, getFriendPreview, getFriendsSettings,
+  FRIEND_CATEGORIES, friendsOn, getFriendProfile, getFriendPreview, getFriendsSettings,
   updateFriendScopes, removeFriend, blockFriend, copyFriendRoutineToState,
   toggleFriendKudos, getFriendChallenges, getFriendCompare,
   friendConsentWords, friendError,
@@ -62,7 +62,7 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
   </>
 }
 
-export default function FriendDetail() {
+function FriendDetail() {
   const { id } = useParams()
   const nav = useNavigate()
   const update = useStore(s => s.update)
@@ -302,4 +302,12 @@ export default function FriendDetail() {
       <Button variant="plain" size="sm" className="tr-danger" onClick={doBlock}>{t('Block')}</Button>
     </div>
   </div>
+}
+
+export default function FriendDetailPage() {
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  if (!config) return <p className="muted small tr-pad">{t('Loading…')}</p>
+  if (!friendsOn(config, user)) return <Navigate to="/home" replace />
+  return <FriendDetail />
 }

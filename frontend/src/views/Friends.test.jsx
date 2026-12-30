@@ -95,6 +95,7 @@ const mountAt = async (path = '/friends') => {
         <Routes>
           <Route path="/friends" element={<Friends />} />
           <Route path="/friends/:id" element={<div>Detail</div>} />
+          <Route path="/home" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -113,10 +114,10 @@ const renderLastSheet = async () => {
 }
 
 describe('Friends view', () => {
-  it('shows off message when server disables FRIENDS', async () => {
+  it('redirects to /home when server disables FRIENDS', async () => {
     mocks.config = {}
     await mountAt()
-    expect(host.textContent).toContain('Friends are off on this server.')
+    expect(host.textContent).toBe('Home')
   })
 
   it('shows opt-in card when disabled and enables on click', async () => {
