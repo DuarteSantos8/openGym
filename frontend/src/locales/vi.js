@@ -1,5 +1,10 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Đồng hồ có nút điều khiển phương tiện",
+  "Control workouts via media controls": "Điều khiển buổi tập bằng nút phương tiện",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Hiển thị hiệp hiện tại và bộ đếm nghỉ lên bất kỳ đồng hồ nào có nút điều khiển phương tiện (như CMF Watch qua Nothing X). Mặc định tắt để không làm gián đoạn nhạc.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Phát/Tạm dừng ghi nhận hiệp tiếp theo (hoặc bắt đầu lịch hôm nay). Tiếp theo bỏ qua giờ nghỉ hoặc chuyển bài tập. Trước đó thêm 15 giây nghỉ hoặc quay lại.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,10 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Medya kontrollü saat",
+  "Control workouts via media controls": "Antrenmanları medya kontrolleriyle yönet",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Mevcut setini ve dinlenme sayacını medya kontrolü olan herhangi bir saate (ör. Nothing X üzerinden CMF Watch) yansıtır. Müzik çalmayı bölmemek için varsayılan olarak kapalıdır.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Oynat/Duraklat sonraki seti kaydeder (veya bugünün planını başlatır). Sonraki dinlenmeyi atlar veya egzersizi değiştirir. Önceki dinlenmeye 15 saniye ekler veya geri döner.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---

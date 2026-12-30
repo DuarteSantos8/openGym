@@ -1,5 +1,10 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Médiavezérlős óra",
+  "Control workouts via media controls": "Edzések vezérlése médiavezérlővel",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Tükrözd az aktuális sorozatot és pihenőidőt bármely médiavezérlős órára (például CMF Watch a Nothing X-en keresztül). Alapértelmezésben kikapcsolva, hogy ne zavarja a zenelejátszást.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "A Lejátszás/Szünet rögzíti a következő sorozatot (vagy elindítja a mai tervet). A Következő átugorja a pihenőt vagy gyakorlatot vált. Az Előző 15 másodpercet ad a pihenőhöz vagy visszalép.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---

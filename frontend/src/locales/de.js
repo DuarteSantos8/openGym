@@ -1,5 +1,10 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Uhr mit Mediensteuerung",
+  "Control workouts via media controls": "Workouts über Mediensteuerung steuern",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Spiegelt deinen aktuellen Satz und Pausentimer auf jede Uhr mit Mediensteuerung (z. B. CMF Watch über Nothing X). Standardmäßig aus, damit die Musikwiedergabe nicht unterbrochen wird.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Wiedergabe/Pause trägt den nächsten Satz ein (oder startet den heutigen Plan). Weiter überspringt die Pause oder wechselt die Übung. Zurück fügt 15 Sekunden Pause hinzu oder geht zurück.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Von jemandem aus der Community gemacht, nicht von einem Coach. Trainier im Rahmen deiner Grenzen.",
   // --- Home: change today's plan in rotation mode (#1974) ---

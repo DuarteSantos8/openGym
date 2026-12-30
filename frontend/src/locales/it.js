@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Orologio con controlli media",
+  "Control workouts via media controls": "Controlla gli allenamenti tramite i controlli media",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Mostra la serie corrente e il timer di recupero su qualsiasi orologio con controlli media (come CMF Watch tramite Nothing X). Disattivato di default per non interrompere la musica.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Play/Pausa registra la serie successiva (o avvia la scheda di oggi). Avanti salta il recupero o cambia esercizio. Indietro aggiunge 15 secondi al recupero o torna indietro.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

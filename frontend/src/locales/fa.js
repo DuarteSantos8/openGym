@@ -1,5 +1,10 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "ساعت با کنترل رسانه",
+  "Control workouts via media controls": "کنترل تمرین‌ها با دکمه‌های رسانه",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "ست فعلی و تایمر استراحت خود را روی هر ساعتی با کنترل رسانه (مانند CMF Watch از طریق Nothing X) نمایش دهید. به‌طور پیش‌فرض خاموش است تا پخش موسیقی قطع نشود.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "پخش/مکث ست بعدی را ثبت می‌کند (یا برنامه امروز را شروع می‌کند). بعدی استراحت را رد می‌کند یا حرکت را عوض می‌کند. قبلی ۱۵ ثانیه به استراحت اضافه می‌کند یا برمی‌گردد.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

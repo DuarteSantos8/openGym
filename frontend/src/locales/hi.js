@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "मीडिया कंट्रोल घड़ी",
+  "Control workouts via media controls": "मीडिया कंट्रोल से वर्कआउट नियंत्रित करें",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "मीडिया कंट्रोल वाली किसी भी घड़ी (जैसे Nothing X के ज़रिए CMF Watch) पर अपना मौजूदा सेट और रेस्ट टाइमर दिखाएं। संगीत में रुकावट न हो, इसलिए यह डिफ़ॉल्ट रूप से बंद है।",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "प्ले/पॉज़ अगला सेट लॉग करता है (या आज का प्लान शुरू करता है)। नेक्स्ट रेस्ट स्किप करता है या व्यायाम बदलता है। प्रीवियस रेस्ट में 15 सेकंड जोड़ता है या पीछे जाता है।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

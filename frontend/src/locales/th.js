@@ -1,5 +1,10 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "นาฬิกาที่ควบคุมสื่อได้",
+  "Control workouts via media controls": "ควบคุมการออกกำลังกายผ่านปุ่มควบคุมสื่อ",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "แสดงเซตปัจจุบันและตัวจับเวลาพักบนนาฬิกาใดก็ได้ที่มีปุ่มควบคุมสื่อ (เช่น CMF Watch ผ่าน Nothing X) ปิดไว้เป็นค่าเริ่มต้นเพื่อไม่ให้รบกวนการฟังเพลง",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "เล่น/หยุดชั่วคราวจะบันทึกเซตถัดไป (หรือเริ่มแผนของวันนี้) ถัดไปจะข้ามเวลาพักหรือเปลี่ยนท่า ก่อนหน้าจะเพิ่มเวลาพัก 15 วินาทีหรือย้อนกลับ",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---
