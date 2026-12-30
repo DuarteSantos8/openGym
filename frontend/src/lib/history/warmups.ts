@@ -69,7 +69,7 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
   const out = rows.slice()
   let from = 0
   for (let i = 0; i < firstWork; i++) {
-    if (keep(out[i]!)) { from = out[i]!.w || 0; continue }
+    if (out[i]!.points || keep(out[i]!)) { from = out[i]!.w || 0; continue }
     // A rung of a generated or saved block (lib/warmup-ramp.js) keeps its own share of the work
     // weight instead of halving the gap: 60% stays 60% of whatever the work set now weighs.
     const w = isRungRow(out[i]) && !assisted
@@ -180,7 +180,8 @@ export function makeWarmupAt(rows: SetRow[], i: number): SetRow[] {
     keepIdentity(warm, src)
     return placeRow(rows, i, warm)
   }
-  const warm = { w: src.w || 0, r: src.r, done: !!src.done, phase: 'warmup', warmup: true, edited: true }
+  const warm: SetRow = { w: src.w || 0, r: src.r, done: !!src.done, phase: 'warmup', warmup: true, edited: true }
+  if (src.points) warm.points = src.points
   keepIdentity(warm, src)
   return placeRow(rows, i, warm)
 }

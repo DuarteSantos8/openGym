@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSessionEntries, buildSessionEntry } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { exerciseHistory } from './exercise-history.js'
+import { makeWarmupAt, makeWorkAt, rerampWarmups } from './history/warmups.ts'
 import { setLabel, workoutVolume } from './history.ts'
 import { changePoint, layoutOf, saveLayout, seedPoints, validLayout } from './loading-points.ts'
 import { convertStateUnit } from './units.js'
@@ -87,8 +88,11 @@ describe('machine loading points', () => {
 
   it('does not carry a warm-up edit into a matching work set', () => {
     const sets = state().active.entries[0].sets
-    sets[0].phase = 'warmup'
-    expect(changePoint(sets, 0, 'b', 5).map(weights)).toEqual([[20, 5], [25, 10]])
+    const warm = makeWarmupAt(sets, 0)
+    const edited = changePoint(warm, 0, 'b', 5)
+    expect(edited.map(weights)).toEqual([[20, 5], [25, 10]])
+    expect(rerampWarmups(edited)[0].w).toBe(25)
+    expect(makeWorkAt(edited, 0).map(weights)).toEqual([[20, 5], [25, 10]])
   })
 
   it('keeps point charts when a later occurrence in the workout is timed', () => {

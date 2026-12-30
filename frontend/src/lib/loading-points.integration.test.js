@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { applyAdapt, markAdaptStale } from './coach-adapt.js'
 import { lighterChanges } from './daily-form.js'
 import { reRoundOpenSets } from './gym-inventory.ts'
-import { applyAdjust } from './live-activity.js'
+import { applyAdjust, buildLiveActivity } from './live-activity.js'
 import { adjustFor, withNumbers } from './live-adjust.js'
 import { patchSetIn } from './watch-sync.ts'
 import { loggerSet } from './widget-logger.js'
@@ -32,6 +32,10 @@ it('keeps derived totals intact when changing gym or reducing the load', () => {
 
 it('allows rep edits but ignores stale weight controls on live and home widgets', () => {
   const s = session()
+  const live = buildLiveActivity({ ...s, liveWidget: { buttons: { adjust: true } } }).state.cur
+  expect(live.b).toContain('rUp')
+  expect(live.b).not.toContain('wUp')
+  expect(live.b).not.toContain('wDown')
   for (const controls of [adjustFor(s, s.active, 0, 0, ['w', 'r']), loggerSet(s, s.active, where)]) {
     expect(controls.w).toBeUndefined()
     expect(controls.r).toBeDefined()
