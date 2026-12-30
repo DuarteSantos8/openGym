@@ -1,5 +1,10 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "미디어 제어 워치",
+  "Control workouts via media controls": "미디어 제어로 운동 조작",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "현재 세트와 휴식 타이머를 미디어 제어가 있는 모든 워치(예: Nothing X 연동 CMF Watch)에 표시합니다. 음악 재생을 방해하지 않도록 기본값은 꺼짐입니다.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "재생/일시정지는 다음 세트를 기록(또는 오늘의 계획 시작)합니다. 다음은 휴식을 건너뛰거나 운동을 전환합니다. 이전은 휴식에 15초를 추가하거나 뒤로 이동합니다.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

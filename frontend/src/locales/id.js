@@ -1,5 +1,10 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Jam tangan kontrol media",
+  "Control workouts via media controls": "Kontrol latihan lewat kontrol media",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Cerminkan set saat ini dan timer istirahat ke jam tangan mana pun dengan kontrol media (seperti CMF Watch lewat Nothing X). Nonaktif secara default agar tidak mengganggu pemutaran musik.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Putar/Jeda mencatat set berikutnya (atau memulai jadwal hari ini). Berikutnya melewati istirahat atau mengganti latihan. Sebelumnya menambah 15 detik istirahat atau kembali.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,4 +1,9 @@
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "媒體控制手錶",
+  "Control workouts via media controls": "透過媒體控制管理訓練",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "將目前組數與休息計時同步至任何支援媒體控制的手錶（例如透過 Nothing X 連線的 CMF Watch）。預設關閉，以免中斷音樂播放。",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "播放/暫停記錄下一組（或開始今日課表）。下一首跳過休息或切換動作。上一首增加 15 秒休息或返回上一個動作。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

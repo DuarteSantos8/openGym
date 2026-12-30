@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Relógio com controles de mídia",
+  "Control workouts via media controls": "Controlar treinos pelos controles de mídia",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Espelhe sua série atual e o temporizador de descanso para qualquer relógio com controles de mídia (como o CMF Watch pelo Nothing X). Desativado por padrão para não interromper a música.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Reproduzir/Pausar registra a próxima série (ou inicia o plano de hoje). Avançar pula o descanso ou muda de exercício. Voltar adiciona 15 segundos ao descanso ou retrocede.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

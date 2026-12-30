@@ -1,6 +1,11 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "Ur med mediekontrol",
+  "Control workouts via media controls": "Styr træning via mediekontrol",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "Spejl dit nuværende sæt og pausetimeren til ethvert ur med mediekontrol (f.eks. CMF Watch via Nothing X). Slået fra som standard, så det ikke afbryder musikafspilning.",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "Afspil/Pause logger næste sæt (eller starter dagens plan). Næste springer pause over eller skifter øvelse. Forrige tilføjer 15 sekunder til pausen eller går tilbage.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

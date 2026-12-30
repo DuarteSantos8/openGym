@@ -1,5 +1,10 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Android Zero-BLE MediaSession watch bridge ---
+  "Media controls watch": "媒体控制手表",
+  "Control workouts via media controls": "通过媒体控制管理训练",
+  "Mirror your current set and rest timer to any watch with media controls (such as CMF Watch via Nothing X). Off by default so it won’t interrupt music playback.": "将当前组数和休息计时同步到任何支持媒体控制的手表（如通过 Nothing X 连接的 CMF Watch）。默认关闭，以免打断音乐播放。",
+  "Play/Pause logs the next set (or starts today’s plan). Next skips rest or switches exercise. Previous adds 15 seconds to rest or steps back.": "播放/暂停记录下一组（或开始今日计划）。下一曲跳过休息或切换动作。上一曲增加 15 秒休息或返回上一个动作。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---
