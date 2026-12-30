@@ -129,12 +129,12 @@ preview writes with `dry_run`, save after the user agrees.
 | list_favourites | Workouts or Plans: See (the exercises you starred) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
-| log_workout | Workouts: Change directly |
+| log_workout, update_workout, delete_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
 | log_bodyweight | Body weight: Change directly |
 
-`update_routine` with `expected_revision` and `delete_routine` (which needs it, and
-`confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
+`update_routine` and `update_workout` with `expected_revision`, and `delete_routine` and
+`delete_workout` (which need it, and `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
 comes back as a conflict to read again, never a retry against data nobody looked at.
 
 An exercise the library lacks becomes one of your own through `create_exercise`, or through
