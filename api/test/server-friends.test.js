@@ -309,3 +309,116 @@ test('phase 2: kudos toggle, compare head-to-head, challenges lifecycle and clea
   assert.equal(chCancel.status, 200);
   assert.equal(chCancel.body.challenge.status, 'ended');
 });
+
+test('security regressions: block oracle, routine notes leak, subs customEx, non-string code, disabled-peer challenge, sharing log/export with TRAINERS=off', async t => {
+  const h = await start(t, { TRAINERS: 'off' });
+  const { call, dataDir } = h;
+
+  // Seed Alice with routine/exercise/subCfg notes and custom sub exercise
+  const aliceStatePath = path.join(dataDir, 'state-u_alice.json');
+  const aliceState = JSON.parse(fs.readFileSync(aliceStatePath, 'utf8'));
+  aliceState.customEx = [{ id: 'c_sub1', name: 'Incline DB Sub', bp: 'chest', eq: 'dumbbell' }];
+  aliceState.routines[0].note = 'Secret routine note';
+  aliceState.routines[0].ex[0].note = 'Secret ex note';
+  aliceState.routines[0].ex[0].subs = ['c_sub1'];
+  aliceState.routines[0].ex[0].subCfg = { c_sub1: { sets: 3, reps: 10, weight: 20, note: 'Secret sub note' } };
+  fs.writeFileSync(aliceStatePath, JSON.stringify(aliceState));
+
+  const sA = await call('u_alice', 'POST', '/api/friends/settings', { enabled: true, discoverable: false });
+  const sB = await call('u_bob', 'POST', '/api/friends/settings', { enabled: true, discoverable: false });
+  const consent = sA.body.consent;
+
+  // Block oracle: Bob cannot block non-discoverable Alice, disabled Carol, or unknown ID
+  assert.equal((await call('u_bob', 'POST', '/api/friends/block', { userId: 'u_alice' })).status, 404);
+  assert.equal((await call('u_bob', 'POST', '/api/friends/block', { userId: 'u_carol' })).status, 404);
+  assert.equal((await call('u_bob', 'POST', '/api/friends/block', { userId: 'u_missing' })).status, 404);
+
+  // Non-string code payload returns 404 code-invalid (never HTTP 500)
+  const nonStr = await call('u_bob', 'POST', '/api/friends/code/lookup', { code: { toString: 1 } });
+  assert.equal(nonStr.status, 404);
+  assert.equal(nonStr.body.code, 'code-invalid');
+
+  // Connect Alice & Bob via QR code
+  const mk = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
+  const rq = await call('u_bob', 'POST', '/api/friends/request', {
+    code: mk.body.code,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+  await call('u_alice', 'POST', '/api/friends/request/answer', {
+    id: rq.body.id,
+    accept: true,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+
+  // Profile strips routine, exercise, and subCfg notes AND includes sub custom exercise metadata
+  const prof = await call('u_bob', 'GET', `/api/friends/profile?id=u_alice&today=${TODAY}`);
+  assert.equal(prof.status, 200);
+  const r0 = prof.body.plans.routines[0];
+  assert.equal(r0.note, undefined);
+  assert.equal(r0.ex[0].note, undefined);
+  assert.equal(r0.ex[0].subCfg.c_sub1.note, undefined);
+  assert.equal(r0.ex[0].subCfg.c_sub1.sets, 3);
+  assert.ok(prof.body.customEx.some(c => c.id === 'c_sub1' && c.name === 'Incline DB Sub'));
+
+  // Sharing log & GDPR export work even with TRAINERS=off
+  const logRes = await call('u_alice', 'GET', '/api/sharing/log');
+  assert.equal(logRes.status, 200);
+  assert.ok(logRes.body.log.some(e => e.ev === 'friend.accept'));
+
+  const expRes = await call('u_alice', 'GET', '/api/sharing/export');
+  assert.equal(expRes.status, 200);
+  assert.ok(expRes.body.friends);
+  assert.equal(expRes.body.friends.friendships.length, 1);
+  assert.ok(!JSON.stringify(expRes.body.friends.codes).includes('hash'));
+
+  // Blocking an active friend logs friend.block; opting out hides blocked names in GET /api/friends
+  assert.equal((await call('u_alice', 'POST', '/api/friends/block', { userId: 'u_bob' })).status, 200);
+  const logAfterBlk = await call('u_alice', 'GET', '/api/sharing/log');
+  assert.ok(logAfterBlk.body.log.some(e => e.ev === 'friend.block'));
+  await call('u_alice', 'POST', '/api/friends/settings', { enabled: false });
+  const offList = await call('u_alice', 'GET', '/api/friends');
+  assert.deepEqual(offList.body.blocks, []);
+
+  // Re-enable Alice, unblock, reconnect, create challenge, disable Alice -> Bob answering returns 404 (not 403)
+  await call('u_alice', 'POST', '/api/friends/settings', { enabled: true });
+  await call('u_alice', 'POST', '/api/friends/unblock', { userId: 'u_bob' });
+  const mk2 = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
+  const rq2 = await call('u_bob', 'POST', '/api/friends/request', {
+    code: mk2.body.code,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+  await call('u_alice', 'POST', '/api/friends/request/answer', {
+    id: rq2.body.id,
+    accept: true,
+    scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+    consent,
+  });
+  const ch = await call('u_alice', 'POST', '/api/friends/challenges', {
+    friendId: 'u_bob', metric: 'sessions', title: 'Race', startDate: TODAY, endDate: TODAY,
+  });
+  assert.equal(ch.status, 200);
+  // Disable Alice directly on disk db.json (simulates admin disable)
+  await call('u_admin', 'POST', '/api/admin/user/disable', { id: 'u_alice', disabled: true });
+  const ansDisabled = await call('u_bob', 'POST', '/api/friends/challenges/answer', { id: ch.body.challenge.id, accept: true });
+  assert.equal(ansDisabled.status, 404);
+  assert.equal(ansDisabled.body.code, 'not-found');
+  const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'friends.json'), 'utf8'));
+  assert.equal(stored.challenges.find(c => c.id === ch.body.challenge.id).status, 'ended');
+});
+
+test('friendPushPayload translates challengeAccepted across locales', async () => {
+  const { friendPushPayload } = await import('../friends/notify.js');
+  const de = friendPushPayload('de', 'challengeAccepted', ['Max']);
+  assert.equal(de.title, 'Herausforderung angenommen');
+  assert.equal(de.body, 'Max hat deine Challenge angenommen.');
+  assert.equal(de.url, '#/friends');
+  const fr = friendPushPayload('fr', 'challengeAccepted', ['Max']);
+  assert.equal(fr.body, 'Max a accepté votre défi.');
+  const ptBR = friendPushPayload('pt-BR', 'challengeAccepted', ['Max']);
+  assert.equal(ptBR.body, 'Max aceitou seu desafio.');
+  const ja = friendPushPayload('ja', 'challengeAccepted', ['Max']);
+  assert.equal(ja.body, 'Maxがあなたのチャレンジを受け入れました。');
+});

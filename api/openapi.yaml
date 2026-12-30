@@ -5103,8 +5103,9 @@ paths:
       operationId: sharingLog
       summary: 'The member: my sharing log'
       description: >-
-        Newest first: connections, changes, ends, gym joins, admin looks (ADMIN_DATA_VIEW) and
-        trainer looks folded per day and category. Only the member reads it.
+        Newest first: trainer and friend connections, changes, ends, blocks, opt-outs, gym joins,
+        admin looks (ADMIN_DATA_VIEW) and looks folded per day and category. Available when
+        `TRAINERS=on` or `FRIENDS=on`. Only the member reads it.
       parameters:
         - name: before
           in: query
@@ -5140,8 +5141,10 @@ paths:
       operationId: sharingExport
       summary: 'The member: everything about my sharing'
       description: >-
-        Memberships, grants, consent records (version, hash, language, scopes) and the full
-        log, as an attachment. Account deletion removes all of it.
+        Memberships, grants, friends record (preferences, friendships, blocks, code metadata
+        without hashes, consents, kudos and challenges), consent records (version, hash, language,
+        scopes) and the full log, as an attachment. Available when `TRAINERS=on` or `FRIENDS=on`.
+        Account deletion removes all of it.
       responses:
         '200':
           description: Done.
@@ -6293,7 +6296,7 @@ paths:
             application/json:
               schema: { type: object }
         '400':
-          description: '`missing`, `self` or `friends-disabled`.'
+          description: '`missing`, `self`, `friends-disabled` or `nothing-shared`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6309,7 +6312,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '429':
-          description: '`rate-limited` or `code-paused`.'
+          description: '`rate-limited`, `code-paused` or `declined-cooldown`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6339,7 +6342,7 @@ paths:
             application/json:
               schema: { type: object }
         '400':
-          description: '`missing`, `cannot-accept-own` or `friends-disabled`.'
+          description: '`missing`, `cannot-accept-own`, `friends-disabled` or `nothing-shared`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6385,7 +6388,7 @@ paths:
             application/json:
               schema: { type: object }
         '400':
-          description: '`missing`.'
+          description: '`missing` or `nothing-shared`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6466,13 +6469,13 @@ paths:
             application/json:
               schema: { type: object }
         '400':
-          description: '`self` or `missing`.'
+          description: '`self`, `missing` or `friends-disabled`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404':
-          description: '`friends-off`.'
+          description: '`friends-off` or `not-found`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6787,7 +6790,7 @@ paths:
             application/json:
               schema: { type: object }
         '400':
-          description: '`missing`.'
+          description: '`missing` or `challenge-expired`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

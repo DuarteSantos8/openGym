@@ -231,3 +231,106 @@ test('corrupt friends.json creates 0600 backup copy and recovers from .bak', () 
   assert.equal((fs.statSync(path.join(path.dirname(file), corrupt)).mode & 0o777), 0o600);
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
+
+test('normalizeFriendCode rejects non-strings cleanly without throwing TypeError', () => {
+  assert.equal(normalizeFriendCode({ toString: 1 }), null);
+  assert.equal(normalizeFriendCode(null), null);
+  assert.equal(normalizeFriendCode(1234567890), null);
+  assert.equal(normalizeFriendCode(['FR-ABCDE-23456']), null);
+});
+
+test('friendSharesNothing is enforced on request, accept and updateScopes', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  const none = { metrics: 'off', plans: 'off', workouts: 'off', bodyweight: 'off' };
+  s.setPrefs('a', { enabled: true, discoverable: true });
+  s.setPrefs('b', { enabled: true, discoverable: true });
+  assert.throws(() => s.request({ fromId: 'a', toId: 'b', scopes: none }), e => e.status === 400 && e.code === 'nothing-shared');
+  const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  assert.throws(() => s.answer({ uid: 'b', friendshipId: r.id, accept: true, scopes: none }), e => e.status === 400 && e.code === 'nothing-shared');
+  s.answer({ uid: 'b', friendshipId: r.id, accept: true, scopes: FRIEND_DEFAULTS });
+  assert.throws(() => s.updateScopes('a', r.id, none), e => e.status === 400 && e.code === 'nothing-shared');
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('decline cooldown blocks non-code re-request for 24h while invite code still works', () => {
+  let clock = 1_700_000_000_000;
+  const file = tmpFile();
+  const s = createFriendsStore({ file, now: () => clock });
+  s.setPrefs('a', { enabled: true, discoverable: true });
+  s.setPrefs('b', { enabled: true, discoverable: true });
+  const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  s.answer({ uid: 'b', friendshipId: r.id, accept: false });
+  assert.throws(() => s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS }), e => e.status === 429 && e.code === 'declined-cooldown');
+  // Invite code overrides decline cooldown
+  const { code } = s.createCode({ ownerId: 'b' });
+  const via = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS, viaCode: s.findCode(code) });
+  s.answer({ uid: 'b', friendshipId: via.id, accept: false });
+  // After 24h, discoverable re-request is allowed again
+  clock += 24 * 60 * 60 * 1000 + 1;
+  const again = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  assert.equal(again.status, 'pending');
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('expired challenges do not consume 10-cap, cannot be accepted, and can be dismissed', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  s.setPrefs('a', { enabled: true });
+  s.setPrefs('b', { enabled: true });
+  const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  s.answer({ uid: 'b', friendshipId: r.id, accept: true, scopes: FRIEND_DEFAULTS });
+
+  // Create 10 challenges ending 2026-12-10
+  for (let i = 0; i < 10; i++) {
+    s.createChallenge({
+      fromId: 'a', toId: 'b', metric: 'sessions', title: `Old ${i}`,
+      startDate: `2026-12-${String(i + 1).padStart(2, '0')}`, endDate: '2026-12-10', today: '2026-12-01',
+    });
+  }
+  const firstPending = s.get().challenges[0];
+  // Accepting an expired challenge returns 400 challenge-expired
+  assert.throws(
+    () => s.answerChallenge({ uid: 'b', id: firstPending.id, accept: true, today: '2026-12-20' }),
+    e => e.status === 400 && e.code === 'challenge-expired',
+  );
+  // Creating a new challenge on 2026-12-20 succeeds because expired ones are ignored in cap
+  const fresh = s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'sessions', title: 'Fresh',
+    startDate: '2026-12-20', endDate: '2026-12-27', today: '2026-12-20',
+  });
+  s.answerChallenge({ uid: 'b', id: fresh.id, accept: true, today: '2026-12-20' });
+  // Dismissing an ended challenge hides it only for the dismissing user
+  s.cancelChallenge({ uid: 'a', id: fresh.id, today: '2026-12-30' });
+  s.cancelChallenge({ uid: 'a', id: fresh.id, today: '2026-12-30' });
+  assert.equal(s.challengesFor('a').some(c => c.id === fresh.id), false);
+  assert.equal(s.challengesFor('b').some(c => c.id === fresh.id), true);
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('prune removes stale ended records and deduplicates request/cancel loops; memberRecord excludes hashes', () => {
+  let clock = 1_700_000_000_000;
+  const file = tmpFile();
+  const s = createFriendsStore({ file, now: () => clock });
+  s.setPrefs('a', { enabled: true, discoverable: true });
+  s.setPrefs('b', { enabled: true, discoverable: true });
+  for (let i = 0; i < 15; i++) {
+    const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+    s.answer({ uid: 'a', friendshipId: r.id, accept: false });
+  }
+  const endedBetween = s.get().friendships.filter(f => f.status === 'ended');
+  assert.equal(endedBetween.length, 1, 'request/cancel loop must not accumulate ended friendships');
+  s.createCode({ ownerId: 'a' });
+  const rec = s.memberRecord('a');
+  assert.equal(rec.codes.length, 1);
+  assert.equal(rec.codes[0].hash, undefined);
+  assert.ok(Array.isArray(rec.friendships));
+  assert.ok(Array.isArray(rec.consents));
+  assert.ok(Array.isArray(rec.kudos));
+  assert.ok(Array.isArray(rec.challenges));
+
+  clock += 31 * 86400000;
+  s.setPrefs('a', { discoverable: false });
+  assert.equal(s.get().friendships.filter(f => f.status === 'ended').length, 0);
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});

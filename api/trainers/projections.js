@@ -147,10 +147,39 @@ export function cleanWorkout(w, { notes = false } = {}) {
 }
 
 const ROUTINE_DROP = new Set(['photo', 'photos', 'media', 'video', 'img', 'sound', 'sounds', '_f', '_u']);
-function cleanRoutine(r) {
+function cleanRoutine(r, { notes = false } = {}) {
   const o = {};
-  for (const [k, v] of Object.entries(r)) if (!ROUTINE_DROP.has(k)) o[k] = v;
-  o.ex = records(r.ex).map(e => { const x = {}; for (const [k, v] of Object.entries(e)) if (!ROUTINE_DROP.has(k)) x[k] = v; return x; });
+  for (const [k, v] of Object.entries(r)) {
+    if (ROUTINE_DROP.has(k)) continue;
+    if (!notes && k === 'note') continue;
+    o[k] = v;
+  }
+  o.ex = records(r.ex).map(e => {
+    const x = {};
+    for (const [k, v] of Object.entries(e)) {
+      if (ROUTINE_DROP.has(k)) continue;
+      if (!notes && k === 'note') continue;
+      if (k === 'subCfg' && v && typeof v === 'object' && !Array.isArray(v)) {
+        const sc = {};
+        for (const [sid, cfg] of Object.entries(v)) {
+          if (cfg && typeof cfg === 'object' && !Array.isArray(cfg)) {
+            const cleaned = {};
+            for (const [ck, cv] of Object.entries(cfg)) {
+              if (!notes && ck === 'note') continue;
+              cleaned[ck] = cv;
+            }
+            sc[sid] = cleaned;
+          } else {
+            sc[sid] = cfg;
+          }
+        }
+        x.subCfg = sc;
+        continue;
+      }
+      x[k] = v;
+    }
+    return x;
+  });
   return o;
 }
 // A custom exercise's name and muscles, never its photo or video.
@@ -252,8 +281,17 @@ export function project(S, levels, { today, before = null, limit = 20, nutrition
     for (const l of out.metrics?.stats?.lifts || []) exIds.add(l.id);
   }
   if (on(levels, 'plans')) {
-    const routines = records(S.routines).filter(r => r.id != null).map(cleanRoutine);
-    for (const r of routines) for (const e of r.ex) exIds.add(e.id);
+    const notes = on(levels, 'notes');
+    const routines = records(S.routines).filter(r => r.id != null).map(r => cleanRoutine(r, { notes }));
+    for (const r of routines) {
+      for (const e of r.ex) {
+        exIds.add(e.id);
+        if (Array.isArray(e.subs)) for (const subId of e.subs) exIds.add(subId);
+        if (e.subCfg && typeof e.subCfg === 'object' && !Array.isArray(e.subCfg)) {
+          for (const subId of Object.keys(e.subCfg)) exIds.add(subId);
+        }
+      }
+    }
     const horizon = addDays(today, 28);
     const dayPlan = {};
     for (const [d, v] of Object.entries(S.dayPlan && typeof S.dayPlan === 'object' ? S.dayPlan : {})) if (isISO(d) && d >= addDays(today, -7) && d <= horizon) dayPlan[d] = v;

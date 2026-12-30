@@ -1,24 +1,14 @@
-/* Non-blocking push notifications for friend events (docs/FRIENDS.md). */
-export const FRIEND_PUSH_COPY = {
-  en: {
-    request: { title: 'Friend request', body: '{0} wants to connect on openGym.' },
-    accepted: { title: 'Friend request accepted', body: 'You are now friends with {0}.' },
-    kudos: { title: 'New kudos', body: '{0} reacted to your workout.' },
-    challenge: { title: 'New challenge', body: '{0} challenged you on openGym.' },
-  },
-  de: {
-    request: { title: 'Freundschaftsanfrage', body: '{0} möchte sich auf openGym mit dir verbinden.' },
-    accepted: { title: 'Anfrage angenommen', body: 'Du bist jetzt mit {0} befreundet.' },
-    kudos: { title: 'Neues Kudos', body: '{0} hat auf dein Training reagiert.' },
-    challenge: { title: 'Neue Challenge', body: '{0} hat dich auf openGym herausgefordert.' },
-  },
-};
+/* Non-blocking push notifications for friend events (docs/FRIENDS.md).
+ * Copy lives in push-copy.js, generated from frontend/src/lib/friend-notices.js and all locale packs. */
+import { FRIEND_COPY } from './push-copy.js';
+
+export const FRIEND_PUSH_COPY = FRIEND_COPY;
 
 const fill = (s, names) => String(s || '').replace(/\{(\d)\}/g, (_, i) => names[+i] ?? '');
-const copyFor = lang => FRIEND_PUSH_COPY[lang] || FRIEND_PUSH_COPY[String(lang || '').split('-')[0]] || FRIEND_PUSH_COPY.en;
+const copyFor = lang => FRIEND_COPY[lang] || FRIEND_COPY[String(lang || '').split('-')[0]] || FRIEND_COPY.en;
 
 export function friendPushPayload(lang, kind, names = []) {
-  const c = copyFor(lang)[kind] || FRIEND_PUSH_COPY.en[kind];
+  const c = copyFor(lang)[kind] || FRIEND_COPY.en[kind];
   if (!c) return null;
   return {
     title: fill(c.title, names),

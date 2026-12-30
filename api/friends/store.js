@@ -15,10 +15,13 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { atomicWrite } from '../durable.js';
 import { consentRecord } from '../consent.js';
-import { cleanFriendScopes, FRIEND_DEFAULTS } from './scopes.js';
+import { cleanFriendScopes, FRIEND_DEFAULTS, friendSharesNothing } from './scopes.js';
 import { CHALLENGE_METRICS } from './challenges.js';
 
 const DAY = 86400000;
+const DECLINE_COOLDOWN_MS = DAY;
+const PRUNE_RETENTION_MS = 30 * DAY;
+const MAX_REVOKED_CONSENTS_PER_USER = 200;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I
 const KUDOS_KINDS = new Set(['fire', 'clap', 'muscle', 'trophy']);
 const MAX_BLOCKS_PER_USER = 500;
@@ -51,7 +54,8 @@ export function makeFriendCode(rand = crypto.randomBytes) {
 
 /** Normalize a typed or scanned friend code (accepts raw code, FR-XXXXX-XXXXX, or a URL with ?code=). */
 export function normalizeFriendCode(v) {
-  let raw = String(v || '').trim();
+  if (typeof v !== 'string') return null;
+  let raw = v.trim();
   if (!raw) return null;
   if (/[?#]/.test(raw) || /^https?:\/\//i.test(raw)) {
     const m = /[?&#]code=([^&#]+)/i.exec(raw);
@@ -107,10 +111,70 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     catch (e) { console.error('friends.json.bak could not be written', e.message); }
   }
 
+  function prune(d) {
+    const t = now();
+    const cutoff = t - PRUNE_RETENTION_MS;
+
+    // Prune ended friendships older than retention, and keep only the latest ended row per pair
+    // (preserving any active 24h decline cooldown) so request/cancel loops cannot grow forever.
+    const endedByPair = new Map();
+    const liveFriendships = [];
+    for (const f of d.friendships) {
+      if (f.status !== 'ended') { liveFriendships.push(f); continue; }
+      const ts = f.endedAt || f.updated || 0;
+      if (ts < cutoff) continue;
+      const key = `${f.a}|${f.b}`;
+      const list = endedByPair.get(key) || [];
+      list.push(f);
+      endedByPair.set(key, list);
+    }
+    const keptEnded = [];
+    for (const list of endedByPair.values()) {
+      list.sort((x, y) => (y.endedAt || y.updated || 0) - (x.endedAt || x.updated || 0));
+      const latest = list[0];
+      keptEnded.push(latest);
+      // Also retain the newest decline inside cooldown for each direction if distinct from latest.
+      for (const f of list.slice(1)) {
+        if (f.endedBy === 'declined' && (t - (f.endedAt || 0)) < DECLINE_COOLDOWN_MS && !keptEnded.some(k => k.a === f.a && k.b === f.b && k.requester === f.requester && k.endedBy === 'declined')) {
+          keptEnded.push(f);
+        }
+      }
+    }
+    d.friendships = [...liveFriendships, ...keptEnded];
+
+    // Prune revoked consents older than retention, and cap revoked consents per user.
+    const activeConsents = [];
+    const revokedByUser = new Map();
+    for (const c of d.consents) {
+      if (!c.revokedAt) { activeConsents.push(c); continue; }
+      if (c.revokedAt < cutoff) continue;
+      const list = revokedByUser.get(c.memberId) || [];
+      list.push(c);
+      revokedByUser.set(c.memberId, list);
+    }
+    const keptRevoked = [];
+    for (const list of revokedByUser.values()) {
+      if (list.length > MAX_REVOKED_CONSENTS_PER_USER) {
+        list.sort((x, y) => (y.revokedAt || 0) - (x.revokedAt || 0));
+        keptRevoked.push(...list.slice(0, MAX_REVOKED_CONSENTS_PER_USER));
+      } else {
+        keptRevoked.push(...list);
+      }
+    }
+    d.consents = [...activeConsents, ...keptRevoked];
+
+    // Prune declined/ended challenges older than retention.
+    d.challenges = d.challenges.filter(ch => {
+      if (ch.status !== 'declined' && ch.status !== 'ended') return true;
+      return (ch.updated || 0) >= cutoff;
+    });
+  }
+
   function mutate(fn) {
     const before = JSON.stringify(data);
     try {
       const out = fn(data);
+      prune(data);
       save();
       return out;
     } catch (e) {
@@ -290,6 +354,23 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
             existing.status === 'active' ? 'already friends' : 'request already pending'
           );
         }
+        if (!viaCode) {
+          const [pa, pb] = pairKey(fromId, toId);
+          const cooled = d.friendships.some(f =>
+            f.status === 'ended' &&
+            f.a === pa && f.b === pb &&
+            f.requester === fromId &&
+            f.endedBy === 'declined' &&
+            (now() - (f.endedAt || 0)) < DECLINE_COOLDOWN_MS
+          );
+          if (cooled) {
+            throw new FriendError(429, 'declined-cooldown', 'request was declined recently, try again later');
+          }
+        }
+        const cleaned = cleanFriendScopes(scopes, getPrefs(fromId).defaults);
+        if (friendSharesNothing(cleaned)) {
+          throw new FriendError(400, 'nothing-shared', 'share at least one category');
+        }
         if (viaCode) {
           const c = d.codes.find(x => x.id === viaCode.id);
           if (!c || c.revokedAt || c.expires <= now() || c.uses >= c.maxUses) {
@@ -299,7 +380,6 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         }
         const [a, b] = pairKey(fromId, toId);
         const fId = id('fr_');
-        const cleaned = cleanFriendScopes(scopes, getPrefs(fromId).defaults);
         const cRec = consentRecord({
           kind: 'friend',
           memberId: fromId,
@@ -345,6 +425,9 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
             return { err: new FriendError(404, 'not-found', 'no such request') };
           }
           const cleaned = cleanFriendScopes(scopes, getPrefs(uid).defaults);
+          if (friendSharesNothing(cleaned)) {
+            throw new FriendError(400, 'nothing-shared', 'share at least one category');
+          }
           const cRec = consentRecord({
             kind: 'friend',
             memberId: uid,
@@ -373,6 +456,9 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         const f = d.friendships.find(x => x.id === friendshipId && involves(x, uid) && x.status === 'active');
         if (!f) throw new FriendError(404, 'no-friendship', 'no such friend');
         const cleaned = cleanFriendScopes(scopes, f.scopes[uid] || getPrefs(uid).defaults);
+        if (friendSharesNothing(cleaned)) {
+          throw new FriendError(400, 'nothing-shared', 'share at least one category');
+        }
         const prevConsentId = f.consentIds?.[uid];
         if (prevConsentId) {
           const old = d.consents.find(c => c.id === prevConsentId);
@@ -424,7 +510,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
           d.blocks.push({ by, target, at: now() });
         }
         endPairExtras(d, by, target);
-        return { by, target, endedId: ended?.id || null };
+        return { by, target, endedId: ended?.id || null, endedStatus: ended?.status || null };
       });
     },
 
@@ -532,8 +618,9 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
     },
 
     /** Create a 1:1 challenge between two active friends. */
-    createChallenge({ fromId, toId, metric, exId = null, title = '', startDate, endDate, today = null }) {
+    createChallenge({ fromId, toId, metric, exId = null, title = '', startDate, endDate, today = null, isPeerUsable = null }) {
       return mutate(d => {
+        const isExpired = ch => !!(today && isISO(today) && ch.endDate < today);
         if (!activeBetween(fromId, toId)) throw new FriendError(404, 'not-found', 'no such friend');
         if (!CHALLENGE_METRICS.includes(metric)) throw new FriendError(400, 'bad-metric', 'invalid challenge metric');
         const cleanExId = metric === 'e1rm' && typeof exId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(exId.trim())
@@ -548,7 +635,11 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         }
         const spanDays = Math.round((Date.parse(endDate + 'T12:00:00Z') - Date.parse(startDate + 'T12:00:00Z')) / DAY);
         if (spanDays > 90) throw new FriendError(400, 'bad-dates', 'challenge cannot exceed 90 days');
-        const live = d.challenges.filter(ch => ch.status === 'pending' || ch.status === 'active');
+        const live = d.challenges.filter(ch =>
+          (ch.status === 'pending' || ch.status === 'active') &&
+          !isExpired(ch) &&
+          (!isPeerUsable || (isPeerUsable(ch.fromId) && isPeerUsable(ch.toId)))
+        );
         const fromCount = live.filter(ch => ch.fromId === fromId || ch.toId === fromId).length;
         const toCount = live.filter(ch => ch.fromId === toId || ch.toId === toId).length;
         if (fromCount >= 10 || toCount >= 10) {
@@ -578,7 +669,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
       });
     },
 
-    answerChallenge({ uid, id: chId, accept }) {
+    answerChallenge({ uid, id: chId, accept, today = null }) {
       const res = mutate(d => {
         const ch = d.challenges.find(c => c.id === chId && c.toId === uid && c.status === 'pending');
         if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
@@ -586,6 +677,11 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
           ch.status = 'ended';
           ch.updated = now();
           return { err: new FriendError(404, 'not-found', 'no such friend') };
+        }
+        if (accept && today && isISO(today) && ch.endDate < today) {
+          ch.status = 'ended';
+          ch.updated = now();
+          return { err: new FriendError(400, 'challenge-expired', 'that challenge has already ended') };
         }
         ch.status = accept ? 'active' : 'declined';
         ch.updated = now();
@@ -595,11 +691,18 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
       return res;
     },
 
-    cancelChallenge({ uid, id: chId }) {
+    cancelChallenge({ uid, id: chId, today = null }) {
       return mutate(d => {
-        const ch = d.challenges.find(c => c.id === chId && (c.fromId === uid || c.toId === uid) && (c.status === 'pending' || c.status === 'active'));
+        const ch = d.challenges.find(c => c.id === chId && (c.fromId === uid || c.toId === uid) && (c.status === 'pending' || c.status === 'active' || c.status === 'ended'));
         if (!ch) throw new FriendError(404, 'no-challenge', 'no such challenge');
-        ch.status = 'ended';
+        const expired = !!(today && isISO(today) && ch.endDate < today);
+        if (ch.status === 'ended' || (ch.status === 'active' && expired)) {
+          ch.status = 'ended';
+          const dismissed = Array.isArray(ch.dismissedBy) ? ch.dismissedBy : [];
+          if (!dismissed.includes(uid)) ch.dismissedBy = [...dismissed, uid];
+        } else {
+          ch.status = 'ended';
+        }
         ch.updated = now();
         return ch;
       });
@@ -609,11 +712,43 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
       const cut = now() - 30 * DAY;
       return data.challenges.filter(ch => {
         if (ch.fromId !== uid && ch.toId !== uid) return false;
+        if (Array.isArray(ch.dismissedBy) && ch.dismissedBy.includes(uid)) return false;
         const peerId = ch.fromId === uid ? ch.toId : ch.fromId;
         if (isBlocked(uid, peerId)) return false;
         if (ch.status === 'pending' || ch.status === 'active') return !!activeBetween(uid, peerId);
         return ch.status === 'ended' && (ch.updated || 0) >= cut;
       });
+    },
+
+    /** Everything friends.json keeps about `uid` (Art. 15/20 export). Never includes code hashes. */
+    memberRecord(uid) {
+      return {
+        prefs: getPrefs(uid),
+        friendships: data.friendships
+          .filter(f => involves(f, uid))
+          .map(f => ({
+            id: f.id,
+            peerId: peerOf(f, uid),
+            requester: f.requester,
+            status: f.status,
+            myScopes: f.scopes?.[uid] ? cleanFriendScopes(f.scopes[uid]) : null,
+            created: f.created,
+            updated: f.updated,
+            ...(f.endedAt ? { endedAt: f.endedAt } : {}),
+            ...(f.endedBy ? { endedBy: f.endedBy } : {}),
+          })),
+        blocks: data.blocks.filter(b => b.by === uid).map(b => ({ userId: b.target, at: b.at })),
+        codes: data.codes
+          .filter(c => c.ownerId === uid)
+          .map(c => ({ id: c.id, uses: c.uses, maxUses: c.maxUses, expires: c.expires, created: c.created, revokedAt: c.revokedAt || null })),
+        consents: data.consents.filter(c => c.memberId === uid),
+        kudos: data.kudos
+          .filter(k => k.fromId === uid || k.toId === uid)
+          .map(k => ({ id: k.id, fromId: k.fromId, toId: k.toId, workoutId: k.workoutId, kind: k.kind, at: k.at })),
+        challenges: data.challenges
+          .filter(ch => ch.fromId === uid || ch.toId === uid)
+          .map(ch => ({ ...ch })),
+      };
     },
 
     /** Remove every reference to a deleted user. Returns the IDs of former peers (for shareLog.anonymize). */

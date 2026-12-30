@@ -4694,7 +4694,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The member: my sharing log</span>
   </summary>
   <div class="ep-body">
-<p>Newest first: connections, changes, ends, gym joins, admin looks (ADMIN_DATA_VIEW) and trainer looks folded per day and category. Only the member reads it.</p>
+<p>Newest first: trainer and friend connections, changes, ends, blocks, opt-outs, gym joins, admin looks (ADMIN_DATA_VIEW) and looks folded per day and category. Available when <code>TRAINERS=on</code> or <code>FRIENDS=on</code>. Only the member reads it.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -4739,7 +4739,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The member: everything about my sharing</span>
   </summary>
   <div class="ep-body">
-<p>Memberships, grants, consent records (version, hash, language, scopes) and the full log, as an attachment. Account deletion removes all of it.</p>
+<p>Memberships, grants, friends record (preferences, friendships, blocks, code metadata without hashes, consents, kudos and challenges), consent records (version, hash, language, scopes) and the full log, as an attachment. Available when <code>TRAINERS=on</code> or <code>FRIENDS=on</code>. Account deletion removes all of it.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -6094,7 +6094,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>missing</code>, <code>self</code> or <code>friends-disabled</code>.</span>
+    <span class="p-desc"><code>missing</code>, <code>self</code>, <code>friends-disabled</code> or <code>nothing-shared</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -6110,7 +6110,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">429</span>
-    <span class="p-desc"><code>rate-limited</code> or <code>code-paused</code>.</span>
+    <span class="p-desc"><code>rate-limited</code>, <code>code-paused</code> or <code>declined-cooldown</code>.</span>
   </div>
     </div>
   </div>
@@ -6162,7 +6162,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>missing</code>, <code>cannot-accept-own</code> or <code>friends-disabled</code>.</span>
+    <span class="p-desc"><code>missing</code>, <code>cannot-accept-own</code>, <code>friends-disabled</code> or <code>nothing-shared</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -6225,7 +6225,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>missing</code>.</span>
+    <span class="p-desc"><code>missing</code> or <code>nothing-shared</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -6317,7 +6317,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>self</code> or <code>missing</code>.</span>
+    <span class="p-desc"><code>self</code>, <code>missing</code> or <code>friends-disabled</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -6325,7 +6325,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
-    <span class="p-desc"><code>friends-off</code>.</span>
+    <span class="p-desc"><code>friends-off</code> or <code>not-found</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">409</span>
@@ -6746,7 +6746,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc"><code>missing</code>.</span>
+    <span class="p-desc"><code>missing</code> or <code>challenge-expired</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>

@@ -14,7 +14,8 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
 - **Discoverability:** A separate toggle (`discoverable: false` by default). Users who leave it
   off never appear in search and can only connect via a code/QR they created.
 - **Mutual & read-only:** Both people accept a request and each picks what they share with the
-  other. Friend scopes are capped at `view`; a friend can never modify your data.
+  other (at least one category must stay on). Friend scopes are capped at `view`; a friend can
+  never modify your data.
 - **Allowed categories:**
   - `metrics` (default `view`): last workout, streak, sessions per week, 8-week chart, PR flags.
   - `plans` (default `view`): weekly schedule/rotation and routines (expandable and copyable).
@@ -25,8 +26,16 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
   `404`, never `403`.
 - **Storage:** Stored in `DATA_DIR/friends.json` (+ `friends.json.bak`), written atomically with
   mode `0600`. Invite codes are stored only as SHA-256 hashes.
-- **Blocking:** Ends any friendship in both directions immediately and hides both users from each
-  other. Unblocking never restores a previous friendship.
+- **Blocking & cooldown:** Ends any friendship in both directions immediately, logs `friend.block`
+  in the member's sharing log, and hides both users from each other. Incoming requests can be
+  blocked directly without accepting first. Declining a discoverable request starts a 24-hour
+  cooldown before the same sender can send another request without an invite code. Unblocking never
+  restores a previous friendship.
+- **Sharing log & GDPR export:** While `FRIENDS=on`, `/api/sharing/log` and `/api/sharing/export`
+  are available even when `TRAINERS=off`. The export includes your `friends` record (preferences,
+  friendships, blocks, code metadata without hashes, consents, kudos and challenges).
+- **Retention & pruning:** Ended friendships, revoked consents and declined/ended challenges older
+  than 30 days are pruned on write, and repeated request/cancel loops are deduplicated per pair.
 - **Account deletion:** Removing an account deletes its preferences, invite codes, friendships,
   blocks, consents, kudos and challenges from `friends.json`, and anonymizes peer sharing logs.
 
@@ -53,8 +62,10 @@ blocks take effect on the very next request.
 - **1:1 challenges:** Create challenges for most workouts, most volume or best estimated 1RM over
   a date window up to 90 days (`/api/friends/challenges*`). Both friends must share the required
   category; live scores are computed server-side from their logs.
-- **Push notifications:** Non-blocking notifications for friend requests, accepted requests,
-  kudos and challenge invites, controllable via `notifications` in Friends settings.
+- **Push notifications:** Non-blocking notifications in all 29 languages (generated from
+  `frontend/src/lib/friend-notices.js`) for friend requests, accepted requests, kudos, challenge
+  invites and accepted challenges. Clicking a notification navigates straight to `#/friends`.
+  Controllable via `notifications` in Friends settings.
 
 ## Endpoints
 
