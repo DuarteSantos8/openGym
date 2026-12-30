@@ -52,7 +52,7 @@ async function savePairing(data, pending) {
 }
 
 export async function chooseLocal() {
-  await saveRemoteFile({ mode: 'local' })
+  await savePairing({ mode: 'local' })
 }
 
 export async function finishRemoval(server, retry = false) {

@@ -753,3 +753,13 @@ describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
     expect(useStore.getState().permSteps).toBe(true)
   })
 })
+
+it('keeps pending certificate cleanup when choosing local mode', async () => {
+  h.files.clear()
+  const pairing = { mode: 'local', pendingRemovals: [BASE] }
+  h.files.set('DATA/opengym-remote.json', JSON.stringify(pairing))
+  const store = await freshStore()
+  await store.getState().boot()
+  await store.getState().chooseLocalMode()
+  expect(readFile('opengym-remote.json')).toEqual(pairing)
+})

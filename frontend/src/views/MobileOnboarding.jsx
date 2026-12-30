@@ -218,6 +218,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
 
 export default function MobileOnboarding() {
   const { chooseLocalMode } = useStore()
+  const choose = () => chooseLocalMode().catch(() => useUI.getState().toast(t('Could not save')))
   // openGym Offline (lib/build-caps.js): there is no server to connect to, so one way in.
   const offline = useOfflineBuild()
   const head = <>
@@ -232,13 +233,13 @@ export default function MobileOnboarding() {
       {head}
       {offline ? <>
         <div className="muted" style={{ marginBottom: 34 }}>{t('openGym Offline has no internet permission. Your training stays on this phone, full stop.')}</div>
-        <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Let’s go')}</Button>
+        <Button variant="primary" icon="lock" onClick={choose}>{t('Let’s go')}</Button>
         <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
           {t('Back it up now and then in Settings, Data & backup. A file on your phone is the only copy there is.')}
         </div>
       </> : <>
       <div className="muted" style={{ marginBottom: 34 }}>{t('How do you want to use openGym?')}</div>
-      <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Use on this device')}</Button>
+      <Button variant="primary" icon="lock" onClick={choose}>{t('Use on this device')}</Button>
       <div style={{ height: 10 }} />
       <Button icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>

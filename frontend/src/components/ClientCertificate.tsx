@@ -64,12 +64,15 @@ export default function ClientCertificate({ server, close, onChange, required }:
         return
       }
       const plugin = certificates()
-      if (action === 'clear') await plugin.clear({ server: origin })
-      else {
-        if (action === 'install' && systemPicker()) await plugin.install()
-        await plugin.select({ server: origin, passwordLabel: t('Password'), cancelLabel: t('Cancel'), importLabel: t('Import') })
+      if (action === 'clear') {
+        await plugin.clear({ server: origin })
+        await useStore.getState().finishRemoval(origin)
+      } else {
+        await useStore.getState().selectCertificate(origin, async () => {
+          if (action === 'install' && systemPicker()) await plugin.install()
+          await plugin.select({ server: origin, passwordLabel: t('Password'), cancelLabel: t('Cancel'), importLabel: t('Import') })
+        })
       }
-      await useStore.getState().finishRemoval(origin)
       setConfigured(null)
       setRevision(n => n + 1)
       onChange?.()

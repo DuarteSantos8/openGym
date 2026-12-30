@@ -59,3 +59,10 @@ describe('the pairing file', () => {
     expect(await M.loadRemoteFile()).toEqual(PAIRED)
   })
 })
+
+it('keeps a completed pairing write when the follow-up lookup fails', async () => {
+  const { Filesystem } = await import('@capacitor/filesystem')
+  vi.spyOn(Filesystem, 'stat').mockRejectedValueOnce(new Error('Unavailable'))
+  expect(await M.saveRemoteFile(PAIRED)).toBe(true)
+  expect(await M.loadRemoteFile()).toEqual(PAIRED)
+})

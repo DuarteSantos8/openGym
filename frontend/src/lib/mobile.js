@@ -160,7 +160,10 @@ export async function saveRemoteFile(data) {
     // The plugin marks Library/NoCloud as excluded from backup each time it looks the folder up,
     // which does nothing while the folder does not exist yet: the first write creates it, so
     // one more lookup marks it now rather than on the next launch.
-    if (directory !== (await import('@capacitor/filesystem')).Directory.Data) await Filesystem.stat({ path: REMOTE_FILE, directory })
+    if (directory !== (await import('@capacitor/filesystem')).Directory.Data) {
+      try { await Filesystem.stat({ path: REMOTE_FILE, directory }) }
+      catch { /* The pairing is already committed. The next lookup retries the backup flag. */ }
+    }
   } catch { return false }
   return true
 }

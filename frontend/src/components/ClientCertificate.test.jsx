@@ -204,3 +204,31 @@ it('formats expiry in the selected language even when the device uses another da
     vi.unstubAllGlobals()
   }
 })
+
+it('does not replace a certificate while its old removal is still pending', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const { useStore } = await import('../store/useStore.js')
+  const server = 'https://gym.test'
+  phone.pairing = { mode: 'local', pendingRemovals: [server] }
+  useStore.setState({ pendingRemovals: [server] })
+  phone.locked = true
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const select = () => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Import')).click())
+  try {
+    await act(async () => root.render(<ClientCertificate server={server} close={() => {}} />))
+    await select()
+    expect(phone.selected).toBe(false)
+    expect(phone.pairing.pendingRemovals).toEqual([server])
+    phone.locked = false
+    await select()
+    await useStore.getState().finishRemoval(server, true)
+    expect(phone.selected).toBe(true)
+    expect(phone.pairing).toEqual({ mode: 'local' })
+  } finally {
+    await act(async () => root.unmount())
+    useStore.setState({ pendingRemovals: [] })
+    phone.locked = phone.selected = false
+    vi.unstubAllGlobals()
+  }
+})

@@ -2174,10 +2174,18 @@ export const useStore = create((set, get) => {
     // Mobile-only ("connect to my server" onboarding, see App.jsx's needsMobileOnboarding).
     // Picking local — even before there's any data — persists the choice so onboarding never
     // asks again.
-    async chooseLocalMode() {
+    chooseLocalMode: () => leavePairing(async () => {
       await chooseLocal()
       set({ needsMobileOnboarding: false, permSteps: true })
-    },
+    }),
+    selectCertificate: (server, select) => changePairing(async () => {
+      // Finish the old removal on disk before a new selection can replace it.
+      // Even a restart during the picker must not leave a destructive retry.
+      if (get().pendingRemovals.includes(server)) {
+        set({ pendingRemovals: await finishRemoval(server, true) })
+      }
+      await select()
+    }),
     // Redeems the pairing code shown in the browser (Settings → "Pair the mobile app") and
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
