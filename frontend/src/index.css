@@ -4909,6 +4909,148 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
 
+/* ----------------------------------- floating bottom navigation (opt-in) -- */
+/* Replicates T3 Code mobile's Android Material 3 floating pill + detached rounded-square FAB.
+   Scoped under :root[data-nav="floating"] so Classic remains untouched. Fully opaque (no
+   backdrop-filter) with explicit lift above both page background and cards in dark/light mode. */
+:root[data-nav="floating"] .tabdock{
+  position:fixed;inset-inline-start:16px;inset-inline-end:16px;bottom:calc(6px + var(--sab));z-index:50;
+  display:flex;align-items:center;gap:12px;
+  pointer-events:none;
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating{
+  position:static;flex:1 1 0;min-width:0;height:56px;min-height:48px;
+  display:flex;align-items:stretch;justify-content:stretch;gap:0;
+  padding:4px;border-radius:9999px;
+  background:#343436;background:color-mix(in srgb,var(--surface-raised) 96%,var(--label) 4%);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border:var(--hair) solid var(--raised-line);
+  box-shadow:0 6px 20px -4px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.35);
+  pointer-events:auto;
+}
+:root[data-theme="light"][data-nav="floating"] #tabbar.tabbar-floating{
+  background:var(--surface-raised);
+  border:var(--hair) solid var(--raised-line);
+  box-shadow:0 6px 20px -6px rgba(0,0,0,.20),0 2px 6px rgba(0,0,0,.10);
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating button{
+  flex:1 1 0;min-width:0;height:100%;padding:0;margin:0;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:9999px;color:var(--label);background:transparent;
+  transition:background var(--fast) var(--ease),color var(--fast) var(--ease);
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating button:focus-visible{
+  outline:2px solid var(--acc-ink);outline-offset:-2px;
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating button .icn{
+  font-size:1.5rem;--icon-stroke:1.75;color:var(--label);opacity:1;
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating button.on{
+  background:#525254;background:color-mix(in srgb,var(--surface-raised) 82%,var(--label) 18%);
+  color:var(--label);
+}
+:root[data-theme="light"][data-nav="floating"] #tabbar.tabbar-floating button.on{
+  background:#d1d1d6;background:color-mix(in srgb,var(--surface-raised) 82%,var(--label) 18%);
+  color:var(--label);
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating button.on .icn{
+  --icon-stroke:2.1;color:var(--label);opacity:1;
+}
+:root[data-nav="floating"] #tabbar.tabbar-floating .tab-dot{
+  top:-1px;right:-2px;box-shadow:0 0 0 2px #343436;
+}
+:root[data-theme="light"][data-nav="floating"] #tabbar.tabbar-floating .tab-dot{
+  box-shadow:0 0 0 2px var(--surface-raised);
+}
+:root[data-nav="floating"] .tabdock .start-fab{
+  flex:0 0 auto;min-width:56px;height:56px;padding:0;
+  border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  position:relative;border:0;
+  background:var(--acc);color:var(--on-acc);
+  box-shadow:0 4px 12px -2px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.25);
+  pointer-events:auto;
+  transition:transform var(--fast) var(--ease),background var(--fast) var(--ease);
+}
+:root[data-theme="light"][data-nav="floating"] .tabdock .start-fab{
+  box-shadow:0 4px 14px -4px rgba(0,0,0,.24),0 1px 3px rgba(0,0,0,.14);
+}
+:root[data-nav="floating"] .tabdock .start-fab:active{transform:scale(var(--press-scale-sm))}
+:root[data-nav="floating"] .tabdock .start-fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
+:root[data-nav="floating"] .tabdock .start-fab .cir{
+  width:auto;height:auto;border-radius:0;background:none;box-shadow:none;color:inherit;
+  display:flex;align-items:center;justify-content:center;position:static;
+}
+:root[data-nav="floating"] .tabdock .start-fab .cir .icn{
+  font-size:1.5rem;--icon-stroke:2;color:inherit;opacity:1;
+}
+:root[data-nav="floating"] .tabdock .start-fab.rec{
+  background:var(--orange);color:#000;
+  box-shadow:0 6px 18px -4px var(--orange);box-shadow:0 6px 18px -4px color-mix(in srgb,var(--orange) 55%,transparent);
+}
+:root[data-nav="floating"] .tabdock .start-fab.rec::after{
+  content:'';position:absolute;inset:0;border-radius:16px;pointer-events:none;
+  border:2px solid var(--orange);animation:ping 1.9s var(--ease) 3 both;
+}
+:root[data-nav="floating"] .tabdock .start-fab.has-time{
+  min-width:56px;padding-inline:8px;
+}
+:root[data-nav="floating"] .tabdock .start-fab.has-time .cir .icn{font-size:1rem}
+:root[data-nav="floating"] .tabdock .start-fab .tab-time{
+  font-size:var(--fs-caption2);font-weight:600;line-height:1;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;color:#000;
+}
+:root[data-nav="floating"] .tabdock .start-fab.on{
+  box-shadow:0 0 0 2px var(--label),0 6px 18px -4px var(--orange);
+}
+@media (prefers-contrast: more){
+  :root[data-nav="floating"] #tabbar.tabbar-floating{border:1px solid var(--sep)}
+  :root[data-nav="floating"] #tabbar.tabbar-floating button.on{box-shadow:inset 0 0 0 1px var(--sep)}
+  :root[data-nav="floating"] .tabdock .start-fab{border:1px solid var(--sep)}
+}
+@media (max-width:340px){
+  :root[data-nav="floating"] .tabdock{inset-inline-start:12px;inset-inline-end:12px;gap:8px}
+  :root[data-nav="floating"] #tabbar.tabbar-floating{height:50px}
+  :root[data-nav="floating"] .tabdock .start-fab{min-width:50px;height:50px}
+  :root[data-nav="floating"] .tabdock .start-fab.has-time{min-width:50px;padding-inline:6px}
+}
+@media (max-height:500px){
+  :root[data-nav="floating"] .tabdock{bottom:calc(4px + var(--sab))}
+  :root[data-nav="floating"] #tabbar.tabbar-floating{height:48px}
+  :root[data-nav="floating"] .tabdock .start-fab{min-width:48px;height:48px;border-radius:14px}
+  :root[data-nav="floating"] .tabdock .start-fab.rec::after{border-radius:14px}
+}
+/* Bottom clearance & overlay coordination for floating dock */
+:root[data-nav="floating"] #app{padding-bottom:calc(80px + var(--sab))}
+:root[data-nav="floating"] body.resting #app{padding-bottom:calc(162px + var(--sab))}
+:root[data-nav="floating"] body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
+:root[data-nav="floating"] body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
+:root[data-nav="floating"] body.no-tabbar .tabdock{display:none}
+:root[data-nav="floating"] #timer{bottom:calc(76px + var(--sab))}
+:root[data-nav="floating"] body.no-tabbar #timer{bottom:0}
+:root[data-nav="floating"] #totop{bottom:calc(74px + var(--sab))}
+:root[data-nav="floating"] body.resting #totop{bottom:calc(162px + var(--sab))}
+:root[data-nav="floating"] body.totop-on #app{padding-bottom:calc(136px + var(--sab))}
+:root[data-nav="floating"] body.totop-on.resting #app{padding-bottom:calc(224px + var(--sab))}
+:root[data-nav="floating"] .tr-bulk{bottom:calc(80px + var(--sab))}
+/* Hide floating dock when soft keyboard is visible (Android 15 edge-to-edge) */
+:root[data-nav="floating"][data-native-kb] .tabdock{display:none}
+:root[data-nav="floating"][data-native-kb] #app,:root[data-nav="floating"][data-native-kb] body.resting #app,:root[data-nav="floating"][data-native-kb] body.no-tabbar.resting #app{padding-bottom:calc(16px + var(--native-kb))}
+@media (min-width:1000px){
+  :root[data-nav="floating"] .tabdock{
+    left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:520px;max-width:calc(100vw - 32px);
+  }
+  :root[data-nav="floating"] #tabbar.tabbar-floating{
+    transform:none;width:auto;left:auto;right:auto;bottom:auto;padding:4px;border-radius:9999px;
+  }
+  :root[data-nav="floating"] #timer{bottom:88px}
+  :root[data-nav="floating"] body.no-tabbar #timer{bottom:16px}
+  :root[data-nav="floating"] #totop,:root[data-nav="floating"] body.resting #totop{
+    inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab));
+  }
+  :root[data-nav="floating"] body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
+  :root[data-nav="floating"] body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
+}
+
 /* ---------------------------------------------------- translucency fallbacks -- */
 /* These two blocks must stay the LAST rules in this file. They reuse the plain selectors of the
    frosted surfaces (#timer, #toast, .pp-pill, ...) with no extra weight, so they only win by coming

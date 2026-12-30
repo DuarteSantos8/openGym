@@ -407,6 +407,8 @@ const AUTO_BACKUP_NAME = /^opengym-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
 // Android's scoped storage lets an install write over, list and delete only the files it wrote
 // itself. After a reinstall, or with the test build beside the real one, today's name can belong
 // to the other install: writing it fails with EACCES, and that day went without a copy, silently.
+import { serializeBackup } from './display-prefs.js'
+
 // The copy then goes under the day's next name (-2 up to -9), which this install owns after its first write.
 // The other install's files stay where they are; this one cannot see them to prune them.
 export async function writeAutoBackup(state) {
@@ -421,7 +423,7 @@ export async function writeAutoBackup(state) {
   const write = name => fs.Filesystem.writeFile({
     path: `${AUTO_BACKUP_DIR}/${name}`,
     directory: fs.Directory.Documents,
-    data: JSON.stringify(state),
+    data: serializeBackup(state),
     encoding: fs.Encoding.UTF8,
     recursive: true,
   })
@@ -531,7 +533,7 @@ async function writeToChosenFolder(state, day) {
     await loadFolderPlugin()
     const { ok } = await folderPlugin.check({ uri: folder.uri })
     if (!ok) throw new Error('permission lost')
-    await folderPlugin.write({ uri: folder.uri, name, data: JSON.stringify(state) })
+    await folderPlugin.write({ uri: folder.uri, name, data: serializeBackup(state) })
   } catch (e) {
     await setFolderState({ lost: true, lostLabel: folder.label || null })
     await releaseFolder(folder.uri)

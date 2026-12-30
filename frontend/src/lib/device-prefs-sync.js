@@ -28,7 +28,10 @@ export function platform() {
 const VOICE_KEYS = ['android', 'ios', 'web']
 const voicesOf = v => (isMap(v) ? Object.fromEntries(VOICE_KEYS.filter(k => typeof v[k] === 'string' && v[k]).map(k => [k, v[k]])) : {})
 
-export const localPrefs = () => ({ display: readDisplay(), voice: pickedVoice() })
+export const localPrefs = () => {
+  const { motion, text } = readDisplay()
+  return { display: { motion, text }, voice: pickedVoice() }
+}
 
 /** The profile's prefs, cleaned, or null when the profile has none yet. */
 export function prefsOf(S) {
@@ -67,9 +70,10 @@ export function syncPrefs(S, update) {
 }
 
 // readDisplay's own cleaning, for a value that came from the profile.
+// `nav` stays device-local and is never overwritten by a synced profile.
 function readDisplayLike(d) {
   const now = readDisplay()
-  return { motion: d.motion === 'less' ? 'less' : 'system', text: d.text in TEXT_OK ? d.text : now.text }
+  return { nav: now.nav, motion: d.motion === 'less' ? 'less' : 'system', text: d.text in TEXT_OK ? d.text : now.text }
 }
 const TEXT_OK = { smallest: 1, small: 1, default: 1, large: 1, larger: 1, largest: 1 }
 

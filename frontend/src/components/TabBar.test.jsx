@@ -5,7 +5,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import TabBar from './TabBar.jsx'
+import TabBar, { START_HOLD_MS } from './TabBar.jsx'
+import { applyDisplay } from '../lib/display-prefs.js'
 import { DEF, useStore } from '../store/useStore.js'
 
 const where = vi.hoisted(() => ({ loc: { pathname: '/home' } }))
@@ -167,5 +168,92 @@ describe('Start once today’s plan is done', () => {
     act(() => start().click())
     expect(onStart).not.toHaveBeenCalled()
     expect(onPick).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('floating navigation bar mode', () => {
+  afterEach(() => {
+    act(() => { applyDisplay({ motion: 'system', text: 'default', nav: 'classic' }, { save: true }) })
+    localStorage.clear()
+  })
+
+  it('renders 4 icon-only nav tabs inside the pill plus a detached Start button with shared behavior', () => {
+    vi.useFakeTimers()
+    try {
+      const onStart = vi.fn(), onPick = vi.fn()
+      act(() => {
+        applyDisplay({ motion: 'system', text: 'default', nav: 'floating' }, { save: true })
+        root.render(<TabBar onStart={onStart} onPick={onPick} />)
+      })
+
+      const dock = host.querySelector('.tabdock')
+      const pill = host.querySelector('#tabbar.tabbar-floating')
+      const navBtns = [...pill.querySelectorAll('button')]
+      const fab = dock.querySelector('[data-tour="start"]')
+
+      expect(dock).not.toBeNull()
+      expect(pill).not.toBeNull()
+      expect(navBtns).toHaveLength(4)
+      expect(pill.contains(fab)).toBe(false)
+      expect(fab.className).toBe('start start-fab')
+      expect(fab.getAttribute('aria-label')).toBe('Start')
+
+      // Icon-only tabs keep accessible names via aria-label and omit visible text labels.
+      expect(navBtns.map(b => b.getAttribute('aria-label'))).toEqual(['Home', 'Plan', 'Stats', 'Exercises'])
+      expect(navBtns.every(b => b.textContent === '')).toBe(true)
+      expect(navBtns[0].classList.contains('on')).toBe(true)
+      expect(navBtns[0].getAttribute('aria-current')).toBe('page')
+
+      // DOM identity survives 1-second rest ticks.
+      act(() => { useStore.getState().update(s => { s.restSec = 91 }, false) })
+      const afterBtns = [...host.querySelectorAll('#tabbar.tabbar-floating button')]
+      afterBtns.forEach((el, i) => expect(el).toBe(navBtns[i]))
+
+      // Connection dot updates Home aria-label.
+      const origSync = useStore.getState().sync
+      try {
+        act(() => {
+          useStore.setState({ sync: { status: 'error', lastError: { status: 502 }, pending: true } })
+          useStore.getState().update(s => { s.connStatus = false }, false)
+        })
+        expect(navBtns[0].querySelector('.tab-dot')).not.toBeNull()
+        expect(navBtns[0].getAttribute('aria-label')).toBe('Home, Connection problem')
+      } finally { useStore.setState({ sync: origSync }) }
+
+      // Keyboard shortcut opens picker without firing startWorkout.
+      act(() => { fab.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true })) })
+      expect(onPick).toHaveBeenCalledTimes(1)
+      expect(onStart).not.toHaveBeenCalled()
+
+      // Long-press still opens picker and suppresses the release click.
+      act(() => { fab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })) })
+      act(() => { vi.advanceTimersByTime(START_HOLD_MS + 10) })
+      expect(onPick).toHaveBeenCalledTimes(2)
+      act(() => { fab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })) })
+      act(() => { fab.click() })
+      expect(onStart).not.toHaveBeenCalled()
+
+      // Active running workout switches FAB to rec + elapsed clock with aria-label Resume.
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0, 0))
+      act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 65_000 } }, false) })
+      expect(fab.classList.contains('rec')).toBe(true)
+      expect(fab.classList.contains('has-time')).toBe(true)
+      expect(fab.getAttribute('aria-label')).toBe('Resume')
+      expect(fab.querySelector('.tab-time').textContent).toBe('1:05')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('switches live between Classic and Floating on NAV_CHANGE_EVENT without reload', () => {
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(host.querySelectorAll('#tabbar button')).toHaveLength(5)
+    expect(host.querySelector('.tabdock')).toBeNull()
+
+    act(() => { applyDisplay({ motion: 'system', text: 'default', nav: 'floating' }, { save: true }) })
+    expect(host.querySelector('.tabdock')).not.toBeNull()
+    expect(host.querySelectorAll('#tabbar button')).toHaveLength(4)
+
+    act(() => { applyDisplay({ motion: 'system', text: 'default', nav: 'classic' }, { save: true }) })
+    expect(host.querySelector('.tabdock')).toBeNull()
+    expect(host.querySelectorAll('#tabbar button')).toHaveLength(5)
   })
 })

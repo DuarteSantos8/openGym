@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
@@ -10,15 +10,18 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { readDisplay, NAV_CHANGE_EVENT } from '../lib/display-prefs.js'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
 // fresh one — on a bar that is fixed on screen, and once a second for the whole of a rest. The
 // state it took with it is the DOM node itself: focus, the :active tint, any in-flight transition.
-function Tab({ active, icon, label, onClick, dot, tour }) {
+function Tab({ active, icon, label, onClick, dot, tour, iconOnly = false }) {
+  const ariaLabel = dot ? label + ', ' + t('Connection problem') : iconOnly ? label : undefined
   return (
-    <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
-      <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span><span>{label}</span>
+    <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-label={ariaLabel} aria-current={iconOnly && active ? 'page' : undefined}>
+      <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span>
+      {!iconOnly && <span>{label}</span>}
     </button>
   )
 }
@@ -33,6 +36,12 @@ export default function TabBar({ onStart, onPick }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
+  const [navStyle, setNavStyle] = useState(() => readDisplay().nav)
+  useEffect(() => {
+    const sync = () => setNavStyle(readDisplay().nav)
+    window.addEventListener(NAV_CHANGE_EVENT, sync)
+    return () => window.removeEventListener(NAV_CHANGE_EVENT, sync)
+  }, [])
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -51,6 +60,7 @@ export default function TabBar({ onStart, onPick }) {
   }
 
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
+  const startLabel = S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
@@ -81,6 +91,46 @@ export default function TabBar({ onStart, onPick }) {
     }, START_HOLD_MS)
   }
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
+  const startKeyDown = e => {
+    if (S.active || !onPick) return
+    if (e.key === 'ContextMenu' || (e.shiftKey && (e.key === 'F10' || e.key === 'Enter'))) {
+      e.preventDefault()
+      onPick()
+    }
+  }
+  const startHandlers = {
+    onClick: startWorkout,
+    onPointerDown: holdStart,
+    onPointerUp: holdEnd,
+    onPointerLeave: holdEnd,
+    onPointerCancel: holdEnd,
+    onKeyDown: startKeyDown,
+    onContextMenu: e => { if (!S.active && onPick) e.preventDefault() },
+  }
+  const startStateCls = 'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')
+
+  if (navStyle === 'floating') {
+    return (
+      <div className="tabdock">
+        <nav id="tabbar" className="tabbar-floating">
+          <Tab iconOnly active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
+          <Tab iconOnly active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+          <Tab iconOnly active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
+          <Tab iconOnly active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+        </nav>
+        <button
+          type="button"
+          data-tour="start"
+          className={startStateCls + ' start-fab' + (running ? ' has-time' : '')}
+          {...startHandlers}
+          aria-label={running ? t('Resume') : startLabel}
+        >
+          <span className="cir"><Icon name="play" /></span>
+          {running && <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <nav id="tabbar">
@@ -93,13 +143,11 @@ export default function TabBar({ onStart, onPick }) {
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
-      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
-        onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
-        onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
+      <button data-tour="start" className={startStateCls} {...startHandlers}
         aria-label={running ? t('Resume') : undefined}>
         <span className="cir"><Icon name="play" /></span>
         {running ? <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>
-          : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
+          : <span>{startLabel}</span>}
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
       <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />

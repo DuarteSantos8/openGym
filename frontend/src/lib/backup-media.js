@@ -18,6 +18,7 @@
  * and links go through the same gates as everywhere else (sanitizeCustomMedia).
  */
 import { dropBrokenRows } from './backup-sane.js'
+import { serializeBackup, extractBackupDeviceDisplay } from './display-prefs.js'
 import { zipStore, readZip, looksLikeZip } from './zip.js'
 import { referencedFiles, normalizeMediaRef, workoutMediaOf, cleanUrl, MEDIA_MIMES } from './media-refs.js'
 import { sniffKind } from './media-sniff.js'
@@ -84,7 +85,7 @@ export function sanitizeCustomMedia(state) {
  * fetchToStore). `missing` counts those that could not be had; the export goes ahead without them.
  */
 export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, now } = {}) {
-  const entries = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
+  const entries = [{ name: BACKUP_JSON, blob: new Blob([serializeBackup(S, 2)], { type: 'application/json' }) }]
   let missing = 0
   for (const f of referencedFiles(S)) {
     let rec = await media.get(f.hash)
@@ -141,7 +142,9 @@ export async function readBackupFile(file) {
     if (!isBackup(state)) throw notBackup()
   }
   // Rows no screen can read (a null among the workouts) stay out: lib/backup-sane.js.
-  return { state: sanitizeCustomMedia(dropBrokenRows(state).state), files, zip }
+  // Strip backup-only deviceDisplay metadata so it never enters synced S.
+  const { state: cleanRaw, deviceDisplay } = extractBackupDeviceDisplay(state)
+  return { state: sanitizeCustomMedia(dropBrokenRows(cleanRaw).state), files, zip, deviceDisplay }
 }
 
 /**
