@@ -2,6 +2,7 @@
 // (60 kg became "60 lb", issue #22); this walks every stored weight once. Rounded to what a gym
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
+import { withPoints } from './loading-points.js'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
@@ -68,7 +69,10 @@ export const mapSetWeights = (set, c, prev) => {
   if (isSideSet(set)) return syncSideAggregate({ ...set, sides: {
     L: mapSetWeights(set.sides.L, c, p?.sides?.L), R: mapSetWeights(set.sides.R, c, p?.sides?.R),
   } })
-  if (out.w != null) out.w = c(out.w, p?.w)
+  if (out.points?.length) {
+    const points = out.points.map(point => ({ ...point, w: c(point.w, p?.points?.find(old => old.id === point.id)?.w) }))
+    Object.assign(out, withPoints(out, points))
+  } else if (out.w != null) out.w = c(out.w, p?.w)
   if (Array.isArray(out.drops)) out.drops = out.drops.map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }))
   return out
 }

@@ -1,5 +1,8 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Loading points": "نقاط التحميل",
+  "Loading point {0}": "نقطة التحميل {0}",
+  "Give each point a unique name. The weights add up to the set total.": "أعطِ كل نقطة اسمًا مختلفًا. مجموع الأوزان هو وزن المجموعة.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

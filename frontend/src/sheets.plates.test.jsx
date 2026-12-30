@@ -54,6 +54,36 @@ describe('plate loading editor', () => {
     expect(EXIDX[DUMBBELL].eq).toBe('dumbbell')
   })
 
+  it('configures distinct loading points from the machine sheet and can switch back to one total', () => {
+    const id = '0576'
+    const cfg = { id, mode: 'reps' }
+    useStore.setState({ S: { ...S(), active: { entries: [{ id, target: cfg, sets: [{ w: 20, r: 8, done: false }] }] } } })
+    act(() => barWeightSheet(id, cfg))
+    const host = mountTopSheet()
+    act(() => button(host, 'Loading points').click())
+    const name = (n, value) => act(() => {
+      const field = host.querySelector('[aria-label="Loading point ' + n + '"]')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    name(1, 'Upper')
+    name(2, 'upper')
+    expect(button(host, 'Done').disabled).toBe(true)
+    name(2, 'Lower')
+    act(() => button(host, 'Done').click())
+    const current = () => S().active.entries[0].sets[0]
+    expect(current().points.map(p => p.label)).toEqual(['Upper', 'Lower'])
+    expect(current().w).toBe(20)
+
+    act(() => barWeightSheet(id, cfg))
+    const again = mountTopSheet()
+    expect(again.querySelector('[aria-label="Loading point 2"]').value).toBe('Lower')
+    act(() => button(again, 'Off').click())
+    act(() => button(again, 'Done').click())
+    expect(current().points).toBeUndefined()
+    expect(current().w).toBe(20)
+  })
+
   it('the editor derives its default from the same config the workout rows use', () => {
     // A body-weight exercise a routine runs as a weighted lift (bodyweight: false): the rows
     // show no line, so the editor must show Off — and picking Single stack must stick.

@@ -1,3 +1,5 @@
+import { PointInputs } from '../components/LoadingPoints.jsx'
+import { changePoint, layoutOf, seedPointRow } from '../lib/loading-points.js'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
@@ -573,6 +575,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const inv = inventoryFor(S)
     const out = []
     entry.sets.forEach((s, i) => {
+      if (s.points) return
       let w = s.w
       if (perSide && isSideSet(s)) {
         const L = s.sides.L?.w || 0, R = s.sides.R?.w || 0
@@ -655,7 +658,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       { more: [
         { title: t('Exercise'), items: [
           onProgressionSettings && { icon: 'slider', label: t('Exercise settings'), sub: guidance ? t(guidance.policyLabel) : t('Sets, reps, rest, progression'), onClick: onProgressionSettings },
-          plateLoading && { icon: 'plate', label: t('Plate loading'), sub: loadSummary, onClick: () => barWeightSheet(entry.id, cfg) },
+          plateLoading && { icon: 'plate', label: t('Plate loading'), sub: entry.sets.some(s => s.points) ? t('Loading points') : loadSummary, onClick: () => barWeightSheet(entry.id, cfg) },
           { icon: 'info', label: t('How to do it'), onClick: () => exerciseDetailSheet(ex) },
           youtubeSearchUrl(ex) && { icon: 'play', label: t('Watch on YouTube'), sub: t('Opens a search for good form'), onClick: () => openExternal(youtubeSearchUrl(ex)) },
           routineUpdate && { icon: 'clipboard', label: t('Update routine'), sub: routineUpdate.sub, onClick: routineUpdate.run },
@@ -952,7 +955,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
       {sideTagOf(s) && <span className="tag acc nocap sidepill" data-l={t('Left')} data-r={t('Right')}><span className="full">{sideTagOf(s)}</span><span className="short" aria-hidden="true">{s.side === 'L' ? t('L') : t('R')}</span></span>}
-      {cell(s, i, col1, 'w')}
+      {s.points ? <output className="stp w point-total" aria-label={inSet(s, i, col1.hd)}>{fmtNum(s.w)}</output> : cell(s, i, col1, 'w')}
       {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
       {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
       {/* A timed set is started, not typed: the timer counts the hold down and checks the
@@ -1108,6 +1111,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
               <Icon name="swap" /><span>{t('Psst: swipe a set. Left deletes, right copies.')}</span><Icon name="xmark" />
             </button>
           </div>}
+          {s.points && <PointInputs row={s} unit={S.unit} step={loadStep} of={inSet(s, i, col1.hd)}
+            onChange={(field, v) => onField(i, field, v)} />}
           {loadLine(String(i))}
           {/* The bands this set is done with (lib/bands.js, Reddit): "15 × Red + Yellow". */}
           {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
@@ -1665,6 +1670,12 @@ function ActiveWorkout() {
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
   const setField = (idx, i, field, v) => mutEntry(idx, e => {
+    if (field === 'point') {
+      e.sets = changePoint(e.sets, i, v.id, v.w)
+      rerampOpen(useStore.getState().S, e, i)
+      return
+    }
+    if (field === 'w' && e.sets[i]?.points) return
     const prev = e.sets[i]?.w
     if (v == null) delete e.sets[i][field]; else e.sets[i][field] = v
     // Typing a duration IS the new plan, the same way ticking the row ends it: a plan a displaced
@@ -1702,13 +1713,16 @@ function ActiveWorkout() {
     else {
       // An extra set past a pyramid copies the last one's target, Max included.
       const row = { w: l ? l.w : 0, r: l ? l.r : e.target.reps, done: false, ...(l && l.max ? { max: true } : {}) }
+      // The layout can change after the last row was ticked. Respect today's
+      // choice, leaving the completed row's labels and weights untouched.
+      const layout = m === 'reps' && !isBw({ ...e.target, id: e.id }) ? layoutOf(useStore.getState().S, e.id) : []
       // A unilateral exercise keeps adding per-side rows (issue #60): seed each side from the
       // previous set's own side when it had one, else split the row's total evenly.
       e.sets.push(isPerSide({ ...(e.target || {}), id: e.id })
         ? (l && isSideSet(l)
           ? makeSideSet({ w: l.sides.L.w, r: (l.sides.L.r || 0) * 2 })
           : makeSideSet(row))
-        : row)
+        : seedPointRow(row, layout, l))
     }
   })
   // Taking away the last set that was still open finishes the exercise, as ticking it would have:
@@ -2617,7 +2631,7 @@ function ActiveWorkout() {
           if (eff) en.sets[i] = setSideField(en.sets[i], oneSide, eff[0], eff[1])
           return
         }
-        if (w != null) set.w = w
+        if (w != null && !set.points) set.w = w
         if (r != null) set.r = r
         if (sec != null) set.sec = sec   // a hold: the seconds it lasted on the watch
         if (eff) { delete set.rpe; delete set.rir; set[eff[0]] = eff[1] }

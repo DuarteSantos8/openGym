@@ -1,6 +1,9 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Loading points": "Belastningspunkter",
+  "Loading point {0}": "Belastningspunkt {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Giv hvert punkt et unikt navn. Vægtene lægges sammen til sættets samlede vægt.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

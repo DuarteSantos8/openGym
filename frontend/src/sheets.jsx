@@ -1,3 +1,5 @@
+import { PointEditor } from './components/LoadingPoints.jsx'
+import { layoutOf, saveLayout, validLayout } from './lib/loading-points.js'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -1281,12 +1283,20 @@ function StackEditor({ ex }) {
 // Mid-workout sheet behind the ⋯ menu's "Plate loading" — same values, same editor.
 function BarWeightSheet({ exId, cfg, close }) {
   const ex = exOr(exId)
+  const machine = canHaveStack(ex) && !isBw(cfg) && !isPerSide(cfg)
+  const [points, setPoints] = useState(() => layoutOf(useStore.getState().S, exId))
+  const [changed, setChanged] = useState(false)
+  const done = () => {
+    if (changed) update(s => saveLayout(s, exId, points))
+    close()
+  }
   return <>
     <h3>{t('Plate loading')}</h3>
     <div className={`muted small ${exerciseNameClass(ex)}`} style={{ marginBottom: 12 }}>{exerciseNameFor(ex)}</div>
-    <BarWeightEditor ex={ex} cfg={cfg} extra={t('Applies to this exercise everywhere, not just this plan.')} />
-    {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+    {(!machine || !points.length) && <BarWeightEditor ex={ex} cfg={cfg} extra={t('Applies to this exercise everywhere, not just this plan.')} />}
+    {machine && <PointEditor points={points} onChange={next => { setChanged(true); setPoints(next) }} />}
+    {canHaveStack(ex) && !points.length && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+    <Button variant="primary" disabled={changed && !validLayout(points)} onClick={done}>{t('Done')}</Button>
   </>
 }
 export const barWeightSheet = (exId, cfg) => ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
@@ -1733,6 +1743,7 @@ function ExerciseHistory({ exId }) {
     return varies ? { pts: top.map(toPct), top: true } : { pts: [], top: false }
   }, [st.workouts, st.bodyweight, st.dbLoad, exId, h.metric, formula])
   const canRel = rel.length >= 2
+  const point = h.pointSeries?.find(p => curve === 'point-' + p.id)
   const onRel = curve === 'bodyweight' && canRel
   const onE1 = !onRel && curve === 'e1rm' && h.e1rmPoints.length > 0
   const unit = h.metric === 'weight' ? st.unit : h.metric === 'reps' ? t('reps') : h.metric === 'sec' ? 's' : h.metric === 'm' ? 'm' : t('min')
@@ -1770,16 +1781,21 @@ function ExerciseHistory({ exId }) {
       {places.map(p => <button key={p.key} type="button" className={'chip nocap' + (placeOn === p.key ? ' on' : '')} aria-pressed={placeOn === p.key} onClick={() => setPlace(p.key)}>
         <Icon name="mapPin" />{p.label || t('My gym')}</button>)}
     </div>}
-    {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
+    {h.pointSeries && <div className="chips" role="group" aria-label={t('Loading points')}>
+      <button type="button" className={'chip nocap' + (!point ? ' on' : '')} aria-pressed={!point} onClick={() => setCurve('top')}>{t('Top set')}</button>
+      {h.pointSeries.map(p => <button key={p.id} type="button" className={'chip nocap' + (p === point ? ' on' : '')}
+        aria-pressed={p === point} onClick={() => setCurve('point-' + p.id)}>{p.label}</button>)}
+    </div>}
+    {!point && curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
     <div className="chart" style={{ marginTop: 8 }}>
-      <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
+      <LineChart points={point ? point.points : onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 || point ? st.unit : unit} color="var(--blue)" ariaLabel={point?.label || exerciseNameFor(ex)} />
     </div>
     <div className="small row" style={{ margin: '6px 0 4px', gap: 5 }}>
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />
-      {t('Best:')} <b className="accent">{onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
+      {t('Best:')} <b className="accent">{point ? fmtWeight(Math.max(...point.points.map(p => p.y)), st.unit) : onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
     </div>
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
-    {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
+    {!point && repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
     <FormVideosSection exId={exId} />
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
     <div className="list">

@@ -1,5 +1,8 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Loading points": "Punts de càrrega",
+  "Loading point {0}": "Punt de càrrega {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Dona un nom diferent a cada punt. La suma dels pesos és el pes total de la sèrie.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---

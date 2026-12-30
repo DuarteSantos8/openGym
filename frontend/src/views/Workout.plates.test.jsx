@@ -85,6 +85,24 @@ describe('plate line under set rows', () => {
     expect(lines()).toEqual([])
   })
 
+  it('edits the individual machine inputs, shows one total and copies the split to an added set', () => {
+    const points = [{ id: 'a', label: 'Start', w: 25 }, { id: 'b', label: 'End', w: 10 }]
+    mount([entry('0576', [{ ...work(35), points }])], { loadKind: { '0576': { kind: 'pairs', points } } })
+    expect(lines()).toEqual([])
+    const fields = container.querySelectorAll('.loading-points input')
+    expect(fields).toHaveLength(2)
+    expect(fields[1].getAttribute('aria-label')).toContain('End')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(fields[1], '12.5')
+      fields[1].dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.querySelector('.point-total').textContent).toBe('37.5')
+    act(() => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add set').click())
+    const sets = useStore.getState().S.active.entries[0].sets
+    expect(sets.map(s => s.points.map(p => p.w))).toEqual([[25, 12.5], [25, 12.5]])
+    expect(sets[0].points).not.toBe(sets[1].points)
+  })
+
   it('a band has no plates: no line even with a "weight" logged', () => {
     mount([entry(BAND_PULL, [work(10), work(10)], { w: 10 })])
     expect(lines()).toEqual([])

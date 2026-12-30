@@ -1821,6 +1821,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   transition:background var(--fast),color var(--fast);
 }
 .setrow .stp.w{flex:1.4;min-width:0}
+.setrow .point-total{justify-content:center;background:transparent;font-weight:600;font-variant-numeric:tabular-nums}
+.loading-points{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));
+  gap:8px;margin-block:8px 16px;overflow-wrap:anywhere;
+}
+.loading-points .stp button{width:32px}
+.loading-points .stp-w:last-child:nth-child(odd){grid-column:1/-1}
 .setrow .stp.r{flex:1;min-width:0}
 /* The number outranks the buttons in every set row, not only the ones with an effort column
    that #235 covered: a 320 px phone left 0–6 px for the reps number and showed 102.5 as "102",

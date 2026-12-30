@@ -1,5 +1,8 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Loading points": "จุดใส่น้ำหนัก",
+  "Loading point {0}": "จุดใส่น้ำหนัก {0}",
+  "Give each point a unique name. The weights add up to the set total.": "ตั้งชื่อแต่ละจุดไม่ให้ซ้ำกัน ผลรวมของน้ำหนักทุกจุดคือน้ำหนักรวมของเซต",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,8 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Loading points": "वज़न लगाने की जगहें",
+  "Loading point {0}": "वज़न लगाने की जगह {0}",
+  "Give each point a unique name. The weights add up to the set total.": "हर जगह को अलग नाम दें। सभी वज़नों का जोड़ सेट का कुल वज़न है।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

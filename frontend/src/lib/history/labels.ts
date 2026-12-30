@@ -36,7 +36,8 @@ const EXPLICIT_MODES: Set<string | undefined> = new Set(['reps', 'time', 'cardio
 // words of the page's script in it, with every weight×reps inside it a left-to-right run of its
 // own. Native surfaces (watch, Live Activity, tiles) take it through stripBidi.
 export function setLabel(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
-  return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit))
+  const parts = s.points?.map(p => p.label + ' ' + fmtNum(p.w)).join(' · ')
+  return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit) + (parts ? ' (' + parts + ')' : ''))
 }
 function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   // The id is the caller's when the config does not carry one: a freestyle target is built

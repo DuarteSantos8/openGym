@@ -110,6 +110,22 @@ device is updated, nobody has to guess.
 FitNotes, Strong and Hevy work out of the box, Apple Health for body weight, and any CSV with a date,
 an exercise and something measured. See [DATA_IMPORTS.md](DATA_IMPORTS.md).
 
+### How do I log a machine with several loading points?
+
+During a workout, open the exercise’s **⋯ → Plate loading → Loading points**. Give each
+point a distinct name, such as Start, Middle and End, then tap **Done**. This option is
+available on weighted machine and custom exercises logged in reps with both sides together.
+
+Enter the weight at each point for each work set. If you already had a single weight, it
+starts in the first field so you can split it up. For example, 20 kg, 10 kg and 5 kg count
+as a 35 kg set. That sum measures the weight loaded, regardless of the leverage at each point.
+
+The next workout starts with the split from each completed set. Choose a point in
+**Exercise history** to see its highest weight each session. Renaming a point keeps its
+history. To go back to a single weight, choose **Off** in the loading points editor.
+
+<img src="images/machine-loading-points.png" width="300" alt="Chest press with Start, Middle and End weights and a total for each of two sets">
+
 ### Can I reuse the exercise images in my own project?
 
 No. They are © Aliaksandr Makatserchyk, Gym visual, licensed for use in openGym only and not covered

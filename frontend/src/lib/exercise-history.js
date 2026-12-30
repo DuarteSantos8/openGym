@@ -1,3 +1,4 @@
+import { pointHistory } from './loading-points.js'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
@@ -86,7 +87,9 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // no weight logged is not a PR of anything.
   if (best <= 0) prId = null
 
+  const pointSeries = pointHistory(sessions)
   return {
+    ...(pointSeries.length && { pointSeries }),
     mode, metric, best, prId, total: sessions.length,
     sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: s.id === prId })),
     points, e1rmPoints,

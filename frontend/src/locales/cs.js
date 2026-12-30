@@ -1,5 +1,8 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Loading points": "Nakládací body",
+  "Loading point {0}": "Nakládací bod {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Každý bod pojmenuj jinak. Součet závaží je celková zátěž série.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---
