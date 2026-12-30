@@ -1,5 +1,16 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Включить BLE-мост CMF Watch",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Подключитесь напрямую к CMF Watch 3 Pro или Watch Pro 2 по Bluetooth LE. Отключите Nothing X на время подключения, чтобы часы приняли эту сессию.",
+  "Bluetooth connection": "Подключение Bluetooth",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Воспроизведение/Пауза записывает подход (или запускает сегодняшнюю тренировку). Далее пропускает отдых или меняет упражнение. Назад добавляет 15 секунд или возвращает назад. Громкость меняет вес или повторения.",
+  "Not paired": "Не сопряжено",
+  "Paired, not connected": "Сопряжено, не подключено",
+  "Scan for watch": "Найти часы",
+  "Scanning…": "Поиск…",
+  "Last watch button": "Последняя кнопка часов",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

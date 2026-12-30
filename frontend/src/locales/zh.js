@@ -1,5 +1,16 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "启用 CMF Watch BLE 桥接",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "通过 Bluetooth LE 直接连接 CMF Watch 3 Pro 或 Watch Pro 2。连接期间请断开 Nothing X，以便手表接受此会话。",
+  "Bluetooth connection": "蓝牙连接",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "播放/暂停记录当前组（或开始今日计划）。下一曲跳过休息或切换动作。上一曲增加 15 秒或返回上一动作。音量键调整重量或次数。",
+  "Not paired": "未配对",
+  "Paired, not connected": "已配对，未连接",
+  "Scan for watch": "扫描手表",
+  "Scanning…": "正在扫描…",
+  "Last watch button": "上次手表按键",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

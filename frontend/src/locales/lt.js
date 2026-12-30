@@ -1,5 +1,16 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Įjungti „CMF Watch“ BLE tiltą",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Prisijunkite tiesiogiai prie „CMF Watch 3 Pro“ arba „Watch Pro 2“ per „Bluetooth LE“. Prisijungę atjunkite „Nothing X“, kad laikrodis priimtų šią sesiją.",
+  "Bluetooth connection": "„Bluetooth“ ryšys",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Leisti / pristabdyti užfiksuoja seriją (arba pradeda šios dienos programą). Kitas praleidžia poilsį arba perjungia pratimą. Ankstesnis prideda 15 sekundžių arba grįžta. Garsumas keičia svorį arba pakartojimus.",
+  "Not paired": "Nesusieta",
+  "Paired, not connected": "Susieta, neprijungta",
+  "Scan for watch": "Ieškoti laikrodžio",
+  "Scanning…": "Ieškoma…",
+  "Last watch button": "Paskutinis laikrodžio mygtukas",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,16 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "CMF Watch BLE ব্রিজ চালু করুন",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Bluetooth LE-এর মাধ্যমে সরাসরি CMF Watch 3 Pro বা Watch Pro 2-এ সংযুক্ত হোন। ঘড়িটি এই সেশন গ্রহণ করতে সংযুক্ত থাকাকালীন Nothing X বিচ্ছিন্ন রাখুন।",
+  "Bluetooth connection": "Bluetooth সংযোগ",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "প্লে/পজ সেট লগ করে (বা আজকের রুটিন শুরু করে)। নেক্সট বিশ্রাম স্কিপ করে বা ব্যায়াম বদলায়। প্রিভিয়াস ১৫ সেকেন্ড যোগ করে বা পেছনে যায়। ভলিউম ওজন বা রেপস সমন্বয় করে।",
+  "Not paired": "পেয়ার করা নেই",
+  "Paired, not connected": "পেয়ার করা, সংযুক্ত নয়",
+  "Scan for watch": "ঘড়ি খুঁজুন",
+  "Scanning…": "খোঁজা হচ্ছে…",
+  "Last watch button": "শেষ ঘড়ির বোতাম",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

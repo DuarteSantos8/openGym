@@ -1,5 +1,16 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "CMF Watch BLE 브리지 사용",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Bluetooth LE로 CMF Watch 3 Pro 또는 Watch Pro 2에 직접 연결합니다. 연결 중에는 워치가 이 세션을 수락할 수 있도록 Nothing X 연결을 해제하세요.",
+  "Bluetooth connection": "Bluetooth 연결",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "재생/일시정지는 세트를 기록(또는 오늘 루틴 시작)합니다. 다음은 휴식 건너뛰기 또는 운동 전환, 이전은 15초 추가 또는 뒤로 이동, 볼륨은 무게나 횟수를 조절합니다.",
+  "Not paired": "페어링되지 않음",
+  "Paired, not connected": "페어링됨, 연결 안 됨",
+  "Scan for watch": "워치 검색",
+  "Scanning…": "검색 중…",
+  "Last watch button": "마지막 워치 버튼",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,16 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Aktifkan jembatan BLE CMF Watch",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Hubungkan langsung ke CMF Watch 3 Pro atau Watch Pro 2 lewat Bluetooth LE. Putuskan Nothing X saat terhubung agar jam menerima sesi ini.",
+  "Bluetooth connection": "Koneksi Bluetooth",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Putar/Jeda mencatat set (atau memulai rutinitas hari ini). Berikutnya melewati istirahat atau mengganti latihan. Sebelumnya menambah 15 detik atau kembali. Volume mengatur beban atau repetisi.",
+  "Not paired": "Belum dipasangkan",
+  "Paired, not connected": "Dipasangkan, tidak terhubung",
+  "Scan for watch": "Pindai jam tangan",
+  "Scanning…": "Memindai…",
+  "Last watch button": "Tombol jam terakhir",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---
