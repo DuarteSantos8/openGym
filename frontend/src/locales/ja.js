@@ -1,5 +1,16 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "CMF Watch BLEブリッジを有効にする",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Bluetooth LEでCMF Watch 3 ProまたはWatch Pro 2に直接接続します。接続中はウォッチがこのセッションを受け入れられるようNothing Xを切断してください。",
+  "Bluetooth connection": "Bluetooth接続",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "再生/一時停止でセットを記録（または今日のルーチンを開始）。次へで休憩をスキップまたは種目を切替。前へで15秒延長または前へ戻ります。音量で重量または回数を調整します。",
+  "Not paired": "未ペアリング",
+  "Paired, not connected": "ペアリング済み・未接続",
+  "Scan for watch": "ウォッチを検索",
+  "Scanning…": "検索中…",
+  "Last watch button": "最後に押されたボタン",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

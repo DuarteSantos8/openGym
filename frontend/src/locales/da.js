@@ -1,6 +1,17 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Aktivér CMF Watch BLE-bro",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Opret direkte forbindelse til CMF Watch 3 Pro eller Watch Pro 2 via Bluetooth LE. Afbryd Nothing X, mens du er forbundet, så uret accepterer denne session.",
+  "Bluetooth connection": "Bluetooth-forbindelse",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Afspil/Pause logger sættet (eller starter dagens rutine). Næste springer pause over eller skifter øvelse. Forrige tilføjer 15 sekunder eller går tilbage. Lydstyrke justerer vægt eller gentagelser.",
+  "Not paired": "Ikke parret",
+  "Paired, not connected": "Parret, ikke forbundet",
+  "Scan for watch": "Søg efter ur",
+  "Scanning…": "Søger…",
+  "Last watch button": "Seneste urknap",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

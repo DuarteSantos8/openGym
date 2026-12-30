@@ -1,5 +1,16 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Bật cầu nối BLE cho CMF Watch",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Kết nối trực tiếp tới CMF Watch 3 Pro hoặc Watch Pro 2 qua Bluetooth LE. Ngắt kết nối Nothing X khi đang kết nối để đồng hồ chấp nhận phiên này.",
+  "Bluetooth connection": "Kết nối Bluetooth",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Phát/Tạm dừng ghi nhận hiệp (hoặc bắt đầu lịch hôm nay). Tiếp theo bỏ qua giờ nghỉ hoặc đổi bài tập. Trước đó thêm 15 giây hoặc quay lại. Âm lượng điều chỉnh mức tạ hoặc số lần.",
+  "Not paired": "Chưa ghép nối",
+  "Paired, not connected": "Đã ghép nối, chưa kết nối",
+  "Scan for watch": "Tìm đồng hồ",
+  "Scanning…": "Đang tìm…",
+  "Last watch button": "Nút đồng hồ gần nhất",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

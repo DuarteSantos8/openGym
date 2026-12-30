@@ -1,4 +1,15 @@
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "啟用 CMF Watch BLE 橋接",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "透過 Bluetooth LE 直接連線至 CMF Watch 3 Pro 或 Watch Pro 2。連線期間請中斷 Nothing X，以便手錶接受此工作階段。",
+  "Bluetooth connection": "藍牙連線",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "播放/暫停記錄目前組數（或開始今日課表）。下一首跳過休息或切換動作。上一首增加 15 秒或返回上一動作。音量鍵調整重量或次數。",
+  "Not paired": "未配對",
+  "Paired, not connected": "已配對，未連線",
+  "Scan for watch": "掃描手錶",
+  "Scanning…": "掃描中…",
+  "Last watch button": "上次手錶按鍵",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

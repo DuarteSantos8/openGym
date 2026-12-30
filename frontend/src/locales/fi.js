@@ -1,5 +1,16 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Ota CMF Watch BLE -silta käyttöön",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Yhdistä suoraan CMF Watch 3 Pro- tai Watch Pro 2 -kelloon Bluetooth LE:llä. Katkaise Nothing X -yhteys siksi aikaa, jotta kello hyväksyy tämän istunnon.",
+  "Bluetooth connection": "Bluetooth-yhteys",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Toisto/Tauko kirjaa sarjan (tai aloittaa päivän ohjelman). Seuraava ohittaa levon tai vaihtaa liikkeen. Edellinen lisää 15 sekuntia tai palaa taaksepäin. Äänenvoimakkuus säätää painoa tai toistoja.",
+  "Not paired": "Ei paritettu",
+  "Paired, not connected": "Paritettu, ei yhdistetty",
+  "Scan for watch": "Etsi kelloa",
+  "Scanning…": "Etsitään…",
+  "Last watch button": "Viimeisin kellopainike",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

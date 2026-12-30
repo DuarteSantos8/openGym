@@ -1,5 +1,16 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "فعال‌سازی پل BLE ساعت CMF Watch",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "مستقیماً از طریق Bluetooth LE به CMF Watch 3 Pro یا Watch Pro 2 متصل شوید. هنگام اتصال، Nothing X را قطع کنید تا ساعت این نشست را بپذیرد.",
+  "Bluetooth connection": "اتصال بلوتوث",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "پخش/مکث ست را ثبت می‌کند (یا برنامه امروز را شروع می‌کند). بعدی استراحت را رد می‌کند یا حرکت را عوض می‌کند. قبلی ۱۵ ثانیه اضافه می‌کند یا برمی‌گردد. صدا وزن یا تکرار را تنظیم می‌کند.",
+  "Not paired": "جفت‌نشده",
+  "Paired, not connected": "جفت‌شده، متصل نیست",
+  "Scan for watch": "جستجوی ساعت",
+  "Scanning…": "در حال جستجو…",
+  "Last watch button": "آخرین دکمه ساعت",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,16 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "CMF Watch BLE-híd engedélyezése",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Csatlakozz közvetlenül CMF Watch 3 Pro vagy Watch Pro 2 órához Bluetooth LE-n. Csatlakozás közben bontsd a Nothing X kapcsolatot, hogy az óra elfogadja ezt a munkamenetet.",
+  "Bluetooth connection": "Bluetooth-kapcsolat",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "A Lejátszás/Szünet rögzíti a sorozatot (vagy elindítja a mai rutint). A Következő átugorja a pihenőt vagy gyakorlatot vált. Az Előző 15 másodpercet ad hozzá vagy visszalép. A hangerő a súlyt vagy ismétlésszámot állítja.",
+  "Not paired": "Nincs párosítva",
+  "Paired, not connected": "Párosítva, nincs csatlakoztatva",
+  "Scan for watch": "Óra keresése",
+  "Scanning…": "Keresés…",
+  "Last watch button": "Utolsó óragomb",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---

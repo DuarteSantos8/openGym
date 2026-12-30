@@ -1,5 +1,16 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "CMF Watch BLE köprüsünü etkinleştir",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Bluetooth LE üzerinden doğrudan CMF Watch 3 Pro veya Watch Pro 2 saatine bağlan. Saatin bu oturumu kabul etmesi için bağlıyken Nothing X bağlantısını kes.",
+  "Bluetooth connection": "Bluetooth bağlantısı",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Oynat/Duraklat seti kaydeder (veya bugünün rutinini başlatır). Sonraki dinlenmeyi atlar veya egzersiz değiştirir. Önceki 15 saniye ekler veya geri döner. Ses tuşları ağırlık veya tekrarı ayarlar.",
+  "Not paired": "Eşleştirilmedi",
+  "Paired, not connected": "Eşleştirildi, bağlı değil",
+  "Scan for watch": "Saat ara",
+  "Scanning…": "Aranıyor…",
+  "Last watch button": "Son saat tuşu",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -2,6 +2,17 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- CMF Watch 3 Pro / Watch Pro 2 native Android BLE bridge ---
+  "CMF Watch": "CMF Watch",
+  "Enable CMF Watch BLE bridge": "Attiva bridge BLE CMF Watch",
+  "Connect directly to a CMF Watch 3 Pro or Watch Pro 2 over Bluetooth LE. Disconnect Nothing X while connected so the watch accepts this session.": "Collega direttamente CMF Watch 3 Pro o Watch Pro 2 via Bluetooth LE. Scollega Nothing X durante la connessione così l’orologio accetta questa sessione.",
+  "Bluetooth connection": "Connessione Bluetooth",
+  "Play/Pause logs the set (or starts today’s routine). Next skips rest or switches exercise. Previous adds 15 seconds or steps back. Volume adjusts load or reps.": "Play/Pausa registra la serie (o avvia la scheda di oggi). Avanti salta il recupero o cambia esercizio. Indietro aggiunge 15 secondi o torna indietro. Il volume regola carico o ripetizioni.",
+  "Not paired": "Non associato",
+  "Paired, not connected": "Associato, non connesso",
+  "Scan for watch": "Cerca orologio",
+  "Scanning…": "Ricerca in corso…",
+  "Last watch button": "Ultimo tasto orologio",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---
