@@ -1,5 +1,6 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Verwendet eine eigene Übung mit separatem Verlauf und eigenen Rekorden.",
   "Loading points": "Beladungspunkte",
   "Loading point {0}": "Beladungspunkt {0}",
   "Give each point a unique name. The weights add up to the set total.": "Gib jedem Punkt einen eigenen Namen. Die Gewichte ergeben zusammen das Satzgewicht.",

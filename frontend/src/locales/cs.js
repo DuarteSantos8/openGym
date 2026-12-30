@@ -1,5 +1,6 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Použije samostatný cvik s vlastní historií a rekordy.",
   "Loading points": "Nakládací body",
   "Loading point {0}": "Nakládací bod {0}",
   "Give each point a unique name. The weights add up to the set total.": "Každý bod pojmenuj jinak. Součet závaží je celková zátěž série.",

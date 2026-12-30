@@ -45,6 +45,14 @@ describe('exerciseCopy', () => {
     expect(exerciseCopy(S, EXIDX[BENCH], 'barbell bench press').n).toBe('Barbell bench press 3')
   })
 
+  it('names a loading variant and keeps a manual duplicate independent of the switch', () => {
+    const variant = { ...exerciseCopy({}, EXIDX[BENCH], 'lever press', 'Loading points'), loadingPointSource: BENCH }
+    expect(variant.n).toBe('Lever press · Loading points')
+    const s = { customEx: [variant] }
+    expect(exerciseCopy(s, EXIDX[BENCH], 'lever press', 'Loading points').n).toBe('Lever press · Loading points 2')
+    expect(exerciseCopy(s, variant, variant.n).loadingPointSource).toBeUndefined()
+  })
+
   it('duplicates one of your own with its picture reference and settings, not its stamps or other names', () => {
     const ref = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/webp', size: 1, width: 1, height: 1, at: 1 }
     const mine = {

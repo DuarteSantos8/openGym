@@ -1,5 +1,6 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Uses a separate exercise with its own history and records.": "از یک حرکت جداگانه با سابقه و رکوردهای مستقل استفاده می‌کند.",
   "Loading points": "نقاط بارگذاری",
   "Loading point {0}": "نقطهٔ بارگذاری {0}",
   "Give each point a unique name. The weights add up to the set total.": "برای هر نقطه نام متفاوتی بگذارید. مجموع وزنه‌ها، وزن کل ست است.",

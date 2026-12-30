@@ -1,5 +1,6 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Külön gyakorlatot használ saját előzményekkel és rekordokkal.",
   "Loading points": "Terhelési pontok",
   "Loading point {0}": "{0}. terhelési pont",
   "Give each point a unique name. The weights add up to the set total.": "Adj minden pontnak külön nevet. A súlyok összege a sorozat teljes súlya.",

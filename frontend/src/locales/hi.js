@@ -1,5 +1,6 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "अपने इतिहास और रिकॉर्ड वाला अलग व्यायाम इस्तेमाल होता है।",
   "Loading points": "वज़न लगाने की जगहें",
   "Loading point {0}": "वज़न लगाने की जगह {0}",
   "Give each point a unique name. The weights add up to the set total.": "हर जगह को अलग नाम दें। सभी वज़नों का जोड़ सेट का कुल वज़न है।",

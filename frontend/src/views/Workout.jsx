@@ -658,7 +658,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       { more: [
         { title: t('Exercise'), items: [
           onProgressionSettings && { icon: 'slider', label: t('Exercise settings'), sub: guidance ? t(guidance.policyLabel) : t('Sets, reps, rest, progression'), onClick: onProgressionSettings },
-          plateLoading && { icon: 'plate', label: t('Plate loading'), sub: entry.sets.some(s => s.points) ? t('Loading points') : loadSummary, onClick: () => barWeightSheet(entry.id, cfg) },
+          plateLoading && { icon: 'plate', label: t('Plate loading'), sub: entry.sets.some(s => s.points) ? t('Loading points') : loadSummary, onClick: () => barWeightSheet(entry.id, cfg, entryIdx) },
           { icon: 'info', label: t('How to do it'), onClick: () => exerciseDetailSheet(ex) },
           youtubeSearchUrl(ex) && { icon: 'play', label: t('Watch on YouTube'), sub: t('Opens a search for good form'), onClick: () => openExternal(youtubeSearchUrl(ex)) },
           routineUpdate && { icon: 'clipboard', label: t('Update routine'), sub: routineUpdate.sub, onClick: routineUpdate.run },

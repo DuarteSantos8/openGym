@@ -1,5 +1,6 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "ใช้ท่าออกกำลังกายแยกต่างหากที่มีประวัติและสถิติของตัวเอง",
   "Loading points": "จุดใส่น้ำหนัก",
   "Loading point {0}": "จุดใส่น้ำหนัก {0}",
   "Give each point a unique name. The weights add up to the set total.": "ตั้งชื่อแต่ละจุดไม่ให้ซ้ำกัน ผลรวมของน้ำหนักทุกจุดคือน้ำหนักรวมของเซต",

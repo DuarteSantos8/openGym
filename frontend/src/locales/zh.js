@@ -1,5 +1,6 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "使用单独的动作，独立记录历史和个人最佳成绩。",
   "Loading points": "挂片位置",
   "Loading point {0}": "挂片位置 {0}",
   "Give each point a unique name. The weights add up to the set total.": "请为每个位置设置不同的名称。各处重量相加即为该组总重量。",

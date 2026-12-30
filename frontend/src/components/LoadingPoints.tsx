@@ -11,10 +11,8 @@ interface EditorProps {
 }
 
 export function PointEditor({ points, onChange }: EditorProps): ReactElement {
-  const add = (): void => onChange([...points, ...Array.from({ length: points.length ? 1 : 2 }, () => ({ id: uid(), label: '' }))])
-  if (!points.length) return <Button icon="plus" onClick={add}>{t('Loading points')}</Button>
+  const add = (): void => onChange([...points, { id: uid(), label: '' }])
   return <>
-    <h4 className="sec">{t('Loading points')}</h4>
     <p className="small dim" style={{ marginBottom: 12 }}>{t('Give each point a unique name. The weights add up to the set total.')}</p>
     {points.map(({ id, label }, i) => {
       const name = t('Loading point {0}', i + 1)
@@ -23,14 +21,11 @@ export function PointEditor({ points, onChange }: EditorProps): ReactElement {
         <input className="input" value={label} required
           aria-invalid={invalid} maxLength={32} placeholder={name} aria-label={name}
           onChange={e => onChange(points.map(p => p.id === id ? { id, label: e.target.value } : p))} />
-        <button type="button" className="iconbtn" aria-label={t('Remove {0}', label || name)}
+        <button type="button" disabled={points.length <= 2} className="iconbtn" aria-label={t('Remove {0}', label || name)}
           onClick={() => onChange(points.filter(p => p.id !== id))}><Icon name="xmark" /></button>
       </div>
     })}
-    <div className="row" style={{ gap: 8 }}>
-      <Button icon="plus" onClick={add}>{t('Add')}</Button>
-      <Button onClick={() => onChange([])}>{t('Off')}</Button>
-    </div>
+    <Button icon="plus" onClick={add}>{t('Add')}</Button>
   </>
 }
 

@@ -1,5 +1,6 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Використовується окрема вправа з власною історією та рекордами.",
   "Loading points": "Точки навантаження",
   "Loading point {0}": "Точка навантаження {0}",
   "Give each point a unique name. The weights add up to the set total.": "Дайте кожній точці окрему назву. Сума ваг дає загальну вагу підходу.",

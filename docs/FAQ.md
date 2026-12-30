@@ -112,17 +112,23 @@ an exercise and something measured. See [DATA_IMPORTS.md](DATA_IMPORTS.md).
 
 ### How do I log a machine with several loading points?
 
-During a workout, open the exercise’s **⋯ → Plate loading → Loading points**. Give each
-point a distinct name, such as Start, Middle and End, then tap **Done**. This option is
-available on weighted machine and custom exercises logged in reps with both sides together.
+Open **Plate loading** in the exercise details or from the **⋯** menu during a workout.
+Turn on **Loading points**, name each point (for example Start, Middle and End), then tap
+**Done**. This works for weighted machine and custom exercises logged in reps with both sides together.
 
-Enter the weight at each point for each work set. If you already had a single weight, it
-starts in the first field so you can split it up. For example, 20 kg, 10 kg and 5 kg count
-as a 35 kg set. That sum measures the weight loaded, regardless of the leverage at each point.
+The switch creates a separate exercise with its own history and records. Switching it off
+returns to the original. Switching it back on reuses the same variant. In a workout, sets
+you already logged stay with the exercise you logged them on. To use the variant every
+time, select it in your routine.
 
-The next workout starts with the split from each completed set. Choose a point in
-**Exercise history** to see its highest weight each session. Renaming a point keeps its
-history. To go back to a single weight, choose **Off** in the loading points editor.
+Enter the weight on each point for each work set. For example, 20 kg, 10 kg and 5 kg
+count as a 35 kg set. The next session with the variant starts with each set’s saved
+split. Choose a point in **Exercise history** to see its highest weight each session.
+Renaming a point keeps its history.
+
+On a watch you can edit only the total. An increase goes on the first point. A decrease
+unloads the first point down to zero before moving to the next. Use the phone to choose
+which points to change.
 
 <img src="images/machine-loading-points.png" width="300" alt="Chest press with Start, Middle and End weights and a total for each of two sets">
 

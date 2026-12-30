@@ -9,6 +9,8 @@ import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
+import { exerciseHistory } from './lib/exercise-history.js'
+import { buildCompletedWorkout } from './lib/finish-workout.ts'
 import { EXIDX } from './lib/exercises.ts'
 import { loadKindFor, baseWeightFor } from './lib/plates.ts'
 import { barWeightFor } from './lib/bar.ts'
@@ -54,13 +56,21 @@ describe('plate loading editor', () => {
     expect(EXIDX[DUMBBELL].eq).toBe('dumbbell')
   })
 
-  it('configures distinct loading points from the machine sheet and can switch back to one total', () => {
+  it('switches between distinct exercise histories and reuses the saved variant and its weights', () => {
     const id = '0576'
-    const cfg = { id, mode: 'reps' }
-    useStore.setState({ S: { ...S(), active: { entries: [{ id, target: cfg, sets: [{ w: 20, r: 8, done: false }] }] } } })
-    act(() => barWeightSheet(id, cfg))
-    const host = mountTopSheet()
-    act(() => button(host, 'Loading points').click())
+    const cfg = { id, mode: 'reps', sets: 1, weight: 20, reps: 8, bodyweight: false }
+    const active = { id: 'one', d: '2026-10-10', cur: 0, entries: [{ id, target: cfg, sets: [{ w: 20, r: 8, done: false }] }] }
+    const old = { id: 'old', d: '2026-10-09', entries: [{ id, target: cfg, sets: [{ w: 80, r: 8, done: true }] }] }
+    useStore.setState({ S: { ...S(), active, workouts: [old] } })
+    const current = () => S().active.entries[0]
+    const open = () => {
+      act(() => barWeightSheet(current().id, current().target, 0))
+      return mountTopSheet()
+    }
+    const toggle = host => act(() => host.querySelector('[aria-label="Loading points"]').click())
+    const done = host => act(() => button(host, 'Done').click())
+    const host = open()
+    toggle(host)
     const name = (n, value) => act(() => {
       const field = host.querySelector('[aria-label="Loading point ' + n + '"]')
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value)
@@ -70,18 +80,50 @@ describe('plate loading editor', () => {
     name(2, 'upper')
     expect(button(host, 'Done').disabled).toBe(true)
     name(2, 'Lower')
-    act(() => button(host, 'Done').click())
-    const current = () => S().active.entries[0].sets[0]
-    expect(current().points.map(p => p.label)).toEqual(['Upper', 'Lower'])
-    expect(current().w).toBe(20)
+    done(host)
+    const variant = current().id
+    expect(variant).not.toBe(id)
+    expect(EXIDX[variant]).toMatchObject({ loadingPointSource: id, custom: true })
+    expect(EXIDX[id]).toBeDefined()
+    expect(S().loadKind?.[id]?.points).toBeUndefined()
+    expect(current().sets[0].points.map(p => p.label)).toEqual(['Upper', 'Lower'])
+    expect(exerciseHistory(S(), variant).total).toBe(0)
 
-    act(() => barWeightSheet(id, cfg))
-    const again = mountTopSheet()
+    act(() => useStore.getState().update(s => {
+      const row = s.active.entries[0].sets[0]
+      row.points[0].w = 25
+      row.points[1].w = 10
+      row.w = 35
+      row.done = true
+      s.workouts.push(buildCompletedWorkout(s.active))
+      s.active = { ...s.active, id: 'two', d: '2026-10-11', entries: [{ ...s.active.entries[0], sets: [{ ...row, done: false }] }] }
+    }))
+    const back = open()
+    toggle(back)
+    done(back)
+    expect(current().id).toBe(id)
+    expect(current().sets[0].points).toBeUndefined()
+    expect(exerciseHistory(S(), id)).toMatchObject({ best: 80, total: 1 })
+    expect(exerciseHistory(S(), variant)).toMatchObject({ best: 35, total: 1 })
+
+    const again = open()
+    toggle(again)
     expect(again.querySelector('[aria-label="Loading point 2"]').value).toBe('Lower')
-    act(() => button(again, 'Off').click())
-    act(() => button(again, 'Done').click())
-    expect(current().points).toBeUndefined()
-    expect(current().w).toBe(20)
+    done(again)
+    expect(current().id).toBe(variant)
+    expect(S().customEx).toHaveLength(1)
+    expect(current().sets[0].points.map(p => p.w)).toEqual([25, 10])
+
+    // Switching after a tick requires confirmation and leaves the logged set on the variant.
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    const logged = open()
+    toggle(logged)
+    done(logged)
+    expect(S().active.entries).toHaveLength(1)
+    const confirm = mountTopSheet()
+    act(() => button(confirm, 'Continue').click())
+    expect(S().active.entries.map(e => e.id)).toEqual([variant, id])
+    expect(current().sets[0]).toMatchObject({ w: 35, done: true, points: [{ w: 25 }, { w: 10 }] })
   })
 
   it('the editor derives its default from the same config the workout rows use', () => {

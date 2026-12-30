@@ -1,5 +1,6 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "নিজস্ব ইতিহাস ও রেকর্ডসহ আলাদা ব্যায়াম ব্যবহার করে।",
   "Loading points": "ওজন রাখার স্থান",
   "Loading point {0}": "ওজন রাখার স্থান {0}",
   "Give each point a unique name. The weights add up to the set total.": "প্রতিটি স্থানের আলাদা নাম দিন। সব ওজনের যোগফলই সেটের মোট ওজন।",

@@ -1,5 +1,6 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "يستخدم تمرينًا منفصلًا له سجله وأرقامه القياسية الخاصة.",
   "Loading points": "نقاط التحميل",
   "Loading point {0}": "نقطة التحميل {0}",
   "Give each point a unique name. The weights add up to the set total.": "أعطِ كل نقطة اسمًا مختلفًا. مجموع الأوزان هو وزن المجموعة.",

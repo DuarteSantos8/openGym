@@ -1,5 +1,6 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Menggunakan latihan terpisah dengan riwayat dan rekor sendiri.",
   "Loading points": "Titik beban",
   "Loading point {0}": "Titik beban {0}",
   "Give each point a unique name. The weights add up to the set total.": "Beri setiap titik nama yang berbeda. Jumlah beban adalah berat total set.",

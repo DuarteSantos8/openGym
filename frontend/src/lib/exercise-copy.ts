@@ -17,7 +17,7 @@ import type { CustomExercise, LogProfile } from './log-workout.ts'
 
 // What a copy of your own exercise does not take: who it is (id, the sync's stamps) and its own
 // other names, which would make a search for them find two exercises.
-const NOT_COPIED = new Set(['id', 'n', '_ts', '_f', '_u', 'aliases'])
+const NOT_COPIED = new Set(['id', 'n', '_ts', '_f', '_u', 'aliases', 'loadingPointSource'])
 // The catalogue's fields that change how an exercise is logged or which kit it needs: a hold, a
 // distance, one side at a time, an assistance machine, accessories, the kind of machine.
 const BEHAVIOUR = ['cat', 'hd', 'ds', 'sd', 'assisted', 'nd', 'mk'] as const
@@ -46,10 +46,13 @@ const capital = (s: string): string => s.charAt(0).toLocaleUpperCase() + s.slice
  * A new exercise of your own copied from `ex`, ready to push onto S.customEx. `shownName` is the
  * name as the app shows it (translated, for a catalogue exercise). Nothing in S changes here.
  */
-export function exerciseCopy(S: LogProfile, ex: Exercise, shownName: string): CustomExercise {
+export function exerciseCopy(S: LogProfile, ex: Exercise, shownName: string, variantLabel?: string): CustomExercise {
   const all = allExercises(S) as Exercise[]
   const taken = new Set(all.map(e => String(e.n || '').trim().toLowerCase()))
-  const n = copyName(capital(String(shownName || ex.n || '').trim()), taken)
+  const base = capital(String(shownName || ex.n || '').trim())
+  const suffix = variantLabel ? ' · ' + variantLabel : ''
+  const name = base.slice(0, CUSTOM_NAME_MAX - suffix.length).trimEnd() + suffix
+  const n = suffix && !taken.has(name.toLowerCase()) ? name : copyName(suffix ? name : base, taken)
   const ids = new Set(all.map(e => e.id))
   // The id the app's other ways of making an exercise give a name (lib/log-workout.ts), unless
   // that one is taken or the body part is one it does not know; then a fresh one, as the form makes.

@@ -1,6 +1,7 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Uses a separate exercise with its own history and records.": "Bruger en separat øvelse med egen historik og egne rekorder.",
   "Loading points": "Belastningspunkter",
   "Loading point {0}": "Belastningspunkt {0}",
   "Give each point a unique name. The weights add up to the set total.": "Giv hvert punkt et unikt navn. Vægtene lægges sammen til sættets samlede vægt.",
