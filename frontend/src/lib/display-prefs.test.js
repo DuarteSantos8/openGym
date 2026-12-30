@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Settings → Look & Home → Motion and Text size (lib/display-prefs.js).
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   readDisplay, applyDisplay, _resetDisplay, systemTextScale, textScaleFor, followsSystemText, TEXT_SIZES,
   BACKUP_DEVICE_KEY, withBackupDeviceDisplay, serializeBackup, extractBackupDeviceDisplay, applyBackupDeviceDisplay,
@@ -138,5 +138,26 @@ describe('display prefs', () => {
     applyBackupDeviceDisplay({ nav: 'classic' })
     expect(readDisplay().nav).toBe('classic')
     expect(document.documentElement.dataset.nav).toBeUndefined()
+  })
+
+  it('keeps the latest saved display choice in memory when localStorage writes fail', () => {
+    localStorage.setItem('gym_display', JSON.stringify({ motion: 'system', text: 'default', nav: 'classic' }))
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota exceeded') })
+    try {
+      const next = applyDisplay({ ...readDisplay(), nav: 'floating' }, { save: true })
+      expect(next.nav).toBe('floating')
+      expect(readDisplay().nav).toBe('floating')
+      expect(document.documentElement.dataset.nav).toBe('floating')
+
+      // A subsequent unrelated update reads the in-memory nav instead of reverting to stale storage.
+      applyDisplay({ ...readDisplay(), motion: 'less' }, { save: true })
+      expect(readDisplay()).toEqual({ motion: 'less', text: 'default', nav: 'floating' })
+      expect(withBackupDeviceDisplay({ workouts: [] })[BACKUP_DEVICE_KEY]).toEqual({ nav: 'floating' })
+    } finally {
+      spy.mockRestore()
+    }
+    // Once storage works again, saving clears the fallback and persists normally.
+    applyDisplay({ ...readDisplay(), nav: 'classic' }, { save: true })
+    expect(JSON.parse(localStorage.getItem('gym_display'))).toEqual({ motion: 'less', text: 'default', nav: 'classic' })
   })
 })

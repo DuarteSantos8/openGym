@@ -55,9 +55,15 @@ const NAV_STYLES = ['classic', 'floating']
 export const NAV_CHANGE_EVENT = 'opengym:nav-change'
 const QUERY = /prefers-reduced-motion\s*:\s*reduce/
 
+let fallback = null
+
 export function readDisplay() {
   let v = null
-  try { v = JSON.parse(localStorage.getItem(KEY)) } catch { /* nothing saved, or no storage */ }
+  if (fallback) {
+    v = fallback
+  } else {
+    try { v = JSON.parse(localStorage.getItem(KEY)) } catch { /* nothing saved, or no storage */ }
+  }
   return {
     motion: MOTIONS.includes(v?.motion) ? v.motion : 'system',
     text: Object.hasOwn(TEXT_SIZES, v?.text) ? v.text : 'default',
@@ -105,7 +111,15 @@ export function applyDisplay(d = readDisplay(), { save = false, win = globalThis
     root.style.setProperty('--text-k', String(k))
   }
   listenForSystem(win)
-  if (save) { try { localStorage.setItem(KEY, JSON.stringify(out)) } catch { /* private mode */ } }
+  if (save) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(out))
+      fallback = null
+    } catch {
+      // Keep the latest choice in memory so readDisplay() stays consistent when storage writes fail.
+      fallback = out
+    }
+  }
   if (navChanged && typeof win?.dispatchEvent === 'function' && typeof win?.Event === 'function') {
     win.dispatchEvent(new win.Event(NAV_CHANGE_EVENT))
   }
@@ -150,4 +164,4 @@ export function applyBackupDeviceDisplay(deviceDisplay) {
 }
 
 /** For the tests. */
-export function _resetDisplay() { less = false; patched = false; listening = false }
+export function _resetDisplay() { less = false; patched = false; listening = false; fallback = null }
