@@ -3320,18 +3320,29 @@ paths:
         `workout.finished`). At most 10 webhooks a profile. The answer's `reveal.secret` is
         the signing secret, **shown this once**: the server keeps it sealed and never sends
         it again. Payloads and the signature: docs/INTEGRATIONS.md.
+
+        For `provider: intervals` (with `intervals` in `INTEGRATIONS`): `apiKey`, the key from
+        intervals.icu Settings, Developer Settings (sealed; the app tries it with `test` at
+        once), an optional `athleteId` (`0` or empty for the key's own athlete,
+        or `i123456`), `fallback` (default true: an activity of its own when no watch
+        recording turns up within 12 hours) and `rename` (default true: a recording with the
+        watch's generic name takes the workout's). No `url`. One a profile.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [provider, url]
+              required: [provider]
               properties:
-                provider: { type: string, example: webhook }
-                url: { type: string, maxLength: 2048, example: 'https://ha.example.com/api/webhook/opengym-7f3a' }
+                provider: { type: string, example: webhook, description: 'webhook or intervals' }
+                url: { type: string, maxLength: 2048, example: 'https://ha.example.com/api/webhook/opengym-7f3a', description: 'webhook: required' }
                 label: { type: string, maxLength: 60 }
                 events: { type: array, items: { $ref: '#/components/schemas/IntegrationEvent' } }
+                apiKey: { type: string, maxLength: 100, description: 'intervals: the Intervals.icu API key' }
+                athleteId: { type: string, maxLength: 13, example: 'i123456' }
+                fallback: { type: boolean, description: 'intervals: add an activity when no recording turns up' }
+                rename: { type: boolean, description: 'intervals: give a generically named recording the workout name' }
       responses:
         '200':
           description: Connected.
@@ -6220,10 +6231,12 @@ components:
   schemas:
     IntegrationEvent:
       type: string
-      enum: [workout.started, workout.finished, workout.pr, weighin.logged]
+      enum: [workout.started, workout.finished, workout.updated, workout.pr, weighin.logged]
       description: >-
         `workout.started`: the workout running on a device reached the server, once per workout
-        (since v1.4.6; only within six hours of its start). `workout.finished`: a workout reached the server (from any device). `workout.pr`: that
+        (since v1.4.6; only within six hours of its start). `workout.finished`: a workout reached the server (from any device). `workout.updated`:
+        a logged workout was changed (its sets, exercises, name, note or times); only an
+        Intervals.icu connection hears it, never a webhook. `workout.pr`: that
         workout set personal records. `weighin.logged`: a new or changed weigh-in. Only events
         from the last seven days that happened after the connection was made are sent.
 
@@ -6238,10 +6251,14 @@ components:
         status: { type: string, enum: [connected, paused, attention] }
         info:
           type: object
+          description: What the provider keeps in the clear; which fields depends on it.
           properties:
-            url: { type: string, example: 'https://ha.example.com/api/webhook/…7f3a', description: Masked. }
+            url: { type: string, example: 'https://ha.example.com/api/webhook/…7f3a', description: 'webhook: masked.' }
+            athleteId: { type: string, example: '0', description: 'intervals' }
+            fallback: { type: string, enum: ['on', 'off'], description: 'intervals' }
+            rename: { type: string, enum: ['on', 'off'], description: 'intervals' }
         createdAt: { type: integer, description: Epoch ms. }
-        lastOk: { type: ['integer', 'null'], description: Epoch ms of the last delivery that landed. }
+        lastOk: { type: ['integer', 'null'], description: Epoch ms of the last delivery that landed. One with nothing to send is in the log only. }
         lastError:
           type: ['object', 'null']
           properties:

@@ -6137,4 +6137,18 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Set, beban, dan ototmu masuk ke aktivitas Intervals.icu yang cocok.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Setiap latihan dan set di rekaman jam tanganmu, seperti sesi Hevy.",
+  "Edits you make later are sent again.": "Perubahan yang kamu buat nanti dikirim lagi.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Unggahan ke Intervals.icu dikirim dari server openGym milikmu sendiri, jadi perlu server. Hubungkan perangkat ini ke server di Akun.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu nonaktif di server ini. Tambahkan intervals ke INTEGRATIONS di .env-nya, lalu mulai ulang.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Tempel kunci API-mu dari intervals.icu, di Settings, Developer Settings.",
+  "Athlete ID (optional)": "ID atlet (opsional)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Set masuk ke rekaman sesi dari jam tangan. Jika dalam 12 jam tidak ada rekaman, openGym membuat aktivitasnya sendiri.",
+  "An activity of its own without a recording": "Aktivitas sendiri tanpa rekaman",
+  "Disconnect Intervals.icu?": "Putuskan Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Servermu melupakan kunci API dan berhenti mengirim. Yang sudah ada di Intervals.icu tetap ada.",
+  "Intervals.icu disconnected": "Intervals.icu diputuskan",
+  "Intervals.icu is listening": "Intervals.icu mendengarkan",
 };

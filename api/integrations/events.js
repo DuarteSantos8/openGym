@@ -14,14 +14,22 @@
  * profile, a first sync of a phone that trained offline for months, or an import from another
  * app brings in hundreds of "new" workouts that are not news. The hub also skips anything older
  * than the connection itself. Pure, so the tests can feed it documents. */
-import { libraryName } from '../coach/core/library.js';
+import crypto from 'node:crypto';
+import { libraryName, LIB_BY_ID } from '../coach/core/library.js';
 
 export const EVENTS = ['workout.started', 'workout.finished', 'workout.pr', 'weighin.logged'];
+// A logged workout changed after it was finished (a set fixed, an exercise added). Not offered to
+// webhooks: only a provider that keeps a copy elsewhere up to date asks for it (Intervals.icu),
+// and detectEvents looks for it only when asked (`updates`), so nothing else changes.
+export const UPDATE_EVENT = 'workout.updated';
 export const RECENT_MS = 7 * 86400_000;
 // A start is news for a few hours, not a week: a phone that comes back online with a session it
 // started yesterday and never finished is not starting a workout now.
 export const STARTED_RECENT_MS = 6 * 3600_000;
 export const MAX_PER_WRITE = 10;
+// Edits are counted apart: a sync that brings many corrected sessions at once never pushes a new
+// workout, a record or a weigh-in out of the MAX_PER_WRITE that every connection hears about.
+export const MAX_UPDATES_PER_WRITE = 10;
 export const PAYLOAD_VERSION = 1;
 
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
@@ -40,10 +48,19 @@ export function workoutTime(w) {
 }
 const weighinTime = b => num(b.t) || dayMs(b.d) || 0;
 
+/** A short fingerprint of what a receiver of a workout sees, to tell an edit from a re-sync. */
+export function workoutVersion(w) {
+  if (!w || typeof w !== 'object') return '';
+  const what = JSON.stringify([w.name ?? null, w.start ?? null, w.end ?? null, w.d ?? null, w.note ?? null,
+    list(w.entries).map(e => [e.id, e.sg ?? null, list(e.sets).filter(done).map(setOut)])]);
+  return crypto.createHash('sha256').update(what).digest('base64url').slice(0, 12);
+}
+
 /** [{ type, entity, at, data }] for what is new in `next`, newest last, at most MAX_PER_WRITE. */
-export function detectEvents(prev, next, { now = Date.now(), active = null } = {}) {
+export function detectEvents(prev, next, { now = Date.now(), active = null, updates = false } = {}) {
   const out = [];
   const before = new Set(list(prev?.workouts).map(w => String(w.id)));
+  const prevById = updates ? new Map(list(prev?.workouts).map(w => [String(w.id), w])) : null;
   const a = active && typeof active === 'object' && !Array.isArray(active) ? active : null;
   // Not an old workout opened to edit, nor one typed in after the fact (backfill), nor one that
   // is already in the log (finished on this push, or reopened).
@@ -53,7 +70,20 @@ export function detectEvents(prev, next, { now = Date.now(), active = null } = {
     if (at && now - at <= STARTED_RECENT_MS && at - now <= 86400_000) out.push({ type: 'workout.started', entity: String(a.id).slice(0, 80), at, data: a });
   }
   for (const w of list(next?.workouts)) {
-    if (w.id == null || before.has(String(w.id))) continue;
+    if (w.id == null) continue;
+    if (before.has(String(w.id))) {
+      // An edit of a recent workout: one event per version of it (the outbox sends each key once).
+      if (!prevById) continue;
+      const at = workoutTime(w);
+      if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
+      const was = workoutVersion(prevById.get(String(w.id)));
+      const is = workoutVersion(w);
+      // The edit's stamp (sync-merge stampWorkout) is in the key with the version: a workout put back
+      // to how it was before (A, then B, then A again) is a new edit to send, not one already sent.
+      const stamp = num(w._ts) != null ? String(Math.round(w._ts)) : '0';
+      if (was !== is) out.push({ type: UPDATE_EVENT, entity: String(w.id).slice(0, 80) + ':' + stamp + ':' + is, at, data: w });
+      continue;
+    }
     const at = workoutTime(w);
     if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
     out.push({ type: 'workout.finished', entity: String(w.id).slice(0, 80), at, data: w });
@@ -67,7 +97,10 @@ export function detectEvents(prev, next, { now = Date.now(), active = null } = {
     if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
     out.push({ type: 'weighin.logged', entity: `${b.d.slice(0, 10)}:${w}`, at, data: b });
   }
-  return out.sort((a, b) => a.at - b.at).slice(-MAX_PER_WRITE);
+  const byTime = (a, b) => a.at - b.at;
+  const edits = out.filter(e => e.type === UPDATE_EVENT).sort(byTime).slice(-MAX_UPDATES_PER_WRITE);
+  const news = out.filter(e => e.type !== UPDATE_EVENT).sort(byTime).slice(-MAX_PER_WRITE);
+  return [...news, ...edits].sort(byTime);
 }
 
 /* ---------- payloads (docs/INTEGRATIONS.md is the reference) ---------- */
@@ -77,16 +110,39 @@ const MAX_SETS = 50;
 const NAME_MAX = 80;
 const NOTE_MAX = 500;
 
+// The person's own exercise with that id. The app names them in `n` (an older one in `name`).
+const ownExercise = (id, doc) => list(doc?.customEx).find(c => String(c.id) === String(id)) || null;
+
 function exerciseName(id, doc) {
-  const own = list(doc?.customEx).find(c => String(c.id) === String(id));
-  return text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
+  const own = ownExercise(id, doc);
+  return text(own?.n, NAME_MAX) || text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
+}
+
+// What the exercise works, from the person's own exercise or the catalogue: its body part, its
+// target muscle and its equipment, as the catalogue words them ("upper legs", "quads", "barbell").
+function exerciseInfo(e, doc) {
+  const src = ownExercise(e.id, doc) || LIB_BY_ID.get(String(e.id)) || null;
+  const o = {};
+  if (text(src?.bp, 40)) o.bodyPart = text(src.bp, 40);
+  if (text(src?.tg, 40)) o.target = text(src.tg, 40);
+  if (text(src?.eq, 40)) o.equipment = text(src.eq, 40);
+  if (e.sg != null && e.sg !== '') o.superset = String(e.sg).slice(0, 40);
+  if (e.target && typeof e.target === 'object' && e.target.assisted === true) o.assisted = true;
+  return o;
 }
 
 const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup' : s?.warmup === true);
 
+// A drop set's drops: the weight and reps of each, after the main set's own.
+const dropsOut = s => list(s?.drops).map(d => ({ weight: num(d?.w) ?? 0, reps: num(d?.r) ?? 0 })).filter(d => d.reps > 0);
+
 function setOut(s) {
   if (s?.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R) {
-    return { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    // Warm-up and failure are the row's, not a side's: they go with the pair.
+    const o = { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    if (isWarmup(s)) o.warmup = true;
+    if (s.failure === true) o.failure = true;
+    return o;
   }
   const o = {};
   if (num(s.w) != null) o.weight = s.w;
@@ -100,6 +156,12 @@ function setOut(s) {
   if (num(s.rpe) != null) o.rpe = s.rpe;
   if (num(s.rir) != null) o.rir = s.rir;
   if (isWarmup(s)) o.warmup = true;
+  if (s.failure === true) o.failure = true;
+  if (s.type === 'dropset') {
+    o.drop = true;
+    const drops = dropsOut(s);
+    if (drops.length) o.drops = drops;
+  }
   return o;
 }
 const done = s => (s?.sides ? s.sides.L?.done === true || s.sides.R?.done === true : s?.done === true);
@@ -108,6 +170,7 @@ export function workoutPayload(w, doc) {
   const exercises = list(w.entries).slice(0, MAX_EXERCISES).map(e => ({
     id: String(e.id).slice(0, 40),
     name: exerciseName(e.id, doc),
+    ...exerciseInfo(e, doc),
     sets: list(e.sets).filter(done).slice(0, MAX_SETS).map(setOut),
   }));
   let sets = 0, reps = 0, volume = 0;
@@ -115,7 +178,12 @@ export function workoutPayload(w, doc) {
     if (s.warmup) continue;
     sets += 1;
     const parts = s.sides ? [s.sides.left, s.sides.right] : [s];
-    for (const p of parts) { reps += p.reps || 0; volume += (p.weight || 0) * (p.reps || 0); }
+    for (const p of parts) {
+      reps += p.reps || 0;
+      volume += (p.weight || 0) * (p.reps || 0);
+      // A drop set's drops are lifted too, as the app counts them (history/volume.ts).
+      for (const d of p.drops || []) volume += d.weight * d.reps;
+    }
   }
   const start = num(w.start), end = num(w.end);
   return {
@@ -169,7 +237,7 @@ function startedPayload(a, doc) {
 /** The `data` of an event, as a receiver gets it. */
 export function eventData(ev, doc) {
   if (ev.type === 'workout.started') return { workout: startedPayload(ev.data, doc) };
-  if (ev.type === 'workout.finished') return { workout: workoutPayload(ev.data, doc) };
+  if (ev.type === 'workout.finished' || ev.type === UPDATE_EVENT) return { workout: workoutPayload(ev.data, doc) };
   if (ev.type === 'workout.pr') return recordsPayload(ev.data, doc);
   if (ev.type === 'weighin.logged') return { weighin: weighinPayload(ev.data, doc) };
   return {};

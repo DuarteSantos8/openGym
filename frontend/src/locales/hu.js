@@ -6175,4 +6175,18 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "A sorozataid, súlyaid és izmaid a megfelelő Intervals.icu-tevékenységre kerülnek.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Minden gyakorlat és sorozat az órád felvételén, mint egy Hevy-edzésnél.",
+  "Edits you make later are sent again.": "A később végzett módosításokat újra elküldi.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Az Intervals.icu-feltöltések a saját openGym-szerveredről mennek, ezért kell hozzá egy. Csatlakoztasd ezt az eszközt a Fiók részben.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Az Intervals.icu ki van kapcsolva ezen a szerveren. Add hozzá az intervals értéket az INTEGRATIONS sorhoz a .env fájljában, és indítsd újra.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Illeszd be az intervals.icu API-kulcsodat, a Settings, Developer Settings alól.",
+  "Athlete ID (optional)": "Sportoló-azonosító (nem kötelező)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "A sorozatok az edzés órás felvételére kerülnek. Ha 12 órán belül nem érkezik ilyen, az openGym saját tevékenységet hoz létre.",
+  "An activity of its own without a recording": "Saját tevékenység felvétel nélkül",
+  "Disconnect Intervals.icu?": "Leválasztod az Intervals.icu-t?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "A szervered elfelejti az API-kulcsot, és nem küld többet. Ami az Intervals.icu-n van, megmarad.",
+  "Intervals.icu disconnected": "Intervals.icu leválasztva",
+  "Intervals.icu is listening": "Az Intervals.icu figyel",
 }

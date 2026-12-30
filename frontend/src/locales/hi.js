@@ -6172,4 +6172,18 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "तुम्हारे सेट, वज़न और मांसपेशियाँ Intervals.icu की मिलती-जुलती गतिविधि पर पहुँचते हैं।",
+  "Every exercise and set on your watch recording, like a Hevy session.": "हर एक्सरसाइज़ और हर सेट तुम्हारी घड़ी की रिकॉर्डिंग पर, Hevy सेशन की तरह।",
+  "Edits you make later are sent again.": "बाद में किए गए बदलाव फिर से भेजे जाते हैं।",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Intervals.icu पर अपलोड तुम्हारे अपने openGym सर्वर से होते हैं, इसलिए एक सर्वर चाहिए। इस डिवाइस को अकाउंट में उससे जोड़ो।",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "इस सर्वर पर Intervals.icu बंद है। इसकी .env में INTEGRATIONS में intervals जोड़ो और इसे फिर से शुरू करो।",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "intervals.icu से अपनी API कुंजी चिपकाओ, Settings, Developer Settings में मिलेगी।",
+  "Athlete ID (optional)": "एथलीट ID (वैकल्पिक)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "सेट सेशन की घड़ी वाली रिकॉर्डिंग पर जाते हैं। अगर 12 घंटे में कोई रिकॉर्डिंग नहीं आती, तो openGym अपनी अलग गतिविधि बना देता है।",
+  "An activity of its own without a recording": "रिकॉर्डिंग न हो तो अलग गतिविधि",
+  "Disconnect Intervals.icu?": "Intervals.icu डिस्कनेक्ट करें?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "तुम्हारा सर्वर API कुंजी भूल जाता है और भेजना बंद कर देता है। Intervals.icu पर जो है, वह रहता है।",
+  "Intervals.icu disconnected": "Intervals.icu डिस्कनेक्ट हो गया",
+  "Intervals.icu is listening": "Intervals.icu सुन रहा है",
 }

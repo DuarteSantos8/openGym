@@ -6138,4 +6138,18 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Các hiệp, mức tạ và nhóm cơ của bạn được đưa vào hoạt động tương ứng trên Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Mọi bài tập và mọi hiệp trên bản ghi của đồng hồ, như một buổi tập Hevy.",
+  "Edits you make later are sent again.": "Những chỉnh sửa sau này sẽ được gửi lại.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Việc tải lên Intervals.icu đi từ máy chủ openGym của chính bạn, nên cần có một máy chủ. Hãy kết nối thiết bị này với nó trong Tài khoản.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu đang tắt trên máy chủ này. Thêm intervals vào INTEGRATIONS trong tệp .env của nó rồi khởi động lại.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Dán khóa API của bạn từ intervals.icu, trong Settings, Developer Settings.",
+  "Athlete ID (optional)": "ID vận động viên (không bắt buộc)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Các hiệp được đưa vào bản ghi buổi tập của đồng hồ. Nếu sau 12 giờ vẫn chưa có, openGym sẽ tạo một hoạt động riêng.",
+  "An activity of its own without a recording": "Hoạt động riêng khi không có bản ghi",
+  "Disconnect Intervals.icu?": "Ngắt kết nối Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Máy chủ của bạn quên khóa API và ngừng gửi. Những gì đã có trên Intervals.icu vẫn giữ nguyên.",
+  "Intervals.icu disconnected": "Đã ngắt kết nối Intervals.icu",
+  "Intervals.icu is listening": "Intervals.icu đang lắng nghe",
 };

@@ -137,7 +137,7 @@ api:
     AUDIT_DAYS: ""           # default 90
     AUDIT_IP: ""             # off | net | full
     MEDIA_UPLOADS: ""        # "0" = off
-    INTEGRATIONS: ""         # "webhook", "strava" (comma-separated) = Settings → Integrations (docs/INTEGRATIONS.md)
+    INTEGRATIONS: ""         # "webhook", "strava", "intervals" (comma-separated) = Settings → Integrations (docs/INTEGRATIONS.md)
     INTEGRATIONS_ALLOW_LAN: ""  # "1" = webhooks may reach the home network
     STRAVA_CLIENT_ID: ""     # with "strava" in INTEGRATIONS; STRAVA_CLIENT_SECRET is in secretEnv
     TRAINERS: ""             # "on" = gyms, gym leads and trainers (docs/TRAINERS.md)

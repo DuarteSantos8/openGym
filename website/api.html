@@ -3368,18 +3368,19 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </summary>
   <div class="ep-body">
 <p>For <code>provider: webhook</code>: <code>url</code> (https, or http to a home-network address when <code>INTEGRATIONS_ALLOW_LAN=1</code>; never loopback, link-local or, by default, a private address), an optional <code>label</code> (60 characters) and <code>events</code> (at least one; default <code>workout.finished</code>). At most 10 webhooks a profile. The answer's <code>reveal.secret</code> is the signing secret, <b>shown this once</b>: the server keeps it sealed and never sends it again. Payloads and the signature: docs/INTEGRATIONS.md.</p>
+<p>For <code>provider: intervals</code> (with <code>intervals</code> in <code>INTEGRATIONS</code>): <code>apiKey</code>, the key from intervals.icu Settings, Developer Settings (sealed; the app tries it with <code>test</code> at once), an optional <code>athleteId</code> (<code>0</code> or empty for the key's own athlete, or <code>i123456</code>), <code>fallback</code> (default true: an activity of its own when no watch recording turns up within 12 hours) and <code>rename</code> (default true: a recording with the watch's generic name takes the workout's). No <code>url</code>. One a profile.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
   <div class="prow">
     <span class="p-name">provider<em class="p-req" title="required">required</em></span>
     <span class="p-type">string</span>
-    <span class="p-desc"></span>
+    <span class="p-desc">webhook or intervals</span>
   </div>
   <div class="prow">
-    <span class="p-name">url<em class="p-req" title="required">required</em></span>
+    <span class="p-name">url</span>
     <span class="p-type">string <span class="p-hint">(&le; 2048 chars)</span></span>
-    <span class="p-desc"></span>
+    <span class="p-desc">webhook: required</span>
   </div>
   <div class="prow">
     <span class="p-name">label</span>
@@ -3390,6 +3391,26 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">events</span>
     <span class="p-type"><a href="#schema-IntegrationEvent">IntegrationEvent</a>[]</span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">apiKey</span>
+    <span class="p-type">string <span class="p-hint">(&le; 100 chars)</span></span>
+    <span class="p-desc">intervals: the Intervals.icu API key</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">athleteId</span>
+    <span class="p-type">string <span class="p-hint">(&le; 13 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">fallback</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: add an activity when no recording turns up</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">rename</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: give a generically named recording the workout name</span>
   </div>
 </div>
     <p class="ep-h">Responses</p>
@@ -7495,7 +7516,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum"><code>workout.started</code>: the workout running on a device reached the server, once per workout (since v1.4.6; only within six hours of its start).</span>
   </summary>
   <div class="ep-body">
-<p><code>workout.finished</code>: a workout reached the server (from any device). <code>workout.pr</code>: that workout set personal records. <code>weighin.logged</code>: a new or changed weigh-in. Only events from the last seven days that happened after the connection was made are sent.</p>
+<p><code>workout.finished</code>: a workout reached the server (from any device). <code>workout.updated</code>: a logged workout was changed (its sets, exercises, name, note or times); only an Intervals.icu connection hears it, never a webhook. <code>workout.pr</code>: that workout set personal records. <code>weighin.logged</code>: a new or changed weigh-in. Only events from the last seven days that happened after the connection was made are sent.</p>
 <p class="p-desc">Free-form object.</p>
   </div>
 </details>
@@ -7542,12 +7563,27 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">info</span>
     <span class="p-type">object</span>
-    <span class="p-desc"></span>
+    <span class="p-desc">What the provider keeps in the clear; which fields depends on it.</span>
   </div>
   <div class="prow">
     <span class="p-name">info.url</span>
     <span class="p-type">string</span>
-    <span class="p-desc">Masked.</span>
+    <span class="p-desc">webhook: masked.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">info.athleteId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">intervals</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">info.fallback</span>
+    <span class="p-type">&quot;on&quot; | &quot;off&quot;</span>
+    <span class="p-desc">intervals</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">info.rename</span>
+    <span class="p-type">&quot;on&quot; | &quot;off&quot;</span>
+    <span class="p-desc">intervals</span>
   </div>
   <div class="prow">
     <span class="p-name">createdAt</span>
@@ -7557,7 +7593,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">lastOk</span>
     <span class="p-type">integer | null</span>
-    <span class="p-desc">Epoch ms of the last delivery that landed.</span>
+    <span class="p-desc">Epoch ms of the last delivery that landed. One with nothing to send is in the log only.</span>
   </div>
   <div class="prow">
     <span class="p-name">lastError</span>

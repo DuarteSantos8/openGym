@@ -6172,4 +6172,18 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Setlerin, ağırlıkların ve kasların Intervals.icu’daki eşleşen aktiviteye gider.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Saat kaydında her egzersiz ve her set, bir Hevy antrenmanı gibi.",
+  "Edits you make later are sent again.": "Sonradan yaptığın değişiklikler yeniden gönderilir.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Intervals.icu yüklemeleri kendi openGym sunucundan gider, bu yüzden bir sunucu gerekir. Bu cihazı Hesap bölümünden ona bağla.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu bu sunucuda kapalı. .env dosyasındaki INTEGRATIONS satırına intervals ekle ve sunucuyu yeniden başlat.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "intervals.icu API anahtarını Settings, Developer Settings bölümünden yapıştır.",
+  "Athlete ID (optional)": "Sporcu kimliği (isteğe bağlı)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Setler antrenmanın saat kaydına gider. 12 saat içinde kayıt gelmezse openGym kendi aktivitesini oluşturur.",
+  "An activity of its own without a recording": "Kayıt yoksa ayrı bir aktivite",
+  "Disconnect Intervals.icu?": "Intervals.icu bağlantısı kesilsin mi?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Sunucun API anahtarını unutur ve göndermeyi bırakır. Intervals.icu’daki veriler kalır.",
+  "Intervals.icu disconnected": "Intervals.icu bağlantısı kesildi",
+  "Intervals.icu is listening": "Intervals.icu dinliyor",
 }

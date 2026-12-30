@@ -6104,4 +6104,18 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "セット、重量、鍛えた筋肉が Intervals.icu の対応するアクティビティに入ります。",
+  "Every exercise and set on your watch recording, like a Hevy session.": "すべての種目とセットがウォッチの記録に。Hevy のセッションと同じように。",
+  "Edits you make later are sent again.": "あとから編集した内容も送り直します。",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Intervals.icu へのアップロードは自分の openGym サーバーから行われるため、サーバーが必要です。アカウントでこのデバイスをサーバーに接続してください。",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "このサーバーでは Intervals.icu がオフです。.env の INTEGRATIONS に intervals を追加して再起動してください。",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "intervals.icu の API キーを貼り付けてください。Settings の Developer Settings にあります。",
+  "Athlete ID (optional)": "アスリート ID（任意）",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "セットはウォッチによるセッションの記録に入ります。12時間以内に記録が届かなければ、openGym が独自のアクティビティを作成します。",
+  "An activity of its own without a recording": "記録がないときは独自のアクティビティ",
+  "Disconnect Intervals.icu?": "Intervals.icu の接続を解除しますか？",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "サーバーは API キーを忘れ、送信をやめます。Intervals.icu にあるものはそのまま残ります。",
+  "Intervals.icu disconnected": "Intervals.icu の接続を解除しました",
+  "Intervals.icu is listening": "Intervals.icu は受信中です",
 }

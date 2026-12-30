@@ -6251,4 +6251,18 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "তোমার সেট, ওজন আর পেশি Intervals.icu-এর মিল থাকা অ্যাক্টিভিটিতে চলে যায়।",
+  "Every exercise and set on your watch recording, like a Hevy session.": "প্রতিটি ব্যায়াম আর প্রতিটি সেট তোমার ঘড়ির রেকর্ডিংয়ে, Hevy সেশনের মতো।",
+  "Edits you make later are sent again.": "পরে করা পরিবর্তন আবার পাঠানো হয়।",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Intervals.icu-তে আপলোড তোমার নিজের openGym সার্ভার থেকে যায়, তাই একটি সার্ভার লাগে। অ্যাকাউন্টে এই ডিভাইসটি তার সঙ্গে যুক্ত করো।",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "এই সার্ভারে Intervals.icu বন্ধ আছে। এর .env-এ INTEGRATIONS-এ intervals যোগ করো এবং আবার চালু করো।",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "intervals.icu থেকে তোমার API কী পেস্ট করো, Settings, Developer Settings-এ পাবে।",
+  "Athlete ID (optional)": "অ্যাথলিট ID (ঐচ্ছিক)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "সেটগুলো সেশনের ঘড়ির রেকর্ডিংয়ে যায়। ১২ ঘণ্টার মধ্যে কোনো রেকর্ডিং না এলে openGym নিজের একটি অ্যাক্টিভিটি তৈরি করে।",
+  "An activity of its own without a recording": "রেকর্ডিং ছাড়া আলাদা অ্যাক্টিভিটি",
+  "Disconnect Intervals.icu?": "Intervals.icu বিচ্ছিন্ন করবে?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "তোমার সার্ভার API কী ভুলে যায় এবং পাঠানো বন্ধ করে। Intervals.icu-তে যা আছে তা থেকে যায়।",
+  "Intervals.icu disconnected": "Intervals.icu বিচ্ছিন্ন হয়েছে",
+  "Intervals.icu is listening": "Intervals.icu শুনছে",
 }

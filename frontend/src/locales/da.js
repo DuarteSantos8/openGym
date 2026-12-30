@@ -6112,4 +6112,18 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Dine sæt, vægte og muskler lander på den matchende aktivitet på Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Hver øvelse og hvert sæt på dit urs optagelse, ligesom en Hevy-træning.",
+  "Edits you make later are sent again.": "Ændringer, du laver senere, bliver sendt igen.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Uploads til Intervals.icu kommer fra din egen openGym-server, så de kræver en. Forbind denne enhed til den under Konto.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu er slået fra på denne server. Tilføj intervals til INTEGRATIONS i dens .env, og genstart den.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Indsæt din API-nøgle fra intervals.icu, under Settings, Developer Settings.",
+  "Athlete ID (optional)": "Atlet-ID (valgfrit)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Sættene kommer på urets optagelse af træningen. Dukker der ingen op inden for 12 timer, laver openGym sin egen aktivitet.",
+  "An activity of its own without a recording": "En egen aktivitet uden optagelse",
+  "Disconnect Intervals.icu?": "Afbryd Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Din server glemmer API-nøglen og holder op med at sende. Det, der er på Intervals.icu, bliver.",
+  "Intervals.icu disconnected": "Intervals.icu afbrudt",
+  "Intervals.icu is listening": "Intervals.icu lytter",
 }

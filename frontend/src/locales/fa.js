@@ -6138,4 +6138,18 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "ست‌ها، وزنه‌ها و عضلاتت به فعالیت مطابق در Intervals.icu می‌روند.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "هر حرکت و هر ست روی ضبط ساعتت، مثل یک جلسه در Hevy.",
+  "Edits you make later are sent again.": "تغییراتی که بعداً بدهی دوباره فرستاده می‌شوند.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "بارگذاری‌ها به Intervals.icu از سرور openGym خودت انجام می‌شود، پس به یک سرور نیاز دارند. این دستگاه را در حساب به آن وصل کن.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu روی این سرور خاموش است. intervals را به INTEGRATIONS در فایل ‎.env آن اضافه کن و آن را دوباره راه بینداز.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "کلید API خودت را از intervals.icu، در Settings، Developer Settings، اینجا بچسبان.",
+  "Athlete ID (optional)": "شناسه ورزشکار (اختیاری)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "ست‌ها روی ضبط ساعت از جلسه می‌روند. اگر تا ۱۲ ساعت هیچ ضبطی نرسد، openGym یک فعالیت جداگانه می‌سازد.",
+  "An activity of its own without a recording": "فعالیت جداگانه بدون ضبط",
+  "Disconnect Intervals.icu?": "اتصال Intervals.icu قطع شود؟",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "سرور تو کلید API را فراموش می‌کند و دیگر چیزی نمی‌فرستد. آنچه در Intervals.icu هست می‌ماند.",
+  "Intervals.icu disconnected": "اتصال Intervals.icu قطع شد",
+  "Intervals.icu is listening": "Intervals.icu گوش می‌دهد",
 }

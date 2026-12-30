@@ -6227,4 +6227,18 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "تصل مجموعاتك وأوزانك وعضلاتك إلى النشاط المطابق على Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "كل تمرين وكل مجموعة على تسجيل ساعتك، كجلسة في Hevy.",
+  "Edits you make later are sent again.": "التعديلات التي تجريها لاحقًا تُرسَل من جديد.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "تأتي عمليات الرفع إلى Intervals.icu من خادم openGym الخاص بك، لذا تحتاج إلى خادم. اربط هذا الجهاز به من الحساب.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu متوقف على هذا الخادم. أضف intervals إلى INTEGRATIONS في ملف .env الخاص به وأعد تشغيله.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "الصق مفتاح API الخاص بك من intervals.icu، من Settings ثم Developer Settings.",
+  "Athlete ID (optional)": "معرّف الرياضي (اختياري)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "تذهب المجموعات إلى تسجيل الساعة للجلسة. إن لم يظهر أي تسجيل خلال 12 ساعة، يُنشئ openGym نشاطًا خاصًا به.",
+  "An activity of its own without a recording": "نشاط مستقل بلا تسجيل",
+  "Disconnect Intervals.icu?": "هل تريد فصل Intervals.icu؟",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "ينسى خادمك مفتاح API ويتوقف عن الإرسال. ما هو موجود على Intervals.icu يبقى.",
+  "Intervals.icu disconnected": "تم فصل Intervals.icu",
+  "Intervals.icu is listening": "Intervals.icu يستمع",
 }
