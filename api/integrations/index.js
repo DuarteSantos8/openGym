@@ -112,8 +112,10 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
 
   function settle(uid, id, ev, res, final) {
     store.update(uid, id, r => {
-      r.log = [...r.log, { at: now(), ev, ok: !!res?.ok, status: res?.status, ms: res?.ms, msg: res?.ok ? '' : res?.msg }];
-      if (res?.ok) { r.status = 'ok'; r.failures = 0; r.lastOk = now(); r.lastError = null; return; }
+      r.log = [...r.log, { at: now(), ev, ok: !!res?.ok, status: res?.status, ms: res?.ms, msg: String(res?.msg || '').slice(0, 160) }];
+      // A delivery with nothing to send (status 0: no sets, a setting that skips it) is in the log
+      // with its reason, and is not the last upload: nothing went up.
+      if (res?.ok) { r.status = 'ok'; r.failures = 0; if (res.status !== 0) r.lastOk = now(); r.lastError = null; return; }
       r.failures = (r.failures || 0) + 1;
       r.lastError = { at: now(), msg: res?.msg || 'Delivery failed.', code: res?.code };
       if (final || res?.gone) r.status = 'attention';
@@ -270,8 +272,12 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
         for (const c of conns) {
           if (!c.events.includes(ev.type) || ev.at < c.createdAt) continue;
           const eid = newId('evt');
+          // A connection that keeps a copy up to date hears each version of a workout in order:
+          // a newer one takes the place of an older one still waiting (outbox.js, versions).
+          const keeps = c.events.includes(UPDATE_EVENT) && (ev.type === 'workout.finished' || ev.type === UPDATE_EVENT);
           const r = outbox.enqueue({
             id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,
+            ...(keeps ? { group: `${c.provider}:${uid}:${c.id}:workout:${String(ev.data?.id ?? '').slice(0, 80)}` } : {}),
             payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.at }),
           });
           if (r === 'queued') n++;

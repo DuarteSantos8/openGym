@@ -17,17 +17,25 @@
  *      every 2 minutes for the first half hour, then every 10, for up to 12 hours, without
  *      spending a retry.
  *   4. Still nothing: a manual activity of its own with the sets (unless that is switched off),
- *      tagged with external_id "opengym:<workout id>". If the recording turns up later, the sets
- *      move onto it and openGym removes its own manual activity, so the session is there once.
+ *      tagged with external_id "opengym:<profile>:<workout id>" (the profile part is a hash, so
+ *      two openGym profiles on one Intervals.icu athlete never take each other's). openGym keeps
+ *      looking every hour for up to 36 hours more: if the recording turns up, the sets move onto
+ *      it and openGym removes its own manual activity, so the session is there once.
+ *
+ * The session's effort goes on too (icu_rpe, 1 to 10): the average of the working sets the person
+ * rated, RPE or 10 minus RIR. It fills an activity that has none; one already there (typed on
+ * Intervals.icu, or brought by the watch's uploader) stays.
  *
  * An edit of a logged workout (workout.updated) sends the sets again: Intervals.icu replaces
- * the whole list, so the activity always shows the workout as it is now.
+ * the whole list, so the activity always shows the workout as it is now. The outbox sends the
+ * versions of one workout in order (outbox.js, versions).
  *
  * Each person brings their own API key (intervals.icu → Settings → Developer Settings), so there
  * is nothing for the admin to register: INTEGRATIONS=intervals is enough. The key is sealed by
  * the hub (crypto.js). The API is https://intervals.icu/api/v1, Basic auth with the user name
  * API_KEY. `fetchFn` is the network, injectable for the tests: (url, { method, headers, body })
  * → { status, json() }. docs/INTEGRATIONS.md, Intervals.icu. */
+import crypto from 'node:crypto';
 import { LIB_BY_ID } from '../../coach/core/library.js';
 import { UPDATE_EVENT } from '../events.js';
 
@@ -47,6 +55,9 @@ export const LOOK_AGAIN_MS = 10 * 60_000;      // and how often to look meanwhil
 export const LOOK_SOON_MS = 2 * 60_000;
 export const SOON_MS = 30 * 60_000;
 export const lookAgainAfter = waited => (waited < SOON_MS ? LOOK_SOON_MS : LOOK_AGAIN_MS);
+// After openGym made its own activity: how long it still looks for the recording, and how often.
+export const LATE_MS = 36 * 3600_000;
+export const LOOK_LATE_MS = 60 * 60_000;
 const STRENGTH_TYPES = new Set(['WeightTraining', 'Workout']);
 // Activities another logging app makes of its own sessions: never the watch's recording. Taking
 // one for it (it arrived first, the watch's upload came hours later) left the recording bare.
@@ -82,6 +93,12 @@ export const muscleOf = target => MUSCLE[String(target || '').toLowerCase()] || 
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round = (v, step) => Math.round(v / step) * step;
+const list = v => (Array.isArray(v) ? v : []);
+// How hard a set was on the RPE scale: its RPE, or 10 minus its RIR. Null when not rated.
+const effortOf = s => {
+  const v = num(s?.rpe) ?? (num(s?.rir) != null ? 10 - s.rir : null);
+  return v == null ? null : Math.min(10, Math.max(0, v));
+};
 
 // The catalogue names its exercises in lower case ("barbell bench press"); on Intervals.icu they
 // read like the app shows them. The person's own exercises keep the name they gave them.
@@ -93,12 +110,19 @@ function displayName(e) {
 }
 
 // A per-side row as one set that counts for both sides: the left side's reps or time (a side
-// done short shows on the left), the heavier side's weight.
+// done short shows on the left), the heavier side's weight, the harder side's effort, and the
+// drops of a side that had them.
 function flat(s) {
   if (!s?.sides) return s || {};
   const L = s.sides.left || {}, R = s.sides.right || {};
   const pick = k => num(L[k]) ?? num(R[k]);
-  return { ...s, sides: undefined, reps: pick('reps'), seconds: pick('seconds'), weight: Math.max(num(L.weight) ?? 0, num(R.weight) ?? 0) || null };
+  const efforts = [L, R].map(effortOf).filter(v => v != null);
+  return {
+    ...s, sides: undefined, reps: pick('reps'), seconds: pick('seconds'), weight: Math.max(num(L.weight) ?? 0, num(R.weight) ?? 0) || null,
+    ...(efforts.length ? { rpe: Math.max(...efforts) } : {}),
+    warmup: s.warmup || L.warmup || R.warmup, failure: s.failure || L.failure || R.failure, drop: L.drop || R.drop,
+    drops: list(L.drops).length ? L.drops : R.drops,
+  };
 }
 const isCardio = s => num(s.minutes) > 0 && !(num(s.reps) > 0);
 
@@ -117,17 +141,23 @@ export function exerciseFor(e, unit = 'kg') {
   } else if (rows.some(s => num(s.seconds) > 0)) measure = anyWeight ? 'weight_time' : 'time';
   else measure = anyWeight ? 'weight_reps' : 'reps';
 
-  const sets = rows.map(s => {
-    const o = { type: s.warmup ? 'warmup' : s.failure ? 'failure' : s.drop ? 'drop' : 'normal' };
+  // A drop set is its main set, then one "drop" set for each weight it dropped to, as
+  // Intervals.icu shows a Hevy drop set. A drop set saved without its drops is one "drop" set.
+  const sets = rows.flatMap(s => {
+    const drops = list(s.drops).filter(d => num(d?.reps) > 0);
+    const o = { type: s.warmup ? 'warmup' : s.failure ? 'failure' : s.drop && !drops.length ? 'drop' : 'normal' };
     if (num(s.reps) != null) o.reps = Math.max(0, Math.round(s.reps));
     const kg = toKg(s.weight);
     if (kg != null) o.kg = kg;
     const sec = isCardio(s) ? num(s.minutes) * 60 : num(s.seconds);
     if (sec != null) o.seconds = Math.max(0, Math.round(sec));
     if (num(s.distanceKm) > 0) o.meters = Math.round(s.distanceKm * 1000);
-    const rpe = num(s.rpe) ?? (num(s.rir) != null ? 10 - s.rir : null);
-    if (rpe != null) o.rpe = Math.min(10, Math.max(0, rpe));
-    return o;
+    const rpe = effortOf(s);
+    if (rpe != null) o.rpe = rpe;
+    return [o, ...drops.map(d => {
+      const k = toKg(d.weight);
+      return { type: 'drop', reps: Math.round(d.reps), ...(k != null ? { kg: k } : {}) };
+    })];
   });
   const out = { name: displayName(e), measure, sets };
   const cat = categoryOf(e.bodyPart);
@@ -139,14 +169,32 @@ export function exerciseFor(e, unit = 'kg') {
   return out;
 }
 
-export const externalId = w => 'opengym:' + String(w?.id || '').slice(0, 80);
+/** A short hash of the profile, so the tag on Intervals.icu says whose workout it is without saying who. */
+export const profileTag = uid => crypto.createHash('sha256').update('opengym-intervals ' + String(uid)).digest('base64url').slice(0, 10);
+/** The tag openGym puts on what it writes: "opengym:<profile>:<workout id>". */
+export const externalId = (w, uid = null) => 'opengym:' + (uid != null && uid !== '' ? profileTag(uid) + ':' : '') + String(w?.id || '').slice(0, 80);
 
 /** The `strength` value for a workout, or null when it has no sets at all. */
-export function strengthFor(w) {
+export function strengthFor(w, uid = null) {
   const unit = w?.unit === 'lb' ? 'lb' : 'kg';
   const exercises = (Array.isArray(w?.exercises) ? w.exercises : []).map(e => exerciseFor(e, unit)).filter(Boolean);
-  return exercises.length ? { external_id: externalId(w), exercises } : null;
+  return exercises.length ? { external_id: externalId(w, uid), exercises } : null;
 }
+
+/** The session's effort, 1 to 10 (Intervals.icu's icu_rpe): the average of the working sets the
+ *  person rated, rounded. A per-side set counts once, at its harder side. Null with none rated. */
+export function sessionRpe(w) {
+  const values = [];
+  for (const e of list(w?.exercises)) for (const s of list(e?.sets)) {
+    const row = flat(s);
+    if (row.warmup) continue;
+    const v = effortOf(row);
+    if (v != null) values.push(v);
+  }
+  if (!values.length) return null;
+  return Math.min(10, Math.max(1, Math.round(values.reduce((a, b) => a + b, 0) / values.length)));
+}
+const hasRpe = a => num(a?.icu_rpe) > 0;
 
 /* ---------------------------------------------------------- finding the recording -- */
 
@@ -290,9 +338,12 @@ export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, 
       }
 
       const w = job.payload?.data?.workout;
-      const strength = strengthFor(w);
+      const strength = strengthFor(w, job.uid);
       if (!strength) return { ok: true, status: 0, msg: 'Nothing to send: no sets were done.' };
       const ext = strength.external_id;
+      const rpe = sessionRpe(w);
+      // A look again after openGym made its own activity (outbox.js, follow-ups).
+      const followUp = Number(job.followUps) > 0;
       const start = Date.parse(w.startedAt || '');
       const end = Date.parse(w.endedAt || '');
       const zone = w.timeZone || SERVER_ZONE;
@@ -306,6 +357,9 @@ export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, 
       const acts = Array.isArray(list.data) ? list.data : [];
       const ours = acts.find(a => a && !a.deleted && a.external_id === ext) || null;
       const rec = findRecording(acts, { start, end, zone, ext });
+      const waited = now() - (Number(job.createdAt) || now());
+      // Still looking for a recording that comes after openGym's own activity.
+      const late = Number.isFinite(start) && waited < WAIT_MS + LATE_MS;
 
       if (rec) {
         let full;
@@ -317,24 +371,35 @@ export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, 
         }
         const body = { strength };
         if (info.rename !== 'off' && w.name && GENERIC_NAME.test(String(full.data?.name || rec.name || '').trim())) body.name = name;
+        if (rpe != null && !hasRpe(full.data) && !hasRpe(rec)) body.icu_rpe = rpe;
         let put;
         try { put = await call('PUT', `/activity/${encodeURIComponent(rec.id)}`, key, body); } catch { return NETWORK; }
         if (!okStatus(put.status)) return failure(put, 'the sets');
-        // The recording came after openGym gave up waiting: its own copy goes, so the session is there once.
+        // The recording came after openGym gave up waiting: its own copy goes, so the session is
+        // there once. A copy that could not be removed is tried again (the sets go on again too,
+        // which changes nothing); one already gone is fine.
         if (ours) {
-          try { await call('DELETE', `/activity/${encodeURIComponent(ours.id)}`, key); } catch { /* the next edit tries again */ }
+          let del;
+          try { del = await call('DELETE', `/activity/${encodeURIComponent(ours.id)}`, key); } catch { return NETWORK; }
+          if (!okStatus(del.status) && del.status !== 404) return failure(del, 'removing openGym\'s own copy');
+          return { ok: true, status: put.status, ms: put.ms, msg: 'The watch recording turned up: the sets are on it now, and openGym\'s own activity is gone.' };
         }
         return { ok: true, status: put.status, ms: put.ms };
       }
 
       if (ours) {
+        // Nothing new for openGym's own activity on a look again: this job wrote it.
+        if (followUp) return late ? { ok: true, quiet: true, again: LOOK_LATE_MS } : { ok: true, quiet: true };
+        const body = { strength, name, ...(rpe != null ? { icu_rpe: rpe } : {}) };
         let put;
-        try { put = await call('PUT', `/activity/${encodeURIComponent(ours.id)}`, key, { strength, name }); } catch { return NETWORK; }
-        return okStatus(put.status) ? { ok: true, status: put.status, ms: put.ms } : failure(put, 'the sets');
+        try { put = await call('PUT', `/activity/${encodeURIComponent(ours.id)}`, key, body); } catch { return NETWORK; }
+        if (!okStatus(put.status)) return failure(put, 'the sets');
+        return { ok: true, status: put.status, ms: put.ms, ...(late ? { again: LOOK_LATE_MS } : {}) };
       }
+      // openGym's own activity was removed on Intervals.icu meanwhile: it is not made again.
+      if (followUp) return { ok: true, quiet: true };
 
       // No recording yet: look again in a while, without spending a retry.
-      const waited = now() - (Number(job.createdAt) || now());
       if (Number.isFinite(start) && waited < WAIT_MS) return { defer: lookAgainAfter(waited) };
       if (info.fallback === 'off') return { ok: true, status: 0, msg: 'No watch recording of this workout turned up, so nothing was sent.' };
 
@@ -346,11 +411,18 @@ export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, 
         elapsed_time: elapsed,
         moving_time: elapsed,
         external_id: ext,
+        ...(rpe != null ? { icu_rpe: rpe } : {}),
         strength,
       };
       let made;
       try { made = await call('POST', `/athlete/${aid}/activities/manual`, key, act); } catch { return NETWORK; }
-      return okStatus(made.status) ? { ok: true, status: made.status, ms: made.ms, msg: 'No watch recording turned up, so it is on Intervals.icu as an activity of its own.' } : failure(made, 'the activity');
+      if (!okStatus(made.status)) return failure(made, 'the activity');
+      // A manual activity can come back without the effort it was sent with: set it on its own.
+      const id = made.data?.id;
+      if (rpe != null && id != null && !hasRpe(made.data)) {
+        try { await call('PUT', `/activity/${encodeURIComponent(id)}`, key, { icu_rpe: rpe }); } catch { /* the activity is there; the effort is not worth a second one */ }
+      }
+      return { ok: true, status: made.status, ms: made.ms, msg: 'No watch recording turned up, so it is on Intervals.icu as an activity of its own.', ...(late ? { again: LOOK_LATE_MS } : {}) };
     },
   };
 }

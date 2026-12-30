@@ -151,10 +151,13 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
 
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`,
-`failure: true`, `drop: true` (a drop set), or `sides` with `left` and `right` for per-side sets. An exercise
+`failure: true`, `drop: true` (a drop set, with `drops`: the `weight` and `reps` of each drop after
+the main set), or `sides` with `left` and `right` for per-side sets (`warmup` and `failure` then on the
+set itself). An exercise
 carries `bodyPart`, `target` and `equipment` in the catalogue's words (your own for a custom exercise), when
 it has them, `superset` (the group it shares with the exercises next to it) and `assisted: true` for an
-assisted lift, where the weight helps you. `totals` counts work sets only. Weights are in `unit`.
+assisted lift, where the weight helps you. `totals` counts work sets only, and its volume the drops
+too. Weights are in `unit`.
 `timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
 exercises with 50 sets each; `note` is cut at 500 characters.
@@ -288,23 +291,29 @@ muscle map and the total lifted. A coach who follows you there sees the same.
    (Hevy) is left alone.
 4. Not there yet: your server looks again every 2 minutes for the first half hour, then every
    10 minutes for up to 12 hours (the phone may not have synced, the uploader may not have run).
-   After that it adds an activity of its own with the sets, unless you switched that off. If the
-   recording turns up later after all, the sets move onto it and openGym deletes its own activity,
-   so the session is there once.
+   After that it adds an activity of its own with the sets, unless you switched that off, and
+   keeps looking every hour for 36 hours more. If the recording turns up after all, the sets move
+   onto it and openGym deletes its own activity, so the session is there once.
 
 Edit a workout afterwards (a set fixed, an exercise added) and the sets are sent again:
-Intervals.icu replaces the whole list, so the activity shows the workout as it is now. Only
-workouts finished after connecting and in the last seven days are sent.
+Intervals.icu replaces the whole list, so the activity shows the workout as it is now. Edits go
+in the order you made them: one still waiting for the recording is replaced by a newer one, never
+sent after it. Only workouts finished after connecting and in the last seven days are sent.
 
 How openGym's exercises come out there:
 
 - The exercise's body part and muscles become Intervals.icu's category and muscles (the catalogue's
   *upper legs* and *quads* become *legs* and *quads*), so the muscle map fills in.
-- Warm-up, failure and drop sets keep their kind, and RPE comes along (from RIR as 10 minus RIR).
+- Warm-up, failure and drop sets keep their kind (each drop of a drop set is a set of its own,
+  as Hevy's are), and RPE comes along (from RIR as 10 minus RIR).
+- The session gets an effort too (Intervals.icu's RPE, 1 to 10): the average of the working sets
+  you rated, rounded. It fills an activity that has none; one you typed on Intervals.icu, or that
+  your watch's uploader brought, stays.
 - Weights are sent in kilograms whatever your unit; Intervals.icu shows them in yours. Body-weight
   and weighted exercises, assisted ones (where the weight helps you), timed holds and cardio get
   the measure that fits.
-- Per-side sets are sent once, marked per side, with the left side's reps and the heavier weight.
+- Per-side sets are sent once, marked per side, with the left side's reps, the heavier weight
+  and the harder side's effort.
 - Supersets stay grouped.
 
 Setting it up:
@@ -319,7 +328,9 @@ Setting it up:
   one.
 
 openGym writes only to the activity of the workout (and to its own activity when there was no
-recording), and never touches your calendar, your planned workouts or other activities.
+recording), and never touches your calendar, your planned workouts or other activities. Its own
+activity is tagged with a hash of your openGym profile and the workout, so two openGym profiles
+connected to one Intervals.icu account never take each other's.
 
 ### Turning Intervals.icu on (self-hosters)
 

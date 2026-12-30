@@ -4937,7 +4937,7 @@ export default {
   "Turn off": "Poista käytöstä",
   "Turn off the calendar feed?": "Poistetaanko kalenterisyöte käytöstä?",
   "Up as fast as you can. The guide gives it one quick second.": "Ylös niin nopeasti kuin pystyt. Opas antaa sille yhden napakan sekunnin.",
-  "Uploading": "Lähetys Stravaan",
+  "Uploading": "Lähetys",
   "User name": "Käyttäjätunnus",
   "WebDAV backup": "WebDAV-varmuuskopio",
   "When the app is open, at most once a day, on this device.": "Kun sovellus on auki, enintään kerran päivässä, tällä laitteella.",

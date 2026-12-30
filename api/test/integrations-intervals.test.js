@@ -8,8 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const { exerciseFor, strengthFor, findRecording, intervalsProvider, categoryOf, muscleOf, localTime, WAIT_MS, LOOK_AGAIN_MS, LOOK_SOON_MS, SOON_MS, lookAgainAfter, API } = await import('../integrations/providers/intervals.js');
-const { detectEvents, eventData, workoutPayload, UPDATE_EVENT } = await import('../integrations/events.js');
+const { exerciseFor, strengthFor, findRecording, intervalsProvider, categoryOf, muscleOf, localTime, WAIT_MS, LOOK_AGAIN_MS, LOOK_SOON_MS, SOON_MS, LATE_MS, LOOK_LATE_MS, lookAgainAfter, sessionRpe, profileTag, externalId, API } = await import('../integrations/providers/intervals.js');
+const { detectEvents, eventData, workoutPayload, UPDATE_EVENT, MAX_PER_WRITE, MAX_UPDATES_PER_WRITE } = await import('../integrations/events.js');
+const { createOutbox } = await import('../integrations/outbox.js');
 const { createIntegrations } = await import('../integrations/index.js');
 
 const NOW = Date.parse('2026-02-10T13:06:00Z');
@@ -315,7 +316,7 @@ test('an edit is an event only when asked for, once per version', () => {
   const evs = detectEvents(before, edited, { now, updates: true });
   assert.equal(evs.length, 1);
   assert.equal(evs[0].type, UPDATE_EVENT);
-  assert.match(evs[0].entity, /^w_1:[A-Za-z0-9_-]{12}$/);
+  assert.match(evs[0].entity, /^w_1:\d+:[A-Za-z0-9_-]{12}$/);
   assert.equal(eventData(evs[0], edited).workout.exercises[0].sets[0].weight, 105);
   // The same document pushed again (a re-sync) is no edit.
   assert.deepEqual(detectEvents(edited, structuredClone(edited), { now, updates: true }), []);
@@ -351,4 +352,248 @@ test('intervals: looks again every 2 minutes for half an hour, then every 10', (
   assert.equal(lookAgainAfter(SOON_MS - 1), LOOK_SOON_MS);
   assert.equal(lookAgainAfter(SOON_MS), LOOK_AGAIN_MS);
   assert.ok(LOOK_SOON_MS < LOOK_AGAIN_MS);
+});
+
+/* ---------- from the review: drops, per side, effort, tags, late recordings, order ---------- */
+
+test('a drop set goes over as its main set and one drop set for each drop, and counts in the volume', () => {
+  const ex = exerciseFor({ name: 'cable pushdown', sets: [{ weight: 100, reps: 8, drop: true, drops: [{ weight: 80, reps: 6 }, { weight: 60, reps: 5 }] }, { weight: 50, reps: 10, drop: true }] }, 'kg');
+  assert.deepEqual(ex.sets, [
+    { type: 'normal', reps: 8, kg: 100 },
+    { type: 'drop', reps: 6, kg: 80 },
+    { type: 'drop', reps: 5, kg: 60 },
+    { type: 'drop', reps: 10, kg: 50 },
+  ]);
+  const w = workoutPayload(logged({ entries: [{ id: '0025', sets: [{ w: 100, r: 8, done: true, type: 'dropset', drops: [{ w: 80, r: 6 }, { w: 0, r: 0 }] }] }] }), doc([]));
+  assert.deepEqual(w.exercises[0].sets, [{ weight: 100, reps: 8, drop: true, drops: [{ weight: 80, reps: 6 }] }]);
+  assert.equal(w.totals.volume, 100 * 8 + 80 * 6);
+});
+
+test('a per-side set keeps the harder side\'s effort and the row\'s warm-up', () => {
+  const side = exerciseFor({ name: 'lunge', sets: [{ sides: { left: { reps: 8, weight: 20, rir: 2 }, right: { reps: 8, weight: 20, rpe: 9 } } }] }, 'kg');
+  assert.deepEqual(side.sets, [{ type: 'normal', reps: 8, kg: 20, rpe: 9 }]);
+  const w = workoutPayload(logged({ entries: [{ id: '0025', sets: [{ phase: 'warmup', sides: { L: { w: 10, r: 5, done: true }, R: { w: 10, r: 5, done: true } } }, { sides: { L: { w: 20, r: 5, done: true }, R: { w: 20, r: 5, done: true } } }] }] }), doc([]));
+  assert.equal(w.exercises[0].sets[0].warmup, true);
+  assert.equal(w.totals.sets, 1, 'a per-side warm-up is not a work set');
+  assert.equal(exerciseFor(w.exercises[0], 'kg').sets[0].type, 'warmup');
+});
+
+test('the session effort is the average of the rated working sets', () => {
+  // 100x8 at RPE 8 and 100x7 at RIR 1 (RPE 9): 8.5, rounded to 9. The warm-up and the unrated sets do not count.
+  assert.equal(sessionRpe(workout()), 9);
+  assert.equal(sessionRpe(workout({ exercises: [{ name: 'x', sets: [{ reps: 5, rir: 0.5 }, { reps: 5, rir: 3 }, { reps: 5, warmup: true, rpe: 2 }] }] })), 8);
+  assert.equal(sessionRpe(workout({ exercises: [{ name: 'x', sets: [{ reps: 5 }] }] })), null);
+  assert.equal(sessionRpe(workout({ exercises: [{ name: 'x', sets: [{ sides: { left: { reps: 5, rir: 4 }, right: { reps: 5, rir: 2 } } }] }] })), 8, 'a per-side set counts once, at its harder side');
+});
+
+test('the session effort fills a recording that has none and leaves one that has', async () => {
+  const route = full => fakeIcu({
+    'GET /athlete/0/activities': () => [200, [act('i9', START, 50)]],
+    'GET /activity/:id': () => [200, { id: 'i9', name: 'Strength Training', ...full }],
+    'PUT /activity/:id': () => [200, {}],
+  });
+  const empty = route({});
+  await intervalsProvider({ fetchFn: empty.fetchFn, now: () => NOW }).deliver(jobFor(workout()), reveal, { info: INFO });
+  assert.equal(empty.calls.find(c => c.method === 'PUT').body.icu_rpe, 9);
+  const rated = route({ icu_rpe: 6 });
+  await intervalsProvider({ fetchFn: rated.fetchFn, now: () => NOW }).deliver(jobFor(workout()), reveal, { info: INFO });
+  assert.equal(rated.calls.find(c => c.method === 'PUT').body.icu_rpe, undefined);
+  const none = route({});
+  await intervalsProvider({ fetchFn: none.fetchFn, now: () => NOW }).deliver(jobFor(workout({ exercises: [{ name: 'x', sets: [{ reps: 5 }] }] })), reveal, { info: INFO });
+  assert.equal(none.calls.find(c => c.method === 'PUT').body.icu_rpe, undefined);
+
+  // openGym's own activity: sent with it, and set again when the answer does not have it.
+  const manual = fakeIcu({
+    'GET /athlete/0/activities': () => [200, []],
+    'POST /athlete/0/activities/manual': () => [201, { id: 'i77' }],
+    'PUT /activity/:id': () => [200, {}],
+  });
+  await intervalsProvider({ fetchFn: manual.fetchFn, now: () => NOW }).deliver(jobFor(workout(), { createdAt: NOW - WAIT_MS - 1 }), reveal, { info: INFO });
+  assert.equal(manual.calls.find(c => c.method === 'POST').body.icu_rpe, 9);
+  assert.deepEqual(manual.calls.find(c => c.method === 'PUT'), { method: 'PUT', path: '/activity/i77', query: {}, body: { icu_rpe: 9 }, auth: manual.calls[0].auth });
+});
+
+test('the tag says whose workout it is: another profile\'s activity is never taken for openGym\'s own', async () => {
+  assert.equal(externalId({ id: 'w_1' }, 'u1'), 'opengym:' + profileTag('u1') + ':w_1');
+  assert.notEqual(profileTag('u1'), profileTag('u2'));
+  assert.ok(!externalId({ id: 'w_1' }, 'u1').includes('u1'), 'the profile id itself is not on Intervals.icu');
+  const icu = fakeIcu({
+    'GET /athlete/0/activities': () => [200, [act('theirs', START, 50, { external_id: externalId({ id: 'w_1' }, 'u2'), source: 'MANUAL' }), act('watch', START + 20_000, 51)]],
+    'GET /activity/:id': () => [200, { id: 'watch', name: 'Strength Training' }],
+    'PUT /activity/:id': () => [200, {}],
+    'DELETE /activity/:id': () => [200, undefined],
+  });
+  const res = await intervalsProvider({ fetchFn: icu.fetchFn, now: () => NOW }).deliver(jobFor(workout(), { uid: 'u1' }), reveal, { info: INFO });
+  assert.equal(res.ok, true);
+  assert.equal(icu.calls.find(c => c.method === 'PUT').body.strength.external_id, externalId({ id: 'w_1' }, 'u1'));
+  assert.ok(!icu.calls.some(c => c.method === 'DELETE'), 'the other profile\'s activity stays');
+});
+
+test('after its own activity, openGym looks for the recording for 36 hours more and moves the sets', async () => {
+  let acts = [];
+  const icu = fakeIcu({
+    'GET /athlete/0/activities': () => [200, acts],
+    'POST /athlete/0/activities/manual': () => { acts = [act('mine', START, 50, { external_id: 'opengym:w_1', source: 'MANUAL', icu_rpe: 9 })]; return [201, { id: 'mine', icu_rpe: 9 }]; },
+    'GET /activity/:id': () => [200, { id: 'watch', name: 'Strength Training' }],
+    'PUT /activity/:id': () => [200, {}],
+    'DELETE /activity/:id': () => [200, undefined],
+  });
+  const p = intervalsProvider({ fetchFn: icu.fetchFn, now: () => NOW });
+  const made = await p.deliver(jobFor(workout(), { createdAt: NOW - WAIT_MS - 1 }), reveal, { info: INFO });
+  assert.equal(made.ok, true);
+  assert.equal(made.again, LOOK_LATE_MS);
+  // A look again with nothing new: quiet, and again.
+  const look = jobFor(workout(), { createdAt: NOW - WAIT_MS - 1, followUps: 1 });
+  assert.deepEqual(await p.deliver(look, reveal, { info: INFO }), { ok: true, quiet: true, again: LOOK_LATE_MS });
+  assert.equal(icu.calls.filter(c => c.method === 'PUT').length, 0, 'its own activity is not written again');
+  // The recording lands: the sets move onto it, and openGym's own activity goes.
+  acts = [...acts, act('watch', START + 20_000, 51)];
+  const moved = await p.deliver(look, reveal, { info: INFO });
+  assert.equal(moved.ok, true);
+  assert.match(moved.msg, /turned up/);
+  assert.equal(icu.calls.find(c => c.method === 'PUT').path, '/activity/watch');
+  assert.equal(icu.calls.find(c => c.method === 'DELETE').path, '/activity/mine');
+  // Past the 36 hours: it stops looking.
+  acts = [act('mine', START, 50, { external_id: 'opengym:w_1' })];
+  assert.deepEqual(await p.deliver(jobFor(workout(), { createdAt: NOW - WAIT_MS - LATE_MS - 1, followUps: 9 }), reveal, { info: INFO }), { ok: true, quiet: true });
+  // Its own activity removed on Intervals.icu meanwhile: not made again.
+  acts = [];
+  assert.deepEqual(await p.deliver(look, reveal, { info: INFO }), { ok: true, quiet: true });
+});
+
+test('a copy that could not be removed is tried again; one already gone is fine', async () => {
+  const run = status => {
+    const icu = fakeIcu({
+      'GET /athlete/0/activities': () => [200, [act('mine', START, 50, { external_id: 'opengym:w_1', source: 'MANUAL' }), act('watch', START + 20_000, 51)]],
+      'GET /activity/:id': () => [200, { id: 'watch', name: 'Strength Training' }],
+      'PUT /activity/:id': () => [200, {}],
+      'DELETE /activity/:id': () => [status, {}],
+    });
+    return intervalsProvider({ fetchFn: icu.fetchFn, now: () => NOW }).deliver(jobFor(workout(), { ev: UPDATE_EVENT }), reveal, { info: INFO });
+  };
+  const busy = await run(503);
+  assert.equal(busy.ok, false);
+  assert.equal(busy.retry, true);
+  assert.equal((await run(404)).ok, true);
+});
+
+test('the outbox sends the versions of one workout in order', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-ob-'));
+  let t = 1_000_000;
+  const sent = [];
+  let hold = null;
+  const ob = createOutbox({
+    file: path.join(dir, 'outbox.json'), now: () => t,
+    deliver: async j => { sent.push(j.key); if (hold) await hold; return j.key === 'k:a' ? { defer: 60_000 } : { ok: true, status: 200 }; },
+  });
+  // Waiting for its recording, then edited: the edit takes its place and keeps its clock.
+  ob.enqueue({ id: 'e1', key: 'k:a', uid: 'u', conn: 'c', provider: 'intervals', ev: 'workout.finished', group: 'g1', payload: { v: 1 } });
+  await ob.run();
+  t += 30_000;
+  ob.enqueue({ id: 'e2', key: 'k:b', uid: 'u', conn: 'c', provider: 'intervals', ev: UPDATE_EVENT, group: 'g1', payload: { v: 2 } });
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'outbox.json'), 'utf8'));
+  assert.deepEqual(saved.jobs.map(j => j.key), ['k:b']);
+  assert.equal(saved.jobs[0].createdAt, 1_000_000);
+  assert.ok(saved.done['k:a'], 'the older one is not queued again');
+  assert.equal(ob.enqueue({ id: 'e3', key: 'k:a', uid: 'u', conn: 'c', provider: 'intervals', ev: 'workout.finished', group: 'g1', payload: {} }), 'duplicate');
+
+  // One being sent when a newer one comes: it is dropped when it ends, the newer goes after it.
+  let release;
+  hold = new Promise(r => { release = r; });
+  ob.enqueue({ id: 'e4', key: 'k:c', uid: 'u2', conn: 'c', provider: 'intervals', ev: UPDATE_EVENT, group: 'g2', payload: { v: 1 } });
+  const pass = ob.run();
+  await new Promise(r => setTimeout(r, 5));
+  ob.enqueue({ id: 'e5', key: 'k:d', uid: 'u2', conn: 'c', provider: 'intervals', ev: UPDATE_EVENT, group: 'g2', payload: { v: 2 } });
+  release(); hold = null;
+  await pass;
+  await ob.run();
+  assert.deepEqual(sent.filter(k => k === 'k:c' || k === 'k:d'), ['k:c', 'k:d']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'outbox.json'), 'utf8')).jobs.map(j => j.key), []);
+});
+
+test('a delivery that asks to be looked at again stays queued, settled once', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-ob-'));
+  let t = 1_000_000;
+  const settled = [];
+  let n = 0;
+  const ob = createOutbox({
+    file: path.join(dir, 'outbox.json'), now: () => t,
+    deliver: async () => (++n === 1 ? { ok: true, status: 201, again: 3600_000 } : n === 2 ? { ok: true, quiet: true, again: 3600_000 } : { ok: true, status: 200 }),
+    onSettled: (j, res) => settled.push(res.status),
+  });
+  ob.enqueue({ id: 'e1', key: 'k:a', uid: 'u', conn: 'c', provider: 'intervals', ev: 'workout.finished', payload: {} });
+  await ob.run();
+  let st = JSON.parse(fs.readFileSync(path.join(dir, 'outbox.json'), 'utf8'));
+  assert.equal(st.jobs[0].followUps, 1);
+  assert.equal(st.jobs[0].nextAt, t + 3600_000);
+  t += 3600_000; await ob.run();
+  t += 3600_000; await ob.run();
+  st = JSON.parse(fs.readFileSync(path.join(dir, 'outbox.json'), 'utf8'));
+  assert.deepEqual(st.jobs, []);
+  assert.deepEqual(settled, [201, 200], 'the quiet look is not in the log');
+});
+
+test('edits never push a new workout out of a write\'s events', () => {
+  const many = Array.from({ length: 15 }, (_, i) => logged({ id: 'w' + i, start: START + i * 1000, end: END + i * 1000 }));
+  const edited = many.map(w => ({ ...w, note: 'fixed', _ts: NOW }));
+  const fresh = logged({ id: 'new', start: START - 3600_000, end: END - 3600_000 });
+  const evs = detectEvents(doc(many), doc([...edited, fresh]), { now: END + 60_000, updates: true });
+  assert.equal(evs.filter(e => e.type === UPDATE_EVENT).length, MAX_UPDATES_PER_WRITE);
+  assert.ok(evs.some(e => e.type === 'workout.finished' && e.entity === 'new'));
+  assert.ok(evs.length <= MAX_PER_WRITE + MAX_UPDATES_PER_WRITE);
+});
+
+test('a workout put back to how it was is sent again', () => {
+  const a = doc([logged({ _ts: 1 })]);
+  const b = doc([logged({ note: 'oops', _ts: 2 })]);
+  const a2 = doc([logged({ _ts: 3 })]);
+  const now = END + 60_000;
+  const [first] = detectEvents(a, b, { now, updates: true });
+  const [back] = detectEvents(b, a2, { now, updates: true });
+  const [again] = detectEvents(a2, doc([logged({ note: 'oops', _ts: 4 })]), { now, updates: true });
+  assert.notEqual(back.entity, first.entity);
+  assert.notEqual(again.entity, first.entity, 'the same content as an earlier version, edited later, is a new key');
+});
+
+test('an edit waiting for the recording is replaced by a newer one: the recording gets the newer sets', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-icu-'));
+  let acts = [];
+  const icu = fakeIcu({
+    'GET /athlete/0/activities': () => [200, acts],
+    'GET /activity/:id': () => [200, { id: 'watch', name: 'Strength Training' }],
+    'PUT /activity/:id': () => [200, {}],
+  });
+  let t = START - 3600_000;
+  const hub = createIntegrations({ dataDir, secret: 'b'.repeat(64), env: { INTEGRATIONS: 'intervals' }, fetchFn: icu.fetchFn, now: () => t });
+  hub.connect('u1', 'intervals', { apiKey: KEY });
+  t = END + 60_000;
+  const at = w => logged({ entries: [{ id: '0025', sets: [{ w, r: 8, done: true }] }], _ts: w });
+  assert.equal(hub.onStateWrite('u1', doc([]), doc([at(100)])), 1);
+  await hub._outbox().run();                                   // no recording yet: it waits
+  t += 60_000;
+  assert.equal(hub.onStateWrite('u1', doc([at(100)]), doc([at(105)])), 1);
+  const jobs = JSON.parse(fs.readFileSync(path.join(dataDir, 'integrations', 'outbox.json'), 'utf8')).jobs;
+  assert.equal(jobs.length, 1, 'one job for the workout, the newer one');
+  acts = [act('watch', START + 20_000, 51)];
+  t += 10 * 60_000;
+  await hub._outbox().run();
+  const puts = icu.calls.filter(c => c.method === 'PUT');
+  assert.equal(puts.length, 1);
+  assert.equal(puts[0].body.strength.exercises[0].sets[0].kg, 47.627, '105 lb, not 100');
+});
+
+test('nothing sent is in the log with its reason, and is not the last upload', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-icu-'));
+  const icu = fakeIcu({ 'GET /athlete/0/activities': () => [200, []] });
+  let t = START - 3600_000;
+  const hub = createIntegrations({ dataDir, secret: 'b'.repeat(64), env: { INTEGRATIONS: 'intervals' }, fetchFn: icu.fetchFn, now: () => t });
+  const made = hub.connect('u1', 'intervals', { apiKey: KEY, fallback: false });
+  t = END + 60_000;
+  hub.onStateWrite('u1', doc([]), doc([logged()]));
+  t += WAIT_MS + 60_000;
+  await hub._outbox().run();
+  const c = hub.describe('u1').connections.find(x => x.id === made.connection.id);
+  assert.equal(c.lastOk ?? null, null);
+  const { log } = hub.log('u1', made.connection.id);        // newest first
+  assert.match(log[0].msg, /nothing was sent/);
 });

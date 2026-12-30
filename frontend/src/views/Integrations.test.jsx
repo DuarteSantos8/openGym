@@ -318,4 +318,28 @@ describe('the Settings search', () => {
     await act(async () => { sheetHost.querySelector('[aria-label="An activity of its own without a recording"]').click() })
     expect(mocks.calls.find(c => c[0] === '/api/integrations/update')[1]).toEqual({ id: 'c_i', fallback: false })
   })
+
+  it('Intervals.icu: a refused key whose connection could not be taken back is shown, not left behind', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.config = { integrations: { providers: ['intervals'] } }
+    mocks.answers['/api/integrations'] = { providers: [{ id: 'intervals', kind: 'apikey', max: 1 }], connections: [] }
+    const icu = { id: 'c_i', provider: 'intervals', label: 'Intervals.icu', info: { athleteId: '0', fallback: 'on', rename: 'on' }, events: ['workout.finished', 'workout.updated'], status: 'connected', paused: false }
+    mocks.answers['/api/integrations/connect'] = { connection: icu }
+    mocks.answers['/api/integrations/test'] = { ok: false, msg: 'Intervals.icu refused the API key. Add the connection again with a new key.', connection: icu }
+    mocks.answers['/api/integrations/disconnect'] = Object.assign(new Error('the server is restarting'), { status: 503 })
+    closeSheet.mockClear()
+    await mount()
+    act(() => action('intervals').click())
+    await showSheet()
+    type(sheetHost.querySelector('#intg-icu-key'), 'wrongkey1234567890')
+    const before = mocks.sheets.length
+    await act(async () => { sheetBtn('Connect').click() })
+    await act(async () => { await Promise.resolve() })
+    expect(closeSheet).toHaveBeenCalled()
+    expect(mocks.toast).toHaveBeenCalledWith('Intervals.icu refused the API key. Add the connection again with a new key.')
+    expect(mocks.sheets.length).toBe(before + 1)    // its own sheet, to check it again or disconnect it
+    await showSheet()
+    expect(sheetHost.textContent).toContain('Sets go onto the watch recording of the session.')
+    delete mocks.answers['/api/integrations/disconnect']
+  })
 })

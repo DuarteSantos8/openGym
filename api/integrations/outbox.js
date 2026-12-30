@@ -17,6 +17,15 @@
  *                cannot hammer a receiver or use up a provider's quota for everyone. A job that
  *                finds no token waits for one without spending an attempt.
  *
+ *   versions     A job may name a `group` (one workout on one connection). A newer job of the group
+ *                takes the place of the older ones still queued, and an older one being sent as
+ *                it comes is dropped when it ends: an edit waiting for its recording is never
+ *                sent after a later one. The newer one keeps the oldest `createdAt`, so a wait
+ *                that had begun goes on from where it was.
+ *   follow-ups   A delivery that landed may ask to be looked at again (`again`, ms): it is settled
+ *                as delivered and stays queued for another pass, at most FOLLOW_UPS_MAX times.
+ *                `quiet` settles nothing, for a look that changed nothing.
+ *
  * Bounded: MAX_JOBS in all, MAX_PER_USER per profile, FAILED_MAX failures kept. `now` and `random`
  * are injectable so the tests can walk the clock. */
 import fs from 'node:fs';
@@ -32,6 +41,7 @@ export const MAX_JOBS = 5_000;
 export const MAX_PER_USER = 200;
 export const FAILED_MAX = 200;
 export const PAYLOAD_MAX = 64 * 1024;
+export const FOLLOW_UPS_MAX = 48;
 
 /** How long to wait before attempt `attempt + 1`, after `attempt` failures (1-based). */
 export function backoffDelay(attempt, random = Math.random) {
@@ -76,6 +86,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   // A job that was being sent when the process stopped is due again: at-least-once, and the
   // receiver gets the same delivery id to tell (docs/INTEGRATIONS.md).
   for (const j of st.jobs) delete j.running;
+  // One that a newer version replaced while it was being sent: the newer one is queued.
+  st.jobs = st.jobs.filter(j => !j.superseded);
 
   const buckets = createBuckets({ now });
   let timer = null, kick = null, running = false, poke = null; // poke: wakes a pass that waits on a slow job
@@ -104,9 +116,21 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     if (st.jobs.length >= MAX_JOBS || st.jobs.filter(j => j.uid === job.uid).length >= MAX_PER_USER) return 'full';
     const body = JSON.stringify(job.payload ?? null);
     if (body.length > PAYLOAD_MAX) return 'full';
+    let createdAt = now();
+    const group = typeof job.group === 'string' && job.group ? job.group.slice(0, 240) : null;
+    if (group) {
+      for (const j of st.jobs) {
+        if (j.group !== group) continue;
+        createdAt = Math.min(createdAt, Number(j.createdAt) || createdAt);
+        if (j.running) j.superseded = true;
+        else st.done[j.key] = now();
+      }
+      st.jobs = st.jobs.filter(j => j.group !== group || j.running);
+      st.failed = st.failed.filter(j => j.group !== group);
+    }
     st.jobs.push({
       id: job.id, key: job.key, uid: job.uid, conn: job.conn, provider: job.provider, ev: job.ev,
-      payload: job.payload ?? null, attempts: 0, createdAt: now(), nextAt: now(),
+      ...(group ? { group } : {}), payload: job.payload ?? null, attempts: 0, createdAt, nextAt: now(),
     });
     persist();
     soon(); poke?.();
@@ -125,13 +149,27 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     catch (e) { res = { ok: false, retry: true, msg: e?.message || 'delivery failed' }; }
     delete j.running;
     if (!st.jobs.includes(j)) return;                  // dropped meanwhile (disconnected)
+    // A newer version of it was queued while it was being sent: that one goes out after it.
+    if (j.superseded) {
+      st.jobs = st.jobs.filter(x => x !== j);
+      st.done[j.key] = now();
+      if (res?.ok && !res.quiet) onSettled(j, res, { final: true });
+      return;
+    }
     // Not now, and not a failure either (a paused connection): later, without spending an attempt.
     if (res?.defer) { j.nextAt = now() + res.defer; return; }
     j.attempts += 1;
     if (res?.ok) {
-      st.jobs = st.jobs.filter(x => x !== j);
-      st.done[j.key] = now();
-      onSettled(j, res, { final: true });
+      const again = Math.min(CAP_MS, Math.max(0, Number(res.again) || 0));
+      if (again > 0 && (j.followUps || 0) < FOLLOW_UPS_MAX) {
+        j.followUps = (j.followUps || 0) + 1;
+        j.attempts = 0;
+        j.nextAt = now() + again;
+      } else {
+        st.jobs = st.jobs.filter(x => x !== j);
+        st.done[j.key] = now();
+      }
+      if (!res.quiet) onSettled(j, res, { final: true });
       return;
     }
     const final = !res?.retry || j.attempts >= MAX_ATTEMPTS;

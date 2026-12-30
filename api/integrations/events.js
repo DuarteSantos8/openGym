@@ -27,6 +27,9 @@ export const RECENT_MS = 7 * 86400_000;
 // started yesterday and never finished is not starting a workout now.
 export const STARTED_RECENT_MS = 6 * 3600_000;
 export const MAX_PER_WRITE = 10;
+// Edits are counted apart: a sync that brings many corrected sessions at once never pushes a new
+// workout, a record or a weigh-in out of the MAX_PER_WRITE that every connection hears about.
+export const MAX_UPDATES_PER_WRITE = 10;
 export const PAYLOAD_VERSION = 1;
 
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
@@ -75,7 +78,10 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, upda
       if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
       const was = workoutVersion(prevById.get(String(w.id)));
       const is = workoutVersion(w);
-      if (was !== is) out.push({ type: UPDATE_EVENT, entity: String(w.id).slice(0, 80) + ':' + is, at, data: w });
+      // The edit's stamp (sync-merge stampWorkout) is in the key with the version: a workout put back
+      // to how it was before (A, then B, then A again) is a new edit to send, not one already sent.
+      const stamp = num(w._ts) != null ? String(Math.round(w._ts)) : '0';
+      if (was !== is) out.push({ type: UPDATE_EVENT, entity: String(w.id).slice(0, 80) + ':' + stamp + ':' + is, at, data: w });
       continue;
     }
     const at = workoutTime(w);
@@ -91,7 +97,10 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, upda
     if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
     out.push({ type: 'weighin.logged', entity: `${b.d.slice(0, 10)}:${w}`, at, data: b });
   }
-  return out.sort((a, b) => a.at - b.at).slice(-MAX_PER_WRITE);
+  const byTime = (a, b) => a.at - b.at;
+  const edits = out.filter(e => e.type === UPDATE_EVENT).sort(byTime).slice(-MAX_UPDATES_PER_WRITE);
+  const news = out.filter(e => e.type !== UPDATE_EVENT).sort(byTime).slice(-MAX_PER_WRITE);
+  return [...news, ...edits].sort(byTime);
 }
 
 /* ---------- payloads (docs/INTEGRATIONS.md is the reference) ---------- */
@@ -124,9 +133,16 @@ function exerciseInfo(e, doc) {
 
 const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup' : s?.warmup === true);
 
+// A drop set's drops: the weight and reps of each, after the main set's own.
+const dropsOut = s => list(s?.drops).map(d => ({ weight: num(d?.w) ?? 0, reps: num(d?.r) ?? 0 })).filter(d => d.reps > 0);
+
 function setOut(s) {
   if (s?.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R) {
-    return { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    // Warm-up and failure are the row's, not a side's: they go with the pair.
+    const o = { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    if (isWarmup(s)) o.warmup = true;
+    if (s.failure === true) o.failure = true;
+    return o;
   }
   const o = {};
   if (num(s.w) != null) o.weight = s.w;
@@ -141,7 +157,11 @@ function setOut(s) {
   if (num(s.rir) != null) o.rir = s.rir;
   if (isWarmup(s)) o.warmup = true;
   if (s.failure === true) o.failure = true;
-  if (s.type === 'dropset') o.drop = true;
+  if (s.type === 'dropset') {
+    o.drop = true;
+    const drops = dropsOut(s);
+    if (drops.length) o.drops = drops;
+  }
   return o;
 }
 const done = s => (s?.sides ? s.sides.L?.done === true || s.sides.R?.done === true : s?.done === true);
@@ -158,7 +178,12 @@ export function workoutPayload(w, doc) {
     if (s.warmup) continue;
     sets += 1;
     const parts = s.sides ? [s.sides.left, s.sides.right] : [s];
-    for (const p of parts) { reps += p.reps || 0; volume += (p.weight || 0) * (p.reps || 0); }
+    for (const p of parts) {
+      reps += p.reps || 0;
+      volume += (p.weight || 0) * (p.reps || 0);
+      // A drop set's drops are lifted too, as the app counts them (history/volume.ts).
+      for (const d of p.drops || []) volume += d.weight * d.reps;
+    }
   }
   const start = num(w.start), end = num(w.end);
   return {

@@ -584,8 +584,16 @@ function AddIntervals({ close, server, toast }) {
       // The key is tried on Intervals.icu at once, so a wrong one is found here, not after a workout.
       const check = id ? await api('/api/integrations/test', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => null) : null
       if (id && !check?.ok) {
-        await api('/api/integrations/disconnect', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {})
+        const removed = await api('/api/integrations/disconnect', { method: 'POST', body: JSON.stringify({ id }) }).then(() => true, () => false)
         await server.load()
+        // A connection that could not be taken back stays: it is shown with what went wrong, to
+        // check again or disconnect there, rather than met as "already connected" on the next try.
+        if (!removed) {
+          close()
+          toast?.(check?.msg || t('Something went wrong'))
+          intervalsSheet(r.connection, { server, toast })
+          return
+        }
         setProblem(check?.msg || t('Something went wrong'))
         keyRef.current?.focus()
         setBusy(false)
