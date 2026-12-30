@@ -1,5 +1,5 @@
 import { PointInputs } from '../components/LoadingPoints.tsx'
-import { changePoint, layoutOf, seedPointRow } from '../lib/loading-points.ts'
+import { changePoint, layoutOf, seedPointRow, withWatchWeight } from '../lib/loading-points.ts'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
@@ -2631,7 +2631,7 @@ function ActiveWorkout() {
           if (eff) en.sets[i] = setSideField(en.sets[i], oneSide, eff[0], eff[1])
           return
         }
-        if (w != null && !set.points) set.w = w
+        if (w != null) Object.assign(set, withWatchWeight(set, w))
         if (r != null) set.r = r
         if (sec != null) set.sec = sec   // a hold: the seconds it lasted on the watch
         if (eff) { delete set.rpe; delete set.rir; set[eff[0]] = eff[1] }
@@ -2682,7 +2682,7 @@ function ActiveWorkout() {
       const st = useStore.getState().S
       const e = st.active?.entries?.[idx]
       const row = e?.sets?.[i]
-      if (!row || row.done || row.sides) return false
+      if (!row || row.done || row.sides || (field === 'w' && row.points)) return false
       if (field === 'w') setField(idx, i, 'w', shownWeight(st, e.id, v))
       else if (field === 'r') setField(idx, i, 'r', Math.max(0, Math.round(v)))
       else if (field === 'e') {

@@ -1,3 +1,4 @@
+import { withWatchWeight } from './loading-points.ts'
 // The watch link, the page's side. Two transports, one protocol:
 //   iPhone + Apple Watch   native ios/App/App/WatchBridgePlugin.swift (WatchConnectivity), the
 //                          watch app ios/App/Watch
@@ -714,7 +715,10 @@ export function addWatchSet (s: WatchProfile | null | undefined, ev: WatchEvent 
   const at = after ? after[1] + 1 : e.sets.length
   if (e.sets.length >= 100) return false
   const row: LiveSetRow = { ...rowLike(e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev!.sid as string }
-  if (num(ev!.w) != null) row.w = storedWeight(s, e.id, num(ev!.w), row.w)
+  if (num(ev!.w) != null) {
+    const w = storedWeight(s, e.id, num(ev!.w), row.w)
+    if (w != null) Object.assign(row, withWatchWeight(row, w))
+  }
   if (num(ev!.r) != null) row.r = num(ev!.r)
   if (num(ev!.sec) != null) row.sec = num(ev!.sec)
   e.sets.splice(at, 0, row)
@@ -1548,6 +1552,8 @@ export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side
       const agg = syncSideAggregate(set)
       for (const k of Object.keys(set)) if (!(k in agg)) delete set[k]
       Object.assign(set, agg, rest)
+    } else if (f.w != null && set.points) {
+      Object.assign(set, withWatchWeight({ ...set, ...f }, f.w))
     } else Object.assign(set, f)
   }
   const find = (w: LiveWorkout | null | undefined): LiveSetRow | null => {
@@ -1632,7 +1638,7 @@ function rowLike (l: LiveSetRow | null | undefined): LiveSetRow {
     const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
     return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
   }
-  return { w: l.w ?? null, r: l.r ?? null, ...(l.sec != null ? { sec: l.sec } : {}), done: false }
+  return { w: l.w ?? null, r: l.r ?? null, ...(l.points && { points: l.points.map(p => ({ ...p })) }), ...(l.sec != null ? { sec: l.sec } : {}), done: false }
 }
 
 /** The row for set `setIdx` of `exId` in saved workout `w`, made with its entry when missing. */

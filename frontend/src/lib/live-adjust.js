@@ -66,7 +66,7 @@ export function adjustFor (S, A, entryIdx, setIdx, fields, steps = LIVE_STEPS) {
   const row = rowOf(s)
   const unit = exUnitOf(S, e.id)
   try {
-    if (fields.includes('w') && mode === 'reps') {
+    if (!s.points && fields.includes('w') && mode === 'reps') {
       const lad = weightLadder(S, cfg, row.w, steps)
       out.w = { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, e.id, x))} ${unit}`), i: lad.i }
     }
@@ -101,5 +101,5 @@ export function withNumbers (row, { w, r, sec }) {
     const L = r != null ? Math.ceil(r / 2) : null, R = r != null ? Math.floor(r / 2) : null
     return syncSideAggregate({ ...row, sides: { L: side(row.sides.L, L), R: side(row.sides.R, R) } })
   }
-  return { ...row, ...(w != null ? { w } : {}), ...(r != null ? { r } : {}), ...(sec != null ? { sec } : {}) }
+  return { ...row, ...(!row.points && w != null ? { w } : {}), ...(r != null ? { r } : {}), ...(sec != null ? { sec } : {}) }
 }

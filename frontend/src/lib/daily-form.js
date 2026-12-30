@@ -126,7 +126,7 @@ export function lighterChanges(active, kind) {
     if (!open.length) return
     const id = 'lighter-' + i
     if (kind === 'load') {
-      const weighted = open.some(s => Number(s.w) > 0 || Number(s.sides?.L?.w) > 0)
+      const weighted = open.some(s => !s.points && (Number(s.w) > 0 || Number(s.sides?.L?.w) > 0))
       if (weighted) out.push({ id, type: 'weight', entry: i, exId: e.id, pct: -LIGHTER_PCT })
     } else if (kind === 'sets' && open.length >= 2) {
       out.push({ id, type: 'sets', entry: i, exId: e.id, sets: open.length - 1 })

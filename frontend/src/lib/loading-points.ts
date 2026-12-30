@@ -20,13 +20,26 @@ export function withPoints(row: SetRow, points: PointWeight[]): SetRow {
   return { ...row, points, w: Math.round(w * 1e6) / 1e6 }
 }
 
+// Watches can only send a total. Add to the first point, or unload in order,
+// leaving the other points untouched. Use the same rule for delayed watch ticks.
+export function withWatchWeight(row: SetRow, w: number): SetRow {
+  if (!row.points?.length) return { ...row, w }
+  let delta = Math.max(0, w) - row.points.reduce((sum, p) => sum + p.w, 0)
+  return withPoints(row, row.points.map(p => {
+    const change = Math.max(-p.w, delta)
+    delta -= change
+    return { ...p, w: Math.round((p.w + change) * 1e6) / 1e6 }
+  }))
+}
+
 export function seedPointRow(row: SetRow, layout: LoadingPoint[], previous?: SetRow): SetRow {
   if (!layout.length) return row
   // A scalar target can't tell us where to put the plates. Keep it as the starting
   // total on the first input until the lifter distributes it.
   const prior = previous?.points
+  const matched = prior?.some(old => layout.some(p => p.id === old.id))
   return withPoints(row, layout.map(({ id, label }, i) => ({
-    id, label, w: prior?.find(p => p.id === id)?.w ?? (!prior && i === 0 ? row.w || 0 : 0),
+    id, label, w: prior?.find(p => p.id === id)?.w ?? (!matched && i === 0 ? row.w || 0 : 0),
   })))
 }
 
@@ -68,7 +81,7 @@ export function changePoint(rows: SetRow[], index: number, id: string, value: nu
   const w = Math.max(0, Number(value))
   return rows.map((row, i) => {
     if (i < index || !row.points) return row
-    if (i !== index && (source.done || row.done || isWarmupRow(row) || row.weightOrigin === WEIGHT_ORIGIN_MANUAL ||
+    if (i !== index && (source.done || isWarmupRow(source) || row.done || isWarmupRow(row) || row.weightOrigin === WEIGHT_ORIGIN_MANUAL ||
       row.points.find(p => p.id === id)?.w !== before)) return row
     const next = withPoints(row, row.points.map(p => p.id === id ? { ...p, w } : p))
     return i === index ? { ...next, weightOrigin: WEIGHT_ORIGIN_MANUAL } : next

@@ -172,7 +172,7 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
   const plain = plainLift(e, s)
   const details = detailsFor(G, kind).map(k => DETAIL_TILE[k] || k)
   const keys = [...(plain ? ['weight', 'reps'] : []), ...details]
-  const btns = workButtons(G, kind, { bw: bodyweightOf(e) })
+  const btns = workButtons(G, kind, { bw: bodyweightOf(e) }).filter(k => !s.points || FIELD_OF[k] !== 'w')
   if (btns.includes('effort') && !keys.includes('effort')) keys.push('effort')
   const tv = keys.length ? setValues(S, A, entryIdx, setIdx, keys) : {}
   // A detail is a chip without a caption, so the superset partner says what it is.
@@ -440,7 +440,7 @@ export function applyAdjust (s, idx, setIdx, field, value) {
   const e = A?.entries?.[idx]
   const row = e?.sets?.[setIdx]
   const v = num(value)
-  if (!row || row.done || v == null || !['w', 'r', 'e'].includes(field)) return false
+  if (!row || row.done || (row.points && field === 'w') || v == null || !['w', 'r', 'e'].includes(field)) return false
   let next
   if (field === 'e') {
     const sc = EFFORT[effortOf(s)] || EFFORT.rir

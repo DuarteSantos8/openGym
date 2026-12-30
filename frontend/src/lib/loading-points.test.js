@@ -79,6 +79,28 @@ describe('machine loading points', () => {
     expect(weights(first)).toEqual([20, 10])
   })
 
+  it('keeps the starting total when all point ids were replaced', () => {
+    const S = state()
+    saveLayout(S, id, [{ id: 'x', label: 'New' }, { id: 'y', label: 'Other' }])
+    expect(S.active.entries[0].sets.map(weights)).toEqual([[30, 0], [35, 0]])
+  })
+
+  it('does not carry a warm-up edit into a matching work set', () => {
+    const sets = state().active.entries[0].sets
+    sets[0].phase = 'warmup'
+    expect(changePoint(sets, 0, 'b', 5).map(weights)).toEqual([[20, 5], [25, 10]])
+  })
+
+  it('keeps point charts when a later occurrence in the workout is timed', () => {
+    const S = state()
+    S.active.entries[0].sets[0].done = true
+    S.active.entries.push({ id, target: { mode: 'time' }, sets: [{ sec: 60, done: true }] })
+    S.workouts.push(buildCompletedWorkout(S.active))
+    const h = exerciseHistory(S, id)
+    expect(h.metric).toBe('sec')
+    expect(h.pointSeries.map(p => p.points.map(x => x.y))).toEqual([[20], [10]])
+  })
+
   it('converts each input and recomputes the total', () => {
     const s = convertStateUnit(state(), 'lb').active.entries[0].sets[0]
     expect(weights(s)).toEqual([44, 22])
