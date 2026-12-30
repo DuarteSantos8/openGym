@@ -41,6 +41,7 @@
     <string id="quick_start">Szybki start</string>
     <string id="record_gc">Zapisuj też w Garmin Connect</string>
     <string id="reps">Powt.</string>
+    <string id="retry">Ponów</string>
     <string id="rest">Odpoczynek</string>
     <string id="rest_day">Nic nie zaplanowano. Twój wybór.</string>
     <string id="right">Prawa</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, seria $2$</string>
     <string id="volume">Objętość</string>
     <string id="waiting_phone">Czekam na telefon. Otwórz tam openGym, jeśli to potrwa.</string>
+    <string id="waiting_phone_late">Brak odpowiedzi z telefonu. Otwórz tam openGym i spróbuj ponownie.</string>
     <string id="waiting_sync">Czeka na synchronizację</string>
     <string id="warmup">Rozgrzewka</string>
     <string id="weight">Ciężar</string>

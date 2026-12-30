@@ -41,6 +41,7 @@
     <string id="quick_start">Hızlı başlat</string>
     <string id="record_gc">Garmin Connect’e de kaydet</string>
     <string id="reps">Tekrar</string>
+    <string id="retry">Tekrar dene</string>
     <string id="rest">Dinlenme</string>
     <string id="rest_day">Plan yok. Karar senin.</string>
     <string id="right">Sağ</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, set $2$</string>
     <string id="volume">Hacim</string>
     <string id="waiting_phone">Telefonun bekleniyor. Uzun sürerse orada openGym’i aç.</string>
+    <string id="waiting_phone_late">Telefondan yanıt yok. Orada openGym’i aç, sonra tekrar dene.</string>
     <string id="waiting_sync">Eşitlenmeyi bekliyor</string>
     <string id="warmup">Isınma</string>
     <string id="weight">Ağırlık</string>

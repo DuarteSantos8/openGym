@@ -41,6 +41,7 @@
     <string id="quick_start">Rychlý start</string>
     <string id="record_gc">Ukládat i do Garmin Connect</string>
     <string id="reps">Opak.</string>
+    <string id="retry">Zkusit znovu</string>
     <string id="rest">Pauza</string>
     <string id="rest_day">Nic v plánu. Je to na tobě.</string>
     <string id="right">Pravá</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, série $2$</string>
     <string id="volume">Objem</string>
     <string id="waiting_phone">Čekám na telefon. Když to trvá, otevři tam openGym.</string>
+    <string id="waiting_phone_late">Telefon neodpovídá. Otevři tam openGym a zkus to znovu.</string>
     <string id="waiting_sync">Čeká na synchronizaci</string>
     <string id="warmup">Rozcvička</string>
     <string id="weight">Váha</string>

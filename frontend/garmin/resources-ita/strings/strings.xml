@@ -41,6 +41,7 @@
     <string id="quick_start">Avvio rapido</string>
     <string id="record_gc">Salva anche in Garmin Connect</string>
     <string id="reps">Rip.</string>
+    <string id="retry">Riprova</string>
     <string id="rest">Riposo</string>
     <string id="rest_day">Niente in programma. Decidi tu.</string>
     <string id="right">Destra</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, serie $2$</string>
     <string id="volume">Volume</string>
     <string id="waiting_phone">In attesa del telefono. Apri openGym lì se ci mette tanto.</string>
+    <string id="waiting_phone_late">Nessuna risposta dal telefono. Apri openGym lì e riprova.</string>
     <string id="waiting_sync">In attesa di sincronizzazione</string>
     <string id="warmup">Riscaldamento</string>
     <string id="weight">Peso</string>

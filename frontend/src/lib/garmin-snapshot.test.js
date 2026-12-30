@@ -130,26 +130,108 @@ describe('the Garmin snapshot', () => {
     expect(t.volume).toBe(Math.round((400 + 45.359237) * 10) / 10)
   })
 
-  it('lists the other routines by name only', () => {
+  it('sends the other routines with their exercises too, so any of them starts without the phone', () => {
     const snap = wearSnap()
+    const multi = (id, k) => ({ routineIds: [id], name: 'Routine ' + k, entries: Array.from({ length: 4 }, (_, j) => ex(id + '-' + j, [row(false)])) })
     snap.ready = {
       today: { routineIds: ['r1'], name: 'Legs', entries: [ex('a', [row(false)], { best: { w: 60, r: 5 } })] },
-      others: Array.from({ length: 12 }, (_, k) => ({ routineIds: ['o' + k], name: 'Routine ' + k, entries: [ex('x', [row(false)])] })),
+      others: Array.from({ length: 12 }, (_, k) => multi('o' + k, k)),
     }
-    // (with a workout running today goes by name only, below)
+    // (while a workout runs they go by name only, below)
     const out = garminSnapshot({ ...snap, active: null })
+    expect(bytes(out)).toBeLessThanOrEqual(GARMIN_MAX_BYTES)
     expect(out.ready.today.entries[0].last).toBeUndefined()
     expect(out.ready.today.entries[0].best).toBeUndefined()
     expect(out.ready.today.entries[0].sets).toHaveLength(1)
     expect(out.ready.others).toHaveLength(8)
-    expect(out.ready.others[0]).toEqual({ routineIds: ['o0'], name: 'Routine 0', entries: [] })
+    expect(out.ready.others[0]).toEqual({
+      routineIds: ['o0'],
+      name: 'Routine 0',
+      entries: Array.from({ length: 4 }, (_, j) => ({ id: 'o0-' + j, name: 'Exercise o0-' + j, sets: [{ w: 50, r: 8 }] })),
+    })
+    // Under a tight budget the tail exercises are trimmed first, keeping the prefix and one in
+    // each routine (`count` keeps the real length), and today's routine is not touched yet.
+    const tight = garminSnapshot({ ...snap, active: null }, { max: 1400 })
+    expect(bytes(tight)).toBeLessThanOrEqual(1400)
+    expect(tight.ready.today.entries).toHaveLength(1)
+    expect(tight.ready.others).toHaveLength(8)
+    expect(tight.ready.others.some(o => typeof o.count === 'number' && o.count === 4 && o.entries.length < 4)).toBe(true)
+    for (const o of tight.ready.others) {
+      expect(o.entries.length).toBeGreaterThanOrEqual(1)
+      expect(o.entries[0].id).toBe(o.routineIds[0] + '-0')
+      if (o.entries.length < 4) expect(o.count).toBe(4)
+    }
+    // Even tighter: other routines go back to name only (all 8 names still there) before today's
+    // exercises are dropped; only under the size of those names are they cut to four.
+    const bare = garminSnapshot({ ...snap, active: null }, { max: 900 })
+    expect(bytes(bare)).toBeLessThanOrEqual(900)
+    expect(bare.ready.today.entries).toHaveLength(1)
+    expect(bare.ready.others).toHaveLength(8)
+    expect(bare.ready.others.every(o => o.entries.length === 0)).toBe(true)
+    const tiny = garminSnapshot({ ...snap, active: null }, { max: 700 })
+    expect(bytes(tiny)).toBeLessThanOrEqual(700)
+    expect(tiny.ready.others).toHaveLength(4)
+    expect(tiny.ready.others.every(o => o.entries.length === 0)).toBe(true)
+    expect(tiny.ready.today.entries).toHaveLength(1)
   })
 
-  it('sends today by name only while a workout runs (the snapshot with every set stays small)', () => {
+  it('trims a superset as a whole group, never half of one', () => {
     const snap = wearSnap()
-    snap.ready = { today: { routineIds: ['r1'], name: 'Legs', entries: [ex('a', [row(false)])] }, others: [] }
+    const g = (id, group) => ex(id, [row(false)], { group })
+    // routine 0: one superset of 3; routine 1: solo, superset of 2, solo
+    snap.ready = {
+      today: { routineIds: ['t'], name: 'Today', entries: [ex('t', [row(false)])] },
+      others: [
+        { routineIds: ['o0'], name: 'OnlyGroup', entries: [g('g0', 'a'), g('g1', 'a'), g('g2', 'a')] },
+        { routineIds: ['o1'], name: 'Mixed', entries: [ex('m0', [row(false)]), g('m1', 'b'), g('m2', 'b'), ex('m3', [row(false)])] },
+      ],
+    }
+    const full = garminSnapshot({ ...snap, active: null })
+    expect(full.ready.others[0].entries.map(e => e.id)).toEqual(['g0', 'g1', 'g2'])
+    expect(full.ready.others[1].entries.map(e => e.id)).toEqual(['m0', 'm1', 'm2', 'm3'])
+    // just under the full size: `Mixed` loses its last solo exercise (not the superset's members),
+    // `OnlyGroup` stays whole (dropping into its group would leave half a superset)
+    const tight = garminSnapshot({ ...snap, active: null }, { max: bytes(full) - 20 })
+    expect(tight.ready.others[1].entries.map(e => e.id)).toEqual(['m0', 'm1', 'm2'])
+    expect(tight.ready.others[1].count).toBe(4)
+    expect(tight.ready.others[0].entries.map(e => e.id)).toEqual(['g0', 'g1', 'g2'])
+    // tighter: `Mixed` drops its whole trailing superset, leaving the leading solo set
+    const tighter = garminSnapshot({ ...snap, active: null }, { max: bytes(full) - 160 })
+    expect(tighter.ready.others[1].entries.map(e => e.id)).toEqual(['m0'])
+    expect(tighter.ready.others[1].count).toBe(4)
+    expect(tighter.ready.others[0].entries.map(e => e.id)).toEqual(['g0', 'g1', 'g2'])
+  })
+
+  it('trims the other routines before today: today keeps its exercises until the others are name-only', () => {
+    const snap = wearSnap()
+    const exs = (p, n) => Array.from({ length: n }, (_, j) => ex(p + j, [row(false)]))
+    snap.ready = {
+      today: { routineIds: ['t'], name: 'Today', entries: exs('t', 4) },
+      others: Array.from({ length: 4 }, (_, k) => ({ routineIds: ['o' + k], name: 'Routine ' + k, entries: exs('o' + k + '-', 4) })),
+    }
+    const full = garminSnapshot({ ...snap, active: null })
+    const fullSize = bytes(full)
+    expect(fullSize).toBeLessThanOrEqual(GARMIN_MAX_BYTES)
+    // a budget just under the full snapshot: the other routines' tails go, today's stay whole
+    const tight = garminSnapshot({ ...snap, active: null }, { max: fullSize - 100 })
+    expect(tight.ready.today.entries).toHaveLength(4)
+    expect(tight.ready.today.last).toBeUndefined()
+    expect(tight.ready.others.some(o => o.entries.length < 4)).toBe(true)
+    expect(tight.ready.others.some(o => o.count === 4)).toBe(true)
+    // a budget below the name-only others: only then today's tail is trimmed
+    const tiny = garminSnapshot({ ...snap, active: null }, { max: 900 })
+    expect(bytes(tiny)).toBeLessThanOrEqual(900)
+    expect(tiny.ready.others.every(o => o.entries.length === 0)).toBe(true)
+    expect(tiny.ready.today.entries.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('sends today and the other routines by name only while a workout runs (the snapshot with every set stays small)', () => {
+    const snap = wearSnap()
+    snap.ready = { today: { routineIds: ['r1'], name: 'Legs', entries: [ex('a', [row(false)])] }, others: [{ routineIds: ['o1'], name: 'Pull', entries: [ex('b', [row(false)])] }] }
     expect(garminSnapshot(snap).ready.today).toEqual({ routineIds: ['r1'], name: 'Legs', entries: [] })
+    expect(garminSnapshot(snap).ready.others).toEqual([{ routineIds: ['o1'], name: 'Pull', entries: [] }])
     expect(garminSnapshot({ ...snap, active: null }).ready.today.entries).toHaveLength(1)
+    expect(garminSnapshot({ ...snap, active: null }).ready.others[0].entries).toHaveLength(1)
     // 3 KB: the Instinct 2 parses 3.2 KB in the simulator and runs out of memory at 3.5 KB
     expect(GARMIN_MAX_BYTES).toBe(3072)
   })

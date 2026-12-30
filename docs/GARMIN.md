@@ -166,17 +166,26 @@ settings, streak and discarded) down to what a Connect IQ message carries:
   superset without waiting for the phone, #1295), each with `i` (its place in the whole workout,
   the events' `entryIdx`); plus `count`,
   `progress: [done, total]` and `volume` over the whole workout, for the end page and the summary;
-- **today's routine** with its exercises (so the watch can start it with the phone away), the
-  **other routines by name** only (up to 8; the watch asks the phone to start those);
+- **today's routine** with its exercises (so the watch can start it with the phone away), and
+  **the other routines** (up to 8) with their exercises too: any routine starts from the wrist
+  with the phone away. Under the 3 KB budget, the tail of the other routines' exercises goes
+  first (a superset is trimmed as a whole group, never half of one; each routine keeps at least
+  one exercise or group, `count` keeps the real total), then the other routines drop to names
+  (all eight), then the other routines are capped to four names, then today's tail is trimmed the
+  same way, then today drops to its name, and last the other routines are left out; watches with
+  128 KB or less (`:small`, e.g. the Instinct 2 family) keep the other routines by name only
+  (`Core.trimOthers`), and while a workout runs all routines (today's and the others) go by name
+  only (the snapshot that goes with every set stays small);
 - settings (`restHaptics`, `lang`, `show`, and since v1.4.5 `accent` / `onAccent`, `crown`,
   `effort`, `autoHolds`, each only when the phone has it: `garminLook`), the streak, the last few
   discarded ids;
 - at most **3 KB as JSON** (`GARMIN_MAX_BYTES`; 4 KB until the 1.4.5 watch round: in the
   simulator an Instinct 2 runs out of memory parsing 3.5 KB), cutting the least useful parts first.
-  Today's rows and, since 1.4.6, the workout's go without their nulls and noes (a missing key reads
-  as null or no on the watch), an exercise without `mode` when it is reps and without `step` when
-  it is the watch's default; while a workout runs today goes by name only, so the snapshot that
-  goes with every set stays small. When it is still too big, the block after the one up now goes
+  Today's and the other routines' rows and, since 1.4.6, the workout's go without their nulls and
+  noes (a missing key reads as null or no on the watch), an exercise without `mode` when it is
+  reps and without `step` when it is the watch's default; while a workout runs today and the
+  other routines go by name only, so the snapshot that goes with every set stays small. When it
+  is still too big, the block after the one up now goes
   whole (half a superset would be done in the wrong order), then long names are cut, then (only
   with more than one exercise in the superset up now) half of `acked`, and last the superset's
   exercises that come furthest after the one up now, never that one: a six-exercise circuit fits
@@ -237,9 +246,22 @@ tick and goes out when there is room (`Core.full` / `refill`, the Instinct 2 fam
 1.4.5, now on all of them; such a set goes without its heart rate).
 
 While the lifter stands at "Next exercise is on its way from your phone" (or a workout started by
-name waits for its exercises, `Core.needsPhone`), all of that runs on 10 s instead of a minute,
-still doubling while the phone stays silent, and the phone is asked for its latest even after it
-answered once (#1295): a snapshot lost on the way used to keep that page up for minutes.
+name waits for its exercises, `Core.needsPhone`), all of that runs on 10 s instead of a minute
+(while a routine started here by name has no exercises yet, `Core.waitingStart`, the wait stops
+doubling at 20 s and a `hello` goes even after the phone answered once at launch), and the phone
+is asked for its latest even after it answered once (#1295): a
+snapshot lost on the way used to keep that page up for minutes. On the start wait screen
+(`Views.mc` `waitScreen`) the first 20 s (`Core.WAIT_MS`) show "Waiting for your phone"; after
+that the screen says the phone did not answer and offers Retry (START: a fresh `hello`,
+`Link.helloNow`, sent only after any unsent events via `Link.pump`) and Cancel (DOWN: discards
+the half-started workout and returns to the start screen; a `start` never handed to
+`Communications.transmit` is dropped instead of sending start + discard, while one already in
+flight keeps its `start` and sends the `discard` after it; `obx` marks starts handed to transmit,
+is saved before the transmit, and stays until the phone acknowledges the event, so a failed
+resend or a killed app does not make a delivered start look unsent to Cancel). Only a start made
+here counts as waiting (`Core.waitingStart`: still in `sh`); a workout started on the phone with
+no exercises yet (freestyle) shows "Log this one on your phone." and keeps the normal menu back,
+never a Retry or Cancel that would discard it.
 
 Three more things keep the link from stopping (`Link.retry`, once a second): a `transmit` that
 never calls back at all is given up on after 45 s (`busy` used to stay true until the app was
@@ -463,7 +485,7 @@ You need the Connect IQ SDK and the device files:
    has no phone of its own (it wants an Android phone on ADB, shows "There is no data connection"
    at the first `transmit` and crashes after it), so in that build `Link.wired()` is false and
    `Sim.begin()` applies the snapshot `sim/gen.mjs` makes from `test/snapshot.json` (today's
-   routine ready, two more by name, a streak), fresh on every load. It also prints the memory in
+   routine ready, two more routines, a streak), fresh on every load. It also prints the memory in
    use every 2 s (`mem <used> <peak> <total>` in `bin/sim/logs/monkeydo-<dev>.log`). The real
    builds leave `(:sim)` out (`monkey.jungle`). `SIM_NONE=1 sim/run.sh build <dev>` builds a watch
    that has never heard from the phone (the "Not synced yet" screen). `SIM_PHONE=1` builds one

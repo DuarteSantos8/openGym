@@ -23,7 +23,9 @@ export const GIVE_UP_MS = 45000   // a transmit that never called back
 export const HELLO_EVERY_MS = 60000
 export const HEARD_RESEND_MS = 10000  // Link.heard: sent longer ago than this and not named → again
 export const QUIET_MAX = 4            // the waits double up to 60 s << 4
+export const QUIET_START = 1          // while a routine started here by name waits for its exercises: 10, then 20 s
 export const NEED_MS = 10000          // Link.NEED: the waits while the lifter waits for the phone (#1295)
+export const WAIT_MS = 20000          // Core.WAIT_MS: a name-only wait offers Retry/Cancel after this
 export const CLOCK_SAMPLES = 8        // Core.noteClock
 export const CLOCK_WINDOW_MS = 300000 // Core.off: the last five minutes' samples
 export const REST_SLACK_MS = 250      // Core.followRest: a phone end this close is the watch's own
@@ -35,11 +37,12 @@ const same = (a, b) => typeof a === 'string' && a === b
 const isTrue = v => v === true || v === 1
 const toI = (v, d) => (isNum(v) ? Math.trunc(v) : d)
 const strOf = v => (typeof v === 'string' ? v : v == null ? '' : String(v))
+const trimHanded = (xs, ids) => xs.filter(id => ids.includes(id))
 
 export const emptyState = () => ({
   w: null, rd: null, set: {}, u: 'kg', rs: 90, stk: null, sy: false,
   sh: null, fh: [], p: {}, pos: 0, sk: [], rest: null, ob: [], obn: 0, rec: null,
-  ra: 0, rh: null, ck: [],
+  ra: 0, rh: null, ck: [], obx: [],
 })
 const placeKey = (e, pos, si) => 'e' + toI(e.i, pos) + ':' + strOf(e.id) + '#' + si
 /** Core.pkey: a pending tick by the set's id, else by its place (entry, exercise, set). */
@@ -115,9 +118,15 @@ export class GarminWatch {
     this.gen = 0
     this.ask = true
     this.quiet = 0
+    // Link.wantHello / batch: a Retry hello waiting for unsent events, and the in-flight starts
+    this.wantHello = false
+    this.batch = null
     this.ended = null
     this.sentMessages = 0
     this.n = 0
+    // G.waitAt: when the current wait for the phone began (a routine started here by name with no
+    // exercises yet, or a restored workout whose first snapshot has not come back).
+    this.waitAt = this.waitingStart() ? this.now() : null
     // G.hold and G.hfor: a hold running, { end (ms), sec, rest }, and the set it is for
     this.hold = null
     this.hfor = null
@@ -141,14 +150,17 @@ export class GarminWatch {
     if (!acked.length) return
     const sent = toI(this.s.obn, 0)
     const kept = []
+    const keptIds = []
     let n = 0
     this.s.ob.forEach((ev, i) => {
       if (acked.some(a => same(a, evField(ev, 0)))) return
       kept.push(ev)
+      keptIds.push(evField(ev, 0))
       if (i < sent) n += 1
     })
     this.s.ob = kept
     this.s.obn = n
+    this.s.obx = trimHanded(arrOf(this.s.obx), keptIds)
   }
 
   room (max, hard) {
@@ -157,10 +169,39 @@ export class GarminWatch {
     if (ob.length < max || (sent === 0 && ob.length < hard)) return
     let k = 0
     if (sent === 0) { while (k < ob.length - 1 && same(evField(ob[k], 1), 'start')) k += 1 } else this.s.obn = sent - 1
-    this.s.ob = ob.filter((_, i) => i !== k)
+    const kept = ob.filter((_, i) => i !== k)
+    this.s.ob = kept
+    this.s.obx = trimHanded(arrOf(this.s.obx), kept.map(ev => evField(ev, 0)))
   }
 
   unsent () { return this.s.ob.length - toI(this.s.obn, 0) }
+
+  /** Core.markHanded / unhand / trimHanded: the start ids handed to transmit, kept until acknowledged. */
+  markHanded (ids) {
+    let added = false
+    for (const id of ids) if (typeof id === 'string' && !this.s.obx.includes(id)) { this.s.obx.push(id); added = true }
+    return added
+  }
+  unhand (ids) {
+    const xs = arrOf(this.s.obx)
+    const out = xs.filter(id => !arrOf(ids).includes(id))
+    this.s.obx = out
+    return out.length !== xs.length
+  }
+
+  /** Core.dropUnsentStart: a cancelled start never handed to transmit leaves the outbox. */
+  dropUnsentStart (wid) {
+    const ob = this.s.ob
+    const sent = toI(this.s.obn, 0)
+    for (let i = sent; i < ob.length; i++) {
+      if (!this.handed(i) && same(evField(ob[i], 1), 'start') && same(evField(ob[i], 3), wid)) {
+        this.s.ob = ob.filter((_, j) => j !== i)
+        return true
+      }
+    }
+    return false
+  }
+  handed (i) { return i < toI(this.s.obn, 0) || arrOf(this.s.obx).includes(evField(this.s.ob[i], 0)) }
   /** Core.waiting: sets on their way, a set fixed or rated after its tick counted once (Core.again). */
   waiting () {
     const ob = this.s.ob
@@ -188,6 +229,17 @@ export class GarminWatch {
     if (!dictOf(this.s.w)) return false
     const n = this.entries().length
     return n === 0 || (toI(this.s.pos, 0) >= n && this.hasMore())
+  }
+
+  /** Core.waitingStart: a routine started here by name has no exercises yet (`sh` is its start id). */
+  waitingStart () {
+    const w = dictOf(this.s.w)
+    return w != null && this.entries().length === 0 && same(w.id, this.s.sh)
+  }
+
+  /** Core.waitOver: G.waitAt is null (a wait already running when the app opened) or older than WAIT_MS. */
+  waitOver () {
+    return this.waitAt == null || this.now() - this.waitAt >= WAIT_MS
   }
 
   setIndex (pos) {
@@ -504,11 +556,13 @@ export class GarminWatch {
     s.sh = wid
     const rd = dictOf(s.rd)
     if (rd && rd.today === session) rd.today = { name: strOf(session.name), routineIds: arrOf(session.routineIds), entries: [] }
+    for (const o of arrOf(rd?.others)) if (dictOf(o) === session) { o.entries = []; delete o.count }
     s.p = {}; s.sk = []; s.pos = 0; s.rest = null; s.rh = null; s.ra = 0
     const ev = { id: this.newId(), type: 'start', routineIds: arrOf(session.routineIds), wid, at }
     this.ended = null
     this.send(ev)
     this.save()
+    this.waitAt = this.waitingStart() ? this.now() : null
     return ev
   }
 
@@ -519,6 +573,12 @@ export class GarminWatch {
     if (!w) return null
     const at = this.nowMs()
     const wid = strOf(w.id)
+    // cancelling a start the phone never heard of: no start and discard, just the watch back
+    if (discard && this.waitingStart() && same(s.sh, wid) && this.dropUnsentStart(wid)) {
+      s.of = false; s.w = null; s.sh = null; s.p = {}; s.sk = []; s.rest = null; s.rh = null; s.ra = 0; s.pos = 0
+      this.save()
+      return null
+    }
     // (Actions.finish: a hold running is logged first; a discard drops it)
     if (this.hold && !discard) this.holdEnd()
     this.hold = null; this.hfor = null
@@ -539,6 +599,7 @@ export class GarminWatch {
     if (ev.type !== 'rest' && ev.restEnd == null) return
     const sent = toI(this.s.obn, 0)
     this.s.ob = this.s.ob.filter((e, i) => i < sent || !same(evField(e, 1), 'rest'))
+    this.s.obx = trimHanded(arrOf(this.s.obx), this.s.ob.map(e => evField(e, 0)))
   }
 
   send (ev) {
@@ -547,7 +608,7 @@ export class GarminWatch {
     this.room(MAX, HARD)
     this.s.ob.push(pack(ev))
     this.saveOb()
-    this.flush()
+    this.pump()
   }
 
   listener (n) {
@@ -557,12 +618,42 @@ export class GarminWatch {
 
   hello () {
     if (this.busy) return false
+    this.wantHello = false
     this.began = this.now()
     this.gen += 1
     this.busy = true
     this.sentMessages += 1
     this.radio.transmit({ events: [{ id: this.newId(), type: 'hello', at: this.nowMs() }] }, this.listener(0))
     return true
+  }
+
+  /** Link.helloNow: Retry from the wait screen, whatever the backoff. */
+  helloNow () {
+    this.quiet = 0
+    this.wantHello = true
+    return this.pump()
+  }
+
+  /** Link.pump: one transmit at a time; unsent events first, then a hello asked for by Retry. */
+  pump () {
+    if (this.busy) return false
+    if (this.unsent() > 0) { this.flush(); return true }
+    if (this.wantHello) return this.hello()
+    return false
+  }
+
+  /** Actions.retryWait: Retry on the timed-out wait screen (starts the wait over, sends a fresh hello). */
+  retryWait () {
+    if (!this.waitingStart()) return false
+    this.waitAt = this.now()
+    return this.helloNow()
+  }
+
+  /** Actions.cancelWait: Cancel on the wait screen (discards the half-started workout and goes back). */
+  cancelWait () {
+    if (!this.waitingStart()) return null
+    this.waitAt = null
+    return this.finish(true)
   }
 
   flush () {
@@ -575,7 +666,13 @@ export class GarminWatch {
     this.gen += 1
     const n = Math.min(BATCH, ob.length - from)
     this.sentMessages += 1
-    this.radio.transmit({ events: ob.slice(from, from + n).map(unpack) }, this.listener(n))
+    const evs = ob.slice(from, from + n).map(unpack)
+    this.batch = []
+    let marked = false
+    for (const e of evs) if (e.type === 'start' && this.markHanded([e.id])) { this.batch.push(e.id); marked = true }
+    // App.mc G.save(): persist the handed mark (obx) before handing the start to transmit
+    if (marked) this.save()
+    this.radio.transmit({ events: evs }, this.listener(n))
   }
 
   /** Once a second (OpenGymApp.onTick). */
@@ -585,11 +682,13 @@ export class GarminWatch {
     // Actions.holdTick: the hold logs itself at zero
     if (this.hold && this.hold.end <= this.nowMs()) this.holdEnd()
     const now = this.now()
-    if (this.busy && now - this.began > GIVE_UP_MS) { this.busy = false; this.gen += 1 }
+    if (this.busy && now - this.began > GIVE_UP_MS) { this.busy = false; this.batch = null; this.gen += 1 }
     if (this.busy) return
     const need = this.needsPhone()
-    const wait = (need ? NEED_MS : RETRY_UNACKED_MS) << Math.min(QUIET_MAX, this.quiet)
-    if ((this.ask || (need && !this.s.ob.length)) && now - this.began > wait && this.hello()) { this.quiet += 1; return }
+    const cap = this.waitingStart() ? QUIET_START : QUIET_MAX
+    const wait = (need ? NEED_MS : RETRY_UNACKED_MS) << Math.min(cap, this.quiet)
+    const needHello = need && (this.s.ob.length === 0 || this.waitingStart())
+    if (this.unsent() === 0 && (this.ask || needHello) && now - this.began > wait && this.hello()) { this.quiet += 1; return }
     if (!this.s.ob.length) return
     const since = now - this.lastTry
     if (this.unsent() > 0 && since > (need ? wait : RETRY_UNSENT_MS)) { if (need) this.quiet += 1; this.flush() }
@@ -599,6 +698,7 @@ export class GarminWatch {
   /** Link.heard: the phone just spoke. */
   heard () {
     this.ask = false
+    this.wantHello = false
     this.quiet = 0
     if (!this.busy && this.s.ob.length > 0 && this.unsent() === 0 && this.now() - this.lastTry > HEARD_RESEND_MS) this.s.obn = 0
     this.flush()
@@ -606,16 +706,21 @@ export class GarminWatch {
 
   sent (n, g) {
     if (g !== this.gen) return
+    this.batch = null
     this.busy = false
     if (n > 0) {
       this.s.obn = Math.min(this.s.ob.length, toI(this.s.obn, 0) + n)
       this.saveOb()
     }
     this.flush()
+    this.pump()
   }
 
   failed (g) {
     if (g !== this.gen) return
+    // App.mc failed(): persist the cleared mark so a restart does not restore it
+    if (this.unhand(this.batch)) this.save()
+    this.batch = null
     this.busy = false
   }
 
@@ -623,6 +728,7 @@ export class GarminWatch {
   onPhone (data) {
     if (!dictOf(data)) return
     const ended = this.applySnapshot(data)
+    if (!this.waitingStart()) this.waitAt = null
     if (ended) { this.ended = ended; this.hold = null; this.hfor = null }
     // Actions.followTick: a hold for a set the phone logged first ends here unlogged (#1403) …
     if (this.hold && dictOf(this.s.w) && !this.holdAt(this.hfor)) { this.hold = null; this.hfor = null }

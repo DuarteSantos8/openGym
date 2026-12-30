@@ -41,6 +41,7 @@
     <string id="quick_start">Pika-aloitus</string>
     <string id="record_gc">Tallenna myös Garmin Connectiin</string>
     <string id="reps">Toistot</string>
+    <string id="retry">Yritä uudelleen</string>
     <string id="rest">Tauko</string>
     <string id="rest_day">Ei suunnitelmaa. Sinä päätät.</string>
     <string id="right">Oikea</string>
@@ -63,6 +64,7 @@
     <string id="up_next_set">$1$, sarja $2$/$3$</string>
     <string id="volume">Volyymi</string>
     <string id="waiting_phone">Odotetaan puhelinta. Avaa openGym siellä, jos kestää.</string>
+    <string id="waiting_phone_late">Puhelin ei vastaa. Avaa openGym siellä ja yritä uudelleen.</string>
     <string id="waiting_sync">Odottaa synkronointia</string>
     <string id="warmup">Lämmittely</string>
     <string id="weight">Paino</string>

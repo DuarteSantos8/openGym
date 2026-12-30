@@ -1286,6 +1286,113 @@ module CoreTest {
         // started here by name: its exercises come from the phone
         Core.start(s, { "name" => "Pull", "routineIds" => ["r2"], "entries" => [] });
         Test.assert(Core.needsPhone(s));
+        Test.assert(Core.waitingStart(s));
+        Test.assert(!Core.waitOver(1000, 1000 + Core.WAIT_MS - 1));
+        Test.assert(Core.waitOver(1000, 1000 + Core.WAIT_MS));
+        // a wait that began before the app opened (null) is shown as timed out at once
+        Test.assert(Core.waitOver(null, 1000));
+        // a freestyle workout started on the phone has no exercises either, but it is the phone's:
+        // the watch has nothing to wait for and must not offer to cancel (discard) it
+        var s2 = Core.emptyState();
+        Core.applySnapshot(s2, { "v" => 1, "unit" => "kg", "restSec" => 90, "active" => { "id" => "w-phone", "name" => "Freestyle", "cur" => 0, "entries" => [], "count" => 0 } });
+        Test.assert(Core.entries(s2).size() == 0);
+        Test.assert(!Core.waitingStart(s2));
+        // once the phone reports a watch-started workout back (`sh` cleared), it is the phone's too
+        var s3 = Core.emptyState();
+        var ev3 = Core.start(s3, { "name" => "Empty", "routineIds" => ["r3"], "entries" => [] });
+        Test.assert(Core.waitingStart(s3));
+        Core.applySnapshot(s3, { "v" => 1, "unit" => "kg", "restSec" => 90, "active" => { "id" => ev3["wid"], "name" => "Empty", "cur" => 0, "entries" => [], "count" => 0 } });
+        Test.assert(!Core.waitingStart(s3));
+        return true;
+    }
+
+    //! Another routine started from the wrist with its exercises in the snapshot runs at once,
+    //! with no wait; a small watch (128 KB or less) keeps other routines by name only.
+    (:test, :big)
+    function otherRoutineStartsOffline(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        sn["active"] = null;
+        sn["ready"] = {
+            "today" => { "name" => "Push", "routineIds" => ["r-push"], "entries" => [] },
+            "others" => [{ "name" => "Pull", "routineIds" => ["r-pull"], "entries" => [{ "id" => "0027", "name" => "Row", "sets" => [{ "r" => 10 }] }] }]
+        };
+        Core.applySnapshot(s, sn);
+        Test.assertEqual(s["rd"]["others"][0]["entries"].size(), 1);
+        var ev = Core.start(s, s["rd"]["others"][0]);
+        Test.assert(Core.same(ev["type"], "start"));
+        Test.assert(!Core.waitingStart(s));
+        Test.assert(!Core.needsPhone(s));
+        Test.assertEqual(Core.entries(s).size(), 1);
+        // its exercises leave the ready list (the workout holds them now)
+        Test.assertEqual(s["rd"]["others"][0]["entries"].size(), 0);
+        return true;
+    }
+    (:test, :small)
+    function smallKeepsOtherRoutinesByName(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        sn["active"] = null;
+        sn["ready"] = {
+            "today" => { "name" => "Push", "routineIds" => ["r-push"], "entries" => [] },
+            "others" => [{ "name" => "Pull", "routineIds" => ["r-pull"], "entries" => [{ "id" => "0027", "name" => "Row", "sets" => [{ "r" => 10 }] }], "count" => 3 }]
+        };
+        Core.applySnapshot(s, sn);
+        Test.assertEqual(s["rd"]["others"][0]["entries"].size(), 0);
+        Test.assert(!s["rd"]["others"][0].hasKey("count"));
+        return true;
+    }
+
+    //! Cancelling a name-only start before the phone ever had its `start`: it leaves the outbox
+    //! with it, so the phone never creates a workout just to drop it; once sent, start then discard.
+    (:test)
+    function cancelWaitDropsOnlyAnUnsentStart(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var ev = Core.start(s, { "name" => "Pull", "routineIds" => ["r2"], "entries" => [] });
+        s["ob"].add(Core.pack(ev));
+        // not sent yet: the cancel takes the start out and sends no discard
+        Test.assert(Core.same(s["w"]["id"], ev["wid"]));
+        Test.assert(Core.waitingStart(s));
+        Test.assert(Core.finish(s, true) == null);
+        Test.assert(s["w"] == null);
+        Test.assert(s["ob"].size() == 0);
+        // handed to transmit but no callback yet (obn still 0): the phone may get it, so the start
+        // stays and the discard goes after it, with the finished-workout guard kept
+        var s3 = Core.emptyState();
+        var ev3 = Core.start(s3, { "name" => "Pull", "routineIds" => ["r2"], "entries" => [] });
+        s3["ob"].add(Core.pack(ev3));
+        Test.assert(Core.markHanded(s3, ev3["id"]));
+        Test.assert(Core.handed(s3, 0));
+        // a resend of an already-handed start marks nothing new, so a failed resend (unhand of
+        // an empty batch) leaves the earlier handoff in place
+        Test.assert(!Core.markHanded(s3, ev3["id"]));
+        Test.assert(!Core.unhand(s3, []));
+        Test.assert(Core.handed(s3, 0));
+        var disc3 = Core.finish(s3, true);
+        Test.assert(disc3 != null && Core.same(disc3["type"], "discard"));
+        Test.assertEqual(s3["fh"].size(), 1);
+        Test.assert(Core.same(s3["fh"][0], ev3["wid"]));
+        // a failed transmit unmarks it, so it can be dropped
+        var s4 = Core.emptyState();
+        var ev4 = Core.start(s4, { "name" => "Pull", "routineIds" => ["r2"], "entries" => [] });
+        s4["ob"].add(Core.pack(ev4));
+        Core.markHanded(s4, ev4["id"]);
+        Core.unhand(s4, [ev4["id"]]);
+        Test.assert(!Core.handed(s4, 0));
+        Test.assert(Core.finish(s4, true) == null);
+        Test.assert(s4["ob"].size() == 0);
+        // sent (obn past it): the cancel sends discard after the start, so the phone drops what it built
+        var s2 = Core.emptyState();
+        var ev2 = Core.start(s2, { "name" => "Pull", "routineIds" => ["r2"], "entries" => [] });
+        s2["ob"].add(Core.pack(ev2));
+        s2["obn"] = 1;
+        var disc = Core.finish(s2, true);
+        Test.assert(disc != null && Core.same(disc["type"], "discard"));
+        Test.assert(s2["w"] == null);
+        corePut(s2, disc);
+        Test.assertEqual(s2["ob"].size(), 2);
+        Test.assert(Core.same(Core.evField(s2["ob"][0], 1), "start"));
+        Test.assert(Core.same(Core.evField(s2["ob"][1], 1), "discard"));
         return true;
     }
 

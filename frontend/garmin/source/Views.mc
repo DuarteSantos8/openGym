@@ -440,9 +440,7 @@ class SessionView extends WatchUi.View {
         } else if (m == :met) {
             metrics(dc);
         } else if (m == :wait) {
-            // Started by name: the phone builds it and sends it back.
-            Ui.line(dc, h * 0.3, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
-            Ui.wrap(dc, h * 0.58, xt, Ui.t(Rez.Strings.waiting_phone), Ui.quiet(), 3);
+            waitScreen(dc);
         } else if (m == :ask) {
             ask(dc);
         } else if (m == :hcd) {
@@ -483,6 +481,41 @@ class SessionView extends WatchUi.View {
         } else {
             set(dc, Ed.cur());
         }
+    }
+
+    //! A workout started here by name (or a routine whose exercises did not fit in the snapshot):
+    //! the phone builds it and sends it back. For the first WAIT_MS this just says it is waiting;
+    //! after that it says the phone did not answer and offers Retry (START / tap) and Cancel
+    //! (DOWN / tap), so the lifter is never stuck on a spinner while the phone app is closed.
+    function waitScreen(dc) {
+        var s = G.state;
+        var h = dc.getHeight();
+        var xt = Graphics.FONT_XTINY;
+        var ph = Ui.pillH(dc);
+        var gap = (h * 0.02).toNumber() + 1;
+        var top = topY(dc);
+        var bottom = bottomY(dc);
+        doneBox = null;
+        altBox = null;
+        if (!Core.waitingStart(s)) {
+            // Started on the phone with no exercises yet (freestyle): the phone adds them. No
+            // Retry / Cancel here, which would discard the phone's workout.
+            Ui.line(dc, h * 0.3, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
+            Ui.wrap(dc, h * 0.58, xt, Ui.t(Rez.Strings.log_on_phone), Ui.quiet(), 3);
+            return;
+        }
+        if (!Core.waitOver(G.waitAt, System.getTimer())) {
+            // Started by name: the phone builds it and sends it back.
+            Ui.line(dc, h * 0.3, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
+            Ui.wrap(dc, h * 0.58, xt, Ui.t(Rez.Strings.waiting_phone), Ui.quiet(), 3);
+            return;
+        }
+        var y0 = top + dc.getFontHeight(Graphics.FONT_SMALL) + gap;
+        var pillsTop = bottom - ph * 2 - gap;
+        Ui.line(dc, top + dc.getFontHeight(Graphics.FONT_SMALL) / 2, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
+        Ui.wrap(dc, (y0 + pillsTop) / 2, xt, Ui.t(Rez.Strings.waiting_phone_late), Graphics.COLOR_WHITE, 4);
+        doneBox = Ui.pill(dc, pillsTop + ph / 2, Ui.t(Rez.Strings.retry), true);
+        altBox = Ui.pill(dc, bottom - ph / 2, Ui.t(Rez.Strings.cancel), false);
     }
 
     /* ---------- the set (and a set being fixed) ---------- */
@@ -1112,6 +1145,10 @@ class SessionDelegate extends WatchUi.BehaviorDelegate {
             skipRest();
         } else if (m == :ask) {
             Actions.keepGoing(true);
+        } else if (m == :wait) {
+            if (Core.waitingStart(G.state) && Core.waitOver(G.waitAt, System.getTimer())) {
+                Actions.retryWait();
+            }
         } else if (m == :end || m == :over) {
             Menus.confirmFinish();
         } else if (m == :card) {
@@ -1157,6 +1194,12 @@ class SessionDelegate extends WatchUi.BehaviorDelegate {
             skipRest();
         } else if (m == :ask) {
             Actions.keepGoing(true);
+        } else if (m == :wait) {
+            if (Core.waitingStart(G.state) && Core.waitOver(G.waitAt, System.getTimer())) {
+                Actions.cancelWait();
+            } else {
+                Menus.workout();
+            }
         } else if (m == :over || m == :met) {
             page(:set);
         } else {
@@ -1196,6 +1239,10 @@ class SessionDelegate extends WatchUi.BehaviorDelegate {
             page(:set);
         } else if (m == :ask) {
             endAsk();
+        } else if (m == :wait) {
+            if (Core.waitingStart(G.state) && Core.waitOver(G.waitAt, System.getTimer())) {
+                Actions.cancelWait();
+            }
         }
         return true;
     }
@@ -1270,6 +1317,18 @@ class SessionDelegate extends WatchUi.BehaviorDelegate {
         }
         if (m == :ask && Ui.inBox(_v.altBox, x, y)) {
             endAsk();
+            return true;
+        }
+        if (m == :wait) {
+            if (!Core.waitingStart(G.state)) {
+                return true;
+            }
+            if (Ui.inBox(_v.doneBox, x, y)) {
+                return select();
+            }
+            if (Ui.inBox(_v.altBox, x, y)) {
+                Actions.cancelWait();
+            }
             return true;
         }
         if (Ui.inBox(_v.doneBox, x, y)) {

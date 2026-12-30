@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { EV_KEYS, BATCH, MAX, HARD, RETRY_UNSENT_MS, RETRY_UNACKED_MS, GIVE_UP_MS, HELLO_EVERY_MS, HEARD_RESEND_MS, QUIET_MAX, NEED_MS, PLACES, emptyState } from '../../garmin/test/watch-model.mjs'
+import { EV_KEYS, BATCH, MAX, HARD, RETRY_UNSENT_MS, RETRY_UNACKED_MS, GIVE_UP_MS, HELLO_EVERY_MS, HEARD_RESEND_MS, QUIET_MAX, QUIET_START, NEED_MS, PLACES, emptyState } from '../../garmin/test/watch-model.mjs'
 import { garminSnapshot, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { GARMIN_STORE_ID } from './garmin-view.js'
 
@@ -53,14 +53,20 @@ describe('the watch model is the Monkey C', () => {
     expect(has(app, new RegExp(`ob\\.size\\(\\) - from > ${BATCH} \\? ${BATCH} :`))).toBe(true)
     expect(has(app, new RegExp(`Core\\.unsent\\(G\\.state\\) > 0 && since > \\(need \\? wait : ${RETRY_UNSENT_MS}\\)\\) \\{\\s*if \\(need\\) \\{\\s*quiet \\+= 1;`))).toBe(true)
     // the waits double while the phone stays silent: 60 s << quiet, up to << 4; 10 s << quiet
-    // while the lifter waits for the next part of the workout (#1295)
+    // while the lifter waits for the next part of the workout (#1295); while a routine started
+    // here by name has no exercises yet, the wait is capped at 10, 20 s so the phone opened a
+    // moment later is heard promptly, and a hello goes even after the phone answered at launch.
     expect(HELLO_EVERY_MS).toBe(RETRY_UNACKED_MS)
     expect(has(app, new RegExp(`const NEED = ${NEED_MS};`))).toBe(true)
-    expect(has(app, new RegExp(`var wait = \\(need \\? NEED : ${RETRY_UNACKED_MS}\\) << \\(quiet > ${QUIET_MAX} \\? ${QUIET_MAX} : quiet\\);`))).toBe(true)
+    expect(has(app, new RegExp(`const QUIET_START = ${QUIET_START};`))).toBe(true)
+    expect(has(app, new RegExp(`const QUIET_MAX = ${QUIET_MAX};`))).toBe(true)
+    expect(has(app, new RegExp(`var cap = Core\\.waitingStart\\(G\\.state\\) \\? QUIET_START : QUIET_MAX;`))).toBe(true)
+    expect(has(app, new RegExp(`var wait = \\(need \\? NEED : ${RETRY_UNACKED_MS}\\) << \\(quiet > cap \\? cap : quiet\\);`))).toBe(true)
     expect(has(app, /var need = Core\.needsPhone\(G\.state\);/)).toBe(true)
     expect(has(core, /return n == 0 \|\| \(toI\(s\["pos"\], 0\) >= n && hasMore\(s\)\);/)).toBe(true)
     expect(has(app, /Core\.unsent\(G\.state\) == 0 && since > wait/)).toBe(true)
-    expect(has(app, /\(ask \|\| \(need && G\.state\["ob"\]\.size\(\) == 0\)\) && now - began > wait && hello\(\)/)).toBe(true)
+    expect(has(app, /var needHello = need && \(G\.state\["ob"\]\.size\(\) == 0 \|\| Core\.waitingStart\(G\.state\)\);/)).toBe(true)
+    expect(has(app, /Core\.unsent\(G\.state\) == 0 && \(ask \|\| needHello\) && now - began > wait && hello\(\)/)).toBe(true)
     expect(has(app, new RegExp(`busy && now - began > ${GIVE_UP_MS}`))).toBe(true)
     // a snapshot is the phone speaking: what it did not name and was sent a while ago goes again
     expect(has(app, new RegExp(`Core\\.unsent\\(G\\.state\\) == 0 && System\\.getTimer\\(\\) - lastTry > ${HEARD_RESEND_MS}`))).toBe(true)
@@ -68,6 +74,62 @@ describe('the watch model is the Monkey C', () => {
     expect(has(app, /Core\.room\(G\.state, MAX, HARD\)/)).toBe(true)
     // only the newest change of the rest waits (Core.supersede), before room is made
     expect(has(app, /Core\.supersede\(G\.state, ev\);\s*Core\.room\(G\.state, MAX, HARD\)/)).toBe(true)
+  })
+
+  it('waits a bounded time for the phone on the start screen, then offers Retry and Cancel', () => {
+    // Core: waitingStart (a local start whose exercises have not come back yet; a phone-started
+    // freestyle workout has no `sh` and is not one), the timeout and the small-watch trim
+    expect(has(core, /function waitingStart\(s\) \{\s*var w = dictOf\(s\["w"\]\);\s*return w != null && entries\(s\)\.size\(\) == 0 && same\(w\["id"\], s\["sh"\]\);/)).toBe(true)
+    expect(has(core, /const WAIT_MS = 20000;/)).toBe(true)
+    expect(has(core, /function waitOver\(since, now\) \{\s*return since == null \|\| now - since >= WAIT_MS;/)).toBe(true)
+    expect(QUIET_START).toBe(1)
+    expect(QUIET_MAX).toBe(4)
+    // the watches with 128 KB or less (:small) keep other routines by name only; the bigger ones
+    // keep them whole
+    const bigTrim = core.match(/\(:big\)\s*function trimOthers\(rd\) \{([\s\S]*?)\n    \}/)
+    expect(bigTrim && bigTrim[1].trim()).toBe('')
+    const smallTrim = core.match(/\(:small\)\s*function trimOthers\(rd\) \{([\s\S]*?)\n    \}/)
+    expect(smallTrim && /o\["entries"\] = \[\];\s*o\.remove\("count"\);/s.test(smallTrim[1])).toBe(true)
+    // cancelling a start that was never handed to transmit drops it instead of sending start +
+    // discard; an in-flight start (in `obx`) stays and gets the discard after it
+    expect(has(core, /function dropUnsentStart\(s, wid\) \{[\s\S]*?for \(var i = sent; i < ob\.size\(\); i \+= 1\) \{[\s\S]*?if \(!handed\(s, i\) && same\(evField\(ob\[i\], 1\), "start"\) && same\(evField\(ob\[i\], 3\), wid\)/)).toBe(true)
+    const finishBody = core.match(/function finish\(s, discard\) \{([\s\S]*?)\n    \}/)[1]
+    expect(has(finishBody, /if \(discard && waitingStart\(s\) && same\(s\["sh"\], wid\) && dropUnsentStart\(s, wid\)\)/)).toBe(true)
+    // the handed list (`obx`) is a state key and is pruned by every outbox rewrite
+    expect(has(core, /"obx" => \[\]/)).toBe(true)
+    expect(has(core, /function handed\(s, i\) \{\s*if \(i < toI\(s\["obn"\], 0\)\) \{ return true; \}\s*var id = evField\(s\["ob"\]\[i\], 0\);\s*return id instanceof Lang\.String && inArr\(arrOf\(s\["obx"\]\), id\);/)).toBe(true)
+    expect((core.match(/trimHanded\(arrOf\(s\["obx"\]\), keptIds\)/g) || []).length).toBe(3)
+    // hello (Retry included) waits for unsent events first: pump, then sent() continues it
+    expect(has(app, /function helloNow\(\) \{\s*quiet = 0;\s*wantHello = true;\s*return pump\(\);/)).toBe(true)
+    expect(has(app, /function pump\(\) \{[\s\S]*?if \(Core\.unsent\(G\.state\) > 0\) \{\s*flush\(\);\s*return true;\s*\}\s*if \(wantHello\) \{\s*return hello\(\);\s*\}/)).toBe(true)
+    // a start's handed mark is saved before transmit and kept until the phone acks it; a failed
+    // transmit unmarks only the starts it newly marked
+    const flushBody = app.match(/function flush\(\) \{([\s\S]*?)\n    \}/)[1]
+    expect(has(flushBody, /if \(Core\.same\(ev\["type"\], "start"\) && Core\.markHanded\(G\.state, ev\["id"\]\)\) \{\s*batch\.add\(ev\["id"\]\);\s*marked = true;\s*\}/)).toBe(true)
+    expect(has(flushBody, /if \(marked\) \{\s*G\.save\(\);\s*\}\s*Communications\.transmit/)).toBe(true)
+    expect(has(app.match(/function sent\(n, g\) \{([\s\S]*?)\n    \}/)[1], /Core\.unhand/)).toBe(false)
+    const failedBody = app.match(/function failed\(g\) \{([\s\S]*?)\n    \}/)[1]
+    expect(has(failedBody, /if \(Core\.unhand\(G\.state, batch\)\) \{\s*G\.save\(\);\s*\}/)).toBe(true)
+    expect(has(core, /function markHanded\(s, id\) \{\s*if \(!\(id instanceof Lang\.String\)\) \{ return false; \}\s*var xs = arrOf\(s\["obx"\]\);\s*if \(inArr\(xs, id\)\) \{ return false; \}\s*xs\.add\(id\);\s*s\["obx"\] = xs;\s*return true;/)).toBe(true)
+    expect(has(core, /function trimToday\(rd\) \{[\s\S]*?var all = toI\(t\["count"\], 0\);\s*t\["count"\] = all > es\.size\(\) \? all : es\.size\(\);/)).toBe(true)
+    // Actions: a name-only start begins the wait timer; Retry sends a fresh hello; Cancel discards it
+    const actions = mc('Actions.mc')
+    const startNow = actions.match(/function startNow\(\) \{([\s\S]*?)\n    \}/)[1]
+    expect(has(startNow, /G\.waitAt = Core\.waitingStart\(G\.state\) \? System\.getTimer\(\) : null;/)).toBe(true)
+    expect(has(actions, /function retryWait\(\) \{[\s\S]*?G\.waitAt = System\.getTimer\(\);\s*Link\.helloNow\(\);/)).toBe(true)
+    expect(has(actions, /function cancelWait\(\) \{[\s\S]*?G\.waitAt = null;\s*finish\(true\);/)).toBe(true)
+    // Views: the timed-out wait screen and its button handling
+    const views = mc('Views.mc')
+    const waitScreen = views.match(/function waitScreen\(dc\) \{([\s\S]*?)\n    \}/)[1]
+    expect(has(waitScreen, /if \(!Core\.waitOver\(G\.waitAt, System\.getTimer\(\)\)\) \{\s*Ui\.line\([^;]+;\s*Ui\.wrap\(dc, h \* 0\.58, xt, Ui\.t\(Rez\.Strings\.waiting_phone\)/)).toBe(true)
+    expect(has(waitScreen, /Ui\.wrap\(dc, \(y0 \+ pillsTop\) \/ 2, xt, Ui\.t\(Rez\.Strings\.waiting_phone_late\)/)).toBe(true)
+    expect(has(waitScreen, /if \(!Core\.waitingStart\(s\)\) \{\s*Ui\.line\([^;]+;\s*Ui\.wrap\(dc, h \* 0\.58, xt, Ui\.t\(Rez\.Strings\.log_on_phone\)/)).toBe(true)
+    expect(has(waitScreen, /doneBox = Ui\.pill\(dc, pillsTop \+ ph \/ 2, Ui\.t\(Rez\.Strings\.retry\), true\);/)).toBe(true)
+    expect(has(waitScreen, /altBox = Ui\.pill\(dc, bottom - ph \/ 2, Ui\.t\(Rez\.Strings\.cancel\), false\);/)).toBe(true)
+    // wait-screen keys / taps only act on a local pending start, never on a phone-started one
+    expect(views.match(/Core\.waitingStart\(G\.state\) && Core\.waitOver\(G\.waitAt, System\.getTimer\(\)\)/g)).toHaveLength(3)
+    expect(views.match(/Actions\.retryWait\(\)/g)).toHaveLength(1)
+    expect(views.match(/Actions\.cancelWait\(\)/g)).toHaveLength(3)
   })
 })
 

@@ -279,7 +279,15 @@ export interface GarminSnapshot {
   acked?: string[]
   now?: Millis
   active: (Omit<WatchActive, 'entries' | 'muscleNames' | 'note'> & { count: number; progress: [number, number]; volume: number; entries: GarminEntry[] }) | null
-  ready: { today: (Omit<ReadySession, 'entries'> & { entries: GarminEntry[] }) | null; others: ReadySession[] } | null
+  ready: { today: GarminReady | null; others: GarminReady[] } | null
+}
+
+/** A routine the watch can start by itself: its exercises lean, with the full count when cut. */
+export interface GarminReady {
+  routineIds: string[]
+  name: string
+  entries: GarminEntry[]
+  count?: number
 }
 
 /* ---------- the events, watch → phone ---------- */

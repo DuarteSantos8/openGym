@@ -106,7 +106,7 @@ module Core {
         return {
             "w" => null, "rd" => null, "set" => {}, "u" => "kg", "rs" => 90, "stk" => null, "sy" => false,
             "sh" => null, "fh" => [], "p" => {}, "pos" => 0, "sk" => [], "rest" => null, "ob" => [], "obn" => 0, "rec" => null,
-            "ra" => 0, "rh" => null, "ck" => []
+            "ra" => 0, "rh" => null, "ck" => [], "obx" => []
         };
     }
 
@@ -119,6 +119,7 @@ module Core {
             if (!s.hasKey(keys[i]) || (s[keys[i]] == null && base[keys[i]] != null)) { s.put(keys[i], base[keys[i]]); }
         }
         if (toI(s["obn"], 0) > s["ob"].size()) { s["obn"] = s["ob"].size(); }
+        if (!(s["obx"] instanceof Lang.Array)) { s["obx"] = []; }
         return s;
     }
 
@@ -335,14 +336,17 @@ module Core {
         var ob = s["ob"];
         var sent = toI(s["obn"], 0);
         var kept = [];
+        var keptIds = [];
         var n = 0;
         for (var i = 0; i < ob.size(); i += 1) {
             if (inArr(acked, evField(ob[i], 0))) { continue; }
             kept.add(ob[i]);
+            keptIds.add(evField(ob[i], 0));
             if (i < sent) { n += 1; }
         }
         s["ob"] = kept;
         s["obn"] = n;
+        s["obx"] = trimHanded(arrOf(s["obx"]), keptIds);
     }
 
     //! Room for one more event: with `max` in the outbox the oldest one already sent goes. With
@@ -360,10 +364,15 @@ module Core {
             s["obn"] = sent - 1;
         }
         var kept = [];
+        var keptIds = [];
         for (var i = 0; i < ob.size(); i += 1) {
-            if (i != k) { kept.add(ob[i]); }
+            if (i != k) {
+                kept.add(ob[i]);
+                keptIds.add(evField(ob[i], 0));
+            }
         }
         s["ob"] = kept;
+        s["obx"] = trimHanded(arrOf(s["obx"]), keptIds);
     }
 
     //! Only the newest change of the rest counts (the phone follows it by its stamp): a `rest`
@@ -382,12 +391,82 @@ module Core {
                 (kept as Array).add(ob[i]);
             }
         }
-        if (kept != null) { s["ob"] = kept; }
+        if (kept != null) {
+            var keptIds = [];
+            for (var j = 0; j < kept.size(); j += 1) { keptIds.add(evField(kept[j], 0)); }
+            s["ob"] = kept;
+            s["obx"] = trimHanded(arrOf(s["obx"]), keptIds);
+        }
     }
 
     //! Events not sent yet (the rest wait for the phone to say it has them).
     function unsent(s) {
         return s["ob"].size() - toI(s["obn"], 0);
+    }
+
+    //! The `start` events handed to Communications.transmit (their ids): `obn` only moves when the
+    //! callback comes, so a delivered start is after `obn` until acknowledged. Marks stay until
+    //! `ackOutbox` drops the event: a later failed resend must not erase them. Only starts are
+    //! tracked (that is all `handed` is asked about), so this stays a tiny list.
+    function markHanded(s, id) {
+        if (!(id instanceof Lang.String)) { return false; }
+        var xs = arrOf(s["obx"]);
+        if (inArr(xs, id)) { return false; }
+        xs.add(id);
+        s["obx"] = xs;
+        return true;
+    }
+
+    //! A transmit that failed: only the starts it newly marked were not handed to the phone, so
+    //! drop just those from `obx` (marks from an earlier delivery stay until acknowledged).
+    //! Returns whether anything was dropped (so the caller persists only when it changed).
+    function unhand(s, ids) {
+        var xs = arrOf(s["obx"]);
+        var out = [];
+        var dropped = false;
+        for (var i = 0; i < xs.size(); i += 1) {
+            if (!inArr(arrOf(ids), xs[i])) { out.add(xs[i]); } else { dropped = true; }
+        }
+        s["obx"] = out;
+        return dropped;
+    }
+
+    //! The ids of `xs` that are still in `ids`, in order (bounded to the outbox).
+    function trimHanded(xs, ids) {
+        var out = [];
+        for (var i = 0; i < xs.size(); i += 1) {
+            if (inArr(ids, xs[i])) { out.add(xs[i]); }
+        }
+        return out;
+    }
+
+    //! Whether event index `i` has been handed to transmit: before `obn` (sent) or in `obx` (in
+    //! flight). An event neither is still waiting to go out.
+    function handed(s, i) {
+        if (i < toI(s["obn"], 0)) { return true; }
+        var id = evField(s["ob"][i], 0);
+        return id instanceof Lang.String && inArr(arrOf(s["obx"]), id);
+    }
+
+    //! A routine started here and cancelled before the phone answered: if its `start` was never
+    //! handed to transmit, drop it, so the phone never creates a workout just to drop it. A
+    //! `start` already handed to Garmin Connect (even if no callback came yet) stays: the discard
+    //! that follows it ends it on the phone, and its `fh` guard keeps a stale snapshot from
+    //! bringing it back.
+    function dropUnsentStart(s, wid) {
+        var ob = s["ob"];
+        var sent = toI(s["obn"], 0);
+        for (var i = sent; i < ob.size(); i += 1) {
+            if (!handed(s, i) && same(evField(ob[i], 1), "start") && same(evField(ob[i], 3), wid)) {
+                var kept = [];
+                for (var j = 0; j < ob.size(); j += 1) {
+                    if (j != i) { kept.add(ob[j]); }
+                }
+                s["ob"] = kept;
+                return true;
+            }
+        }
+        return false;
     }
 
     /* ---------- the phone's snapshot ---------- */
@@ -407,6 +486,7 @@ module Core {
         noteClock(s, toMs(snap["now"]));
         s["rd"] = dictOf(snap["ready"]);
         trimToday(s["rd"]);
+        trimOthers(s["rd"]);
         s["sy"] = true;
         if (snap["unit"] instanceof Lang.String) { s["u"] = snap["unit"]; }
         var rs = toF(snap["restSec"]);
@@ -777,6 +857,27 @@ module Core {
         if (dictOf(s["w"]) == null) { return false; }
         var n = entries(s).size();
         return n == 0 || (toI(s["pos"], 0) >= n && hasMore(s));
+    }
+
+    //! The lifter is on the start wait screen: a routine started here by name has no exercises yet,
+    //! and the phone has to build them and send them back. `sh` is the id of that local start and is
+    //! cleared once the phone reports the workout back; a workout started on the phone with no
+    //! exercises yet (freestyle) has no `sh`, so the watch has nothing to wait for and must not
+    //! offer to cancel (and discard) the phone's workout.
+    function waitingStart(s) {
+        var w = dictOf(s["w"]);
+        return w != null && entries(s).size() == 0 && same(w["id"], s["sh"]);
+    }
+
+    //! How long a routine started here by name waits for the phone before the screen offers Retry
+    //! and Cancel instead of waiting forever (ms).
+    const WAIT_MS = 20000;
+
+    //! Whether a wait that began at `since` (System.getTimer()) has gone on past WAIT_MS (a null
+    //! `since` is a wait already running when the app opened, counted as over). A difference, so
+    //! it survives the timer's wrap (~24.8 days, #1928).
+    function waitOver(since, now) {
+        return since == null || now - since >= WAIT_MS;
     }
 
     /* ---------- sets ---------- */
@@ -1257,7 +1358,9 @@ module Core {
             n += k;
         }
         if (keep.size() < es.size()) {
-            t["count"] = es.size();
+            // (a routine the phone's budget already trimmed carries its real total in `count`)
+            var all = toI(t["count"], 0);
+            t["count"] = all > es.size() ? all : es.size();
             t["entries"] = keep;
         }
     }
@@ -1265,9 +1368,30 @@ module Core {
     function trimToday(rd) {
     }
 
+    //! The watches with 128 KB or less ((:small)) keep the other routines by name only, like
+    //! today's routine (trimToday): their exercises cost memory those watches do not have. The
+    //! bigger ones get the other routines' exercises in the snapshot, so any routine starts with
+    //! the phone away.
+    (:big)
+    function trimOthers(rd) {
+    }
+    (:small)
+    function trimOthers(rd) {
+        var os = rd == null ? null : arrOf(rd["others"]);
+        if (os == null) { return; }
+        for (var i = 0; i < os.size(); i += 1) {
+            var o = dictOf(os[i]);
+            if (o != null && arrOf(o["entries"]).size() > 0) {
+                o["entries"] = [];
+                o.remove("count");
+            }
+        }
+    }
+
     //! A ready session started here (watch-sync.js start). With its exercises (today's, when they
-    //! fit in the message) it runs here at once; by name only, the watch waits for the phone to
-    //! start it and send it back.
+    //! fit in the message, or another routine's) it runs here at once; by name only (Instinct 2,
+    //! or a routine the snapshot's budget cut), the watch waits for the phone to start it and
+    //! send it back, with a bounded wait and Retry / Cancel (Actions.retryWait / cancelWait).
     function start(s, session) {
         var at = nowMs();
         var wid = "watch-" + at.toString();
@@ -1282,6 +1406,17 @@ module Core {
         var rd = dictOf(s["rd"]);
         if (rd != null && rd["today"] == session) {
             rd["today"] = { "name" => strOf(session["name"]), "routineIds" => arrOf(session["routineIds"]), "entries" => [] };
+            rd["today"].remove("count");
+        }
+        // Any other routine started here lets go of its exercises too: the workout has them now,
+        // and a second copy would only cost memory.
+        var os = rd == null ? [] : arrOf(rd["others"]);
+        for (var oi = 0; oi < os.size(); oi += 1) {
+            var o = dictOf(os[oi]);
+            if (o != null && o == session) {
+                o["entries"] = [];
+                o.remove("count");
+            }
         }
         s["p"] = {};
         s["sk"] = [];
@@ -1296,6 +1431,16 @@ module Core {
         if (w == null) { return null; }
         var at = nowMs();
         var wid = strOf(w["id"]);
+        // Cancelling a start the phone never heard of: no start and discard, just the watch back.
+        // (A start already sent keeps its discard below, so the phone drops what it built.)
+        if (discard && waitingStart(s) && same(s["sh"], wid) && dropUnsentStart(s, wid)) {
+            s["of"] = false;
+            s["w"] = null; s["sh"] = null;
+            s["p"] = {};
+            s["sk"] = [];
+            s["rest"] = null; s["rh"] = null; s["ra"] = 0; s["pos"] = 0;
+            return null;
+        }
         // Sets still waiting as pending ticks (the outbox was full) go in first, or they would be lost.
         if (!discard) { refill(s, true); }
         s["of"] = false;
