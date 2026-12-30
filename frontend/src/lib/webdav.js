@@ -205,6 +205,8 @@ export function davClient({ url, user, password, fetchFn }) {
   return api
 }
 
+import { serializeBackup } from './display-prefs.js'
+
 const countOf = S => (Array.isArray(S?.workouts) ? S.workouts.length : 0)
 
 /**
@@ -212,7 +214,7 @@ const countOf = S => (Array.isArray(S?.workouts) ? S.workouts.length : 0)
  * A delete that fails is left for the next run; the backup itself counts. → { name, size, at }
  */
 export async function backupTo(client, S, { now = Date.now() } = {}) {
-  const text = JSON.stringify(S, null, 2)
+  const text = serializeBackup(S, 2)
   const name = backupName(new Date(now))
   await client.put(name, text)
   const { list, drop } = nextIndex(await client.index(), { name, at: now, size: text.length, workouts: countOf(S) })

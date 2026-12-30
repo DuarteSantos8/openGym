@@ -128,6 +128,33 @@ import { offlineBuild } from '../lib/build-caps.js'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
+import { readDisplay, applyDisplay, NAV_CHANGE_EVENT } from '../lib/display-prefs.js'
+
+// Device-local bottom navigation bar style (Classic vs Floating). Kept out of synced S.
+function NavBarRow() {
+  const [nav, setNav] = useState(() => readDisplay().nav)
+  useEffect(() => {
+    const sync = () => setNav(readDisplay().nav)
+    window.addEventListener(NAV_CHANGE_EVENT, sync)
+    return () => window.removeEventListener(NAV_CHANGE_EVENT, sync)
+  }, [])
+  return (
+    <Row icon="layout" iconTint="var(--blue)" title={t('Navigation bar')}>
+      <Segmented
+        className="seg-inline"
+        options={[
+          { value: 'classic', label: t('Classic') },
+          { value: 'floating', label: t('Floating') },
+        ]}
+        value={nav}
+        onChange={v => {
+          const next = applyDisplay({ ...readDisplay(), nav: v }, { save: true })
+          setNav(next.nav)
+        }}
+      />
+    </Row>
+  )
+}
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -378,7 +405,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Reads the store at the moment of the tap: the sheet that asks before a sign-out offers it too,
   // and the copy it exports is the one that has not reached the server.
   const doExport = async () => {
-    const json = JSON.stringify(useStore.getState().S, null, 2)
+    const { serializeBackup } = await import('../lib/display-prefs.js')
+    const json = serializeBackup(useStore.getState().S, 2)
     const name = 'opengym-backup-' + todayISO() + '.json'
     // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
     if (MOBILE) {
@@ -1144,6 +1172,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Row>}
         {/* Motion and text size (lib/display-prefs.js): this device only, like the app icon. */}
         <DisplayRows />
+        {/* Bottom navigation bar style (lib/display-prefs.js): this device only, never synced. */}
+        <NavBarRow />
         {/* The home-screen icon: the phone's own, not synced; in the phone app only. */}
         {MOBILE && platformNow() && <AppIconRow prizes={S.prizes} />}
         {/* How the muscle map is drawn. The exercise drawings follow it until they are set below. */}

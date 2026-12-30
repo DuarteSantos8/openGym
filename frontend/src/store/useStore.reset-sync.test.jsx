@@ -14,6 +14,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 import { resetIdsOf } from '../lib/sync-merge.ts'
+import { readDisplay, applyDisplay } from '../lib/display-prefs.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id)
@@ -45,6 +46,16 @@ describe('Reset everything', () => {
     expect(put.state.resetIds.workouts).toEqual(['w1', 'w2', 'w-elsewhere'])
     expect(put.state.resetIds.routines).toEqual(['r1'])
     expect(put.state.resetIds.bodyweight).toEqual(['2026-09-01|10'])
+  })
+
+  it('falls back to classic navigation bar without changing other display prefs', async () => {
+    applyDisplay({ motion: 'less', text: 'large', nav: 'floating' }, { save: true })
+    expect(readDisplay().nav).toBe('floating')
+    expect(document.documentElement.dataset.nav).toBe('floating')
+
+    await useStore.getState().resetEverything()
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'large', nav: 'classic' })
+    expect(document.documentElement.dataset.nav).toBeUndefined()
   })
 
   it('a device that has not seen it and pushes a change from before keeps the reset, not the old profile', async () => {

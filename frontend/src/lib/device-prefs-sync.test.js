@@ -30,24 +30,26 @@ describe('device prefs in the profile', () => {
     expect(prefsOf(S)).toEqual({ display: { motion: 'less', text: 'large' }, voice: { web: 'Anna' } })
   })
 
-  it('prefs from another device are applied and cached here', () => {
+  it('prefs from another device are applied and cached here without touching device-local nav', () => {
+    applyDisplay({ motion: 'system', text: 'default', nav: 'floating' }, { save: true })
     const { S, update } = store({ prefs: { display: { motion: 'less', text: 'larger' }, voice: { web: 'Daniel', ios: 'com.apple.voice.Siri' } } })
     expect(syncPrefs(S, update)).toBe('applied')
-    expect(readDisplay()).toEqual({ motion: 'less', text: 'larger' })
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'larger', nav: 'floating' })
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(true)
     expect(document.documentElement.style.fontSize).toBe('125%')
     expect(pickedVoice()).toBe('Daniel')
     expect(syncPrefs(S, update)).toBe('same')
   })
 
-  it('a change here goes into the profile; junk in the profile is cleaned', () => {
+  it('a change here goes into the profile; junk in the profile is cleaned; nav stays local', () => {
     const { S, update } = store({})
-    applyDisplay({ motion: 'system', text: 'small' }, { save: true })
+    applyDisplay({ motion: 'system', text: 'small', nav: 'floating' }, { save: true })
     savePrefs(update)
     expect(S.prefs).toEqual({ display: { motion: 'system', text: 'small' }, voice: {} })
+    expect('nav' in S.prefs.display).toBe(false)
     S.prefs = { display: { motion: 'wild', text: 'huge' }, voice: 7 }
     syncPrefs(S, update)
-    expect(readDisplay()).toEqual({ motion: 'system', text: 'small' })
+    expect(readDisplay()).toEqual({ motion: 'system', text: 'small', nav: 'floating' })
   })
 })
 

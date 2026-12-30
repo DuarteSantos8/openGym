@@ -66,7 +66,7 @@ describe('a backup and a restore', () => {
     expect(out.name).toBe('opengym-backup-2026-11-06.json')
     expect(srv.calls.some(x => x.method === 'MKCOL')).toBe(true)
     expect(JSON.parse(srv.files.get(INDEX_NAME)).backups[0]).toMatchObject({ name: out.name, workouts: 1 })
-    expect(JSON.parse(await readBackup(c, out.name))).toEqual(S)
+    expect(JSON.parse(await readBackup(c, out.name))).toEqual({ ...S, deviceDisplay: { nav: 'classic' } })
     expect((await c.index()).map(b => b.name)).toEqual([out.name])
   })
   it('deletes the oldest past fourteen', async () => {

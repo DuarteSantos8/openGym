@@ -35,6 +35,7 @@ import { WC_DEFAULT } from '../lib/workout-controls.js'
 import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.js'
 import { registerExerciseAliases } from '../lib/exercise-aliases.js'
 import { pushSupported, disablePush } from '../lib/push.js'
+import { readDisplay, applyDisplay } from '../lib/display-prefs.js'
 
 const KEY = 'gym_state_v1'
 // Where the saved copy stands with the server: the revision it descends from, and its own `_ts`
@@ -1695,6 +1696,7 @@ export const useStore = create((set, get) => {
       S.resetAt = Math.max(Date.now(), highestStamp(cur) + 1)
       S.resetIds = mergeResetIds(cur.resetIds, resetIdsOf(cur))
       get().replaceState(S, !!get().user)
+      applyDisplay({ ...readDisplay(), nav: 'classic' }, { save: true })
       if (!get().user) return Promise.resolve()
       const tok = currentSession()
       return api('/api/data').then(res => {

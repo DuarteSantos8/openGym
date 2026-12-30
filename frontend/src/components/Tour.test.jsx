@@ -325,6 +325,29 @@ describe('the spotlight follows its element', () => {
     expect(el.scrollIntoView).toHaveBeenCalled()
     bar.remove()
   })
+  it('the detached Start button in the floating .tabdock stays highlighted and tappable', async () => {
+    const dock = document.createElement('div')
+    dock.className = 'tabdock'
+    const bar = document.createElement('nav')
+    bar.id = 'tabbar'
+    bar.className = 'tabbar-floating'
+    bar.getBoundingClientRect = () => ({ top: 600, left: 16, width: 300, height: 56, bottom: 656, right: 316, x: 16, y: 600 })
+    const start = document.createElement('button')
+    start.dataset.tour = 'start'
+    start.getBoundingClientRect = () => ({ top: 600, left: 328, width: 56, height: 56, bottom: 656, right: 384, x: 328, y: 600 })
+    dock.appendChild(bar)
+    dock.appendChild(start)
+    document.body.appendChild(dock)
+    await act(async () => { openTour({ kind: 'run', at: 'start' }) })
+    await render({ skip: ['start'] }, '/library')
+    await settle(100)
+    expect(document.querySelector('.tour-hole')).toBeTruthy()
+    expect(parseFloat(document.querySelector('.tour-hole').style.top)).toBe(594)
+    expect(document.querySelectorAll('.tour-block').length).toBe(4)
+    await click(start)
+    expect(step()).toBe('set')
+    dock.remove()
+  })
   it('waits while the user is still scrolling before bringing it back', async () => {
     let top = 5000
     await run('today')

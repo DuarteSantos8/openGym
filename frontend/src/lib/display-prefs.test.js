@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
 // Settings → Look & Home → Motion and Text size (lib/display-prefs.js).
-import { afterEach, describe, expect, it } from 'vitest'
-import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, textScaleFor, followsSystemText, TEXT_SIZES } from './display-prefs.js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  readDisplay, applyDisplay, _resetDisplay, systemTextScale, textScaleFor, followsSystemText, TEXT_SIZES,
+  BACKUP_DEVICE_KEY, withBackupDeviceDisplay, serializeBackup, extractBackupDeviceDisplay, applyBackupDeviceDisplay,
+} from './display-prefs.js'
 
-afterEach(() => { applyDisplay({ motion: 'system', text: 'default' }, { save: true }); localStorage.clear() })
+afterEach(() => { applyDisplay({ motion: 'system', text: 'default', nav: 'classic' }, { save: true }); localStorage.clear() })
 
 describe('display prefs', () => {
   it('starts like the phone at the default size', () => {
     localStorage.clear()
-    expect(readDisplay()).toEqual({ motion: 'system', text: 'default' })
+    expect(readDisplay()).toEqual({ motion: 'system', text: 'default', nav: 'classic' })
   })
 
   it('less motion makes the whole app hear "reduce motion"', () => {
@@ -21,7 +24,7 @@ describe('display prefs', () => {
     expect(win.matchMedia('(min-width: 600px)').matches).toBe(false)
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(true)
     expect(document.documentElement.style.fontSize).toBe('112%')
-    expect(readDisplay()).toEqual({ motion: 'less', text: 'large' })
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'large', nav: 'classic' })
     expect(document.documentElement.classList.contains('text-big')).toBe(false)
     // Larger and up: a row's value wraps instead of being cut ("Lineare P…", #1105 polish).
     applyDisplay({ motion: 'less', text: 'larger' }, { win })
@@ -34,8 +37,28 @@ describe('display prefs', () => {
   })
 
   it('ignores what it does not know', () => {
-    localStorage.setItem('gym_display', JSON.stringify({ motion: 'wild', text: 'huge' }))
-    expect(readDisplay()).toEqual({ motion: 'system', text: 'default' })
+    localStorage.setItem('gym_display', JSON.stringify({ motion: 'wild', text: 'huge', nav: 'dock' }))
+    expect(readDisplay()).toEqual({ motion: 'system', text: 'default', nav: 'classic' })
+  })
+
+  it('persists floating navigation bar locally and sets root dataset.nav', () => {
+    const events = []
+    const win = {
+      document,
+      Event,
+      dispatchEvent: e => events.push(e.type),
+    }
+    applyDisplay({ motion: 'system', text: 'default', nav: 'floating' }, { save: true, win })
+    expect(document.documentElement.dataset.nav).toBe('floating')
+    expect(readDisplay().nav).toBe('floating')
+    expect(JSON.parse(localStorage.getItem('gym_display')).nav).toBe('floating')
+    expect(events).toEqual(['opengym:nav-change'])
+
+    // Switching back to classic removes the attribute and notifies listeners.
+    applyDisplay({ motion: 'system', text: 'default', nav: 'classic' }, { save: true, win })
+    expect(document.documentElement.dataset.nav).toBeUndefined()
+    expect(readDisplay().nav).toBe('classic')
+    expect(events).toEqual(['opengym:nav-change', 'opengym:nav-change'])
   })
 
   it('has six sizes, Smallest to Largest, in order', () => {
@@ -87,5 +110,54 @@ describe('display prefs', () => {
     listeners['opengym:text-scale']()
     expect(document.documentElement.style.fontSize).toBe('140%')
     _resetDisplay()
+  })
+
+  it('preserves device-local nav in backups without mutating S, and restores it cleanly', () => {
+    const S = { workouts: [], routines: [] }
+    applyDisplay({ motion: 'system', text: 'default', nav: 'floating' }, { save: true })
+    expect(withBackupDeviceDisplay(S)[BACKUP_DEVICE_KEY]).toEqual({ nav: 'floating' })
+    expect(BACKUP_DEVICE_KEY in S).toBe(false)
+    expect(JSON.parse(serializeBackup(S, 2))).toEqual({ workouts: [], routines: [], deviceDisplay: { nav: 'floating' } })
+
+    const extracted = extractBackupDeviceDisplay({ workouts: [], routines: [], deviceDisplay: { nav: 'floating' } })
+    expect(extracted.deviceDisplay).toEqual({ nav: 'floating' })
+    expect(BACKUP_DEVICE_KEY in extracted.state).toBe(false)
+
+    // Missing or invalid metadata leaves current nav untouched.
+    const oldBackup = extractBackupDeviceDisplay({ workouts: [], routines: [] })
+    expect(oldBackup.deviceDisplay).toBeNull()
+    applyBackupDeviceDisplay(oldBackup.deviceDisplay)
+    expect(readDisplay().nav).toBe('floating')
+
+    const badBackup = extractBackupDeviceDisplay({ workouts: [], routines: [], deviceDisplay: { nav: 'dock' } })
+    expect(badBackup.deviceDisplay).toBeNull()
+    expect(BACKUP_DEVICE_KEY in badBackup.state).toBe(false)
+    applyBackupDeviceDisplay(badBackup.deviceDisplay)
+    expect(readDisplay().nav).toBe('floating')
+
+    applyBackupDeviceDisplay({ nav: 'classic' })
+    expect(readDisplay().nav).toBe('classic')
+    expect(document.documentElement.dataset.nav).toBeUndefined()
+  })
+
+  it('keeps the latest saved display choice in memory when localStorage writes fail', () => {
+    localStorage.setItem('gym_display', JSON.stringify({ motion: 'system', text: 'default', nav: 'classic' }))
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota exceeded') })
+    try {
+      const next = applyDisplay({ ...readDisplay(), nav: 'floating' }, { save: true })
+      expect(next.nav).toBe('floating')
+      expect(readDisplay().nav).toBe('floating')
+      expect(document.documentElement.dataset.nav).toBe('floating')
+
+      // A subsequent unrelated update reads the in-memory nav instead of reverting to stale storage.
+      applyDisplay({ ...readDisplay(), motion: 'less' }, { save: true })
+      expect(readDisplay()).toEqual({ motion: 'less', text: 'default', nav: 'floating' })
+      expect(withBackupDeviceDisplay({ workouts: [] })[BACKUP_DEVICE_KEY]).toEqual({ nav: 'floating' })
+    } finally {
+      spy.mockRestore()
+    }
+    // Once storage works again, saving clears the fallback and persists normally.
+    applyDisplay({ ...readDisplay(), nav: 'classic' }, { save: true })
+    expect(JSON.parse(localStorage.getItem('gym_display'))).toEqual({ motion: 'less', text: 'default', nav: 'classic' })
   })
 })

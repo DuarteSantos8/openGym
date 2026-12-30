@@ -51,14 +51,23 @@ export function followsSystemText(win = globalThis) {
   return typeof win?.OpenGymText?.scale === 'function' || Number(win?.__ogTextScale) > 0
 }
 const MOTIONS = ['system', 'less']
+const NAV_STYLES = ['classic', 'floating']
+export const NAV_CHANGE_EVENT = 'opengym:nav-change'
 const QUERY = /prefers-reduced-motion\s*:\s*reduce/
+
+let fallback = null
 
 export function readDisplay() {
   let v = null
-  try { v = JSON.parse(localStorage.getItem(KEY)) } catch { /* nothing saved, or no storage */ }
+  if (fallback) {
+    v = fallback
+  } else {
+    try { v = JSON.parse(localStorage.getItem(KEY)) } catch { /* nothing saved, or no storage */ }
+  }
   return {
     motion: MOTIONS.includes(v?.motion) ? v.motion : 'system',
     text: Object.hasOwn(TEXT_SIZES, v?.text) ? v.text : 'default',
+    nav: NAV_STYLES.includes(v?.nav) ? v.nav : 'classic',
   }
 }
 
@@ -78,12 +87,23 @@ function patchMatchMedia(win) {
 
 /** Applies a display choice to the page (and remembers it when `save`). */
 export function applyDisplay(d = readDisplay(), { save = false, win = globalThis } = {}) {
-  less = d.motion === 'less'
+  const nav = NAV_STYLES.includes(d?.nav) ? d.nav : 'classic'
+  const out = {
+    motion: MOTIONS.includes(d?.motion) ? d.motion : 'system',
+    text: Object.hasOwn(TEXT_SIZES, d?.text) ? d.text : 'default',
+    nav,
+  }
+  less = out.motion === 'less'
   patchMatchMedia(win)
   const root = win?.document?.documentElement
+  let navChanged = false
   if (root) {
+    const prevNav = root.dataset.nav === 'floating' ? 'floating' : 'classic'
+    navChanged = prevNav !== nav
     root.classList.toggle('reduce-motion', less)
-    const k = textScaleFor(d.text, win)
+    if (nav === 'floating') root.dataset.nav = 'floating'
+    else delete root.dataset.nav
+    const k = textScaleFor(out.text, win)
     if (k === 1) root.style.removeProperty('font-size'); else root.style.fontSize = Math.round(k * 100) + '%'
     // Larger and up, a row's worded value wraps instead of being cut off (index.css .text-big).
     root.classList.toggle('text-big', k >= TEXT_SIZES.larger)
@@ -91,8 +111,19 @@ export function applyDisplay(d = readDisplay(), { save = false, win = globalThis
     root.style.setProperty('--text-k', String(k))
   }
   listenForSystem(win)
-  if (save) { try { localStorage.setItem(KEY, JSON.stringify({ motion: d.motion, text: d.text })) } catch { /* private mode */ } }
-  return d
+  if (save) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(out))
+      fallback = null
+    } catch {
+      // Keep the latest choice in memory so readDisplay() stays consistent when storage writes fail.
+      fallback = out
+    }
+  }
+  if (navChanged && typeof win?.dispatchEvent === 'function' && typeof win?.Event === 'function') {
+    win.dispatchEvent(new win.Event(NAV_CHANGE_EVENT))
+  }
+  return out
 }
 
 // The phone's size changed while the app was open (iOS posts an event, Android is asked again
@@ -106,5 +137,31 @@ function listenForSystem(win) {
   win.document?.addEventListener?.('visibilitychange', () => { if (win.document.visibilityState === 'visible') again() })
 }
 
+/** Backup-only metadata so device-local `nav` survives JSON/ZIP/WebDAV/auto-backups without entering `S`. */
+export const BACKUP_DEVICE_KEY = 'deviceDisplay'
+
+export function withBackupDeviceDisplay(S) {
+  const { nav } = readDisplay()
+  return { ...S, [BACKUP_DEVICE_KEY]: { nav } }
+}
+
+export function serializeBackup(S, space) {
+  return JSON.stringify(withBackupDeviceDisplay(S), null, space)
+}
+
+export function extractBackupDeviceDisplay(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !(BACKUP_DEVICE_KEY in raw)) {
+    return { state: raw, deviceDisplay: null }
+  }
+  const { [BACKUP_DEVICE_KEY]: meta, ...state } = raw
+  const nav = NAV_STYLES.includes(meta?.nav) ? meta.nav : null
+  return { state, deviceDisplay: nav ? { nav } : null }
+}
+
+export function applyBackupDeviceDisplay(deviceDisplay) {
+  if (!deviceDisplay || !NAV_STYLES.includes(deviceDisplay.nav)) return
+  applyDisplay({ ...readDisplay(), nav: deviceDisplay.nav }, { save: true })
+}
+
 /** For the tests. */
-export function _resetDisplay() { less = false; patched = false; listening = false }
+export function _resetDisplay() { less = false; patched = false; listening = false; fallback = null }

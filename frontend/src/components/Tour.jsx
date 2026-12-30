@@ -262,7 +262,7 @@ const bandBox = b => ({ top: b.top, bottom: b.vh - b.bottom, vw: b.vw })
 // For a page element, the band ends where the tab bar starts (a row behind it is hidden).
 function bandFor(el, b) {
   const bar = document.getElementById('tabbar')
-  if (!el || !bar || bar.contains(el) || el.closest('#modal-root')) return bandBox(b)   // sheets sit above the bar
+  if (!el || !bar || bar.contains(el) || el.closest('.tabdock') || el.closest('#modal-root')) return bandBox(b)   // sheets sit above the bar
   const r = bar.getBoundingClientRect()
   return aboveBar(bandBox(b), r.height > 0 ? r.top : null)
 }

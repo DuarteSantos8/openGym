@@ -28,7 +28,7 @@ describe('export with photos & videos', () => {
     expect(fetched).toEqual(['f'.repeat(64)])
     const entries = await readZip(out.blob)
     expect(entries.map(e => e.name)).toEqual([BACKUP_JSON, `media/${main.poster.hash}.png`, `media/${main.hash}.jpg`, `media/${vid.hash}.mov`, 'README.txt'])
-    expect(JSON.parse(await entries[0].blob.text())).toEqual(JSON.parse(JSON.stringify(S, null, 2)))
+    expect(JSON.parse(await entries[0].blob.text())).toEqual({ ...JSON.parse(JSON.stringify(S, null, 2)), deviceDisplay: { nav: 'classic' } })
   })
 
   it('only exports archives the import path accepts at the entry limit', async () => {
