@@ -5034,7 +5034,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 :root[data-nav="floating"] .tr-bulk{bottom:calc(80px + var(--sab))}
 /* Hide floating dock when soft keyboard is visible (Android 15 edge-to-edge) */
 :root[data-nav="floating"][data-native-kb] .tabdock{display:none}
-:root[data-nav="floating"][data-native-kb] #app,:root[data-nav="floating"][data-native-kb] body.resting #app,:root[data-nav="floating"][data-native-kb] body.no-tabbar.resting #app{padding-bottom:calc(16px + var(--native-kb))}
+:root[data-nav="floating"][data-native-kb] #app,:root[data-nav="floating"][data-native-kb] body.resting #app,:root[data-nav="floating"][data-native-kb] body.no-tabbar #app,:root[data-nav="floating"][data-native-kb] body.no-tabbar.resting #app,:root[data-nav="floating"][data-native-kb] body.totop-on #app,:root[data-nav="floating"][data-native-kb] body.totop-on.resting #app{padding-bottom:calc(16px + var(--native-kb))}
 @media (min-width:1000px){
   :root[data-nav="floating"] .tabdock{
     left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:520px;max-width:calc(100vw - 32px);

@@ -60,7 +60,7 @@ export function TextSizeSheet({ value, onChange, close }) {
 export default function DisplayRows() {
   const [d, setD] = useState(readDisplay)
   const set = patch => {
-    const next = applyDisplay({ ...d, ...patch }, { save: true })
+    const next = applyDisplay({ ...readDisplay(), ...patch }, { save: true })
     setD(next)
     savePrefs(useStore.getState().update)
   }

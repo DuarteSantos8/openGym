@@ -6171,5 +6171,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
   // --- Navigation bar ---
   "Navigation bar": "Панель навігації",
-  "Floating": "Плавальна",
+  "Floating": "Плаваюча",
 }
