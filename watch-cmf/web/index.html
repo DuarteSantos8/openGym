@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>openGym — CMF Watch 3 Pro Bridge</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111315; --card: #1a1d21; --line: #2a2f36; --fg: #f3f5f7; --muted: #9aa3ad; --acc: #a3e635; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); padding: 16px; max-width: 680px; margin-inline: auto; }
+    h1 { font-size: 1.25rem; margin: 0 0 4px; }
+    p.sub { color: var(--muted); margin: 0 0 16px; font-size: 0.9rem; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    h2 { font-size: 0.95rem; margin: 0 0 10px; color: var(--acc); text-transform: uppercase; letter-spacing: 0.04em; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+    input { width: 100%; margin-top: 4px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0d0f11; color: var(--fg); font-size: 0.95rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: #232830; color: var(--fg); font-weight: 600; cursor: pointer; }
+    button.primary { background: var(--acc); color: #111; border-color: var(--acc); }
+    .watch-screen { background: #000; border: 2px solid var(--line); border-radius: 20px; padding: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+    .watch-l1 { font-size: 1.05rem; font-weight: 700; }
+    .watch-l2 { font-size: 0.95rem; color: var(--acc); margin-top: 6px; }
+    pre { background: #0b0d0f; padding: 10px; border-radius: 8px; font-size: 0.78rem; max-height: 180px; overflow: auto; color: var(--muted); margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <h1>openGym × CMF Watch 3 Pro</h1>
+  <p class="sub">Zero-modification Web Bluetooth bridge to your openGym server via Watch Relay (<code>/api/watch/*</code>). Disconnect Nothing X before connecting over BLE.</p>
+
+  <section>
+    <h2>1. openGym Server Pairing</h2>
+    <label>Server URL
+      <input id="server" placeholder="https://gym.example.com" />
+    </label>
+    <label>12-character Pairing Code (Settings → Watches → Zepp OS watch → Pair a watch)
+      <input id="code" placeholder="XXXX-XXXX-XXXX" />
+    </label>
+    <div class="row">
+      <button id="pairServer" class="primary">Pair Server</button>
+      <button id="syncNow">Sync Now</button>
+      <button id="unpairServer">Forget Token</button>
+    </div>
+    <p id="serverStatus" class="sub" style="margin:8px 0 0"></p>
+  </section>
+
+  <section>
+    <h2>2. CMF Watch Connection</h2>
+    <div class="row">
+      <button id="connectBle" class="primary">Connect CMF Watch (Web BLE)</button>
+      <button id="connectSim">Use Built-in Simulator</button>
+    </div>
+    <p id="watchStatus" class="sub" style="margin:8px 0 0"></p>
+    <div class="watch-screen" style="margin-top:10px">
+      <div id="line1" class="watch-l1">Not connected</div>
+      <div id="line2" class="watch-l2">Connect watch or simulator</div>
+    </div>
+    <div class="row" id="simButtons" style="display:none">
+      <button data-btn="prev">⏮ Prev / +15s</button>
+      <button data-btn="play" class="primary">▶ Log / Start</button>
+      <button data-btn="next">⏭ Next / Skip</button>
+      <button data-btn="vol_down">Vol −</button>
+      <button data-btn="vol_up">Vol +</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Diagnostic Log (Button Codes &amp; HR)</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "opengym-watch-cmf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone openGym Watch Relay client and BLE protocol engine for CMF Watch 3 Pro / Watch Pro 2.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
