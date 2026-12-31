@@ -56,6 +56,8 @@ import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
+import { loadsAtFor } from '../lib/progression.ts'
+import { LoadLine } from '../components/LoadFields.jsx'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
 import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.ts'
@@ -85,7 +87,8 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
-import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
+import { exView, viewEntry, viewTarget, inEntryUnit, shownWeight, storedWeight } from '../lib/ex-unit.js'
+import { betterRef } from '../lib/load-basis.ts'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
@@ -219,7 +222,7 @@ function LadderNext ({ entry, next }) {
   </div>
 }
 
-function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
+function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, onLoadRef, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
   // The block reads the state as its exercise sees it (lib/ex-unit.js): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
@@ -1052,6 +1055,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : plan.kind === 'programme' ? 'calendar' : 'lightbulb'} />
       <span>{!guidance.named && <><strong>{t(guidance.policyLabel)}</strong> · </>}{t(...guidance.why)}{guidance.prog?.rpe != null && <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>}</span>
     </button>}
+    <LoadLine S={S} entry={entry} onUpdate={onLoadRef} />
     {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
     {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
     </>}
@@ -1863,6 +1867,28 @@ function ActiveWorkout() {
     }
   }
 
+  // Changes the routine slot an exercise was built from. False, and nothing written, when the
+  // workout, the exercise at this index or the slot is no longer the one the tap was on.
+  const writeSlot = (idx, entry, change) => {
+    const activeId = A.id
+    const exStamp = s => Number(s.routines.find(r => r.id === entry.rid)?._f?.ex) || 0
+    // This write stamps the routine like any edit, which routineOffers reads as one made elsewhere
+    // (no offer). So the session notes its own stamp, unless one from elsewhere is already there.
+    const was = useStore.getState().S
+    const own = exStamp(was) <= Number(was.active?.start) || exStamp(was) === was.active?.ownStamps?.[entry.rid]
+    let kept = false
+    update(s => {
+      const target = s.routines.find(r => r.id === entry.rid)
+      const live = s.active?.id === activeId ? s.active.entries?.[idx] : null
+      const slot = target && live?.id === entry.id ? target.ex[routineSlotIndex(target, s.active.entries, idx)] : null
+      if (!slot) return
+      change(slot, live)
+      kept = true
+    })
+    if (kept && own) update(s => { s.active.ownStamps = { ...s.active.ownStamps, [entry.rid]: exStamp(s) } })
+    return kept
+  }
+
   // "Keep these warm-ups" (#525): the rows on screen become the routine slot's own block, as a
   // share of today's first work weight. Only on a planned exercise with warm-ups to keep.
   const keepWarmupsFor = idx => {
@@ -1873,18 +1899,35 @@ function ActiveWorkout() {
     if (at < 0) return null
     const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), { force: true })
     if (!rows) return null
-    const activeId = A.id, entryId = entry.id
     return () => {
-      let kept = false
-      update(s => {
-        const target = s.routines.find(r => r.id === routine.id)
-        if (!target || s.active?.id !== activeId || s.active.entries?.[idx]?.id !== entryId) return
-        const slot = target.ex[routineSlotIndex(target, s.active.entries, idx)]
-        if (!slot) return
-        keepOwnWarmups(slot, rows)
-        kept = true
+      if (writeSlot(idx, entry, slot => keepOwnWarmups(slot, rows))) useUI.getState().toast(t('Kept. Same warm-ups next time, scaled to your work weight.'))
+    }
+  }
+
+  // "Update to 105 kg × 5" (components/LoadFields.jsx LoadLine): the set the slot's percentages are
+  // taken of. Only the routine changes: the rows on screen stay as they are, on the set they were
+  // built from, and the next session is built on the new one. No offer once the routine has it, nor
+  // where it holds the exercise twice: after a removal or a move the entry could be either slot's
+  // (routineSlotIndex goes by order). The exercise's own sheet updates those.
+  const loadRefFor = idx => {
+    const entry = A.entries[idx]
+    const routine = !editing && entry?.rid ? S.routines.find(r => r.id === entry.rid) : null
+    const slots = routine ? routine.ex.filter(x => x.id === entry.id) : []
+    if (slots.length !== 1 || !betterRef(exView(S, entry.id), { ...viewTarget(S, entry.id, slots[0]), id: entry.id })) return null
+    return ref => {
+      // With progression off an older app opens every session at `weight`, so it gets what the
+      // initial % now comes to. Under a rule it goes by the log, and a new weight would restart it.
+      const start = entry.plan?.policy === 'off' ? loadsAtFor(S, { ...slots[0], id: entry.id, loadRef: ref }).start : null
+      const kept = writeSlot(idx, entry, (slot, live) => {
+        slot.loadRef = ref
+        if (!start) return
+        const old = slot.weight
+        slot.weight = storedWeight(S, entry.id, start, slot.weight)
+        // The session's plan moves with it, or finishing would offer to take the old weight back.
+        // A weight of its own there (the settings sheet's, not yet in the routine) stays.
+        if (live.planned && (live.planned.weight || 0) === (old || 0)) live.planned = { ...live.planned, weight: slot.weight }
       })
-      if (kept) useUI.getState().toast(t('Kept. Same warm-ups next time, scaled to your work weight.'))
+      if (kept) useUI.getState().toast(t('Routine updated'))
     }
   }
 
@@ -1929,6 +1972,7 @@ function ActiveWorkout() {
     onRest: editing ? null : () => openExerciseRest(idx),
     onNoProg: routineKeepsOut(A.entries[idx]) ? null : on => setNoProg(idx, on),
     routineUpdate: routineUpdateFor(idx),
+    onLoadRef: loadRefFor(idx),
   })
   const selectFocusEntry = idx => update(s => { if (s.active) s.active.cur = idx })
   const advanceFocusUnit = () => update(s => {

@@ -15,6 +15,8 @@ export const EDITOR_KEYS: readonly string[] = [
   'prog', 'inc', 'deloadFactor', 'restMin',
   // training max, % back-off and sets to failure (engine port, 1.4.7)
   'tm', 'tmU', 'tmInc', 'accPct', 'intSets', 'intReps', 'intPct', 'intWins', 'backoffPct', 'backoffReps', 'failureSets',
+  // loads as a percentage (lib/load-basis.ts)
+  'loadGoal', 'loadStart', 'loadStep', 'loadRef',
   // warm-ups and rests
   'warmup', 'warmupRows', 'warmupSets', 'restSec', 'restOff', 'warmupRestSec', 'warmupRestOff',
   'nextRestSec', 'nextRestOff', 'sideRestSec', 'sideRestOff', 'autoHold',

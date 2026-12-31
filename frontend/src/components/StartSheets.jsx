@@ -16,6 +16,8 @@ import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
+import { LoadLine } from './LoadFields.jsx'
+import { progressionGuidance } from '../lib/progression-copy.js'
 import MiniBodyMap from './MiniBodyMap.jsx'
 import { Thumb } from './Media.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
@@ -168,6 +170,7 @@ function Preview({ ids, close }) {
             <span className="lrow-m">
               <span className={'lrow-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
               <span className="lrow-s">{[supersetOf(built.entries, i), setsLine(e, speedUnit) || t('Pick sets as you go')].filter(Boolean).join(' · ')}</span>
+              <LoadLine S={st} entry={e} why={e.sessionTarget ? null : progressionGuidance(e.plan)?.why} />
             </span>
           </li>
         })}

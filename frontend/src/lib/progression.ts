@@ -24,9 +24,11 @@ import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
+import { dbLoadFor, historyAs, ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
-import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
+import { goalLoad, loadsOffered, startLoad, stepShare } from './load-basis.ts'
+import { exView, viewTarget } from './ex-unit.js'
+import { isTmPolicy, loadAt, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
@@ -275,6 +277,7 @@ export function plannedOf(cfg: ExerciseCfg | null | undefined): Planned {
     out.tm = c.tm
     if (c.tmU === 'kg' || c.tmU === 'lb') out.tmU = c.tmU
   }
+  if (c.loadRef) out.loadRef = c.loadRef
   return out
 }
 // Work with no load to enter climbs in reps, then sets, when it is logged at 0: a bodyweight
@@ -611,7 +614,6 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const inc = mode === 'time'
     ? (cfg.inc! > 0 ? cfg.inc! : DEFAULT_SEC_INCREMENT)
     : weightIncrement(cfg, unit)
-  if (policy === 'off') return { policy, kind: 'off' }
   // An assistance machine progresses downwards: the stack carries part of your weight, so the
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
   // the direction changes — the step, the grid and the stall counting are the same.
@@ -622,16 +624,36 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
   // own stack listed (#688) walks that list the same way.
   const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
-  const harder = (weight: number, step: number): number => (assisted ? Math.max(0, addStep(weight, -step, inc))
-    : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
-      : addStep(weight, step, inc))
+  if (policy === 'off') return { policy, kind: 'off', ...startLoad(S, cfg, inc, owned) }
+  // The slot's target load (lib/load-basis.ts): a raise stops at it, as less help does on an
+  // assistance machine. A weight already past it is left where it is.
+  const goal = mode === 'reps' ? goalLoad(S, cfg, inc, owned) : null
+  const atGoal = (weight: number): boolean => goal != null && (assisted ? weight <= goal + 1e-6 : weight >= goal - 1e-6)
+  const harder = (weight: number, step: number): number => {
+    const times = step > inc ? 2 : 1
+    let next = assisted ? Math.max(0, addStep(weight, -step, inc))
+      : owned ? ownedUp(owned, weight, times) ?? weight
+        : addStep(weight, step, inc)
+    // A step given as a share (lib/load-basis.ts) lands on what can be loaded, one plain step at least.
+    const share = stepShare(S, cfg, weight, goal)
+    if (share != null) {
+      const by = Math.max(inc, snapWeight(share, inc)) * times
+      next = assisted ? Math.max(0, snapWeight(weight - by, inc))
+        : owned ? Math.max(next, loadAt(weight + by, 100, inc, owned))
+          : snapWeight(weight + by, inc)
+    }
+    return goal == null ? next : assisted ? Math.max(goal, next) : Math.min(goal, next)
+  }
+  // The step a raise says it took: the plain one, unless a rack, the target or a share made it another.
+  const stepTaken = (from: number, to: number, step: number): number => (owned || goal != null || cfg.loadStep ? Math.round(Math.abs(to - from) * 100) / 100 : step)
   const easier = (weight: number): number => (assisted ? addStep(weight, inc, inc) : owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : deloadTo(weight, inc))
   // At the heaviest bell there is nothing to raise to: the weight holds and the line says why.
-  const topped = (weight: number): boolean => !!owned && ownedUp(owned, weight) == null
+  const topped = (weight: number): boolean => atGoal(weight) || (!!owned && ownedUp(owned, weight) == null)
   // A machine's own stack (#688) walks the same way; only the line at the top says which it is.
   const onStack = !!owned && ownedKindFor(S, cfg) === 'stack'
-  const toppedOut = (weight: number, extra: Partial<Prescription> = {}): Prescription => ({ policy, kind: 'hold', weight, ...extra, why: onStack
-    ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
+  const toppedOut = (weight: number, extra: Partial<Prescription> = {}): Prescription => ({ policy, kind: 'hold', weight, ...extra, why: atGoal(weight)
+    ? ['You reached your target of {0} {1}, so the weight stays.', goal, unit]
+    : onStack ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
     : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
 
 
@@ -653,15 +675,20 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // Steady double progression starts a range at its bottom, every set together.
   const steady = policy === 'steady' && mode === 'reps'
   const rangeS = steady ? normalizeRepRange(cfg.reps || last?.goal || 10, cfg.repsMin, repStep(cfg)) : null
-  if (policy === 'ladder' && mode === 'reps') return ladderPrescription(S, cfg, last, policy)
+  // The slot's initial load (lib/load-basis.ts) opens its first session in this routine, whatever
+  // another routine lifted; the rule goes on from there.
+  const opens = !last || (!!routine?.id && !sessions.some(s => s.rid === routine.id))
+  const start = opens ? startLoad(S, cfg, inc, owned) : null
+  if (policy === 'ladder' && mode === 'reps') return { ...ladderPrescription(S, cfg, last, policy), ...start }
   if (policy === 'undulating' && mode === 'reps') {
-    const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted })
-    if (out) return out
+    const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted, goal })
+    if (out) return { ...out, ...start }
   }
   if (!last) {
-    if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+    const first = { policy, kind: 'first' as const, why: ['Nothing logged yet, so this session sets the baseline.'] as Why, ...start }
+    if (steady) return { ...first, reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin) }
+    if (triple) return { ...first, reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin) }
+    return first
   }
 
   // Start again from the plan (issue #275) when the last session was built from a different one:
@@ -683,13 +710,13 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // bodyweight climb: there the sets are what progression adds, so a count edited away from the
   // one it reached has to start again.
   const setsPolicy = mode === 'reps' && !(last.weight <= 0 && climbsReps(cfg)) ? policy : undefined
-  if (last.planned && ownPlan ? planChanged(last.planned, cfg, setsPolicy) : borrowed) {
-    const why: Why = borrowed ? ['First time in this routine, so starting from its own target.'] : ['Plan changed, so starting from your new target.']
+  if (start || (last.planned && ownPlan ? planChanged(last.planned, cfg, setsPolicy) : borrowed)) {
+    const why: Why = start ? start.why : borrowed ? ['First time in this routine, so starting from its own target.'] : ['Plan changed, so starting from your new target.']
     // The weight holds at what was last lifted, unless the plan's own weight is not the one the
     // session was built from: the same edit that turned 3 × 5 @ 100 into 3 × 10 @ 70 set 70,
     // and 102.5 × 10 is a load never lifted for those reps. A routine whose weight nobody
     // touched still carries the one it was created with, so there the history decides.
-    const set = cfg.weight! > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight! } : null
+    const set = start ? { weight: start.weight } : cfg.weight! > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight! } : null
     if (mode === 'time') return { policy, kind: 'hold', ...set, sec: cfg.sec || last.goal || undefined, why }
     if (!set && last.weight <= 0 && climbsReps(cfg)) return { policy, kind: 'hold', weight: 0, reps: cfg.reps || undefined, why }
     // A loaded lift logged at 0 had no weight typed in (see below): the plan's, if it has one.
@@ -867,9 +894,9 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     if (n < setsMax) return out('up', w, [...got.map(() => top), bottom], ['{0} reps in every set! Add a set at {1} reps.', top, bottom])
     if (topped(w)) return toppedOut(w, { reps: top, sets: n, rowReps: got.map(() => top) })
     const up = harder(w, inc)
-    const by = owned ? Math.round((up - w) * 100) / 100 : inc
+    const by = stepTaken(w, up, inc)
     return out('up', up, startRows(bottom), assisted
-      ? ['Top of the range on all {0} sets. {1} {2} less help, back to {3} sets of {4}.', n, inc, unit, setsMin, bottom]
+      ? ['Top of the range on all {0} sets. {1} {2} less help, back to {3} sets of {4}.', n, by, unit, setsMin, bottom]
       : ['Top of the range on all {0} sets. {1} {2} more, back to {3} sets of {4}.', n, by, unit, setsMin, bottom])
   }
 
@@ -883,11 +910,11 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     if (last.ok && aim >= top) {
       if (topped(w)) return toppedOut(w, { reps: top })
       const up = harder(w, inc)
-      const by = owned ? Math.round((up - w) * 100) / 100 : inc
+      const by = stepTaken(w, up, inc)
       return {
         policy, kind: 'up', weight: up, reps: bottom,
         why: assisted
-          ? ['Top of the rep range in every set. {0} {1} less help, back to {2} reps.', inc, unit, bottom]
+          ? ['Top of the rep range in every set. {0} {1} less help, back to {2} reps.', by, unit, bottom]
           : ['Top of the rep range in every set. {0} {1} more, back to {2} reps.', by, unit, bottom]
       }
     }
@@ -920,9 +947,9 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     if (last.ok) {
       if (topped(w)) return toppedOut(w, { rest })
       const up = harder(w, inc)
-      const by = owned ? Math.round((up - w) * 100) / 100 : inc
+      const by = stepTaken(w, up, inc)
       return { policy, kind: 'up', weight: up, rest: start, why: assisted
-        ? ['Clean at your shortest rest. {0} {1} less help, rest back to {2}s.', inc, unit, start]
+        ? ['Clean at your shortest rest. {0} {1} less help, rest back to {2}s.', by, unit, start]
         : ['Clean at your shortest rest. {0} {1} more, rest back to {2}s.', by, unit, start] }
     }
     // Missing reps on short rest is the rest talking, so a stall gives the rest back, not the weight.
@@ -953,11 +980,11 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       if (topped(w)) return toppedOut(w, { reps: top })
       const up = harder(w, inc)
       // Over owned bells the step is whatever the next one is: 9 → 11 is 2 kg, 18 → 19 is 1.
-      const by = owned ? Math.round((up - w) * 100) / 100 : inc
+      const by = stepTaken(w, up, inc)
       return {
         policy, kind: 'up', weight: up, reps: bottom,
         why: assisted
-          ? ['Top of the rep range in every set. {0} {1} less help, back to {2} reps.', inc, unit, bottom]
+          ? ['Top of the rep range in every set. {0} {1} less help, back to {2} reps.', by, unit, bottom]
           : ['Top of the rep range in every set. {0} {1} more, back to {2} reps.', by, unit, bottom]
       }
     }
@@ -984,7 +1011,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     if (topped(w)) return toppedOut(w)
     const up = harder(w, dbl ? inc * 2 : inc)
     // Over owned bells the jump is the distance to the bell it lands on.
-    const step = owned ? Math.round((up - w) * 100) / 100 : dbl ? inc * 2 : inc
+    const step = stepTaken(w, up, dbl ? inc * 2 : inc)
     return {
       policy, kind: 'up', weight: up,
       why: dbl
@@ -1038,7 +1065,7 @@ function ladderPrescription(S: State, cfg: ExerciseCfg, last: Session | undefine
   return { policy, kind: 'up', ...weight, reps: goal + k, why: ['Every set hit {0}. One more rep each.', goal] }
 }
 
-function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit, owned, assisted }: { policy: string; inc: number; unit: string; owned: number[] | null; assisted: boolean }): Prescription | null {
+function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit, owned, assisted, goal }: { policy: string; inc: number; unit: string; owned: number[] | null; assisted: boolean; goal: number | null }): Prescription | null {
   if (assisted) return null
   const all = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
   const day = dupDayIndex(all)
@@ -1056,6 +1083,7 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
     const near = ownedAround(ideal, owned, Math.max(...owned))
     weight = near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]!
   } else weight = Math.max(inc, snapWeight(ideal, inc))
+  if (goal != null) weight = Math.min(weight, goal)
   // Compared with the last session of the same kind of day: that is what "up" means here.
   const prev = [...all].reverse().find(s => s.target && s.target.dup === day && s.weight > 0)
   const kind = prev && weight > prev.weight + 1e-9 ? 'up' : 'hold'
@@ -1076,15 +1104,42 @@ export function tmWeekFor(S: State, cfg: ExerciseCfg): { wk?: number } {
  * row and the printout (history.ts exLine `at`): the week or phase and the TM the workout will
  * build on (tmPrescription), so an empty Training max reads as the one derived from your best
  * e1RM or your last session, "3 × 5+ · TM 70 kg". `tmU` is the profile's unit, the TM's own. Just
- * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM).
+ * the week when there is no TM to work from yet (nothing in the plan, no history, no 1RM). Any
+ * other rule: what the slot's percentages come to (lineLoadsFor).
  */
-export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string } {
-  if (!cfg?.id || !isTmPolicy(String(cfg.prog || '')) || modeOf(cfg) !== 'reps') return {}
+export function tmAtFor(S: State, cfg: ExerciseCfg, routine?: Routine | null): { wk?: number; ph?: string; tm?: number; tmU?: string; start?: number; goal?: number | null } {
+  if (!cfg?.id || modeOf(cfg) !== 'reps') return {}
+  if (!isTmPolicy(String(cfg.prog || ''))) return lineLoadsFor(S, cfg, routine)
   let p: Prescription | null = null
   try { p = nextPrescription(S, cfg, routine) } catch { p = null }
   if (!p || !(Number(p.tm) > 0)) return tmWeekFor(S, cfg)
   return { ...(p.wk != null ? { wk: p.wk } : {}), ...(p.ph ? { ph: p.ph } : {}), tm: p.tm, tmU: S.unit || 'kg' }
 }
+
+/**
+ * What a slot's percentage loads (lib/load-basis.ts) come to today, in the exercise's own unit: the
+ * load it opens at, its target and what the next raise adds to the weight last lifted. A load
+ * without a percentage, or without a 1RM to take it of, is left out. With the slot's `routine`, the
+ * weight last lifted is that routine's own, as nextPrescription reads it (sessionsFor).
+ */
+export function loadsAtFor(stored: State, slot: ExerciseCfg, routine?: Pick<Routine, 'id'> | null): { start?: number; goal?: number; step?: number } {
+  if (!slot.id || !(slot.loadGoal || slot.loadStart || slot.loadStep)) return {}
+  const S: State = exView(stored, slot.id), cfg: ExerciseCfg = viewTarget(stored, slot.id, slot)
+  const inc = weightIncrement(cfg, S.unit), owned = isAssisted(cfg) ? null : ownedWeightsFor(S, cfg)
+  const start = startLoad(S, cfg, inc, owned)?.weight, goal = goalLoad(S, cfg, inc, owned)
+  const from = sessionsFor(historyAs(S, slot.id, dbLoadFor(S, cfg)), slot.id, cfg, routine?.id).at(-1)?.weight || start || cfg.weight || 0
+  const step = stepShare(S, cfg, from, goal)
+  return { ...(start ? { start } : {}), ...(goal ? { goal } : {}), ...(step ? { step: Math.max(inc, snapWeight(step, inc)) } : {}) }
+}
+
+/** `{ goal: null }` for a slot whose target load the rule it follows has no use for, so no line names it. */
+export function unusedGoal(cfg: ExerciseCfg, routine?: Routine | null, fallback?: string): { goal?: null } {
+  const policy = routine?.excludeFromProgression ? 'off' : policyFor(cfg, routine, null, fallback)
+  return cfg.loadGoal && !loadsOffered(cfg, policy).goal ? { goal: null } : {}
+}
+/** loadsAtFor for a slot's line in `routine` (history.ts exLine `at`), without a target its rule does not use. */
+export const lineLoadsFor = (S: State, cfg: ExerciseCfg, routine?: Routine | null): { start?: number; goal?: number | null } =>
+  ({ ...loadsAtFor(S, cfg, routine), ...unusedGoal(cfg, routine, profileRule(S)) })
 
 // A training-max rule's prescription, or the first session's baseline when there is no TM yet
 // (nothing in the plan, no stamped session, no estimated 1RM). An assistance machine has no
@@ -1112,8 +1167,9 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
  * isAssisted): an assistance machine, whose warm-ups ramp down from more help instead.
  */
 export function applyPrescription(sets: SetRow[], p: Prescription | null | undefined, step: number = 2.5, floor: number = 0, assisted: boolean = false): SetRow[] {
-  // A first session has nothing to prescribe from, except triple progression's start of a cycle.
-  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps)) return sets
+  // A first session has nothing to prescribe from, except triple progression's start of a cycle and
+  // an initial load (lib/load-basis.ts), which also opens every session with progression off.
+  if (!p || ((p.kind === 'off' || p.kind === 'first') && !p.rowReps && !(p.weight! > 0))) return sets
   const out = sets.map(s => {
     // Never rewrite a logged set (a ticked warm-up falling through here would be the data-loss
     // the cascade fix removed, two files over). The prescription speaks to the work rows; an

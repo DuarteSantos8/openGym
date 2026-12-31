@@ -35,8 +35,10 @@ describe('Replace exercise', () => {
   it('sits on the settings sheet of a routine exercise and closes it before handing over', () => {
     const onReplace = vi.fn()
     exConfigSheet(EXIDX['0025'], { sets: 3, mode: 'reps', reps: 10, weight: 60 }, vi.fn(), vi.fn(), null, null, onReplace)
-    const host = renderTop()
-    const replace = button(host, 'Replace exercise')
+    // behind the ⋯ at the top of the sheet
+    const more = renderTop().querySelector('button[aria-label=More]')
+    act(() => more.click())
+    const replace = [...renderTop().querySelectorAll('.menu-item')].find(i => i.textContent === 'Replace exercise')
     expect(replace).toBeTruthy()
     act(() => replace.click())
     expect(onReplace).toHaveBeenCalledOnce()
@@ -54,7 +56,7 @@ describe('Replace exercise', () => {
 
   it('is not offered where there is no slot to replace', () => {
     exConfigSheet(EXIDX['0025'], null, vi.fn(), null, null)
-    expect(button(renderTop(), 'Replace exercise')).toBeUndefined()
+    expect(renderTop().querySelector('button[aria-label=More]')).toBeNull()
   })
 
   it('titles the picker for what the pick is for', () => {

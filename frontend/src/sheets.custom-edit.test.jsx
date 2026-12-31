@@ -99,7 +99,10 @@ describe('a custom exercise stored without the flag', () => {
     const ex = legacy()
     seed(ex)
     exConfigSheet(ex, { id: 'cx1', sets: 3, reps: 8, w: 40 }, () => {})
-    expect(buttons(renderTop())).toContain('Edit or delete this exercise')
+    // behind the ⋯ at the top of the sheet
+    const more = renderTop().querySelector('button[aria-label=More]')
+    act(() => more.click())
+    expect(renderTop().textContent).toContain('Edit or delete this exercise')
   })
 
   it('its thumbnail is the custom one, never a dataset image', () => {

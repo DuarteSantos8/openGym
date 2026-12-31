@@ -18,11 +18,12 @@ import { failureSuffix } from '../failure-selection.ts'
 import { isPyramid, pyramidLabel, normalizePyramidWeight } from '../pyramid.js'
 import { modeOf, isBw, isPerSide, sideReps, fmtMetres, fmtSec, repStep } from './modes.ts'
 import { WENDLER_CYCLE, tmParams } from '../training-max.ts'
+import { cleanLoads } from '../load-basis.ts'
 import { normalizeRepRange } from '../rep-range.js'
 import { effortTail } from './effort.ts'
 import { repHoldOf } from '../rep-hold.ts'
 import type { SetRow } from '../../types/model.ts'
-import type { ExerciseCfg } from '../../types/training.ts'
+import type { ExerciseCfg, LoadShare } from '../../types/training.ts'
 
 // One-line summary of a logged set. `cfg` carries the mode when the caller has it (a routine
 // entry or a workout entry); passing an id alone keeps the old body-part behaviour.
@@ -175,7 +176,7 @@ const isTmRule = (cfg: ExerciseCfg, at?: TmAt): boolean => (cfg.prog === 'wendle
  * phase, and the training max the next session builds on (`tm` in `tmU`), which the line reads
  * over the slot's own when given.
  */
-export interface TmAt { wk?: unknown; ph?: unknown; tm?: unknown; tmU?: unknown }
+export interface TmAt { wk?: unknown; ph?: unknown; tm?: unknown; tmU?: unknown; /** What a slot's percentage loads come to, in the line's unit (progression.ts lineLoadsFor); a null goal is one the rule does not use. */ start?: number; goal?: number | null }
 // `side`: one side's reps for a per-side split, null when the sets differ.
 interface TmTarget { text: string; sets: number; side: string | null }
 // A training-max rule decides its own sets and reps (lib/training-max.ts), so its line reads those,
@@ -258,9 +259,14 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
   const rule = mode === 'reps' && isTmRule(cfg, at) ? tmTarget(cfg, at) : null
   const tm = rule ? tmTag(cfg, unit, at) : ''
-  const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
+  // A load given as a share reads as one, with the weight it comes to when the caller knows it, and
+  // the target load after it: "3 × 5 · 75% 1RM (87.5 kg) · Target 100 kg" (lib/load-basis.ts).
+  const loads = rule ? {} : cleanLoads(cfg, unit as 'kg' | 'lb')
+  const share = (s: LoadShare, w?: number | null): string => `${fmtNum(s.pct)}% ${s.rm}RM` + (w ? ` (${fmtNum(w)} ${unit})` : '')
+  const goal = !loads.loadGoal || at?.goal === null ? '' : ' · ' + t('Target {0}', ltrRun('w' in loads.loadGoal ? fmtNum(loads.loadGoal.w) + ' ' + unit : share(loads.loadGoal, at?.goal)))
+  const load = tm || (perSet.length ? perSetLoad : loads.loadStart ? ' · ' + ltrRun(share(loads.loadStart, at?.start)) : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)) + goal
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.

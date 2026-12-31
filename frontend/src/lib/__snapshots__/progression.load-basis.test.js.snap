@@ -1,0 +1,222 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`plans without percentage fields > accumulation builds what it always did 1`] = `
+[
+  "hold 65x3x7 Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.|7|100|kg",
+  "up 65x3x8 Every set clean. Accumulation goes to {0} reps at {1} {2}.|8|65|kg",
+  "up 80x3x4 Top of the range in every set. Intensification: {0} reps at {1} {2}.|4|80|kg",
+  "up 67.5x3x7 Intensification done. Training max up {0} {1}, back to {2} reps.|2.5|kg|7",
+  "hold 67.5x3x7 Not every set made it. Same {0} reps at {1} {2} again.|7|67.5|kg",
+  "up 67.5x3x8 Every set clean. Accumulation goes to {0} reps at {1} {2}.|8|67.5|kg",
+  "hold 67.5x3x8 Not every set made it. Same {0} reps at {1} {2} again.|8|67.5|kg",
+  "hold 67.5x3x8 Not every set made it. Same {0} reps at {1} {2} again.|8|67.5|kg",
+  "hold 67.5x3x8 Not every set made it. Same {0} reps at {1} {2} again.|8|67.5|kg",
+  "up 82.5x3x4 Top of the range in every set. Intensification: {0} reps at {1} {2}.|4|82.5|kg",
+  "up 67.5x3x7 Intensification done. Training max up {0} {1}, back to {2} reps.|2.5|kg|7",
+  "up 67.5x3x8 Every set clean. Accumulation goes to {0} reps at {1} {2}.|8|67.5|kg",
+]
+`;
+
+exports[`plans without percentage fields > assisted builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 55x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "up 50x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "up 45x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "hold 45x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "up 40x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "hold 40x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "hold 40x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|1|3",
+  "deload 45x3x8 Missed reps. {0} {1} of help while you build back up.|45|kg",
+  "up 40x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "up 35x3x8 Every rep last time. {0} {1} less help.|5|kg",
+  "up 30x3x8 Every rep last time. {0} {1} less help.|5|kg",
+]
+`;
+
+exports[`plans without percentage fields > density builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "hold 60x3x8 Every set clean. Same weight with {0}s less rest: {1}s.|15|60",
+  "hold 60x3x8 Every set clean. Same weight with {0}s less rest: {1}s.|15|45",
+  "up 62.5x3x8 Clean at your shortest rest. {0} {1} more, rest back to {2}s.|2.5|kg|75",
+  "hold 62.5x3x8 Missed reps last time. Same weight and rest again ({0} of {1} to go).|2|3",
+  "hold 62.5x3x8 Every set clean. Same weight with {0}s less rest: {1}s.|15|60",
+  "hold 62.5x3x8 Missed reps last time. Same weight and rest again ({0} of {1} to go).|2|3",
+  "hold 62.5x3x8 Missed reps last time. Same weight and rest again ({0} of {1} to go).|1|3",
+  "deload 62.5x3x8 Stuck for {0} sessions. Same weight with more rest: {1}s.|3|75",
+  "hold 62.5x3x8 Every set clean. Same weight with {0}s less rest: {1}s.|15|60",
+  "hold 62.5x3x8 Every set clean. Same weight with {0}s less rest: {1}s.|15|45",
+  "up 65x3x8 Clean at your shortest rest. {0} {1} more, rest back to {2}s.|2.5|kg|75",
+]
+`;
+
+exports[`plans without percentage fields > double builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 62.5x3x6 Top of the rep range in every set. {0} {1} more, back to {2} reps.|2.5|kg|6",
+  "hold 62.5x3x7 Same weight, aim for {0} reps this time.|7",
+  "hold 62.5x3x8 Same weight, aim for {0} reps this time.|8",
+  "hold 62.5x3x7 Same weight, aim for {0} reps this time.|7",
+  "hold 62.5x3x8 Same weight, aim for {0} reps this time.|8",
+  "hold 62.5x3x7 Same weight, aim for {0} reps this time.|7",
+  "hold 62.5x3x6 Same weight, aim for {0} reps this time.|6",
+  "deload 57.5x3x6 Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.|3|57.5|kg|6",
+  "hold 57.5x3x7 Same weight, aim for {0} reps this time.|7",
+  "hold 57.5x3x8 Same weight, aim for {0} reps this time.|8",
+  "up 60x3x6 Top of the rep range in every set. {0} {1} more, back to {2} reps.|2.5|kg|6",
+]
+`;
+
+exports[`plans without percentage fields > greyskull builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 62.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 65x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 67.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "deload 60x3x8 Missed reps. Reset to {0} {1} and work back up.|60|kg",
+  "up 62.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "deload 57.5x3x8 Missed reps. Reset to {0} {1} and work back up.|57.5|kg",
+  "deload 52.5x3x8 Missed reps. Reset to {0} {1} and work back up.|52.5|kg",
+  "deload 47.5x3x8 Missed reps. Reset to {0} {1} and work back up.|47.5|kg",
+  "up 50x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 55x3x8 Last set hit {0} reps, twice the target! Take a double jump of {1} {2}.|16|5|kg",
+  "up 57.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+]
+`;
+
+exports[`plans without percentage fields > linear builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 62.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 65x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 67.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "hold 67.5x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "up 70x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "hold 70x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "hold 70x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|1|3",
+  "deload 62.5x3x8 Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.|3|62.5|kg|8",
+  "up 65x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 67.5x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+  "up 70x3x8 Every rep last time. {0} {1} more.|2.5|kg",
+]
+`;
+
+exports[`plans without percentage fields > odd step builds what it always did 1`] = `
+[
+  "first 61.3x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 62.5x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "up 63.75x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "up 65x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "hold 65x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "up 66.25x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "hold 66.25x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "hold 66.25x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|1|3",
+  "deload 60x3x8 Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.|3|60|kg|8",
+  "up 61.25x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "up 62.5x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+  "up 63.75x3x8 Every rep last time. {0} {1} more.|1.25|kg",
+]
+`;
+
+exports[`plans without percentage fields > off builds what it always did 1`] = `
+[
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+  "off 60x3x8 ",
+]
+`;
+
+exports[`plans without percentage fields > steady builds what it always did 1`] = `
+[
+  "first 60x3x6 Nothing logged yet, so this session sets the baseline.",
+  "hold 60x3x7 Every set hit {0}. Same weight, {1} reps this time.|6|7",
+  "hold 60x3x8 Every set hit {0}. Same weight, {1} reps this time.|7|8",
+  "up 62.5x3x6 Top of the rep range in every set. {0} {1} more, back to {2} reps.|2.5|kg|6",
+  "hold 62.5x3x6 Not every set reached {0} yet. Same weight and target again ({1} of {2} to go).|6|2|3",
+  "hold 62.5x3x7 Every set hit {0}. Same weight, {1} reps this time.|6|7",
+  "hold 62.5x3x7 Not every set reached {0} yet. Same weight and target again ({1} of {2} to go).|7|2|3",
+  "hold 62.5x3x7 Not every set reached {0} yet. Same weight and target again ({1} of {2} to go).|7|1|3",
+  "deload 57.5x3x6 Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.|3|57.5|kg|6",
+  "hold 57.5x3x7 Every set hit {0}. Same weight, {1} reps this time.|6|7",
+  "hold 57.5x3x8 Every set hit {0}. Same weight, {1} reps this time.|7|8",
+  "up 60x3x6 Top of the rep range in every set. {0} {1} more, back to {2} reps.|2.5|kg|6",
+]
+`;
+
+exports[`plans without percentage fields > triple builds what it always did 1`] = `
+[
+  "first 60x3x7 Nothing logged yet, so this session sets the baseline.",
+  "hold 60x3x8 Same weight, aim for {0} reps in every set.|8",
+  "up 60x4x8 {0} reps in every set! Add a set at {1} reps.|8|7",
+  "hold 60x4x8 Same weight, aim for {0} reps on the last set.|8",
+  "hold 60x4x8 Missed reps last time. Same sets and reps again ({0} of {1} to go).|2|3",
+  "up 62.5x3x7 Top of the range on all {0} sets. {1} {2} more, back to {3} sets of {4}.|4|2.5|kg|3|7",
+  "hold 62.5x3x7 Missed reps last time. Same sets and reps again ({0} of {1} to go).|2|3",
+  "hold 62.5x3x7 Missed reps last time. Same sets and reps again ({0} of {1} to go).|1|3",
+  "deload 57.5x3x7 Stuck for {0} sessions. Deload to {1} {2} and start again at {3} sets of {4}.|3|57.5|kg|3|7",
+  "hold 57.5x3x8 Same weight, aim for {0} reps in every set.|8",
+  "up 57.5x4x8 {0} reps in every set! Add a set at {1} reps.|8|7",
+  "hold 57.5x4x8 Same weight, aim for {0} reps on the last set.|8",
+]
+`;
+
+exports[`plans without percentage fields > undulating builds what it always did 1`] = `
+[
+  "first 60x3x8 Nothing logged yet, so this session sets the baseline.",
+  "hold 62.5x3x5 Heavy day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|5|62.5|kg|76",
+  "hold 52.5x3x12 Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|12|52.5|kg|76",
+  "hold 57.5x3x8 Medium day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|8|57.5|kg|76",
+  "hold 60x3x5 Heavy day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|5|60|kg|73.5",
+  "hold 50x3x12 Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|12|50|kg|73.5",
+  "hold 52.5x3x8 Medium day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|8|52.5|kg|70",
+  "hold 57.5x3x5 Heavy day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|5|57.5|kg|70",
+  "hold 45x3x12 Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|12|45|kg|66.7",
+  "hold 47.5x3x8 Medium day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|8|47.5|kg|63.3",
+  "hold 52.5x3x5 Heavy day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|5|52.5|kg|63.3",
+  "hold 42.5x3x12 Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.|12|42.5|kg|63",
+]
+`;
+
+exports[`plans without percentage fields > walks the dumbbells it owns as it always did 1`] = `
+[
+  "first 16x3x8 Nothing logged yet, so this session sets the baseline.",
+  "up 18x3x8 Every rep last time. {0} {1} more.|2|kg",
+  "up 20x3x8 Every rep last time. {0} {1} more.|2|kg",
+  "up 24x3x8 Every rep last time. {0} {1} more.|4|kg",
+  "hold 24x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "up 28x3x8 Every rep last time. {0} {1} more.|4|kg",
+  "hold 28x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|2|3",
+  "hold 28x3x8 Missed reps last time. Same weight again ({0} of {1} to go).|1|3",
+  "deload 24x3x8 Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.|3|24|kg|8",
+  "up 28x3x8 Every rep last time. {0} {1} more.|4|kg",
+  "hold 28x3x8 You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.|28|kg",
+  "hold 28x3x8 You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.|28|kg",
+]
+`;
+
+exports[`plans without percentage fields > wendler builds what it always did 1`] = `
+[
+  "hold 65x3x5 5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.|100|kg",
+  "hold 70x3x3 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|2|100|kg",
+  "hold 75x3x5 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|3|100|kg",
+  "hold 40x3x5 5/3/1 deload week. Training max {0} {1}.|100|kg",
+  "up 67.5x3x5 New 5/3/1 cycle: training max up {0} {1} to {2} {1}.|2.5|kg|102.5",
+  "hold 72.5x3x3 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|2|102.5|kg",
+  "hold 77.5x3x5 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|3|102.5|kg",
+  "hold 40x3x5 5/3/1 deload week. Training max {0} {1}.|102.5|kg",
+  "up 67.5x3x5 New 5/3/1 cycle: training max up {0} {1} to {2} {1}.|2.5|kg|105",
+  "hold 72.5x3x3 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|2|105|kg",
+  "hold 80x3x5 5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.|3|105|kg",
+  "hold 42.5x3x5 5/3/1 deload week. Training max {0} {1}.|105|kg",
+]
+`;

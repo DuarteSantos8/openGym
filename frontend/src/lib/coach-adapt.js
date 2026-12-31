@@ -92,6 +92,8 @@ function swapConfig(s, entry, c, open) {
     // Engine v2 port: the sets to failure, a training max and its stamps, % back-off.
     failureSets: _failSets, tm: _tm, tmU: _tmU, tmInc: _tmInc, wk: _wk, ph: _ph,
     backoffPct: _backoffPct, backoffReps: _backoffReps, rowWeights: _rowWeights,
+    // The target load and the set the percentages are taken of (lib/load-basis.ts).
+    loadGoal: _loadGoal, loadRef: _loadRef,
     ...base
   } = plannedConfigOf(entry)
   const oldMode = modeOf(oldCfg)
@@ -117,6 +119,7 @@ function swapConfig(s, entry, c, open) {
     delete base.weight
     if (isBw(oldCfg) !== isBodyweightEq(c.to)) delete base.repsMax
   }
+  if (Number.isFinite(c.weight)) delete base.loadStart   // the Coach's weight instead of the initial %
   const modeDefaults = newMode === 'reps'
     ? {
         mode: 'reps',

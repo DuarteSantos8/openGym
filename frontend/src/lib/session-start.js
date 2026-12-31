@@ -18,6 +18,7 @@ import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-u
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
 import { withSessionTarget } from './session-targets.js'
 import { isTmPolicy } from './training-max.ts'
+import { loadBasis, usesRm } from './load-basis.ts'
 
 /**
  * Where a planned session's reps come from (Settings → During a workout). 'plan', the default:
@@ -109,7 +110,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const meaning = dbLoadFor(stored, cfg)
   const st = historyAs(stored, cfg.id, meaning)
   // `plan` is kept on the entry purely so the workout can explain the number it chose.
-  let plan = noProg ? { policy: 'off', kind: 'off' } : nextPrescription(st, cfg, routine)
+  let plan = nextPrescription(st, noProg ? { ...cfg, prog: 'off' } : cfg, routine)
   // The warm-up ramp and the prescription snap to the exercise's own increment (1.25 kg
   // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
   // default for its optional load.
@@ -209,6 +210,10 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   else delete target.ph
   if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
   else delete target.rowWeights
+  // The reference the slot's percentages were taken of (lib/load-basis.ts), which the next session
+  // reads on from until one is typed.
+  const basis = usesRm(cfg) ? loadBasis(st, cfg) : null
+  if (basis) target.loadRef = basis.ref
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
@@ -308,6 +313,9 @@ export function plannedConfigOf(entry) {
     if (planned.tmU) out.tmU = planned.tmU
     else delete out.tmU
   } else if (stamped) { delete out.tm; delete out.tmU }
+  // A reference the plan did not type is the session's own too.
+  if (planned.loadRef) out.loadRef = planned.loadRef
+  else delete out.loadRef
   delete out.wk
   delete out.ph
   delete out.rowWeights

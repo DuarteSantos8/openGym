@@ -5,12 +5,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { uid, exerciseNameText } from '../lib/format.ts'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { uid, exerciseNameText, exCount, fmtNum } from '../lib/format.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { tnf } from '../lib/i18n-core.ts'
+import { isPyramid } from '../lib/pyramid.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
 import { Thumb } from '../components/Media.jsx'
-import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
+import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, menuSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.js'
 import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
@@ -525,20 +527,57 @@ export default function RoutineEdit() {
   const missingCount = profile ? r.ex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
   const swipe = workoutControls(S).swipeSets
 
-  return <div className="narrow">
-    <div className="hdr">
+  const setTotal = r.ex.reduce((n, e) => n + (isPyramid(e) ? e.pyramid.length : e.intensifier?.type === 'restpause' ? 1 : e.sets || 1), 0)
+  // What tells two rows apart at a glance: a rule of its own first, then what is switched on.
+  const chipsOf = e => [
+    e.prog && POLICY_NAME[e.prog] && t(POLICY_NAME[e.prog]),
+    e.side && t('Per side'),
+    (e.warmupSets > 0 || e.warmupRows?.length > 0) && t('Warm-ups'),
+    { dropset: t('Drop-set'), restpause: t('Rest-pause'), cluster: t('Cluster') }[e.intensifier?.type],
+    e.backoff === true && t('Back-off sets'),
+  ].filter(Boolean).slice(0, 3)
+  // The routine's own actions, behind the ⋯ in the bar; Delete sits apart and says what it removes.
+  const routineMenu = () => menuSheet({
+    title: r.name || t('Routine'),
+    sections: [
+      { items: [
+        { icon: 'copy', label: t('Copy routine'), onClick: () => {
+          const copy = copyRoutine(r, t('Copy'))
+          update(s => { s.routines.push(copy) })
+          nav('/plan/r/' + copy.id)
+        } },
+        // A link a friend taps to add this routine to their own openGym (components/RoutineShare.jsx).
+        { icon: 'share', label: t('Share with a friend'), disabled: !r.ex.length, onClick: () => shareRoutineSheet(r) },
+        { icon: 'download', label: t('Print / Save as PDF'), disabled: !r.ex.length, onClick: printRoutine },
+      ] },
+      { items: [{ icon: 'trash', label: t('Delete routine'), sub: t('“{0}” and its exercises will be removed.', r.name), danger: true, onClick: () => confirmSheet({
+        title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
+        onConfirm: () => {
+          update(s => { deleteRoutine(s, id) })
+          nav('/plan')
+        }
+      }) }] },
+    ],
+  })
+
+  return <div className="narrow re-page">
+    <div className="re-bar">
       <button className="iconbtn" data-back="/plan" data-tour="routine-back" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, margin: '0 12px' }}>
-        <input className="input" data-tour="routine-name" aria-label={t('Routine name')} defaultValue={r.name} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
-          onChange={e => update(s => { s.routines.find(x => x.id === id).name = e.target.value.trim() || t('Routine') })} />
-      </div>
+      <h1>{t('Routine')}</h1>
       {/* The star (#327, lib/routine-favs.js): a favourite leads Plan's list and the Start sheet. */}
       <button className={'iconbtn fav-btn' + (isFavRoutine(r) ? ' on' : '')} aria-pressed={isFavRoutine(r)} data-routine-fav
         aria-label={isFavRoutine(r) ? t('Remove from favourites') : t('Add to favourites')}
         onClick={() => { let on = false; update(s => { on = toggleFavRoutine(s, id) }); toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.')) }}>
         <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} /></button>
-      <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
+      <button className="iconbtn" aria-label={t('More')} onClick={routineMenu}><Icon name="more" /></button>
     </div>
+
+    <div className="re-title">
+      <button className="re-glyph" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
+      <input className="re-name" data-tour="routine-name" aria-label={t('Routine name')} defaultValue={r.name}
+        onChange={e => update(s => { s.routines.find(x => x.id === id).name = e.target.value.trim() || t('Routine') })} />
+    </div>
+    <div className="re-info">{exCount(r.ex.length)} <span aria-hidden="true">·</span> {tn('{0} set', '{0} sets', setTotal)}</div>
 
     {/* A note for the whole routine (#1742, lib/routine-note.ts): shown at the top of its workouts. */}
     <textarea className="input routine-note" data-routine-note rows={2} maxLength={ROUTINE_NOTE_MAX} aria-label={t('Routine note')}
@@ -584,7 +623,7 @@ export default function RoutineEdit() {
     {/* "Add exercise" heads the list (v1.3.11): with it under the last exercise, a long routine
         had to be scrolled to the bottom before anything could be added. */}
     <div className="row between plan-sec-h routine-ex-h">
-      <h4 className="sec">{t('Exercises')}</h4>
+      <div className="re-sec"><h4 className="sec">{t('Exercises')}</h4><span className="re-count">{r.ex.length}</span></div>
       <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>{t('Add exercise')}</Button>
     </div>
     {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
@@ -613,13 +652,15 @@ export default function RoutineEdit() {
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
       const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
-      const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
+      const chips = chipsOf(e)
+      const item = <div className={'item re-item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}
           <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')}><Icon name="grip" /></span>
           {ssPos.has(i) && <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>{ssPos.get(i)}</span>}
           <Thumb ex={ex} />
           <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span><span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
+            {chips.length > 0 && <span className="re-chips">{chips.map(c => <span key={c} className="re-chip">{c}</span>)}</span>}
             {e.note && <span className="small dim" style={{ marginTop: 2 }}>{e.note}</span>}</button>
           {noEquip && <span className="tag" style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }} title={t('Needs {0}, which isn’t in your active profile', t(ex.eq))}><Icon name="warning" /></span>}
           {/* One rail (P4): the superset link beside the two move buttons, each a finger-sized
@@ -666,37 +707,20 @@ export default function RoutineEdit() {
     {r.ex.length > 0 && (() => {
       const load = loadOfRoutine(r)
       const { worked } = rankOf(load)
+      const top = Math.max(...worked.map(m => load[m]))
       return <div className="card" style={{ marginTop: 12 }}>
         <h2>{t('What this session hits')}</h2>
         <BodyMap load={load} body={S.body} hits={worked} />
-        <div className="mchips">
-          {worked.slice(0, 6).map(m => <span key={m} className="mchip">{t(MUSCLE_NAME[m])}</span>)}
+        <div className="re-muscles">
+          {worked.slice(0, 6).map(m => <div key={m} className="re-muscle">
+            <span>{t(MUSCLE_NAME[m])}</span>
+            <span className="track" aria-hidden="true"><i style={{ width: `${(load[m] / top) * 100}%` }} /></span>
+            <span className="tnum">{tnf('{0} set', '{0} sets', load[m], fmtNum(load[m]))}</span>
+          </div>)}
         </div>
       </div>
     })()}
 
     <div className="small dim row" style={{ margin: '10px 2px', gap: 5 }}><Icon name="link" style={{ fontSize: 'var(--fs-footnote)' }} />{t('Tap the link button on an exercise to superset it with the one above. You’ll do them back-to-back.')}</div>
-    {/* The routine's own actions (P4): one grouped list instead of three stacked buttons, and
-        Delete on its own below it, a red row that says what it removes. */}
-    <div className="sect-b re-acts">
-      <button type="button" className="lrow tap" onClick={() => {
-        const copy = copyRoutine(r, t('Copy'))
-        update(s => { s.routines.push(copy) })
-        nav('/plan/r/' + copy.id)
-      }}><Icon name="copy" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Copy routine')}</span></span></button>
-      {/* A link a friend taps to add this routine to their own openGym (components/RoutineShare.jsx). */}
-      <button type="button" className="lrow tap" disabled={!r.ex.length} onClick={() => shareRoutineSheet(r)}><Icon name="share" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Share with a friend')}</span></span></button>
-      <button type="button" className="lrow tap" disabled={!r.ex.length} onClick={printRoutine}><Icon name="download" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Print / Save as PDF')}</span></span></button>
-    </div>
-    <div className="sect-b re-acts re-danger">
-      <button type="button" className="lrow tap danger" onClick={() => confirmSheet({
-        title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
-        onConfirm: () => {
-          update(s => { deleteRoutine(s, id) })
-          nav('/plan')
-        }
-      })}><Icon name="trash" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete routine')}</span>
-        <span className="lrow-s">{t('“{0}” and its exercises will be removed.', r.name)}</span></span></button>
-    </div>
   </div>
 }

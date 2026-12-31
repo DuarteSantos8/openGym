@@ -87,6 +87,17 @@ export interface ExerciseCfg {
   intReps?: unknown
   intPct?: unknown
   intWins?: unknown
+  /**
+   * Loads as a percentage (lib/load-basis.ts, #2303). `loadGoal`: the target load, a LoadWeight or a
+   * LoadShare. `loadStart`: the load it opens at, a LoadShare (`weight` is the kg/lb one).
+   * `loadStep`: what a raise adds, a share too, with `of` saying of what: 'load', 'goal' or 'rm'
+   * (`inc` is the kg/lb one, and stays what weights round to). `loadRef`: the LoadRef the shares are taken of, typed; on an entry's target the one
+   * the session used. Unknown here because they come from plans and files; load-basis.ts reads them.
+   */
+  loadGoal?: unknown
+  loadStart?: unknown
+  loadStep?: unknown
+  loadRef?: unknown
   /** Stamped by a session: the 5/3/1 week (0 to 3) and the accumulation phase ('acc' or 'int'). */
   wk?: unknown
   ph?: unknown
@@ -111,6 +122,17 @@ export interface ExerciseCfg {
   [key: string]: unknown
 }
 
+/** A load in the unit it was typed in. */
+export interface LoadWeight { w: number; u: 'kg' | 'lb' }
+/** `pct` % of the rep max for `rm` reps: 1 the 1RM, 5 the 5RM. */
+export interface LoadShare { pct: number; rm: number }
+/** What a raise adds: `pct` % of the load on the bar, of the target load or of a rep max. */
+export interface LoadStep { pct: number; of: 'load' | 'goal' | 'rm'; rm?: number }
+/** The set a share is taken of, and the day it was logged: '' for one typed in, where the log had none. */
+export interface LoadRef extends LoadWeight { reps: number; d: string }
+/** A slot's percentage loads as they may be stored (load-basis.ts cleanLoads). */
+export interface Loads { loadGoal?: LoadWeight | LoadShare; loadStart?: LoadShare; loadStep?: LoadStep; loadRef?: LoadRef }
+
 /** What a routine's exercise asked for, as stamped on an entry (`entry.planned`, issue #275). */
 export interface Planned {
   sets?: number
@@ -123,6 +145,8 @@ export interface Planned {
   /** The slot's training max, for a training-max rule: an edit of it starts the rule again. */
   tm?: unknown
   tmU?: unknown
+  /** The slot's typed reference (lib/load-basis.ts), so a session's own stamp is told apart from it. */
+  loadRef?: unknown
   [key: string]: unknown
 }
 

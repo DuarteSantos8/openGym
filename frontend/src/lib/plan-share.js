@@ -21,6 +21,7 @@ import { deriveSessionName } from './session-merge.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight } from './pyramid.js'
 import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
 import { tmIn, tmParams } from './training-max.ts'
+import { cleanLoads } from './load-basis.ts'
 import { failureSetsOf } from './failure-selection.ts'
 import { dbLoadOf } from './dumbbells.ts'
 import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
@@ -76,7 +77,15 @@ function convertedExercise(e, sourceUnit, destinationUnit) {
     out.tmU = destinationUnit
   }
   if (out.tmInc > 0) out.tmInc = convertStep(out.tmInc, sourceUnit, destinationUnit, 2)
+  if (out.loadGoal?.w > 0) out.loadGoal = { w: convertWeight(out.loadGoal.w, sourceUnit, destinationUnit), u: destinationUnit }
   return out
+}
+
+// The percentage loads (lib/load-basis.ts), without the set they are taken of: that is how strong
+// you are, and whoever gets the plan takes the shares of their own.
+function sharedLoads(e, unit) {
+  const { loadRef: _ref, ...loads } = cleanLoads(e, unit)
+  return loads
 }
 
 // The training-max rules' numbers (lib/training-max.ts) and the % back-off (lib/backoff.js), cleaned
@@ -173,7 +182,7 @@ function cleanEx(e, unit) {
   // "Last set to failure" is how the exercise is prescribed too; only when on, never on cardio.
   if (e.lastToFailure === true && mode !== 'cardio') o.lastToFailure = true
   // All sets or the ones picked, and the training-max and % back-off numbers.
-  Object.assign(o, cleanFailureSets(e, mode), cleanTmFields(e, mode, unit))
+  Object.assign(o, cleanFailureSets(e, mode), cleanTmFields(e, mode, unit), sharedLoads(e, unit))
   // Epley deload factor is a per-occurrence progression setting. Omit the default so older
   // exports remain compact and importing them preserves the default 90% behaviour.
   if (e.deloadFactor != null && Number(e.deloadFactor) !== 0.9) o.deloadFactor = e.deloadFactor
@@ -427,8 +436,8 @@ export function parsePlan(raw, destinationUnit = 'kg') {
       const pyramidWeight = pyramid.length ? normalizePyramidWeight(e.pyramidWeight, pyramid.length) : []
       const warmChoice = cleanWarmupChoice(e)
       const inc = Number(e.inc)   // a string step passed "> 0" and then reached the weight sums as one
-      const engine = { ...cleanFailureSets(e, modeOf(e)), ...cleanTmFields(e, modeOf(e), sourceUnit || destination) }
-      const { tm: _tm, tmU: _tmU, tmInc: _tmInc, accPct: _accPct, intSets: _intSets, intReps: _intReps, intPct: _intPct, intWins: _intWins, backoffPct: _backoffPct, backoffReps: _backoffReps, failureSets: _failureSets, ...e2 } = e
+      const engine = { ...cleanFailureSets(e, modeOf(e)), ...cleanTmFields(e, modeOf(e), sourceUnit || destination), ...sharedLoads(e, sourceUnit || destination) }
+      const { tm: _tm, tmU: _tmU, tmInc: _tmInc, accPct: _accPct, intSets: _intSets, intReps: _intReps, intPct: _intPct, intWins: _intWins, backoffPct: _backoffPct, backoffReps: _backoffReps, failureSets: _failureSets, loadGoal: _loadGoal, loadStart: _loadStart, loadStep: _loadStep, loadRef: _loadRef, ...e2 } = e
       const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, nextRestSec: _nextRestSec, nextRestOff: _nextRestOff, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgGap: _sgGap, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, repHold: _repHold, inc: _inc, ...passthrough } = e2
       if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
       return convertedExercise({ ...passthrough, ...engine, ...cleanNextRest(e), ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgGap ? { sgGap } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}), ...(modeOf(e) === 'reps' && cleanRepHold(_repHold) ? { repHold: cleanRepHold(_repHold) } : {}) }, sourceUnit || destination, destination)
@@ -622,7 +631,7 @@ export function printedName(ex, fallback) {
 
 // One exercise row. `n` is its number in the routine; `ticks` draws a box per set to tick off at
 // the gym (the single-routine sheet, which is the one you take with you).
-function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
+function exerciseHTML(stored, n, profile, { speedUnit, ticks, state, routine }) {
   // In the exercise's own weight unit when it has one (#657).
   const e = state ? viewTarget(state, stored.id, stored) : stored
   const unit = state ? exUnitOf(state, stored.id) : profile
@@ -636,7 +645,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
+    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored, routine) : undefined))}${boxes}</div></div>`
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -650,7 +659,7 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
   let n = 0
   const list = units(r.ex)
   const blocks = list.map((u, bi) => {
-    const items = u.map(e => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state })).join('')
+    const items = u.map(e => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state, routine: r })).join('')
     const body = u.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div>${items}</div>`
       : items
@@ -727,7 +736,7 @@ const PLAN_CSS = `
 // reads at a glance and a cell stays short enough for five or six rows to a page.
 const restText = sec => (sec < 60 ? sec + 's' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'))
 
-function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
+function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures, routine }) {
   const e = state ? viewTarget(state, stored.id, stored) : stored
   const unit = state ? exUnitOf(state, stored.id) : profile
   const ex = EXIDX[e.id]
@@ -740,7 +749,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
     + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
+    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored, routine) : undefined))}</div>`
     + rest
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
     + boxes
@@ -756,7 +765,7 @@ const gridRows = cells => {
 
 function routineGridHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '', m, key, state, pictures }) {
   let n = 0
-  const opts = { speedUnit, ticks, state, pictures }
+  const opts = { speedUnit, ticks, state, pictures, routine: r }
   // Single exercises fill rows two at a time; a superset closes the row before it and gets its
   // own framed block, its members two to a row inside it, so the group still reads as one.
   const blocks = []
