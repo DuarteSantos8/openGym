@@ -497,6 +497,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     spokenCues: S.spokenCues === true,
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: id => isOn(S, id),
+    zeppOn: isOn(S, 'watch') && readWatchPrefs('zepp').enabled,
   }
   const on = id => isOn(S, id)
   const mode = scheduleModeOf(S)

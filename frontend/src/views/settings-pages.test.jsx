@@ -274,7 +274,7 @@ describe('the search lands on a row', () => {
   const ctxNow = () => ({
     ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
     reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
-    synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
+    synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true, zeppOn: true,
   })
   for (const [name, setUp] of Object.entries(scenarios)) it(name, async () => {
     setUp()
@@ -321,6 +321,13 @@ describe('the search lands on a row', () => {
       for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
     }
     expect(missing).toEqual([])
+  })
+
+  it('hides Zepp display results when delivery is off, keeping the delivery switch', () => {
+    const ctx = { ...ctxNow(), user: { id: 'u1' }, mobile: true, zeppOn: false }
+    const zepp = q => searchSettings(q, ctx, s => s).filter(h => h.page === 'zepp').map(h => h.title)
+    expect(zepp('heart rate')).not.toContain('Heart rate')
+    expect(zepp('send workouts')).toContain('Send workouts to the watch')
   })
 
   // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.
