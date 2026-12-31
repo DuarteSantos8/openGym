@@ -152,7 +152,8 @@ function BandsSheet({ close }) {
  * editor closes or the page is hidden. Saving each keystroke broke the pair: with a low of 20, a
  * high typed as 2, 20, 200 read "20" as one value and emptied the field, and clearing the low to
  * retype it filled it from the high. A bound not typed in keeps its stored kg, not the tenth the
- * field shows. When an older app has changed the band's resistance since the range was set
+ * field shows. A draft keeps the unit it was started in, shown and saved, if a sync changes the
+ * profile's unit while it is open. When an older app has changed the band's resistance since the range was set
  * (bandRangeInfo, stale), the fields show that resistance with a note to check the range.
  */
 function BandRangeFields({ band, ranges, unit, shown, stored, onSet }) {
@@ -160,41 +161,49 @@ function BandRangeFields({ band, ranges, unit, shown, stored, onSet }) {
   const own = range || [null, null]
   const lo = shown(own[0])
   const high = own[1] !== own[0] ? shown(own[1]) : null
-  // { lo, hi, loT, hiT }: what is typed, and which of the two fields were typed in.
+  // { lo, hi, loT, hiT, unit, toKg }: what is typed, which of the two fields were typed in, and
+  // the unit it is typed in with its conversion to kg, taken at the first keystroke.
   const [draft, setDraft] = useState(null)
-  const edit = (key, v) => setDraft(d => ({ lo, hi: high, loT: false, hiT: false, ...d, [key]: v, [key + 'T']: true }))
+  const edit = (key, v) => setDraft(d => ({ lo, hi: high, loT: false, hiT: false, unit, toKg: stored, ...d, [key]: v, [key + 'T']: true }))
   const latest = useRef(null)
-  latest.current = { draft, own, high, stored, onSet }
+  latest.current = { draft, own, high, onSet }
   const commit = () => {
-    const { draft: d, own: kg, high: hi, stored: toKg, onSet: set } = latest.current
-    if (!d) return
+    const { draft: d, own: kg, high: hi, onSet: set } = latest.current
+    if (!d) return false
     latest.current.draft = null
     setDraft(null)
-    set(d.loT ? toKg(d.lo) : kg[0], d.hiT ? toKg(d.hi) : hi != null ? kg[1] : null)
+    set(d.loT ? d.toKg(d.lo) : kg[0], d.hiT ? d.toKg(d.hi) : hi != null ? kg[1] : null)
+    return true
   }
   // Closing the editor unmounts the fields without a blur, and a phone switching apps may hide or
-  // discard the page with a field still focused.
+  // discard the page with a field still focused. The store flushes its debounced sync and file
+  // mirror on the same events, and its listeners came first: what is saved here goes out with a
+  // flush of its own.
   useEffect(() => {
-    const vis = () => { if (document.visibilityState === 'hidden') commit() }
+    const hide = () => { if (commit()) useStore.getState().flush() }
+    const vis = () => { if (document.visibilityState === 'hidden') hide() }
     document.addEventListener('visibilitychange', vis)
-    window.addEventListener('pagehide', commit)
+    window.addEventListener('pagehide', hide)
+    document.addEventListener('pause', hide)
     return () => {
       document.removeEventListener('visibilitychange', vis)
-      window.removeEventListener('pagehide', commit)
+      window.removeEventListener('pagehide', hide)
+      document.removeEventListener('pause', hide)
       commit()
     }
   }, [])
   const labelId = useId()
+  const shownUnit = draft ? draft.unit : unit
   const loShown = draft ? draft.lo : lo
   const hiShown = draft ? draft.hi : high
   return <div>
-    <div id={labelId} className="muted small bandrange-label">{t('Resistance ({0}, optional)', unit)}</div>
+    <div id={labelId} className="muted small bandrange-label">{t('Resistance ({0}, optional)', shownUnit)}</div>
     <div className="bandrange" role="group" aria-labelledby={labelId} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) commit() }}>
-      <NumberField className="input" decimal nullable value={loShown ?? ''} placeholder={t('Low ({0})', unit)}
-        aria-label={t('Low ({0})', unit)} onChange={v => edit('lo', v)} />
+      <NumberField className="input" decimal nullable value={loShown ?? ''} placeholder={t('Low ({0})', shownUnit)}
+        aria-label={t('Low ({0})', shownUnit)} onChange={v => edit('lo', v)} />
       <span className="dim" aria-hidden="true">–</span>
-      <NumberField className="input" decimal nullable value={hiShown ?? ''} placeholder={loShown != null ? fmtNum(loShown) : t('High ({0})', unit)}
-        aria-label={t('High ({0})', unit)} onChange={v => edit('hi', v)} />
+      <NumberField className="input" decimal nullable value={hiShown ?? ''} placeholder={loShown != null ? fmtNum(loShown) : t('High ({0})', shownUnit)}
+        aria-label={t('High ({0})', shownUnit)} onChange={v => edit('hi', v)} />
     </div>
     {stale && <div className="small" role="status" style={{ marginTop: 6 }}>{t('Changed on another device: check the range')}</div>}
   </div>

@@ -3,7 +3,7 @@
 // chip opens the editor, where the usual five can be added in one tap.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { BandChips, bandsSheet } from './Bands.jsx'
@@ -233,6 +233,48 @@ describe('the band editor\'s range', () => {
     keys(field('Low'), '14')
     act(() => host.querySelector('.bandrow-main').click())
     expect(state().bandRanges.r).toEqual({ lo: 14, hi: 20, mid: 17 })
+  })
+
+  it('hiding the page hands the saved range to the store\'s flush, which ran before it', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    // The store flushes on the same events, registered first, so it has already run by the time
+    // the fields save: the range has to go out with a flush of its own.
+    const seen = []
+    const flush = vi.spyOn(useStore.getState(), 'flush').mockImplementation(() => { seen.push(state().bandRanges?.r) })
+    const was = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    try {
+      keys(field('Low'), '12')
+      keys(field('High'), '20')
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(seen).toEqual([{ lo: 12, hi: 20, mid: 16 }])
+      if (was) Object.defineProperty(document, 'visibilityState', was); else delete document.visibilityState
+      keys(field('High'), '24')
+      act(() => { window.dispatchEvent(new Event('pagehide')) })
+      keys(field('High'), '30')
+      // Capacitor's own "going to the background" on the phones.
+      act(() => { document.dispatchEvent(new Event('pause')) })
+      expect(seen).toEqual([{ lo: 12, hi: 20, mid: 16 }, { lo: 12, hi: 24, mid: 18 }, { lo: 12, hi: 30, mid: 21 }])
+      // Nothing typed since: no save, no flush of its own.
+      act(() => { window.dispatchEvent(new Event('pagehide')) })
+      expect(seen).toHaveLength(3)
+    } finally {
+      if (was) Object.defineProperty(document, 'visibilityState', was); else delete document.visibilityState
+      flush.mockRestore()
+    }
+  })
+
+  it('a value typed in kg stays kg when a sync switches the profile to lb before it is saved', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    keys(field('Low'), '20')
+    act(() => useStore.setState(s => ({ S: { ...s.S, unit: 'lb' } })))
+    // The draft keeps the unit it was typed in, and says so.
+    expect(field('Low').value).toBe('20')
+    expect(field('Low').getAttribute('aria-label')).toBe('Low (kg)')
+    leave(field('Low'))
+    expect(state().bands[0].kg).toBe(20)
+    expect(field('Low').value).toBe('44.1')
+    expect(field('Low').getAttribute('aria-label')).toBe('Low (lb)')
   })
 
   it('a range an older app changed since shows its resistance with a note', () => {

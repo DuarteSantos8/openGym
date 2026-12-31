@@ -1174,7 +1174,7 @@ export const listBands = {
   name: 'list_bands',
   description: [
     'List the user\'s resistance bands, lightest first as the app orders them (the order progression climbs through), with name, level and colour.',
-    '`range` is the band\'s rated resistance, `low` to `high` in `unit` (the same for a band with one value), null when none is set; its midpoint is the load the app counts in volume and set trends. A set\'s bands are named in its label in get_workout, and their ranges add up.',
+    '`range` is the band\'s rated resistance, `low` to `high` in `unit` (the same for a band with one value), null when none is set; its midpoint is the load the app counts in volume and set trends.',
     '`range_changed_elsewhere: true` means an older app changed the band\'s resistance after the range was set, so that value is what counts until the user checks the range in the app.',
     'Bands are added and edited in the app (Settings, Equipment, Resistance bands).',
   ].join(' '),
