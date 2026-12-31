@@ -138,7 +138,9 @@ export function entryAs(entry: Entry, to: string): Entry {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  // The reference a session's percentages ran on (lib/load-basis.ts) is a weight of the same meaning.
+  const ref = entry.target?.loadRef as { w?: unknown } | undefined
+  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to, ...(ref ? { loadRef: { ...ref, w: tidy(Number(ref.w) * f) } } : {}) }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
 }

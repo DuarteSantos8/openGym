@@ -15,8 +15,9 @@ export function progressionGuidance(plan) {
   if (plan?.kind === 'programme' && plan.why) return { policyLabel: 'Programme', why: plan.why, prog: plan.prog || null }
   // A deload week of your own (lib/deload-cycle.js) says so, whatever the policy.
   if (plan?.kind === 'deloadweek' && plan.why) return { policyLabel: 'Deload week', why: plan.why, prog: plan.prog || null }
-  if (!plan?.why || plan.kind === 'off' || plan.policy === 'off') return null
+  if (!plan?.why) return null
   const policyLabel = POLICY_NAME[plan.policy]
   if (!policyLabel) return null
-  return { policyLabel, why: plan.why, ...(NAMES_RULE[plan.policy]?.test(String(plan.why[0])) ? { named: true } : {}) }
+  // With progression off the only reason there is, is a load at a % of a rep max (lib/load-basis.ts).
+  return { policyLabel, why: plan.why, ...(plan.policy === 'off' || NAMES_RULE[plan.policy]?.test(String(plan.why[0])) ? { named: true } : {}) }
 }

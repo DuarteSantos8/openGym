@@ -91,10 +91,12 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
-import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
+import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, loadsAtFor, lineLoadsFor } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
+import { loadsOffered, loadsToSave } from './lib/load-basis.ts'
+import { LoadFields, LoadStepFields } from './components/LoadFields.jsx'
 import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
@@ -2489,7 +2491,7 @@ const BACKOFF_PCT_DEFAULT = 90
 // Triple progression's set ceiling while it is being edited: never below the starting sets.
 const setsMaxOf = c => Math.max(Math.max(1, Math.round(c.sets) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax) || 0))
 
-function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }) {
+function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle, st, offered }) {
   const live = useStore(st => st.S)
   // The accumulation / intensification numbers sit behind "More".
   const [moreTm, setMoreTm] = useState(false)
@@ -2572,10 +2574,11 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     {/* Double progression on a weighted exercise fills this row with four steppers; `cfgrow-4`
         lets it wrap into two pairs on phones, where four abreast left the inputs a few px wide. */}
     {weightless && active !== 'off' && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
+    {offered.step && <LoadStepFields ex={ex} c={c} setC={setC} st={st} offered={offered} routine={routine} />}
     {(active !== 'off' || backoff) && (!weightless || climbsRange(active) || active === 'triple') && <div className={'row cfgrow' + ((active === 'double' && epleyEligible) || active === 'triple' ? ' cfgrow-4' : '')} style={{ marginBottom: 18 }}>
       {/* Under a training-max rule the step is the grid every share of the TM rounds to (and what
           "Add each cycle" starts from), so it says that (QA 1.4.7). */}
-      {!weightless && <Stepper label={mode === 'time' ? t('Step (seconds)') : tmRule ? t('Round to ({0})', unit) : t('Step ({0})', unit)} value={inc}
+      {!weightless && <Stepper label={mode === 'time' ? t('Step (seconds)') : tmRule || (offered.step && c.loadStep) ? t('Round to ({0})', unit) : t('Step ({0})', unit)} value={inc}
         step={mode === 'time' ? 5 : 1.25} decimal={mode !== 'time'} invalid={invalid} className={invalid ? 'invalid' : ''}
         onStep={mode === 'time' ? undefined : (v, _s, dir) => nextStep(v, dir, unit)}
         onChange={v => setC(x => ({ ...x, inc: v }))} />}
@@ -2718,7 +2721,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
           <span className="lrow-m">
             <span className="lrow-t">{exerciseNameText(b)}</span>
             <span className="lrow-s">{configs[b.id]
-              ? exLine(viewTarget(live, b.id, { ...configs[b.id], id: b.id }), exUnitOf(live, b.id), speedUnitOf(live))
+              ? exLine(viewTarget(live, b.id, { ...configs[b.id], id: b.id }), exUnitOf(live, b.id), speedUnitOf(live), lineLoadsFor(live, { ...configs[b.id], id: b.id }, routine))
               : t('Same plan as this exercise. Tap to give it its own.')}</span>
           </span>
           <Icon name="chevronRight" className="lrow-c" />
@@ -2875,6 +2878,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // stepper would edit a number nothing reads (QA 1.4.7). Without a TM the first session is a
   // baseline at the plan's weight, and it stays. The saved weight is left as it was either way.
   const tmLoads = mode === 'reps' && isTmPolicy(activePolicy) && (Number(c.tm) > 0 || best1RM(st, ex.id)?.est > 0)
+  // The loads that can be a percentage (lib/load-basis.ts). One the slot opens at takes the Weight
+  // stepper's place once there is a 1RM to take it of; without one the first session is a baseline.
+  const offered = ruleless ? { start: false, goal: false, step: false } : loadsOffered({ ...c, id: ex.id }, activePolicy)
+  const pctStart = offered.start && c.loadStart ? loadsAtFor(st, { ...c, id: ex.id }).start : undefined
   // Keep whatever the other mode already had (sets, weight) and fill only what is missing.
   const setMode = m => setC(x => {
     // Intervals and sets count different things: crossing into or out of cardio starts from the
@@ -2997,6 +3004,12 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       // The bands each set starts with (lib/bands.js), only on a band exercise and only when picked.
       const planBands = bandsOn ? setBandsOf({ bands: c.bands }) : []
       const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withSubs, ...(planBands.length ? { bands: planBands } : {}) }
+      // Loads as a percentage. An initial % also writes the weight it comes to, for older apps, but
+      // only when it or its reference was changed: a new weight on every save would read as an edited plan.
+      const loadsIn = cfg => ruleless ? {} : loadsToSave({ ...cfg, id: ex.id }, activePolicy, st.unit)
+      const loads = loadsIn(c), was = loadsIn(seed)
+      Object.assign(out, loads)
+      if (pctStart && loads.loadStart && (!(out.weight > 0) || JSON.stringify([loads.loadStart, loads.loadRef]) !== JSON.stringify([was.loadStart, was.loadRef]))) out.weight = pctStart
       const tempo = normalizeTempo(c.tempo)
       if (tempo) out.tempo = tempo
       // Hold each rep (lib/rep-hold.ts): written only when set.
@@ -3098,10 +3111,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && !pyramid && !tmLoads && !pctStart && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
+    <LoadFields ex={ex} c={c} setC={setC} st={st} offered={offered} loadStepper={loadStepper} />
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
         at 0 weight starts from that same set last time (buildSets). */}
     {pyramid && <div style={{ marginTop: -10, marginBottom: 18 }}>
@@ -3472,7 +3486,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     </>}
     {pyramid
       ? <div className="small dim" style={{ marginBottom: 18 }}>{t('Weight is up to you: pyramid sets are not progressed automatically.')}</div>
-      : <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} perSide={perSide} bw={bw} fallback={profileRule(st)} freestyle={routine ? false : freestyle} />}
+      : <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} perSide={perSide} bw={bw} fallback={profileRule(st)} freestyle={routine ? false : freestyle} st={st} offered={offered} />}
     <textarea className="input" rows={3} maxLength={500} style={{ marginBottom: 18 }}
       placeholder={t('Note (optional): loading cues, "bar only, then +1 plate/side each set", anything worth remembering')}
       value={c.note || ''} onChange={e => setC(x => ({ ...x, note: e.target.value }))} />
@@ -5079,7 +5093,12 @@ function routineChangeLine(st, c) {
   if (c.kind === 'sets') return t('{0}: {1} → {2} sets', exNameOf(c.id), c.from, c.to)
   if (c.kind === 'weight') {
     const w = v => fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id)
-    return t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
+    // An initial load changed as a percentage reads as one; the same % at another weight, as weights.
+    const pct = p => ltrRun(`${fmtNum(p.pct)}% ${p.rm || 1}RM`)
+    const moved = c.loadStart && (c.loadStart.pct !== c.wasStart?.pct || (c.loadStart.rm || 1) !== (c.wasStart?.rm || 1))
+    return moved
+      ? t('{0}: {1} → {2}', exNameOf(c.id), c.wasStart ? pct(c.wasStart) : w(c.from), pct(c.loadStart))
+      : t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
   }
   if (c.to.sec != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtSec(c.from.sec || 0), fmtSec(c.to.sec))
   if (c.to.m != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtMetres(c.from.m || 0), fmtMetres(c.to.m))

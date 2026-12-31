@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { convertWeight, convertStateUnit } from './units.js'
+import { viewTarget } from './ex-unit.js'
 import { workoutVolume } from './history.ts'
 import { inventoryFor, withPlatePairs } from './plates.ts'
 
@@ -172,5 +173,38 @@ describe('convertStateUnit and a training max', () => {
   it('leaves every config without a TM exactly as before', () => {
     const plain = { unit: 'kg', routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60 }] }], workouts: [] }
     expect(convertStateUnit(plain, 'lb').routines[0].ex[0]).toEqual({ id: '0025', sets: 3, reps: 5, weight: 132.5 })
+  })
+})
+
+describe('the loads of a percentage plan (lib/load-basis.ts)', () => {
+  const cfg = { id: '0025', sets: 3, reps: 5, weight: 60, loadGoal: { w: 100, u: 'kg' }, loadRef: { w: 100, reps: 5, u: 'kg', d: '2026-08-01' }, loadStart: { pct: 75, rm: 1 } }
+  const switched = (ex, unit = 'kg') => convertStateUnit({ unit, routines: [{ id: 'A', ex: [ex] }], workouts: [] }, unit === 'kg' ? 'lb' : 'kg').routines[0].ex[0]
+
+  it('switch with the profile, the shares as they are', () => {
+    expect(switched(cfg)).toMatchObject({ loadGoal: { w: 220.5, u: 'lb' }, loadRef: { w: 220.5, reps: 5, u: 'lb', d: '2026-08-01' }, loadStart: { pct: 75, rm: 1 } })
+    expect(switched({ ...cfg, loadGoal: { pct: 90, rm: 1 } }).loadGoal).toEqual({ pct: 90, rm: 1 })
+  })
+
+  it('come right when an older app switched the rest and left them behind', () => {
+    // On lb now, the target still saying 100 kg; switched back to kg it is 100 kg again.
+    expect(switched(cfg, 'lb').loadGoal).toEqual({ w: 100, u: 'kg' })
+  })
+
+  it('keep a weight left in the exercise’s own unit exactly, whatever the profile’s is', () => {
+    const S = { unit: 'kg', exUnit: { '0025': { unit: 'lb', _ts: 1 } } }
+    const seen = viewTarget(S, '0025', { ...cfg, loadGoal: { w: 45, u: 'lb' }, loadRef: { w: 45, reps: 5, u: 'lb', d: '' } })
+    expect(seen.loadGoal).toEqual({ w: 45, u: 'lb' })
+    expect(seen.loadRef.w).toBe(45)
+  })
+
+  it('leave a plan without them the shape it was', () => {
+    expect(Object.keys(switched({ id: '0025', sets: 3, reps: 5, weight: 60 }))).toEqual(['id', 'sets', 'reps', 'weight'])
+  })
+})
+
+describe('a training max kept in the unit its exercise is pinned to', () => {
+  it('shows as it is, without a trip through the profile’s grid', () => {
+    const S = { unit: 'kg', exUnit: { '0025': { unit: 'lb', _ts: 1 } } }
+    expect(viewTarget(S, '0025', { tm: 225, tmU: 'lb' })).toMatchObject({ tm: 225, tmU: 'lb' })
   })
 })

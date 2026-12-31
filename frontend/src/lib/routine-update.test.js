@@ -148,6 +148,48 @@ describe('routineOffers: what changed', () => {
   })
 })
 
+// A % changed in the exercise's settings mid-workout rebuilds the target at the new load too.
+describe('routineOffers: a percentage slot whose weight changed in the settings', () => {
+  it('says the weight the routine has, not the rebuilt one', () => {
+    const r = routine([slot('0025', { weight: 92.5, loadStart: { pct: 80, rm: 1 } })])
+    const e = entry('0025', three(82.5), { plan: off, target: { sets: 3, reps: 8, weight: 82.5 }, planned: { sets: 3, reps: 8, weight: 82.5 } })
+    expect(offerFor(r, [e]).changes).toEqual([{ key: 'weight:0', kind: 'weight', at: 0, id: '0025', from: 92.5, to: 82.5 }])
+  })
+
+  const pct = (share, extra = {}) => slot('0025', { weight: 92.5, loadStart: { pct: share, rm: 1 }, ...extra })
+  // The session as the settings left it: the rows' config (target) and the plan's weight.
+  const settings = (s, weight) => entry('0025', three(weight), { plan: off, target: { ...s, weight }, planned: { sets: 3, reps: 8, weight } })
+  const kept = (before, after, weight) => {
+    const r = routine([before])
+    const offer = offerFor(r, [settings(after, weight)])
+    return { change: offer.changes[0], slot: applyRoutineOffer(r, offer, ['weight:0'], { swapSlot }) && r.ex[0] }
+  }
+
+  it('saves the percentage changed in the settings, with what it comes to', () => {
+    const out = kept(pct(80), pct(70), 82.5)
+    expect(out.change).toMatchObject({ from: 92.5, to: 82.5, wasStart: { pct: 80, rm: 1 }, loadStart: { pct: 70, rm: 1 } })
+    expect(out.slot).toMatchObject({ weight: 82.5, loadStart: { pct: 70, rm: 1 } })
+  })
+
+  it('offers a changed percentage even where it comes to the same weight', () => {
+    expect(kept(pct(80), pct(79), 92.5).slot.loadStart).toEqual({ pct: 79, rm: 1 })
+  })
+
+  it('saves a kg slot switched to a percentage', () => {
+    expect(kept(slot('0025', { weight: 92.5 }), pct(70), 82.5).slot.loadStart).toEqual({ pct: 70, rm: 1 })
+  })
+
+  it('a slot switched to kg keeps the weight and drops the percentage', () => {
+    expect(kept(pct(80), slot('0025'), 82.5).slot.loadStart).toBeUndefined()
+  })
+
+  it('saves a 1RM set typed in the settings, but never over one taken from the log', () => {
+    const typed = { w: 100, reps: 5, u: 'kg', d: '' }, logged = { w: 105, reps: 5, u: 'kg', d: '2026-09-01' }
+    expect(kept(pct(80), pct(80, { loadRef: typed }), 95).slot).toMatchObject({ loadStart: { pct: 80, rm: 1 }, loadRef: typed })
+    expect(kept(pct(80, { loadRef: logged }), pct(80, { loadRef: typed }), 95).slot.loadRef).toEqual(logged)
+  })
+})
+
 describe('updatedRoutineEx: writing what was kept', () => {
   const base = () => routine([
     slot('0025', { restSec: 120, note: 'Pause at the chest', warmup: 'own', warmupRows: [{ pct: 50, r: 8 }], intensifier: { type: 'dropset', count: 2, pct: 20, on: 'last' } }),
