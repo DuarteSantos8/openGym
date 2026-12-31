@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n-core.ts'
-import { anchorValues, references, stretchBlock, stretchOptions } from '../lib/stretch.ts'
+import { MAX_STRETCH_SETS, MAX_STRETCH_SECONDS, anchorValues, references, stretchBlock, stretchOptions } from '../lib/stretch.ts'
 import type { StretchOption, StretchPlan } from '../lib/stretch.ts'
 import type { Exercise } from '../types/library.ts'
 import Icon from './Icon.jsx'
@@ -54,8 +54,8 @@ function Editor({ option, back, save, add }: {
   const change = (patch: Partial<StretchPlan>) => setPlan({ ...plan, ...patch })
   const values = { ...option, plan: { ...plan, labels: plan.labels.map(x => x.trim()) }, name: name.trim(), saved }
   const numbers = [
-    ['sets', t('Sets'), 1, 20], ['sec', t('Hold duration') + ' (s)', 1, 3600],
-    ['restSec', t('Rest between sets') + ' (s)', 0, 3600],
+    ['sets', t('Sets'), 1, MAX_STRETCH_SETS], ['sec', t('Hold duration') + ' (s)', 1, MAX_STRETCH_SECONDS],
+    ['restSec', t('Rest between sets') + ' (s)', 0, MAX_STRETCH_SECONDS],
   ] as const
   const valid = values.name && values.plan.labels.every(Boolean) &&
     numbers.every(([key, , min, max]) => Number.isInteger(plan[key]) && plan[key] >= min && plan[key] <= max)

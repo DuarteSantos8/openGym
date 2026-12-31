@@ -18,6 +18,8 @@ export type StretchPlan = {
 }
 export type StretchOption = { id?: string; name: string; plan: StretchPlan; saved: boolean }
 type Profile = { customEx?: Exercise[]; active?: Workout | null }
+export const MAX_STRETCH_SETS = 20
+export const MAX_STRETCH_SECONDS = 3600
 export const anchorValues = [1, 5, 8, 10] as const
 
 // Saved exercises can also come from an import. Bound the number of rows
@@ -25,9 +27,9 @@ export const anchorValues = [1, 5, 8, 10] as const
 function validPreset(plan: StretchPlan | undefined): plan is StretchPlan {
   return !!plan && typeof plan.key === 'string' && Array.isArray(plan.labels) &&
     plan.labels.length <= 10 && plan.labels.every(v => typeof v === 'string') &&
-    Number.isInteger(plan.sets) && plan.sets > 0 && plan.sets <= 20 &&
-    Number.isInteger(plan.sec) && plan.sec > 0 && plan.sec <= 3600 &&
-    Number.isInteger(plan.restSec) && plan.restSec >= 0 && plan.restSec <= 3600
+    Number.isInteger(plan.sets) && plan.sets > 0 && plan.sets <= MAX_STRETCH_SETS &&
+    Number.isInteger(plan.sec) && plan.sec > 0 && plan.sec <= MAX_STRETCH_SECONDS &&
+    Number.isInteger(plan.restSec) && plan.restSec >= 0 && plan.restSec <= MAX_STRETCH_SECONDS
 }
 
 export function stretchPlan(entry: Entry): StretchPlan | undefined {
@@ -142,7 +144,7 @@ export function addStretches(s: Profile, options: StretchOption[]): void {
 
 // Match the ordinal before filtering incomplete holds, so a skipped left
 // hold never shifts a later one into its place. Backfills may arrive last.
-export function previousHold(workouts: Workout[], entry: Entry, index: number, earlier: Entry[] = []): SetRow | undefined {
+export function previousHold(workouts: Workout[], entry: Entry, index: number, earlier: Entry[] = [], lastDay?: string): SetRow | undefined {
   const plan = stretchPlan(entry)
   const row = entry.sets[index]
   if (!plan || !row || isWarmupRow(row)) return
@@ -150,26 +152,23 @@ export function previousHold(workouts: Workout[], entry: Entry, index: number, e
   const ordinal = earlier.reduce((n, e) => n + (e.id === entry.id && stretchPlan(e) ? e.sets.filter(matches).length : 0), 0)
     + entry.sets.slice(0, index).filter(matches).length
   let latest: Workout | undefined
-  let result: SetRow | undefined
+  // Select the session first. A skipped hold stays blank under that date.
   for (const w of workouts) {
+    if (lastDay && w.d !== lastDay) continue
     if (latest && (w.d < latest.d || (w.d === latest.d && (w.start || 0) < (latest.start || 0)))) continue
-    let offset = ordinal
-    for (const e of w.entries || []) {
-      if (e.id !== entry.id) continue
-      const prior = stretchPlan(e)
-      if (!prior) continue
-      const rows = e.sets.filter(matches)
-      if (offset >= rows.length) { offset -= rows.length; continue }
-      const hold = rows[offset]
-      if (!hold?.done) break
-      latest = w
-      result = hold
-      if (hold.stretch && !sameDepth(plan, prior)) {
-        const { depth, ...ratings } = hold.stretch
-        result = { ...hold, stretch: ratings }
-      }
-      break
-    }
+    if (w.entries?.some(e => e.id === entry.id && e.sets.some(r => r.done && !isWarmupRow(r)))) latest = w
   }
-  return result
+  let offset = ordinal
+  for (const e of latest?.entries || []) {
+    if (e.id !== entry.id) continue
+    const prior = stretchPlan(e)
+    if (!prior) continue
+    const rows = e.sets.filter(matches)
+    if (offset >= rows.length) { offset -= rows.length; continue }
+    const hold = rows[offset]
+    if (!hold?.done) return
+    if (!hold.stretch || sameDepth(plan, prior)) return hold
+    const { depth, ...ratings } = hold.stretch
+    return { ...hold, stretch: ratings }
+  }
 }

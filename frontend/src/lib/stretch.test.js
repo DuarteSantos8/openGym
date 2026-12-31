@@ -77,6 +77,27 @@ describe('stretching templates', () => {
     expect(previousHold(s.workouts, e, 3).stretch.depth).toBe(4)
     expect(previousHold([], e, 0)).toBeUndefined()
   })
+  it('does not borrow a skipped hold from a session older than Last time', () => {
+    const s = state()
+    addStretches(s, [pick(s, 'middle')])
+    const e = s.active.entries[0]
+    const first = { done: true, sec: 22 }
+    const older = { d: '2026-01-02', entries: [{ ...e, sets: [first, first] }] }
+    const latest = { d: '2026-01-03', entries: [{ ...e, sets: [first, { done: false }] }] }
+    expect(previousHold([older, latest], e, 1)).toBeUndefined()
+  })
+
+  it('keeps a promoted hold as work when repeating a warm-up template', () => {
+    const s = state()
+    addStretches(s, [pick(s, 'bent')])
+    s.active.entries[0].sets = [{ sec: 25, done: true }]
+    const routine = routineFromSession(buildCompletedWorkout(s.active), 'Cooldown')
+    const [copy] = buildSessionEntries(s, routine)
+    expect(copy.sets).toHaveLength(1)
+    expect(isWarmupRow(copy.sets[0])).toBe(false)
+    expect(stretchPlan(copy).warmup).toBe(false)
+  })
+
   it('keeps a copied warm-up routine free of phantom working sets', () => {
     const s = state()
     addStretches(s, stretchBlock(s))

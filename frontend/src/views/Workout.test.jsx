@@ -4196,6 +4196,22 @@ describe('stretching in a running workout', () => {
     expect(container.textContent).not.toContain('Added (kg)')
   })
 
+  it.each(['last', 'switch', 'no timer'])('keeps the completed stretch available to rate in Focus (%s)', async kind => {
+    const { addStretches, stretchOptions } = await import('../lib/stretch.ts')
+    const s = { active: { entries: [] } }
+    const option = stretchOptions(s).find(x => x.plan.key === (kind === 'last' ? 'middle' : 'front'))
+    option.plan.sets = 1
+    addStretches(s, [option])
+    if (kind === 'no timer') s.active.entries[0].target.sideRestOff = true
+    await mount([...s.active.entries, exercise('plain-row', [false])], 0, { active: { workoutView: 'focus' }, customEx: s.customEx })
+    await click(buttonNamed('Complete set'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(0)
+    await click(container.querySelector('.stretch-ratings button[aria-label^="Depth"]'))
+    await click(buttonNamed('8, Near the floor'))
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ done: true, stretch: { depth: 8 } })
+  })
+
   it('lets the athlete get into position on the second side before starting', async () => {
     const { addStretches, stretchOptions } = await import('../lib/stretch.ts')
     const s = { active: { entries: [] } }

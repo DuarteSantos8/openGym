@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { fmtDuration } from '../lib/duration.js'
 import { anchorValues, depthText, type StretchPlan, type StretchRatings } from '../lib/stretch.ts'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import type { SetRow } from '../types/model.ts'
 
 type Props = {
@@ -78,7 +79,7 @@ export function StretchRatingsPanel({ plan, row, previous, onChange }: Props) {
         <td>{previous?.sec == null ? '–' : fmtDuration(previous.sec)}</td>
         <td>{row.sec == null ? '–' : fmtDuration(row.sec)}</td>
       </tr>
-      {!plan.warmup && metrics.map(([key, label]) => {
+      {!isWarmupRow(row) && metrics.map(([key, label]) => {
         if (key === 'depth' && plan.depth === 'off') return null
         const unit = key !== 'depth' ? null : plan.depth === 'cm' ? 'cm' : plan.depth === 'deg' ? '°' : null
         const past = previous?.stretch?.[key]

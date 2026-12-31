@@ -119,8 +119,14 @@ it('omits depth when switched off and still allows other ratings', () => {
   expect(saved.at(-1)).toEqual({ intensity: 10 })
 })
 
+it('rates a promoted working hold on a warm-up template', () => {
+  mount({ preset: { warmup: true, depth: 'off' }, row: { warmup: false } })
+  expect(values('Ease of entry')[1]).toBe('Rate it')
+  expect(values('Stretch intensity')[1]).toBe('Rate it')
+})
+
 it('only compares duration for warm-ups', () => {
-  mount({ preset: { warmup: true }, previous: { sec: 20 } })
+  mount({ preset: { warmup: true }, row: { warmup: true }, previous: { sec: 20 } })
   expect(values('Hold duration')).toEqual(['20s', '35s'])
   expect(host.querySelector('button, input')).toBeNull()
 })

@@ -199,6 +199,28 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     expect('warmupRestOff' in out || 'warmupRestSec' in out).toBe(false)
   })
 
+  it('keeps the timed stretch target within template limits and starts holds manually', () => {
+    const onSave = vi.fn()
+    const stretch = { key: 'middle', sets: 2, sec: 25, side: false, warmup: false, restSec: 30, depth: 'cm', labels: [] }
+    exConfigSheet(ex, { sets: 40, sec: 4000, weight: 0, mode: 'time', restSec: 3800, stretch }, onSave)
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(host.textContent).not.toContain('Holds start by themselves')
+    act(() => save(host))
+    const times = { sets: 20, sec: 3600, restSec: 3600 }
+    expect(onSave.mock.calls[0][0]).toMatchObject({ ...times, stretch: { ...stretch, ...times } })
+  })
+
+  it('retains the stretch references and aligns the plan with edited timed settings', () => {
+    const onSave = vi.fn()
+    const stretch = { key: 'front', sets: 2, sec: 25, side: false, warmup: false, restSec: 30, depth: 'cm', labels: [] }
+    exConfigSheet(ex, { sets: 3, sec: 40, weight: 0, mode: 'time', side: true, restSec: 60, stretch }, onSave)
+    const host = render(useUI.getState().sheets.at(-1))
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      mode: 'time', autoHold: false, stretch: { ...stretch, sets: 3, sec: 40, side: true, restSec: 60 },
+    })
+  })
+
   it('a per-side hold can turn its switch pause off on its own; a reps set never writes that (#636)', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, { sets: 3, sec: 30, weight: 0, mode: 'time', side: true, restSec: 60 }, onSave)

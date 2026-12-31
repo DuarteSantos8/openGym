@@ -146,7 +146,9 @@ export default function FocusView({
   const speedUnit = speedUnitOf(S)
   const entry = S.active.entries[entryIdx]
   const ex = exOr(entry.id)
-  const last = lastEntryFor(S, entry.id)
+  const stretch = stretchPlan(entry)
+  const history = stretch ? sessionHistory(S) : S
+  const last = lastEntryFor(history, entry.id)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
@@ -157,7 +159,6 @@ export default function FocusView({
   const stored = pointers.get(entryIdx)
   const setIdx = clampSet(entry, Number.isInteger(stored) ? stored : firstIncomplete(entry))
   const set = sets[setIdx]
-  const stretch = stretchPlan(entry)
   const firstOpenSet = firstIncomplete(entry)
   const locked = !!set && !set.done && setIdx > firstOpenSet
   const readOnly = !set || set.done || locked
@@ -244,7 +245,7 @@ export default function FocusView({
     if (!active) return
     // Keep the finished hold on screen so its optional ratings stay with
     // that side. The next-set control advances when the athlete is ready.
-    if (stretch && !stretch.warmup && !unitDone) { selectSet(setIdx); return }
+    if (stretch && !isWarmupRow(set) && active.entries[entryIdx]?.sets[setIdx]?.done) { selectSet(setIdx); return }
     if (unitDone) {
       onAdvanceUnit()
       const nextEntryIdx = useStore.getState().S.active?.cur
@@ -397,7 +398,7 @@ export default function FocusView({
             onChange={value => onField(setIdx, 'r', value)} />}</>}
         </>}
         {stretch && set && !locked && !isWarmupRow(set) && <StretchRatingsPanel key={setIdx} plan={stretch} row={set}
-          previous={previousHold(sessionHistory(S).workouts, entry, setIdx, S.active.entries.slice(0, entryIdx))}
+          previous={previousHold(history.workouts, entry, setIdx, S.active.entries.slice(0, entryIdx), last?.d)}
           onChange={ratings => onMutateSet(setIdx, row => ({ ...row, stretch: ratings }))} />}
         <div className="focus-extras">
           {drops.map((drop, index) => <div className="focus-extra" key={`drop-${index}`}>

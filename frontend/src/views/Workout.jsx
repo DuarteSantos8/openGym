@@ -967,7 +967,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
     </div>
     {stretch && !isWarmupRow(s) && <StretchRatingsPanel plan={stretch} row={s}
-      previous={previousHold(H.workouts, entry, i, S.active.entries.slice(0, entryIdx))}
+      previous={previousHold(H.workouts, entry, i, S.active.entries.slice(0, entryIdx), last?.d)}
       onChange={ratings => mutSet(i, row => ({ ...row, stretch: ratings }))} />}
   </>
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
@@ -2534,6 +2534,10 @@ function ActiveWorkout() {
         : sideOf(rows[i]) === 'R' && sideOf(rows[i - 1]) === 'L' ? rows[i - 1] : null
       if (m === 'time' && partner && !partner.done) {
         const pause = sideRestFor(fresh.entries[idx].target, { timed: true, restAfter, switchSec: SWITCH_SIDES_SEC })
+        // The switch paths return before the usual Focus callback. Keep this side available for ratings.
+        if (stretchPlan(fresh.entries[idx]) && (pause > 0 || fresh.entries[idx].target?.sideRestOff === true)) {
+          onFocusProgress?.({ unitDone: false })
+        }
         if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); return }
         // "No timer" between sides: straight on to the other side, the set's rest still to come.
         if (fresh.entries[idx].target?.sideRestOff === true) { stopRest(); return }

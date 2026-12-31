@@ -31,12 +31,24 @@ describe('stretch history', () => {
     expect(stretchHistory(log, 'split', 'hold').groups[0]?.points.map(p => p.values)).toEqual([{ R: 4 }, { L: 3, R: 4 }, { L: 3 }])
   })
 
-  it('skips warm-up plans and rows, unfinished holds and ordinary timed exercises', () => {
-    const log = [session(1, [left], { warmup: true }), session(2, [{ ...left, warmup: true },
+  it('skips warm-up rows, unfinished holds and ordinary timed exercises', () => {
+    const log = [session(1, [{ ...left, warmup: true }], { warmup: true }), session(2, [{ ...left, warmup: true },
       { ...right, phase: 'warmup' }, { ...left, done: false }])]
     log.push({ id: 'timed', d: '2026-03-03', entries: [{ id: 'split', target: { mode: 'time' }, sets: [left] }] })
     expect(stretchHistory(log, 'split', 'sec').groups).toEqual([])
     expect(stretchHistory([session(1, [left])], 'pike', 'depth').groups).toEqual([])
+  })
+
+  it('includes a hold promoted from a warm-up template', () => {
+    const log = [session(1, [{ ...left, warmup: true }, right], { warmup: true })]
+    expect(stretchHistory(log, 'split', 'depth').groups[0]?.points.map(p => p.values)).toEqual([{ R: 8 }])
+  })
+
+  it('combines both and per-side readings from the same workout and hold', () => {
+    const w = session(1, [{ done: true, sec: 35, stretch: { depth: 4 } }], { side: false })
+    w.entries.push(...session(1, [left, right]).entries)
+    const points = stretchHistory([w], 'split', 'depth').groups[0]?.points
+    expect(points?.map(p => p.values)).toEqual([{ both: 4, L: 5, R: 8 }])
   })
 
   it('keeps scale edits, milestones and units separate, with the most recent reference first', () => {

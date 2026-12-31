@@ -38,6 +38,7 @@ import { workoutSetVideos } from './lib/set-videos.js'
 import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import { syncMedia } from './lib/media-sync.js'
 import LineChart from './components/LineChart.jsx'
+import { MAX_STRETCH_SETS, MAX_STRETCH_SECONDS, stretchPlan } from './lib/stretch.ts'
 import { StretchHistory } from './components/StretchHistory.tsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
@@ -1715,7 +1716,19 @@ function ExerciseHistory({ exId }) {
   const placeOn = places.some(p => p.key === place) ? place : ''
   const st = useMemo(() => onlyPlace(full, exId, placeOn), [full, exId, placeOn])
   const ex = exOr(exId)
-  const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId, st.volumeWarmups])
+  // A single exercise can have both ordinary sets and stretch ratings. Keep the
+  // ordinary chart independent of stretch durations, even in a mixed workout.
+  const { h, hasStretches, total } = useMemo(() => {
+    const all = exerciseHistory(st, exId)
+    const hasStretches = st.workouts.some(w => w.entries.some(e => e.id === exId && stretchPlan(e) &&
+      e.sets.some(row => row.done && !isWarmupRow(row))))
+    if (!hasStretches) return { h: all, hasStretches, total: all.total }
+    const workouts = st.workouts.map(w => {
+      const entries = w.entries.filter(e => e.id !== exId || !stretchPlan(e))
+      return entries.length === w.entries.length ? w : { ...w, entries }
+    })
+    return { h: exerciseHistory({ ...st, workouts }, exId), hasStretches, total: all.total }
+  }, [st.workouts, exId, st.volumeWarmups])
   const [curve, setCurve] = useState('top')
   // Against body weight, as in Stats: the estimated 1RM (body weight included for bodyweight and
   // assisted work) as a % of the body weight then. Only for rep work, and only once two sessions
@@ -1745,7 +1758,7 @@ function ExerciseHistory({ exId }) {
     if (!curveOpts.length) curveOpts.push({ value: 'top', label: h.metric === 'reps' ? t('Max reps') : t('Top set') })
     curveOpts.push({ value: 'bodyweight', label: t('Bodyweight') })
   }
-  if (!h.total) return <>
+  if (!total) return <>
     <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
     <div className="empty"><div className="ico"><Icon name="history" /></div>{t('No sessions logged yet')}</div>
   </>
@@ -1764,7 +1777,7 @@ function ExerciseHistory({ exId }) {
   ].filter(Boolean).join(' · ')
   const heading = <>
     <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
-    <div className="muted small" style={{ marginBottom: 10 }}>{t('Exercise history')} · {tn('{0} session', '{0} sessions', h.total)}</div>
+    <div className="muted small" style={{ marginBottom: 10 }}>{t('Exercise history')} · {tn('{0} session', '{0} sessions', total)}</div>
     {/* Only reps work with a load produces an estimate, so the toggle is absent for the rest. */}
     {places.length > 1 && <div className="chips" style={{ marginBottom: 8 }}>
       <button type="button" className={'chip nocap' + (!placeOn ? ' on' : '')} aria-pressed={!placeOn} onClick={() => setPlace('')}>{t('All gyms')}</button>
@@ -1772,13 +1785,11 @@ function ExerciseHistory({ exId }) {
         <Icon name="mapPin" />{p.label || t('My gym')}</button>)}
     </div>}
   </>
-  if (h.mode === 'time' && h.sessions[0]?.target?.stretch) return <>
-    {heading}
-    <StretchHistory workouts={st.workouts} exId={exId} />
-    <FormVideosSection exId={exId} />
-  </>
+  const stretches = hasStretches && <StretchHistory workouts={st.workouts} exId={exId} />
+  if (!h.total) return <>{heading}{stretches}<FormVideosSection exId={exId} /></>
   return <>
     {heading}
+    {stretches}
     {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
     <div className="chart" style={{ marginTop: 8 }}>
       <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
@@ -2799,6 +2810,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // in its `mode` (modeOf reads it before the body part).
   const mode = modeOf({ ...c, id: ex.id })
   const cardio = cardioEx && mode === 'cardio'
+  const stretch = mode === 'time' && c.stretch
+  const maxSets = stretch ? MAX_STRETCH_SETS : PLAN_MAX_SETS
+  const maxSeconds = stretch ? MAX_STRETCH_SECONDS : Infinity
   // Any change made on the sheet marks it changed (#1079). In a live workout (`keepOnClose`) a
   // changed sheet is saved however it closes: swiped away, Back, the backdrop, not only with the
   // button, so a rest time or a per-side switch set mid-set is not lost. Nothing changed, nothing
@@ -2904,7 +2918,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     commitDraft()
   }
   const commitDraft = () => {
-    const sets = Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(c.sets) || (cardio ? 1 : 3)))
+    const sets = Math.min(maxSets, Math.max(1, Math.round(c.sets) || (cardio ? 1 : 3)))
     // Only carry progression settings that differ from the inherited default, so a plan file
     // stays readable and "follow the routine" keeps meaning exactly that.
     const prog = {}
@@ -2959,7 +2973,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // inheriting the global rest timer and a config that never touched it stays the shape it
     // was. Mode-independent — a heavy triple, a plank and a cardio interval all rest.
     // "No timer" is its own `restOff` rather than a 0, which has always meant the default.
-    const restSec = Math.max(0, Math.round(c.restSec) || 0)
+    const restSec = Math.min(maxSeconds, Math.max(0, Math.round(c.restSec) || 0))
     const withRest = restSec ? { restSec } : c.restOff === true ? { restOff: true } : {}
     // What a dumbbell weight means in this slot (lib/dumbbells.js): written only when the slot
     // picked its own, so every other config stays the shape it was.
@@ -2991,7 +3005,12 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const level = clampLevel(c.level)
     if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
     else if (mode === 'distance') saveAs({ sets, mode: 'distance', m: Math.max(1, Math.round(c.m) || 20), weight: Math.max(0, c.weight || 0), ...flags, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
-    else if (mode === 'time') saveAs({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
+    else if (mode === 'time') {
+      const sec = Math.min(maxSeconds, Math.max(1, Math.round(c.sec) || 45))
+      const plan = stretch ? { stretch: { ...stretch, sets, sec, side: !!perSide, restSec }, autoHold: false } : {}
+      saveAs({ sets, mode: 'time', sec, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}),
+        ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs, ...plan })
+    }
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
       // otherwise plan seven reps on one side and eight on the other, every session.
@@ -3094,8 +3113,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         <Stepper label={t('Metres')} value={c.m} step={5} decimal={false} onChange={v => setC(x => ({ ...x, m: v }))} />
         {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </> : mode === 'time' ? <>
-        <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />
+        <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={maxSets} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
+        <Stepper label={t('Seconds')} value={c.sec} step={5} max={stretch ? MAX_STRETCH_SECONDS : undefined} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />
         {/* A bodyweight hold's load is the "Added" row below — showing both put two fields on
             one value. */}
         {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
@@ -3266,7 +3285,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     </>}
     {/* Holds that start by themselves (Settings → Workout): as Settings says, or always on or off
         for this exercise (a plank yes, a dead hang you want to chalk up for, no). */}
-    {!cardio && mode === 'time' && <div className="sect-b" style={{ marginBottom: 18 }}>
+    {!cardio && mode === 'time' && !stretch && <div className="sect-b" style={{ marginBottom: 18 }}>
       <SelectRow icon="stopwatch" iconTint="var(--orange)" title={t('Holds start by themselves')} sheetTitle={t('Holds start by themselves')}
         value={c.autoHold === true ? 'on' : c.autoHold === false ? 'off' : 'default'}
         onChange={v => setC(x => { const { autoHold, ...rest } = x; return v === 'on' ? { ...rest, autoHold: true } : v === 'off' ? { ...rest, autoHold: false } : rest })}

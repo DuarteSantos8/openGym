@@ -22,11 +22,12 @@ export function stretchHistory(workouts: Workout[], exId: string, metric: Stretc
     const t = workoutAt(w)
     if (!Number.isFinite(t)) continue
     const counts = { both: 0, L: 0, R: 0 }
+    // Repeated entries may supply different sides of the same plotted hold.
+    const readings = new Map<Group, Map<number, Point>>()
     for (const entry of w.entries || []) {
       if (entry.id !== exId) continue
       const plan = stretchPlan(entry)
-      if (!plan || plan.warmup) continue
-      const points = new Map<number, Point>()
+      if (!plan) continue
       for (const row of entry.sets || []) {
         if (isWarmupRow(row) || modeForSet(row, entry.target) !== 'time') continue
         // Count before filtering: skipping the first right hold must not relabel the second.
@@ -38,19 +39,22 @@ export function stretchHistory(workouts: Workout[], exId: string, metric: Stretc
         if (metric === 'depth' && plan.depth === 'off') continue
         const y = metric === 'sec' ? row.sec : row.stretch?.[metric]
         if (y == null || !Number.isFinite(y)) continue
-        const point: Point = points.get(n) ?? { id: w.id, t, d: w.d, n, values: {} }
+        // Only depth depends on the units and reference labels.
+        let group = groups.find(g => metric !== 'depth' || sameDepth(g.plan, plan))
+        if (!group) {
+          group = { plan, points: [] }
+          groups.push(group)
+        }
+        const points = readings.get(group) ?? new Map<number, Point>()
+        readings.set(group, points)
+        let point = points.get(n)
+        if (!point) {
+          point = { id: w.id, t, d: w.d, n, values: {} }
+          points.set(n, point)
+          group.points.push(point)
+        }
         point.values[side] = y
-        points.set(n, point)
       }
-      if (!points.size) continue
-      // Only depth depends on how this hold was measured. Changing an anchor leaves
-      // seconds, ease and intensity comparable across the whole history.
-      let group = groups.find(g => metric !== 'depth' || sameDepth(g.plan, plan))
-      if (!group) {
-        group = { plan, points: [] }
-        groups.push(group)
-      }
-      group.points.push(...points.values())
     }
   }
   for (const group of groups) group.points.sort((a, b) => a.t - b.t)

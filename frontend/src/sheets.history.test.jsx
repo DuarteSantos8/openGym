@@ -51,6 +51,20 @@ describe('exercise history sheet', () => {
     expect(host.querySelector('.chart')).toBeNull()
   })
 
+  it.each([0, 2])('keeps ordinary and stretch sessions accessible with the stretch on day %i', day => {
+    const stretch = session(day, [{ sec: 25, done: true, stretch: { intensity: 7 } }])
+    stretch.entries[0].target = { mode: 'time', stretch: { key: 'middle', depth: 'off', labels: [], sets: 1, sec: 30, restSec: 120, side: false, warmup: false } }
+    const ordinary = session(1, [{ w: 42, r: 8, done: true }])
+    useStore.setState(s => ({ S: { ...s.S, workouts: day ? [ordinary, stretch] : [stretch, ordinary] } }))
+    exerciseHistorySheet(EX)
+    const host = renderTop()
+    const intensity = [...host.querySelectorAll('button')].find(b => b.textContent === 'Stretch intensity')
+    expect(intensity).toBeTruthy()
+    act(() => intensity.click())
+    expect(host.textContent).toContain('7/10')
+    expect(host.textContent).toContain('42')
+  })
+
   it('keeps the selected stretch hold when changing metrics, without awarding a PR or borrowing another hold', () => {
     const w = session(0, [
       { sec: 60, done: true, phase: 'warmup' },
