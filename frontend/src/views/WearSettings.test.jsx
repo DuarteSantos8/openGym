@@ -81,12 +81,16 @@ describe('Settings → Wear OS watch', () => {
     expect(row(el, 'Open on the watch')).toBeUndefined()
   })
 
-  it('the switches are the watch\'s own choices, shared with every watch page', async () => {
+  it('the switches are the watch\'s own choices, not another watch\'s', async () => {
     const el = await mount({ supported: true, paired: true, installed: true, reachable: true, watches: [] })
     await act(async () => { row(el, 'Tap the wrist when a rest is over').querySelector('[role="switch"]').click() })
-    expect(readWatchPrefs().restHaptics).toBe(false)
+    expect(readWatchPrefs('wear').restHaptics).toBe(false)
+    expect(readWatchPrefs('apple').restHaptics).toBe(true)
+    expect(readWatchPrefs('garmin').restHaptics).toBe(true)
     await act(async () => { row(el, 'Send workouts to the watch').querySelector('[role="switch"]').click() })
-    expect(readWatchPrefs().enabled).toBe(false)
+    expect(readWatchPrefs('wear').enabled).toBe(false)
+    expect(readWatchPrefs('apple').enabled).toBe(true)
+    expect(readWatchPrefs('garmin').enabled).toBe(true)
     expect(row(el, 'Open on the watch')).toBeUndefined()
     expect(el.querySelector('[data-watch-pill]')).toBeNull()   // off: nothing to report
   })

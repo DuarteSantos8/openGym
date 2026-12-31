@@ -8,6 +8,8 @@ import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
 import { garminCall } from '../lib/watch-sync.ts'
 import { garminView, garminDeviceLine, GARMIN_STORE } from '../lib/garmin-view.js'
+import { useStore } from '../store/useStore.js'
+import { isOn } from '../lib/modules.js'
 
 const lineOf = key => ({
   checking: t('Checking…'),
@@ -32,8 +34,8 @@ const deviceLine = d => ({
 /** `api`: the native calls (a test hands in its own). */
 export default function GarminSettingsPage ({ api = garminCall }) {
   const [status, setStatus] = useState(null)
-  const [prefs, setPrefs] = useState(readWatchPrefs)
-  useEffect(() => onWatchPrefs(() => setPrefs(readWatchPrefs())), [])
+  const [prefs, setPrefs] = useState(() => readWatchPrefs('garmin'))
+  useEffect(() => onWatchPrefs(() => setPrefs(readWatchPrefs('garmin'))), [])
   // Asked now, again every few seconds while the page is open (a watch connects, Garmin Connect
   // comes back with the picked ones), and when the app comes back to the front.
   useEffect(() => {
@@ -46,7 +48,9 @@ export default function GarminSettingsPage ({ api = garminCall }) {
     return () => { gone = true; clearInterval(tm); document.removeEventListener('visibilitychange', onVisible) }
   }, [api])
   const view = garminView(status)
-  const set = patch => setPrefs(writeWatchPrefs(patch))
+  const set = patch => setPrefs(writeWatchPrefs(patch, 'garmin'))
+  const watchMod = useStore(s => isOn(s.S, 'watch'))
+  const enabled = watchMod && prefs.enabled
   const pick = () => api('garminPick').then(() => api('garminStatus')).then(st => st && setStatus(st))
   const getApp = async () => {
     // Garmin Connect opens its store page; when it cannot (or will not), the page on the web does.
@@ -57,7 +61,7 @@ export default function GarminSettingsPage ({ api = garminCall }) {
   return <>
     <Section footer={lineOf(view.key)}>
       <Row icon="watch" iconTint="var(--grey)" title={t('Send workouts to the watch')}>
-        <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
+        <Switch checked={enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
     {view.devices.length > 0 && <Section title={t('Your Garmins')}>
@@ -68,10 +72,24 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         title={status?.picker ? t('Choose watches') : t('Look again')} onClick={pick} />}
       {view.getApp && <Row icon="download" iconTint="var(--green)" accessory="chevron" title={t('Get openGym for Garmin')} onClick={getApp} />}
     </Section>}
-    {prefs.enabled && view.key !== 'build' && <Section footer={t('Start a workout on the phone and your Garmin asks to open openGym.')}>
+    {enabled && view.key !== 'build' && <Section footer={t('Start a workout on the phone and your Garmin asks to open openGym.')}>
       <Row icon="bolt" iconTint="var(--green)" title={t('Open on the watch')}>
         <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />
       </Row>
     </Section>}
+    {enabled && view.key !== 'build' && <>
+      <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>
+        {[['hr', 'Heart rate', 'heart'], ['last', 'Last time', 'history'], ['next', 'Next exercise during the rest', 'list']].map(([k, title, icon]) => (
+          <Row key={k} icon={icon} iconTint="var(--grey)" title={t(title)}>
+            <Switch checked={!!prefs.show[k]} onChange={v => set({ show: { [k]: v } })} aria-label={t(title)} />
+          </Row>
+        ))}
+      </Section>
+      <Section>
+        <Row icon="vibrate" iconTint="var(--indigo)" title={t('Tap the wrist when a rest is over')}>
+          <Switch checked={prefs.restHaptics} onChange={v => set({ restHaptics: v })} aria-label={t('Tap the wrist when a rest is over')} />
+        </Row>
+      </Section>
+    </>}
   </>
 }

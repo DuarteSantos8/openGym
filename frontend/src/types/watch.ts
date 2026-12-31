@@ -379,7 +379,7 @@ export interface WatchBridgeLink {
   dropClips? (): Promise<unknown>
   drain (): Promise<{ events?: WatchEvent[] } | null | undefined>
   ack (v: { ids: string[] }): Promise<unknown>
-  openOnWatch (v: { type?: string }): Promise<unknown>
+  openOnWatch (v: { type?: string; watch?: 'apple' | 'wear' | 'garmin' | 'zepp' }): Promise<unknown>
   ping? (): Promise<{ ok: boolean; ms?: number } | null | undefined>
   addListener (name: string, fn: () => void): Promise<{ remove?: () => void } | null | undefined> | { remove?: () => void } | null | undefined
   [name: string]: unknown

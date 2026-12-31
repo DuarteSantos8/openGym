@@ -136,6 +136,13 @@ set rows the snapshot already holds (#911); nothing new is sent for it.
 `routinesHash` and the routines file (every routine always reaches the watch): the snapshot is size-limited (about 48 KB, `fitSnapshot` drops routines from the end of `ready.others`), so the phone also sends `ready.others` whole as a file `{"h": hash, "others": [...]}` (`lib/watch-routines-file.js`) and the snapshot names it with `routinesHash` (equal to `h`). iPhone: `WCSession.transferFile`, metadata `kind: routines`; a newer file cancels one still queued, and the watch keeps one file (Application Support). Wear OS: the data item `/opengym/routines` (the JSON an Asset), one item, also read at launch. The watch shows the file's list while its `h` equals the snapshot's `routinesHash`; else the snapshot's own `ready.others` (an older phone, the first launch before the file arrives, an out-of-date file). An older watch ignores both the hash and the file. Archived routines are in neither.
 The watch's `watchStatus` event adds `routinesHash` (the file it shows, `""` for the snapshot's own list) and `routinesCount` (routines listed, today's included), and is sent again when a new file is applied; an older watch sends neither. A report made more than 2 minutes after the file went that still names another file means it was lost (a transfer the system gave up on, or one the watch could not keep): the link sends it again, once per report. Settings → Apple Watch and → Wear OS watch compare them with what the phone last sent (`routinesSync`), and show the answer in the status pill on top of the page (`watchPill`, `components/WatchPill.jsx`): paired, openGym on the watch, in reach, every routine there. On trouble it turns orange and the next step shows under it; with "Send workouts to the watch" off it is not shown.
 
+Settings are per watch: `lib/watch-settings.js` keeps one copy under `gym_watch_v1.byWatch` for
+`apple`, `wear`, `garmin` and `zepp`; the top-level fields are the older shared copy and are read
+only when a watch has no entry of its own. `runLink` builds the full snapshot from the link's own
+watch (Apple, Wear or Zepp) and the Garmin copy from `garmin`, so switching one watch off sends it
+the empty snapshot without touching the others. `openOnWatch` names the watch whose `autoShow` is
+on, and native opens only that one. The Watch module still pauses every link.
+
 Display-only fields for the Metrics pages (1.4.5, #1187, #1188): each entry of `active` and of
 `ready.today`/`ready.others` may carry `muscles` (muscle slug to the phone's weight for one set:
 main 1, helper 0.4, only the muscles the phone's map draws), and `active.muscleNames` and

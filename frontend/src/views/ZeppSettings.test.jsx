@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ZeppSettingsPage, { ZEPP_INSTALL_DOCS } from './ZeppSettings.jsx'
 import { pageVisible } from './settings-pages.js'
 import { useUI } from '../store/useUI.js'
+import { readWatchPrefs } from '../lib/watch-settings.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), remoteAuth: () => ({ base: 'https://gym.example/' }) }))
 vi.mock('../components/ServerSync.jsx', () => ({ connectServer: vi.fn() }))
@@ -23,7 +24,7 @@ const mount = async props => {
 const titles = () => [...host.querySelectorAll('.lrow-t')].map(el => el.textContent)
 const fakeApi = () => ({ relayLinks: vi.fn(() => Promise.resolve([])), relayPairCode: vi.fn(() => Promise.resolve({ code: '482913', exp: Date.now() + 600000 })), relayUnlink: vi.fn() })
 
-beforeEach(() => { useUI.setState({ sheets: [], toastMsg: '' }) })
+beforeEach(() => { localStorage.clear(); useUI.setState({ sheets: [], toastMsg: '' }) })
 afterEach(() => { if (root) act(() => root.unmount()); host?.remove(); root = host = null; vi.restoreAllMocks() })
 
 describe('where the page shows', () => {
@@ -72,5 +73,23 @@ describe('signed in', () => {
     const row = [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Install the watch app'))
     act(() => row.click())
     expect(open).toHaveBeenCalledWith(ZEPP_INSTALL_DOCS, '_blank', 'noopener,noreferrer')
+  })
+
+  it('lets Zepp turn delivery back on and keep its own display and rest-haptic choices', async () => {
+    localStorage.setItem('gym_watch_v1', JSON.stringify({ enabled: false }))
+    await mount({ api: fakeApi(), signedIn: true })
+    const sw = title => host.querySelector(`[aria-label="${title}"]`)
+    expect(sw('Send workouts to the watch').getAttribute('aria-checked')).toBe('false')
+    await act(async () => { sw('Send workouts to the watch').click() })
+    expect(readWatchPrefs('zepp').enabled).toBe(true)
+    expect(readWatchPrefs('apple').enabled).toBe(false)
+    expect(sw('Open on the watch')).toBeNull()
+
+    await act(async () => { sw('Heart rate').click() })
+    expect(readWatchPrefs('zepp').show.hr).toBe(false)
+    expect(readWatchPrefs('apple').show.hr).toBe(true)
+    await act(async () => { sw('Tap the wrist when a rest is over').click() })
+    expect(readWatchPrefs('zepp').restHaptics).toBe(false)
+    expect(readWatchPrefs('apple').restHaptics).toBe(true)
   })
 })

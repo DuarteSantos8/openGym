@@ -79,10 +79,39 @@ describe('a Garmin on the watch link', () => {
   })
 
   it('pauses with the watch\'s own switch too', async () => {
-    writeWatchPrefs({ enabled: false })
+    writeWatchPrefs({ enabled: false }, 'garmin')
     const b = bridge()
     const { stop } = await run(b, { ...S0, active })
     expect(JSON.parse(lastCall(b).garmin).active).toBe(null)
+    stop()
+  })
+
+  it('Garmin off leaves Apple Watch on, and Apple Watch off leaves Garmin on', async () => {
+    writeWatchPrefs({ enabled: false }, 'garmin')
+    const b = bridge()
+    const first = await run(b, { ...S0, active })
+    expect(JSON.parse(lastCall(b).json).active.id).toBe('w-1')
+    expect(JSON.parse(lastCall(b).garmin).active).toBe(null)
+    first.stop()
+
+    localStorage.clear()
+    _resetWatchSync()
+    writeWatchPrefs({ enabled: false }, 'apple')
+    const b2 = bridge()
+    const second = await run(b2, { ...S0, active })
+    expect(JSON.parse(lastCall(b2).json).active).toBe(null)
+    expect(JSON.parse(lastCall(b2).garmin).active.id).toBe('w-1')
+    second.stop()
+  })
+
+  it('each watch gets its own display settings, and the Garmin snapshot reads Garmin\'s', async () => {
+    writeWatchPrefs({ restHaptics: false, show: { hr: false } }, 'apple')
+    writeWatchPrefs({ restHaptics: true, show: { hr: true } }, 'garmin')
+    const b = bridge()
+    const { stop } = await run(b, { ...S0, active })
+    const call = lastCall(b)
+    expect(JSON.parse(call.json).settings).toMatchObject({ restHaptics: false, show: { hr: false } })
+    expect(JSON.parse(call.garmin).settings).toMatchObject({ restHaptics: true, show: { hr: true } })
     stop()
   })
 

@@ -55,9 +55,10 @@ export function checkLinks ({ ping: withPing = false } = {}) {
 export function linkSnapshot (now = Date.now(), server = null) {
   const S = watchState()?.S
   const a = S?.active
+  const primaryWatch = platform === 'android' ? 'wear' : 'apple'
   return deviceRows({
     platform, watch, ping, heard, server, looking: !!flight && !watch,
-    watchOn: isOn(S, 'watch') && readWatchPrefs().enabled,
+    watchOn: isOn(S, 'watch') && readWatchPrefs(primaryWatch).enabled,
     seen: readWatchSeen(),
     activeId: a?.id ?? null,
     startedAt: a ? Number(a.start) || null : null,

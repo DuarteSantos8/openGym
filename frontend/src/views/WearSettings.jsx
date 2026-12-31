@@ -11,6 +11,8 @@ import { readWatchPrefs, writeWatchPrefs, readWatchStatus, onWatchPrefs, lastHea
 import { wearStatus } from '../lib/watch-sync.ts'
 import { getChannel } from '../lib/channel.js'
 import { wearView, wearWatchLine, WEAR_DOCS } from '../lib/wear-view.js'
+import { useStore } from '../store/useStore.js'
+import { isOn } from '../lib/modules.js'
 import WatchPill from '../components/WatchPill.jsx'
 
 // The next step under the pill, on trouble: one short line. (F-Droid builds have no Google Play
@@ -31,11 +33,11 @@ const watchLine = w => ({
 
 /** `api`: the phone's answer and where the app came from (a test hands in its own). */
 export default function WearSettingsPage ({ api = { status: wearStatus, channel: getChannel } }) {
-  const [prefs, setPrefs] = useState(readWatchPrefs)
+  const [prefs, setPrefs] = useState(() => readWatchPrefs('wear'))
   const [heard, setHeard] = useState(readWatchStatus)
   const [wear, setWear] = useState(null)
   const [channel, setChannel] = useState('sideload')
-  useEffect(() => onWatchPrefs(() => { setPrefs(readWatchPrefs()); setHeard(readWatchStatus()) }), [])
+  useEffect(() => onWatchPrefs(() => { setPrefs(readWatchPrefs('wear')); setHeard(readWatchStatus()) }), [])
   // Asked now, again every few seconds while the page is open (the watch connects, the app lands
   // on it), and when the app comes back to the front: nobody should have to leave and reopen the
   // page to see that it worked.
@@ -49,7 +51,9 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
     document.addEventListener('visibilitychange', onVisible)
     return () => { gone = true; clearInterval(tm); document.removeEventListener('visibilitychange', onVisible) }
   }, [api])
-  const set = patch => setPrefs(writeWatchPrefs(patch))
+  const set = patch => setPrefs(writeWatchPrefs(patch, 'wear'))
+  const watchMod = useStore(s => isOn(s.S, 'watch'))
+  const enabled = watchMod && prefs.enabled
   const view = wearView(wear, channel)
   const there = view.key === 'on-watch' || view.key === 'on-watch-away'
   // The pill's words, as on the Apple Watch page. An F-Droid build has no watch link at all: "not set up", and why.
@@ -60,16 +64,16 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
     : !heardAt ? 'silent' : view.key === 'on-watch' ? 'live' : 'away'
   // Whether the watch has every routine (it reports what it shows, each time it takes in a new file).
   const sent = readRoutinesSent()
-  const rs = routinesSync({ link: there ? { paired: true, installed: true } : null, phone: sent, status: heard, enabled: prefs.enabled })
+  const rs = routinesSync({ link: there ? { paired: true, installed: true } : null, phone: sent, status: heard, enabled })
   const todo = link === 'live'
     ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs]
     : link === 'silent' ? t('Open openGym on the watch once.') : lineOf(view.key)
 
   return <>
-    {prefs.enabled && <WatchPill link={link} routines={rs} count={sent?.count} heardAt={heardAt} todo={todo} round />}
+    {enabled && <WatchPill link={link} routines={rs} count={sent?.count} heardAt={heardAt} todo={todo} round />}
     <Section>
       <Row icon="watch" iconTint="var(--grey)" title={t('Send workouts to the watch')}>
-        <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
+        <Switch checked={enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
     {view.watches.length > 0 && <Section title={t('Your watches')}>
@@ -80,7 +84,7 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
       <Row icon="download" iconTint="var(--green)" accessory="chevron" title={t('Get openGym for Wear OS')}
         onClick={() => window.open(WEAR_DOCS, '_blank', 'noopener,noreferrer')} />
     </Section>}
-    {prefs.enabled && view.key !== 'build' && <>
+    {enabled && view.key !== 'build' && <>
       <Section footer={t('Start a workout on the phone and it shows up on your watch. One tap opens it.')}>
         <Row icon="bolt" iconTint="var(--green)" title={t('Open on the watch')}>
           <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />

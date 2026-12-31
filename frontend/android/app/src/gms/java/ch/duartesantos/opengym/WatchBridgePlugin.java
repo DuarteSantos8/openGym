@@ -63,7 +63,7 @@ import org.json.JSONObject;
  *   sendSnapshot({json, garmin?}) { sent }
  *   drain()              { events }
  *   ack({ids})
- *   openOnWatch({type})  { ok }: a workout started here shows on the watch
+ *   openOnWatch({type, watch?})  { ok }: a workout started here shows on the named watch
  *   ping()               { ok, ms? }: the watch answers; ms is the round trip (5 s, then ok false)
  *   sendClips({wid, clips: [{exId, still}]})   each exercise's 180 px still from the app package,
  *                        as the data item /opengym/still/<exId> (its bytes an Asset, and the
@@ -257,9 +257,12 @@ public class WatchBridgePlugin extends Plugin {
     @PluginMethod
     public void openOnWatch(PluginCall call) {
         String type = call.getString("type", "");
+        String target = call.getString("watch", "");
+        boolean wantWear = target.isEmpty() || "wear".equals(target);
+        boolean wantGarmin = target.isEmpty() || "garmin".equals(target);
         io.execute(() -> {
             boolean ok = false;
-            try {
+            if (wantWear) try {
                 Context ctx = getContext();
                 CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
                 for (Node n : near.getNodes()) {
@@ -268,7 +271,7 @@ public class WatchBridgePlugin extends Plugin {
                 }
             } catch (Exception ignored) {}
             // A Garmin with the app shows its own "open openGym?" prompt.
-            if (GarminLink.get(getContext()).open()) ok = true;
+            if (wantGarmin && GarminLink.get(getContext()).open()) ok = true;
             call.resolve(new JSObject().put("ok", ok));
         });
     }

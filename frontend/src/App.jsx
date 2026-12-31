@@ -601,7 +601,7 @@ export default function App() {
       apply: patches => useStore.getState().update(s => {
         for (const { where, fields } of patches) patchSetIn(s, where, fields, stampWorkout, { recount: w => { w.vol = workoutVolume(w) } })
       }),
-      watch: { status: watchStatus, claimed: watchClaimed, onClaim: onWatchClaim, prefs: readWatchPrefs, reported: readWatchStatus },
+      watch: { status: watchStatus, claimed: watchClaimed, onClaim: onWatchClaim, prefs: () => readWatchPrefs('apple'), reported: readWatchStatus },
     }).then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
     return () => { gone = true; stop?.() }
   }, [])

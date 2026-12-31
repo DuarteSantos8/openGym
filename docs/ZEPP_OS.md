@@ -20,7 +20,7 @@ not supported: their API is too old for the messaging library.
   finish, or discard (two taps).
 - **The rest**: a ring that empties, the countdown, the next set, +15 and Skip. A nudge ten seconds
   before the end, a strong buzz at the end (on by default; it follows the phone's "Tap the wrist
-  when a rest is over", which only the iPhone app shows so far). A rest started on the phone runs on the watch as well.
+  when a rest is over"). A rest started on the phone runs on the watch as well.
 - **Heart rate**: the watch's own sensor while a workout runs. Each set logged on the watch carries
   its average and maximum, the same `hr` the Apple Watch and Wear OS send.
 - **The end**: Finish and save, Continue, or Discard (two taps). The summary shows time, sets,
@@ -61,7 +61,7 @@ watch app  --'sync' {events}-->  Side Service  --POST /api/watch/box-->  your se
 | `api/watch-relay.js` | server | pairing codes, watch tokens, the mailbox (snapshot + event queue) per profile |
 | `/api/watch/*` | server | `pair`, `redeem`, `links`, `unlink` (Settings); `snapshot`, `events`, `ack` (the page); `box` (the watch) |
 | `frontend/src/lib/watch-relay.js` | page | a WatchBridge over those routes: `lib/watch-sync.js` runs its one sync over it (`startLinkSync`) |
-| `frontend/src/views/ZeppSettings.jsx` | page | Settings → Zepp OS watch: pair, list, unpair |
+| `frontend/src/views/ZeppSettings.jsx` | page | Settings → Zepp OS watch: pair, list, unpair, and the watch's own delivery / display / rest-haptic choices |
 | `watch-zepp/app-side/index.js` | Zepp app | the Side Service: one `sync` call (events up, snapshot down), pairing |
 | `watch-zepp/setting/index.js` | Zepp app | the settings page: server address and pairing code |
 | `watch-zepp/page/index.js` | watch | the screens |

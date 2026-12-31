@@ -30,13 +30,13 @@ describe('animations for the watch', () => {
         addListener: vi.fn(async function (name, fn) { this.listeners[name] = fn; return { remove: () => {} } }),
       }
       _setWatchPluginForTest(b)
-      writeWatchPrefs({ show: { clip: false } })
+      writeWatchPrefs({ show: { clip: false } }, 'apple')
       const S = { unit: 'kg', workouts: [], routines: [], active: { id: 'w-1', start: Date.now() - 60e3, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: false }] }] } }
       const stop = await startWatchSync({ useStore: store({ ready: true, S }), useUI: store({ timer: null }) })
       await vi.runAllTimersAsync()
       expect(b.sendSnapshot).toHaveBeenCalled()
       expect(b.sendClips).not.toHaveBeenCalled()
-      writeWatchPrefs({ show: { clip: true } })
+      writeWatchPrefs({ show: { clip: true } }, 'apple')
       await vi.runAllTimersAsync()
       expect(b.sendClips).toHaveBeenCalledTimes(1)
       stop()

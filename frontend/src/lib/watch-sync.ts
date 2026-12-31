@@ -1255,7 +1255,8 @@ export async function startWatchSync ({ useStore, useUI }: { useStore: WatchStor
   const p = await watchPlugin()
   if (!p) return () => {}
   // Only the iPhone's WatchConnectivity stores text as UTF-16; Android sends UTF-8 as it is.
-  return runLink(p, { useStore, useUI }, { garmin: true, ascii: (await nativePlatform()) === 'ios' })
+  const platform = await nativePlatform()
+  return runLink(p, { useStore, useUI }, { garmin: true, ascii: platform === 'ios', watch: platform === 'android' ? 'wear' : 'apple' })
 }
 
 // Links besides the phone's own WatchBridge, with the same calls (lib/watch-relay.js). Their
@@ -1275,10 +1276,14 @@ export async function startLinkSync (plugin: WatchBridgeLink, { useStore, useUI 
   return () => { extraLinks.delete(p); stop() }
 }
 
-interface LinkOpts { health?: boolean; clips?: boolean; garmin?: boolean; ascii?: boolean }
-async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }: { useStore: WatchStore; useUI: RestUI }, { health = true, clips: withClips = true, garmin: withGarmin = false, ascii = false }: LinkOpts = {}): Promise<() => void> {
+type WatchPrefsId = 'apple' | 'wear' | 'garmin' | 'zepp'
+interface LinkOpts { health?: boolean; clips?: boolean; garmin?: boolean; ascii?: boolean; watch?: Exclude<WatchPrefsId, 'garmin'> }
+async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }: { useStore: WatchStore; useUI: RestUI }, { health = true, clips: withClips = true, garmin: withGarmin = false, ascii = false, watch = 'apple' }: LinkOpts = {}): Promise<() => void> {
   getStateRef = () => useStore.getState()
   uiRef = useUI
+  // The routines status pill belongs to the Apple Watch / Wear OS link; a Zepp relay send must
+  // not clear what the native watch reported.
+  const ownsRoutinesStatus = watch === 'apple' || watch === 'wear'
   // `sentAt`: when the last snapshot went, for the next change to go at once (sendSoon).
   let lastSent: string | null = null, lastClips: string | null = null, tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
   // The routines file: made once per ready list, sent once per change (lastRoutines).
@@ -1336,49 +1341,57 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
     try {
       const S = useStore.getState().S
       // Settings → Modules: the Watch module off pauses the watch the same way as its own switch.
-      const prefs = isOn(S, 'watch') ? readWatchPrefs() : { ...readWatchPrefs(), enabled: false }
-      // Settings → Apple Watch: off, the watch is told there is nothing (no workout, nothing ready).
-      const snap: WatchSnapshot = prefs.enabled
-        ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id) })
-        : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null }
+      const watchOn = isOn(S, 'watch')
+      const prefs = watchOn ? readWatchPrefs(watch) : { ...readWatchPrefs(watch), enabled: false }
+      const garminPrefs = garmin ? (watchOn ? readWatchPrefs('garmin') : { ...readWatchPrefs('garmin'), enabled: false }) : null
       // The phone's clock as it made this: each watch works out how far off its own clock is.
-      snap.now = Date.now()
+      const now = Date.now()
+      // Apple Health on the watch pauses with the Health module, as the phone's own sync does.
+      const hOn = healthOn && isOn(S, 'health')
+      const forgotten = forgottenForWatch(readForgottenPrefs(), gymReminderOn())
+      // Discarded here: the watch drops its Apple Health workout instead of saving it (#776).
+      const discarded = discardedFor(now, S)
+      // The events applied here lately: the watch's outbox lets go of them, and its own copy of a
+      // set it ticked gives way to the phone's from then on (an untick or edit here sticks).
+      const acked = ackedIds()
+      // Settings → Apple Watch / Wear OS / Garmin: off, that watch is told there is nothing.
+      const snapshotFor = (p: { enabled: boolean; autoShow: boolean; restHaptics: boolean; crown: string; show: { rest: string; [key: string]: unknown } }): WatchSnapshot => {
+        const snap: WatchSnapshot = p.enabled
+          ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id) })
+          : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null }
+        snap.now = now
+        snap.settings = { ...settingsForWatch(p, hOn), ...watchExtras(S, p.show), forgotten }
+        // Forgotten workouts: the phone left the gym during this workout (the watch asks at once).
+        if (snap.active?.id) {
+          const f = readForgottenState(snap.active.id)
+          if (f.leftAt) snap.active.leftGymAt = f.leftAt
+        }
+        if (p.enabled && isOn(S, 'motivation')) snap.streak = streakFor(S)
+        if (discarded.length) snap.discarded = discarded
+        if (acked.length) snap.acked = acked
+        // With Apple Health on: the deleted workouts, so the watch removes the copies it saved. The
+        // discarded ones too: a copy saved before the watch heard (it was away, or ended the workout
+        // itself as forgotten) is taken out once it does.
+        if (hOn) {
+          const gone = [...healthGoneFor(S), ...discarded.map(id => 'opengym-w-' + id).reverse()]
+          if (gone.length) snap.healthGone = [...new Set(gone)]
+        }
+        return snap
+      }
+      const snap = snapshotFor(prefs)
       // Every routine goes as a file; the snapshot's own (fitted) list stays for a watch that has no file yet.
       if (snap.ready !== fileOf) { fileOf = snap.ready; file = routinesFile(snap.ready) }
       if (file) snap.routinesHash = file.hash
       // What Settings → Apple Watch compares with the watch's report: today's routines and the others.
       // a file is made only from a ready list with routines in it
       const count = file ? (snap.ready!.today?.routineIds?.length || 0) + snap.ready!.others.length : 0
-      noteRoutinesSent(file ? { hash: file.hash, count } : null)
-      // Apple Health on the watch pauses with the Health module, as the phone's own sync does.
-      const hOn = healthOn && isOn(S, 'health')
-      snap.settings = { ...settingsForWatch(prefs, hOn), ...watchExtras(S, prefs.show), forgotten: forgottenForWatch(readForgottenPrefs(), gymReminderOn()) }
-      // Forgotten workouts: the phone left the gym during this workout (the watch asks at once).
-      if (snap.active?.id) {
-        const f = readForgottenState(snap.active.id)
-        if (f.leftAt) snap.active.leftGymAt = f.leftAt
-      }
-      if (prefs.enabled && isOn(S, 'motivation')) snap.streak = streakFor(S)
-      // Discarded here: the watch drops its Apple Health workout instead of saving it (#776).
-      const discarded = discardedFor(Date.now(), S)
-      if (discarded.length) snap.discarded = discarded
-      // The events applied here lately: the watch's outbox lets go of them, and its own copy of a
-      // set it ticked gives way to the phone's from then on (an untick or edit here sticks).
-      const acked = ackedIds()
-      if (acked.length) snap.acked = acked
-      // With Apple Health on: the deleted workouts, so the watch removes the copies it saved. The
-      // discarded ones too: a copy saved before the watch heard (it was away, or ended the workout
-      // itself as forgotten) is taken out once it does.
-      if (hOn) {
-        const gone = [...healthGoneFor(S), ...discarded.map(id => 'opengym-w-' + id).reverse()]
-        if (gone.length) snap.healthGone = [...new Set(gone)]
-      }
+      if (ownsRoutinesStatus) noteRoutinesSent(file ? { hash: file.hash, count } : null)
       const fit = JSON.stringify(fitSnapshot(snap, SNAPSHOT_MAX_BYTES, ascii ? iosBytes : undefined))
       const json = ascii ? asciiJson(fit) : fit
-      // With the Watch module (or the watch's own switch) off this is the empty snapshot, so the
-      // Garmin pauses with the others.
+      // The Garmin gets its own copy, with its own settings and enabled switch.
       const naming = garmin && unnamed.length > GARMIN_ACKED_MAX ? unnamed.slice(0, GARMIN_ACKED_MAX) : null
-      const g = garmin ? JSON.stringify(garminSnapshot(naming ? { ...snap, acked: naming } : snap)) : null
+      const garminSnap = garminPrefs ? snapshotFor(garminPrefs) : null
+      const g = garminSnap ? JSON.stringify(garminSnapshot(naming ? { ...garminSnap, acked: naming } : garminSnap)) : null
       const sent = g ? json + '\n' + g : json
       // `now` changes every time: not a change worth sending by itself.
       const same = sent.replace(/"now":\d+,?/g, '')
@@ -1458,7 +1471,17 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
     // The running workout ended or changed here: a start from the watch that waited for it applies now.
     if (prev.S?.active?.id && s.S?.active?.id !== prev.S.active.id) drainWatchEvents()
     // A workout started on the phone: the watch app opens with it (HealthKit's startWatchApp).
-    if (linked && shouldOpenOnWatch(prev.S?.active, s.S?.active)) Promise.resolve().then(() => p.WatchBridge.openOnWatch({ type: plannedType(s.S.active!.entries) || undefined })).catch(() => {})
+    // Each watch follows its own "Open on the watch" switch; the native side opens only the one named.
+    if (linked) {
+      const watchOn = isOn(s.S, 'watch')
+      const openWatch = (prefs: { enabled: boolean; autoShow: boolean }, id: WatchPrefsId) => {
+        if (!s.S.active || !shouldOpenOnWatch(prev.S?.active, s.S?.active, { prefs })) return
+        const type = plannedType(s.S.active.entries) || undefined
+        Promise.resolve().then(() => p.WatchBridge.openOnWatch({ type, watch: id })).catch(() => {})
+      }
+      openWatch(watchOn ? readWatchPrefs(watch) : { ...readWatchPrefs(watch), enabled: false }, watch)
+      if (garmin) openWatch(watchOn ? readWatchPrefs('garmin') : { ...readWatchPrefs('garmin'), enabled: false }, 'garmin')
+    }
     // Every row of the running workout gets its id before the watch hears of it (#1162), in a
     // change of its own that nobody counts as an edit. Not the tour's practice workout.
     const st = useStore.getState()
