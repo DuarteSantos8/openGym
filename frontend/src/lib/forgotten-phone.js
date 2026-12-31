@@ -19,6 +19,7 @@ export const ASK_NOTIFICATION_ID = 3100
 export const LEFT_NOTIFICATION_ID = 3001   // posted by the native gym reminder (GymReminder.java, GymReminderPlugin.swift)
 export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
+export const CHECKIN_ACTIONS = 'og-gym-checkin'
 const CHECK_MS = 30 * 1000
 
 let deps = null          // { useStore, useUI, finish, discard, openPrompt, closePrompt, gymOn, sessionDeadline }
@@ -60,6 +61,9 @@ async function registerActions(L) {
       // action) would let the workout end by itself after all.
       { id: ASK_ACTIONS, actions: [{ id: 'keep', title: c.keep, foreground: true }, { id: 'finish', title: c.finish, foreground: true }] },
       { id: LEFT_ACTIONS, actions: [{ id: 'finish', title: c.finishNow, foreground: true }, { id: 'keep', title: c.keep, foreground: true }] },
+      // The native gym reminder registers this category before JS on a cold start. Capacitor
+      // replaces the category set, so include it here too; the status flag still gates its use.
+      { id: CHECKIN_ACTIONS, actions: [{ id: 'checkin', title: t('Check in'), foreground: true }] },
     ] })
     actionsRegistered = true
   } catch { /* an older shell: the notification still opens the app */ }

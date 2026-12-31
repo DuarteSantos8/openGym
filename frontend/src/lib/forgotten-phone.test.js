@@ -3,13 +3,17 @@
 // answered, Keep going, a gym leave from the native side and its notification's answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const ln = vi.hoisted(() => ({ scheduled: [], pending: [], cancelled: 0, listeners: {}, granted: true, types: null }))
+const ln = vi.hoisted(() => ({ scheduled: [], pending: [], cancelled: 0, listeners: {}, granted: true, types: null, categories: [] }))
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
 const fakeNotifications = {
     checkPermissions: async () => ({ display: ln.granted ? 'granted' : 'denied' }),
     schedule: async ({ notifications }) => { ln.scheduled.push(...notifications); ln.pending = [...notifications] },
     cancel: async () => { ln.cancelled++; ln.pending = [] },
-    registerActionTypes: async ({ types }) => { ln.types = types },
+    registerActionTypes: async ({ types }) => {
+      ln.types = types
+      // Match Capacitor iOS: registration replaces the category set.
+      ln.categories = ['GENERAL', ...types.map(type => type.id)]
+    },
     addListener: async (name, fn) => { ln.listeners[name] = fn; return { remove () {} } },
 }
 
@@ -43,7 +47,7 @@ const workout = () => ({ id: 'w1', start: T0, entries: [{ id: 'bench', target: {
 ] }] })
 
 let stop = () => {}
-beforeEach(() => { localStorage.clear(); ln.scheduled = []; ln.pending = []; ln.cancelled = 0; ln.listeners = {}; ln.granted = true; vi.useFakeTimers({ toFake: ['Date'] }) })
+beforeEach(() => { localStorage.clear(); ln.scheduled = []; ln.pending = []; ln.cancelled = 0; ln.listeners = {}; ln.granted = true; ln.types = null; ln.categories = []; vi.useFakeTimers({ toFake: ['Date'] }) })
 afterEach(() => { stop(); _resetForgottenPhone(); vi.useRealTimers() })
 
 function start (A = workout()) {
@@ -71,10 +75,21 @@ describe('forgotten workouts on the phone', () => {
     await vi.waitFor(() => expect(ln.scheduled).toHaveLength(1))
     expect(ln.scheduled[0].schedule.at.getTime()).toBe(last + 45 * MIN)
     expect(ln.scheduled[0].actionTypeId).toBe('og-forgotten')
-    expect(ln.types.map(x => x.id)).toEqual(['og-forgotten', 'og-left'])
+    expect(ln.types.map(x => x.id)).toEqual(['og-forgotten', 'og-left', 'og-gym-checkin'])
     expect(readForgottenState('w1').notifyAt).toBe(last + 45 * MIN)
     // Android 14 without "Alarms & reminders": inexact, so the plugin opens no settings screen (QA66).
     expect(ln.scheduled[0].isExactNotification).toBe(false)
+  })
+
+  it('keeps the native check-in category when startup registers forgotten actions', async () => {
+    vi.setSystemTime(last + MIN)
+    ln.categories = ['GENERAL', 'og-gym-checkin']
+    start()
+    await vi.waitFor(() => expect(ln.scheduled).toHaveLength(1))
+    expect(ln.categories).toEqual(expect.arrayContaining(['GENERAL', 'og-forgotten', 'og-left', 'og-gym-checkin']))
+    expect(ln.types.find(x => x.id === 'og-gym-checkin')?.actions).toEqual([
+      { id: 'checkin', title: 'Check in', foreground: true },
+    ])
   })
 
   it('hands the phone session a deadline: the grace after the planned question, ending at the last set plus its rest', async () => {

@@ -164,6 +164,7 @@ describe('status for the native side', () => {
   it('offers Check in only with a saved card and the check-in module on', () => {
     const card = { id: 'c1', value: 'ABC' }
     expect(statusOf({ gymCards: [card], lastGymCardId: 'c1' })).toMatchObject({ checkin: true, checkinAction: 'Check in' })
+    expect(statusOf({ gymCards: [card, { id: 'c2', value: 'XYZ' }], lastGymCardId: 'c2' })).toMatchObject({ checkin: true, checkinAction: 'Check in' })
     expect(statusOf({ gymCards: [card], modules: { checkin: false } }).checkin).toBe(false)
     expect(statusOf({ gymCards: [card], checkIn: false }).checkin).toBe(false)
     expect(statusOf({ gymCards: [] }).checkin).toBe(false)
