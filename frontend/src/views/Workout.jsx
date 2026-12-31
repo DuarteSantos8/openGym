@@ -1903,6 +1903,9 @@ function ActiveWorkout() {
     if (field === 'sec') delete e.sets[i].planSec
     // A cardio row with a distance (#887): its speed follows the distance and the minutes.
     if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
+    // A speed typed over it makes the row one logged by speed: the old distance goes, so the distance is
+    // speed × time again and a later change of the minutes keeps the speed (lib/distance.js).
+    if (field === 'speed' && Number(e.sets[i].min) > 0) delete e.sets[i].km
     // Changing a work set's weight cascades to the following inherited work sets, so a correction
     // carries through without retyping every row while explicit manual exceptions stay put. A
     // warm-up edit stays on its own row, and the later rungs keep their ramp loads.

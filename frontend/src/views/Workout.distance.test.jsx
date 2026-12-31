@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { distanceKmOf } from '../lib/distance.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -130,6 +131,19 @@ describe('cardio by distance (#887)', () => {
     act(() => time.focus()); type(0, '600'); act(() => time.blur())
     expect(row().km).toBe(4)
     expect(row().speed).toBe(24)
+  })
+
+  it('a speed typed on a row with a distance wins over it, and a later time keeps the speed', () => {
+    mount({ cardioBy: { [BIKE]: 'sprint' } })    // the row: 30 min at 8 km/h, so 4 km
+    const time = cellAt(0).querySelector('input')
+    act(() => time.focus()); type(0, '600'); act(() => time.blur())
+    expect(row().km).toBe(4)
+    pickBy('Speed (km/h)')
+    type(1, '12')
+    expect(distanceKmOf(row())).toBe(2)          // 10 min at 12 km/h, not the 4 km from before
+    type(0, '20')
+    expect(row().speed).toBe(12)
+    expect(distanceKmOf(row())).toBe(4)
   })
 
   it('a stopwatch whose row moved stops rather than time another sprint', () => {
