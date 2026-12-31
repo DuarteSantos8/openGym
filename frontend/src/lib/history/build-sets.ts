@@ -159,6 +159,7 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
       const prev = prevAt(i)
       const carried = prev && prev.sec! > 0 ? prev : null
       const row: SetRow = { sec: carried ? carried.sec : (cfg.sec || 45), w: carried ? (carried.w || 0) : (cfg.weight || 0), done: false }
+      if (cfg.stretch?.warmup) Object.assign(row, { phase: 'warmup', warmup: true, edited: true })
       if (isPerSide(cfg)) row.side = i % 2 === 0 ? 'L' : 'R'
       sets.push(row)
     }

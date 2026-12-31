@@ -62,6 +62,7 @@ const mocks = vi.hoisted(() => {
     startRest: state.startRest,
     stopRest: state.stopRest,
     stopWork: state.stopWork,
+    bindAuto: handlers => { state.auto = handlers },
     shiftRestOwner: vi.fn(),
     addRest: state.addRest,
     startWork: state.startWork,
@@ -2586,19 +2587,19 @@ describe('workout view header menu', () => {
     return mocks.menuSheet.mock.calls.at(-1)[0]
   }
 
-  it('leads with Workout settings and the three things done mid-session, folds the rest under More, no Discard (#751), then a Layout sheet with the four layouts marked current', async () => {
+  it('leads with Workout settings and the four things done mid-session, folds the rest under More, no Discard (#751), then a Layout sheet with the four layouts marked current', async () => {
     await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'list', routineIds: [] } })
 
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
-      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more',
+      ['Workout settings'], ['Pause workout', 'Add exercise', 'Stretching', 'Add session note', 'Layout'], 'more',
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
     // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
     // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Add exercise', 'Stretching', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
     expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
@@ -4178,5 +4179,40 @@ describe('Start workout: other routines by folder', () => {
     expect(first.querySelectorAll('.fav-star').length).toBe(2)
     const all = [...container.querySelectorAll('.list .tt')].map(x => x.textContent)
     expect(all.slice(0, 3)).toEqual(['Pull', 'Legs', 'Push'])
+  })
+})
+
+describe('stretching in a running workout', () => {
+  it.each(['list', 'focus'])('logs an optional rating without changing the timed hold in %s', async workoutView => {
+    const { addStretches, stretchOptions } = await import('../lib/stretch.ts')
+    const s = { active: { entries: [] } }
+    addStretches(s, [stretchOptions(s).find(x => x.plan.key === 'middle')])
+    await mount(s.active.entries, 0, { workoutView, customEx: s.customEx })
+    await click(container.querySelector('.stretch-ratings button[aria-label^="Depth"]'))
+    await click(buttonNamed('8, Near the floor'))
+    const [first, second] = mocks.S.active.entries[0].sets
+    expect(first).toMatchObject({ stretch: { depth: 8 }, sec: 30, done: false })
+    expect(second.stretch).toBeUndefined()
+    expect(container.textContent).not.toContain('Added (kg)')
+  })
+
+  it('lets the athlete get into position on the second side before starting', async () => {
+    const { addStretches, stretchOptions } = await import('../lib/stretch.ts')
+    const s = { active: { entries: [] } }
+    addStretches(s, [stretchOptions(s).find(x => x.plan.key === 'front')])
+    s.active.entries[0].sets[0].done = true
+    await mount(s.active.entries, 0, { autoHolds: true, customEx: s.customEx })
+    mocks.auto.otherSide({ forIdx: 0, forSet: 0 }, Date.now())
+    expect(mocks.startWork).not.toHaveBeenCalled()
+  })
+
+  it('leaves warm-up templates simple', async () => {
+    const { addStretches, stretchBlock } = await import('../lib/stretch.ts')
+    const s = { active: { entries: [] } }
+    addStretches(s, stretchBlock(s).slice(0, 1))
+    await mount(s.active.entries)
+    expect(container.querySelector('.stretch-ratings')).toBeNull()
+    expect(container.textContent).toContain('Warm-up')
+    expect(container.querySelector('button.setgo')).toBeTruthy()
   })
 })

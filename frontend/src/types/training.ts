@@ -52,6 +52,7 @@ export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 
  * (`cfg` in lib/progression.ts and lib/history.js). Older plans miss most of them.
  */
 export interface ExerciseCfg {
+  stretch?: import('../lib/stretch.ts').StretchPlan
   id?: string
   sets?: number
   reps?: number

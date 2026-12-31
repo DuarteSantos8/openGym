@@ -2,6 +2,10 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'r
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
+import { StretchPicker } from '../components/StretchPicker.tsx'
+import { StretchRatingsPanel } from '../components/StretchRatings.tsx'
+import '../components/StretchRatings.css'
+import { addStretches, previousHold, saveStretch, stretchPlan } from '../lib/stretch.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
@@ -347,6 +351,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
+  const stretch = stretchPlan(entry)
   // The history the rows were built from: before the session's day when it is logged into the
   // past (sessionHistory), so "last time", the best set and the Best chip are not from later on.
   const H = sessionHistory(S)
@@ -510,7 +515,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     view: v => toDist(v, distUnit), store: v => fromDist(v, distUnit) }
     : cardio ? { f: 'speed', step: 0.5, dec: true, hd: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'),
     view: v => toSpeed(v, speedUnit), store: v => fromSpeed(v, speedUnit) }
-    : timed || distance ? loadCol : repCol
+    : stretch ? null : timed || distance ? loadCol : repCol
   const switchCardioBy = () => update(st => { st.cardioBy = withCardioBy(st.cardioBy, entry.id, byDist ? 'speed' : 'distance') })
   // Effort (RIR or RPE, whichever the profile logs) only makes sense for weighted rep sets,
   // not cardio/timed holds, and is opt-in since it adds a third stepper to every row. `opt`
@@ -945,7 +950,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The set's colour tag: its shape in its colour, beside the number; said with the number.
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
-  const plainRow = (s, i) => (
+  const plainRow = (s, i) => <>
     <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
@@ -961,7 +966,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
       <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
     </div>
-  )
+    {stretch && !isWarmupRow(s) && <StretchRatingsPanel plan={stretch} row={s}
+      previous={previousHold(H.workouts, entry, i, S.active.entries.slice(0, entryIdx))}
+      onChange={ratings => mutSet(i, row => ({ ...row, stretch: ratings }))} />}
+  </>
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
   // removed with an Undo, toward the end copied below itself. Off, the row is the plain row it
   // was, and the Cards swipe works from it again. The row closes whenever its exercise's rows
@@ -1693,11 +1701,12 @@ function ActiveWorkout() {
     if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), done: false })
     else if (m === 'time') {
       const sec = l ? l.sec : (e.target.sec || 45)
+      const phase = stretchPlan(e)?.warmup ? { phase: 'warmup', warmup: true, edited: true } : {}
       const w = l ? (l.w || 0) : (e.target.weight || 0)
       // A timed per-side exercise is planned in pairs (buildWorkSets), so one more "set" is one
       // more hold on each side, not a lone row an L/R count would fall out of sync with.
-      if (isPerSide({ ...(e.target || {}), id: e.id })) e.sets.push({ sec, w, done: false, side: 'L' }, { sec, w, done: false, side: 'R' })
-      else e.sets.push({ sec, w, done: false })
+      if (isPerSide({ ...(e.target || {}), id: e.id })) e.sets.push({ sec, w, done: false, side: 'L', ...phase }, { sec, w, done: false, side: 'R', ...phase })
+      else e.sets.push({ sec, w, done: false, ...phase })
     }
     else {
       // An extra set past a pyramid copies the last one's target, Max included.
@@ -2015,6 +2024,15 @@ function ActiveWorkout() {
       } })
     },
   })
+  // A cooldown goes at the end, even when the current exercise is in a superset.
+  const openStretches = () => useUI.getState().openSheet(close => (
+    <StretchSheet onAdd={options => {
+      if (useStore.getState().S.active?.id !== A.id) return
+      if (focusMode) focusPointerEpoch.current++
+      update(s => addStretches(s, options))
+      close()
+    }} />
+  ))
   // Adds an exercise after the current unit: the button under the session and the ⋯ menu's Add.
   const addExercise = () => exercisePicker((ex, quick) => {
     // A freehand add inherits the current unit's routine (its `rid`) so it lands in that
@@ -2121,6 +2139,7 @@ function ActiveWorkout() {
           sub: paused ? undefined : t('The clock and the rest wait for you'), onClick: togglePause },
         A.backfill && A.entries.length > 0 && { icon: 'checkCircle', label: t('Mark all sets done'), onClick: markAllDone },
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
+        { icon: 'timer', label: t('Stretching'), onClick: openStretches },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
       ] },
@@ -2348,7 +2367,8 @@ function ActiveWorkout() {
     if (!live || live.autoHoldsOff === true || live.editingWorkoutId || live.backfill) return
     const en = live.entries?.[tm.forIdx]
     const row = en?.sets?.[tm.forSet]
-    if (!row || isWarmupRow(row) || !timedAt(tm.forIdx)) return
+    // A stretch starts only once the athlete is in position on that side.
+    if (!row || stretchPlan(en) || isWarmupRow(row) || !timedAt(tm.forIdx)) return
     const j = row.side === 'L' ? tm.forSet + 1 : row.side === 'R' ? tm.forSet - 1 : -1
     const other = en.sets[j]
     if (!other || other.done || isWarmupRow(other) || other.side !== (row.side === 'L' ? 'R' : 'L')) return
@@ -3088,6 +3108,11 @@ function ActiveWorkout() {
         <Icon name="plusCircle" className="wk-end-i" />
         <span className="lrow-m"><span className="lrow-t">{t('Add exercise')}</span></span>
       </button>
+      <button type="button" className="lrow tap wk-end-row" onClick={openStretches}>
+        <Icon name="timer" className="wk-end-i" />
+        <span className="lrow-m"><span className="lrow-t">{t('Stretching')}</span></span>
+        <Icon name="chevronRight" className="lrow-c" />
+      </button>
       <button type="button" className={'lrow tap wk-end-row' + (A.note ? ' has-note' : '')} onClick={sessionNoteSheet}>
         <Icon name="note" className="wk-end-i" />
         <span className="lrow-m">
@@ -3136,6 +3161,14 @@ const circuitAutoOpened = new Set()
 export const HINT_DELAY_MS = 600
 export const HINT_QUIET_MS = 2500
 let lastTouchAt = 0
+
+function StretchSheet({ onAdd }) {
+  const profile = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  return <StretchPicker profile={profile} onAdd={onAdd}
+    onSave={option => update(s => { saveStretch(s, option, option.saved) })} />
+}
+
 // A routine's own note (#1742), read only: its name, then three lines of the note. A note that
 // runs longer is a button that opens it whole and folds it again; a short one is a plain card, so
 // no button sits there doing nothing. Measured again when the width changes (rotation, split view).

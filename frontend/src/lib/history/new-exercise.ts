@@ -1,5 +1,6 @@
 // What a newly added exercise starts with: its default plan, the shape it was logged in last
 // time (timed, per side), and the profile's own pick of sets, reps and seconds.
+import { savedStretchTarget } from '../stretch.ts'
 import { speedUnitOf } from '../speed.js'
 import { cardioStartSpeed } from '../cardio-kind.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, exerciseOf } from '../exercises.ts'
@@ -46,6 +47,8 @@ export function lastLoggedShape(S: StartState | null | undefined, id: string | n
 // exercise also starts the way it was logged last time (`lastLoggedShape`): a timed hold, per
 // side, or both, unless `mode` names the mode.
 export function pickedExerciseConfig(id: string | undefined, mode?: string | null, S?: StartState | null): StartConfig {
+  const stretch = (!mode || mode === 'time') && savedStretchTarget(S?.customEx, id)
+  if (stretch) return stretch
   const last = lastLoggedShape(S, id)
   const cfg = ownStart(defaultConfig(id, mode || (last.time ? 'time' : undefined), S), S)
   if (!(isOneLimb(id) || last.side) || !('mode' in cfg)) return cfg

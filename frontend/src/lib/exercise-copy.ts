@@ -60,6 +60,10 @@ export function exerciseCopy(S: LogProfile, ex: Exercise, shownName: string): Cu
     for (const [k, v] of Object.entries(ex)) if (!NOT_COPIED.has(k) && v !== undefined) out[k] = structuredClone(v)
     out.id = id
     out.n = n
+    if (out.stretch && typeof out.stretch === 'object') {
+      out.stretch = { ...out.stretch, key: id }
+      delete out.inStretchBlock
+    }
     out.custom = true
     return out
   }

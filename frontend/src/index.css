@@ -4973,3 +4973,20 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* Workout stretching templates */
+.stretch-picker .list + .list { margin-top: 16px }
+.stretch-picker .lrow-s { white-space: normal; line-height: 1.4 }
+.stretch-choice { display: flex; align-items: center }
+.stretch-choice .lrow { flex: 1; min-width: 0 }
+.stretch-edit { width: 48px; min-height: 48px; color: var(--acc); font-size: 19px }
+.stretch-editor { display: grid; gap: 12px }
+.stretch-editor .chip { justify-self: start }
+.stretch-editor label { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.stretch-editor .input { min-width: 0; margin: 0 }
+.stretch-editor input[type=number] { width: 90px; text-align: center }
+.stretch-editor input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acc) }
+.stretch-editor select.input { width: auto; max-width: 65% }
+.stretch-editor fieldset { display: grid; gap: 6px; border: 0; min-width: 0; padding: 0; margin: 0 }
+.stretch-editor legend { margin-bottom: 8px; color: var(--muted) }
+.stretch-editor fieldset label { display: grid; grid-template-columns: 2ch 1fr; text-align: center }
