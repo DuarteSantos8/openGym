@@ -160,4 +160,9 @@ describe('signFace: the one symbol in the top bar', () => {
   it('nothing linked: a dim phone', () => {
     expect(face({ watchOn: false })).toMatchObject({ device: 'phone', state: 'none' })
   })
+  it('BLE heart-rate sensor waits out the start grace before turning trouble when connected without readings yet', () => {
+    const ble = { enabled: true, state: 'connected', deviceName: 'Google Fitbit Air', lastHeard: null }
+    expect(face({ watchOn: false, startedAt: NOW - 2000, ble })).toMatchObject({ device: 'bluetooth', state: 'delayed', kind: 'hr' })
+    expect(face({ watchOn: false, startedAt: NOW - 20_000, ble })).toMatchObject({ device: 'bluetooth', state: 'trouble', kind: 'hr' })
+  })
 })

@@ -79,10 +79,11 @@ final class BleHrCoreTests: XCTestCase {
     }
 
     func testPolicyLazyLaunchAndReconnect() {
-        XCTAssertFalse(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: nil, enabled: false, restoredIdentifiers: []))
-        XCTAssertFalse(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: "uuid-1", enabled: false, restoredIdentifiers: []))
-        XCTAssertTrue(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: "uuid-1", enabled: true, restoredIdentifiers: []))
-        XCTAssertTrue(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: nil, enabled: false, restoredIdentifiers: [BleHrPolicy.restoreIdentifier]))
+        XCTAssertFalse(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: nil, enabled: false, recordingWid: nil, restoredIdentifiers: []))
+        XCTAssertFalse(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: "uuid-1", enabled: false, recordingWid: "w1", restoredIdentifiers: []))
+        XCTAssertFalse(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: "uuid-1", enabled: true, recordingWid: nil, restoredIdentifiers: []))
+        XCTAssertTrue(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: "uuid-1", enabled: true, recordingWid: "w1", restoredIdentifiers: []))
+        XCTAssertTrue(BleHrPolicy.shouldStartAtLaunch(savedDeviceId: nil, enabled: false, recordingWid: nil, restoredIdentifiers: [BleHrPolicy.restoreIdentifier]))
 
         XCTAssertTrue(BleHrPolicy.shouldAutoReconnect(autoReconnect: false, recordingWid: "w1", hasTargetDevice: true, bluetoothOn: true))
         XCTAssertTrue(BleHrPolicy.shouldAutoReconnect(autoReconnect: true, recordingWid: nil, hasTargetDevice: true, bluetoothOn: true))

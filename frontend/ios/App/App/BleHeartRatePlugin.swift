@@ -159,6 +159,7 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private var buffer: BleHrSampleBuffer?
     private var throttle = BleHrThrottle(minIntervalMs: 1000, minDeltaBpm: 3)
     private var lastContactLost = false
+    private var staleRestoredPeripherals: [CBPeripheral] = []
 
     var onStateChange: (([String: Any]) -> Void)?
     var onDeviceFound: (([String: Any]) -> Void)?
@@ -179,13 +180,18 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
 
     /// Called from AppDelegate.didFinishLaunchingWithOptions. Never triggers the Bluetooth prompt
-    /// unless a saved sensor is enabled or iOS is restoring our background central.
+    /// unless a workout recording is active or iOS is restoring our background central.
     func restoreIfNeeded(launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
         let restored = (launchOptions?[.bluetoothCentrals] as? [String]) ?? []
         queue.async {
             let savedId = self.defaults.string(forKey: PrefKey.deviceId)
             let enabled = self.defaults.bool(forKey: PrefKey.enabled)
-            guard BleHrPolicy.shouldStartAtLaunch(savedDeviceId: savedId, enabled: enabled, restoredIdentifiers: restored) else {
+            guard BleHrPolicy.shouldStartAtLaunch(
+                savedDeviceId: savedId,
+                enabled: enabled,
+                recordingWid: self.recordingWid,
+                restoredIdentifiers: restored
+            ) else {
                 return
             }
             _ = self.ensureCentral()
@@ -284,6 +290,7 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.autoReconnect = false
             self.stopScanInternal(emit: false)
             if let p = self.activePeripheral, let c = self.central {
+                self.unsubscribeHr(from: p)
                 c.cancelPeripheralConnection(p)
             }
             self.activePeripheral = nil
@@ -323,6 +330,8 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if self.activePeripheral?.identifier != targetId || self.activePeripheral?.state != .connected {
                     _ = self.connectInternal(c, uuid: targetId, reconnecting: false)
                 } else {
+                    self.throttle.reset()
+                    self.lastContactLost = false
                     self.activePeripheral?.delegate = self
                     self.activePeripheral?.discoverServices([Self.hrServiceUUID])
                 }
@@ -361,6 +370,7 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 self.autoReconnect = false
                 self.pendingConnectId = nil
                 if let p = self.activePeripheral, let c = self.central {
+                    self.unsubscribeHr(from: p)
                     c.cancelPeripheralConnection(p)
                 }
                 self.activePeripheral = nil
@@ -461,10 +471,19 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
     }
 
+    private func unsubscribeHr(from peripheral: CBPeripheral) {
+        guard peripheral.state == .connected,
+              let service = peripheral.services?.first(where: { $0.uuid == Self.hrServiceUUID }),
+              let hrChar = service.characteristics?.first(where: { $0.uuid == Self.hrMeasurementUUID }),
+              hrChar.isNotifying else { return }
+        peripheral.setNotifyValue(false, for: hrChar)
+    }
+
     @discardableResult
     private func connectInternal(_ central: CBCentralManager, uuid: UUID, reconnecting: Bool) -> Bool {
         stopScanInternal(emit: false)
         if let existing = activePeripheral, existing.identifier != uuid {
+            unsubscribeHr(from: existing)
             central.cancelPeripheralConnection(existing)
             activePeripheral = nil
         }
@@ -578,13 +597,17 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
 
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         let restored = (dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral]) ?? []
-        guard let targetId = activeDeviceId else { return }
+        guard let targetId = activeDeviceId, recordingWid != nil else {
+            // No active workout: release any restored peripheral links once Bluetooth powers on.
+            staleRestoredPeripherals = restored
+            return
+        }
         if let p = restored.first(where: { $0.identifier == targetId }) ?? restored.first {
             activePeripheral = p
             discovered[p.identifier] = p
             p.delegate = self
             if let pName = p.name, !pName.isEmpty { activeDeviceName = pName }
-            if recordingWid != nil { autoReconnect = true }
+            autoReconnect = true
             if p.state == .connected {
                 connectionState = "connecting"
             } else if BleHrPolicy.shouldAutoReconnect(autoReconnect: autoReconnect, recordingWid: recordingWid, hasTargetDevice: true, bluetoothOn: true) {
@@ -596,6 +619,14 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
+            if !staleRestoredPeripherals.isEmpty {
+                let stale = staleRestoredPeripherals
+                staleRestoredPeripherals = []
+                for p in stale {
+                    unsubscribeHr(from: p)
+                    central.cancelPeripheralConnection(p)
+                }
+            }
             if let scan = pendingScan {
                 pendingScan = nil
                 beginScanInternal(central, includeConnected: scan.includeConnected, timeoutMs: scan.timeoutMs)
@@ -684,10 +715,12 @@ final class BleHrManager: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             setState("idle", error: error?.localizedDescription ?? "characteristic_not_found")
             return
         }
-        if hrChar.isNotifying {
+        // Always assert notification subscription; on OS-shared peripherals (e.g. Fitbit),
+        // cached `isNotifying == true` after state restoration can otherwise stay silent.
+        let alreadyNotifying = hrChar.isNotifying
+        peripheral.setNotifyValue(true, for: hrChar)
+        if alreadyNotifying {
             setState("connected")
-        } else {
-            peripheral.setNotifyValue(true, for: hrChar)
         }
     }
 

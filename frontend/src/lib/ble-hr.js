@@ -92,6 +92,12 @@ export function isBleHrConfigured () {
   return !!(cfg.enabled && cfg.device?.id)
 }
 
+/** Fast synchronous lookup for the saved sensor on this phone, if enabled. */
+export function bleConfiguredDevice () {
+  const cfg = cachedConfig || cleanConfig(readLocalFallback())
+  return cfg.enabled && cfg.device?.id ? cfg.device : null
+}
+
 /** Pure planner: whether BLE HRM should record for the current state. */
 export function bleSessionPlan ({ supported = false, enabled = false, hasDevice = false, S = null, tourSandbox = false, watchClaimed = false, running = false } = {}) {
   const off = reason => ({ run: false, reason })
@@ -184,6 +190,9 @@ export async function bleHrConnect (device, { autoReconnect = true } = {}) {
   if (res?.ok) {
     const savedDevice = cleanDevice(res.device) || clean
     await saveBleHrConfig({ enabled: true, device: savedDevice })
+    if (connSnapshot.state === 'idle' || connSnapshot.state === 'scanning') {
+      updateConnSnapshot({ state: 'connecting', device: savedDevice, error: null })
+    }
   }
   return res
 }
@@ -244,6 +253,16 @@ export async function startBleHeartRate ({ useStore, useUI, apply, applySessionH
   try {
     initialStatus = await p.BLE.status()
     supported = !!initialStatus?.supported
+    if (initialStatus && typeof initialStatus === 'object') {
+      updateConnSnapshot({
+        state: initialStatus.state || 'idle',
+        bluetooth: initialStatus.bluetooth || 'unknown',
+        permission: initialStatus.permission || 'unknown',
+        device: initialStatus.device || null,
+        recordingWid: initialStatus.recordingWid || null,
+        error: initialStatus.error || null,
+      })
+    }
   } catch { supported = false }
   if (!supported && !p.mock) return () => {}
 

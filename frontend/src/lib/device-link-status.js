@@ -55,7 +55,8 @@ export function deviceRows(input, now) {
       ...(hr.source ? { source: hr.source } : {}),
     }))
   } else if (ble?.enabled && ble?.deviceName && activeId != null) {
-    const busy = ble.state === 'connecting' || ble.state === 'reconnecting'
+    const warming = ble.state === 'connected' && startedAt != null && now - startedAt < GRACE_MS
+    const busy = ble.state === 'connecting' || ble.state === 'reconnecting' || warming
     rows.push(busy
       ? row('hr', 'hr', 'delayed', { device: ble.deviceName, source: 'ble', fix: 'bleHrSettings' })
       : down('hr', 'hr', { device: ble.deviceName, source: 'ble', lastHeard: ble.lastHeard || null, fix: 'bleHrSettings' }))

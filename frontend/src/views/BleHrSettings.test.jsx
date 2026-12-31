@@ -83,4 +83,27 @@ describe('BleHrSettingsPage & Settings -> Watches placement', () => {
     expect(host.textContent).toContain('Simulate drop')
     expect(host.textContent).toContain('Simulate background gap')
   })
+
+  it('disconnects a settings preview link on unmount when no workout is recording, keeping the sensor paired', async () => {
+    vi.useFakeTimers()
+    const mock = createMockBleHrPlugin()
+    const discSpy = vi.spyOn(mock, 'disconnect')
+    _setBleHrPluginForTest(mock, { mock: false })
+
+    await act(async () => { root.render(<BleHrSettingsPage />) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+
+    const scanBtn = [...host.querySelectorAll('.lrow')].find(el => el.textContent.includes('Scan for sensors'))
+    await act(async () => { scanBtn.click(); await vi.advanceTimersByTimeAsync(700) })
+
+    const fitbitRow = [...host.querySelectorAll('.lrow')].find(el => el.textContent.includes('Fitbit Charge 6 (Mock)'))
+    await act(async () => { fitbitRow.click(); await vi.advanceTimersByTimeAsync(300) })
+    expect((await mock.status()).state).toBe('connected')
+
+    await act(async () => { root.unmount(); await vi.advanceTimersByTimeAsync(50) })
+
+    expect(discSpy).toHaveBeenCalledWith({ forget: false })
+    expect((await mock.status()).state).toBe('idle')
+    expect(await loadBleHrConfig()).toEqual({ enabled: true, device: { id: 'mock-fitbit-charge-6', name: 'Fitbit Charge 6 (Mock)' } })
+  })
 })

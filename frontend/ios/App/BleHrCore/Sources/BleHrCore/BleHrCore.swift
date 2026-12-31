@@ -218,9 +218,13 @@ public enum BleHrPolicy {
     public static let restoreIdentifier = "ch.duartesantos.opengym.ble-hr"
 
     /// Whether CBCentralManager should be initialized at app launch without prompting new users.
-    public static func shouldStartAtLaunch(savedDeviceId: String?, enabled: Bool, restoredIdentifiers: [String]) -> Bool {
+    /// Kept strictly lazy: only wake CoreBluetooth at launch when iOS is restoring our central
+    /// manager or an active workout recording is still in progress.
+    public static func shouldStartAtLaunch(savedDeviceId: String?, enabled: Bool, recordingWid: String?, restoredIdentifiers: [String]) -> Bool {
         if restoredIdentifiers.contains(restoreIdentifier) { return true }
-        guard enabled, let id = savedDeviceId, !id.isEmpty else { return false }
+        guard enabled,
+              let id = savedDeviceId, !id.isEmpty,
+              let wid = recordingWid, !wid.isEmpty else { return false }
         return true
     }
 

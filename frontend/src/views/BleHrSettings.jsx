@@ -75,6 +75,12 @@ export default function BleHrSettingsPage () {
       offLive()
       offFound()
       bleHrStopScan().catch(() => {})
+      // Release preview/test links when leaving Settings with no active workout so the sensor
+      // does not stay connected in the background (and watches can stop HR broadcast cleanly).
+      const cur = bleConnectionState()
+      if (!cur.recordingWid && cur.state !== 'idle') {
+        bleHrDisconnect({ forget: false }).catch(() => {})
+      }
     }
   }, [])
 
@@ -109,7 +115,7 @@ export default function BleHrSettingsPage () {
     setBusyId(dev.id)
     setScanError(null)
     try {
-      const res = await bleHrConnect(dev, { autoReconnect: true })
+      const res = await bleHrConnect(dev, { autoReconnect: false })
       if (!res?.ok) setScanError(t('Could not connect to {0}.', dev.name || t('Heart rate sensor')))
       else setFound([])
     } finally {
