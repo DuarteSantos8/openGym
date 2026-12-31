@@ -3,13 +3,14 @@
 // device-link-status.js. Module state, not the store: none of it belongs in a profile.
 import { deviceRows } from './device-link-status.js'
 import { watchStatus, pingWatch, relayStatus, watchState, garminCall } from './watch-sync.ts'
-import { readWatchPrefs, readWatchSeen, markWatchSeen } from './watch-settings.js'
+import { readWatchPrefs, readWatchSeen, markWatchSeen, readAppleWatchSeen, markAppleWatchSeen } from './watch-settings.js'
 import { liveHeartRate } from './phone-workout.js'
 import { nativePlatform } from './mobile.js'
 import { isOn } from './modules.js'
 
 let watch = null, watchWid = null, ping = null, relay = null, relaySeen = null, heard = null, platform = null
 let garmin = null
+let appleFields = false
 let flight = null
 const listeners = new Set()
 const emit = () => { for (const fn of listeners) { try { fn() } catch { /* a listener's problem */ } } }
@@ -39,11 +40,16 @@ export function checkLinks ({ ping: withPing = false } = {}) {
       // a status that says reachable is itself a sign of life; it keeps a quiet watch from going Delayed
       if (watch.reachable) noteHeard(watchState()?.S?.active?.id)
       else ping = null
-      if (watch.installed) markWatchSeen()
+      // The Apple Watch's own seen flag when the bridge reports the Apple Watch fields apart
+      // (`apple` on iOS): the legacy key also counted a Garmin (its merged `installed`), which
+      // would leave a Garmin-only iPhone with a stale "Apple Watch not found".
+      appleFields = !!st.apple
+      if (watch.installed) appleFields ? markAppleWatchSeen() : markWatchSeen()
       relay = await relayStatus()
       if (relay?.reachable) relaySeen = Date.now()
-      // Garmin's own link, the same the Settings → Garmin page asks: it is not a WatchConnectivity watch.
-      garmin = await garminCall('garminStatus')
+      // Garmin's own link, read only: this poll must never turn the Garmin link on (Settings → Garmin
+      // is where it is opted in; Android's garminStatus starts the SDK on first use).
+      garmin = await garminCall('garminState')
       if (withPing && watch.reachable) {
         const r = await pingWatch()
         ping = { ...r, at: Date.now() }
@@ -62,7 +68,7 @@ export function linkSnapshot (now = Date.now(), server = null) {
   return deviceRows({
     platform, watch, ping, heard, server, looking: !!flight && !watch,
     watchOn: isOn(S, 'watch') && readWatchPrefs().enabled,
-    seen: readWatchSeen(),
+    seen: appleFields ? readAppleWatchSeen() : readWatchSeen(),
     activeId: a?.id ?? null,
     startedAt: a ? Number(a.start) || null : null,
     relay: relay && { ...relay, seen: relaySeen },
@@ -71,4 +77,4 @@ export function linkSnapshot (now = Date.now(), server = null) {
   }, now)
 }
 
-export function _resetDeviceLink () { watch = watchWid = ping = relay = relaySeen = heard = platform = flight = garmin = null; listeners.clear() }
+export function _resetDeviceLink () { watch = watchWid = ping = relay = relaySeen = heard = platform = flight = garmin = null; appleFields = false; listeners.clear() }

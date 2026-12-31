@@ -1655,7 +1655,7 @@ function lateRow (w: LiveWorkout, exId: string, setIdx: number, sid: string | nu
  * null.
  */
 export async function garminCall (name: string, args: Record<string, unknown> = {}): Promise<unknown> {
-  if (!['garminStatus', 'garminPick', 'garminStore'].includes(name)) return null
+  if (!['garminStatus', 'garminPick', 'garminStore', 'garminState'].includes(name)) return null
   const p = await watchPlugin()
   if (!p) return null
   try { return (await (p.WatchBridge[name] as (a: Record<string, unknown>) => Promise<unknown>)(args)) || null } catch { return null }

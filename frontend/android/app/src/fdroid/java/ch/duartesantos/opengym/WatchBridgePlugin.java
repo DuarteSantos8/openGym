@@ -45,6 +45,9 @@ public class WatchBridgePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void garminState(PluginCall call) { call.resolve(new JSObject().put("supported", false).put("state", "build").put("installed", false).put("reachable", false).put("store", false).put("devices", new JSArray())); }
+
+    @PluginMethod
     public void garminPick(PluginCall call) { call.resolve(new JSObject().put("ok", false)); }
 
     @PluginMethod

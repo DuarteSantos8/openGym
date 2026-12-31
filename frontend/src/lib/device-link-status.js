@@ -54,7 +54,9 @@ export function deviceRows(input, now) {
   // and its state comes from GarminLink's own status, never from the merged WatchConnectivity one.
   // A build without the Garmin link (state 'build') or one with no Garmin that has openGym on it
   // says nothing, as the watch row does on a phone that never had one.
-  if (garmin && garmin.state !== 'build' && garmin.installed) {
+  // With the Watch module or the watch switch off the phone sends Garmin an empty snapshot, so
+  // there is nothing to call live: the row is left out, as the Apple Watch row is.
+  if (watchOn && garmin && garmin.state !== 'build' && garmin.installed) {
     rows.push(garmin.reachable
       ? row('garmin', 'garmin', 'live')
       : row('garmin', 'garmin', 'notAnswering', { warn: true, fix: 'garminSettings' }))

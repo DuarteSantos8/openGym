@@ -21,7 +21,11 @@ export const WATCH_STATUS_KEY = 'gym_watch_status_v1'
 export const GARMIN_LINK_KEY = 'gym_garmin_link_v1'
 // Set once a status has found the watch app installed: from then on the Devices sheet names a watch
 // that goes missing ("Not found"), where a phone that never had one shows no watch row.
+// The legacy key was written from the bridge's merged `installed` (Apple Watch OR Garmin), so on an
+// iPhone it is not proof of an Apple Watch: iOS reads the Apple-only key below, Android keeps the
+// legacy one (there the merged flag is the Wear OS link alone; a Garmin never counts in `wear`).
 export const WATCH_SEEN_KEY = 'gym_watch_seen_v1'
+export const WATCH_SEEN_APPLE_KEY = 'gym_watch_seen_apple_v1'
 export const SHOW_DEFAULTS = Object.freeze({ clip: true, hr: true, last: true, kcal: true, next: true, zones: true, rest: 'ring' })
 export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', show: SHOW_DEFAULTS })
 
@@ -60,10 +64,13 @@ export function writeWatchPrefs(patch, storage = globalThis.localStorage) {
   return next
 }
 
-export const readWatchSeen = (storage = globalThis.localStorage) => read(WATCH_SEEN_KEY, storage) === true
-export function markWatchSeen(storage = globalThis.localStorage) {
-  try { storage?.setItem(WATCH_SEEN_KEY, 'true') } catch { /* seen again next time */ }
+export const readWatchSeen = (storage = globalThis.localStorage, key = WATCH_SEEN_KEY) => read(key, storage) === true
+export function markWatchSeen(storage = globalThis.localStorage, key = WATCH_SEEN_KEY) {
+  try { storage?.setItem(key, 'true') } catch { /* seen again next time */ }
 }
+/** Whether the Apple Watch link itself has had openGym installed (iOS; see WATCH_SEEN_APPLE_KEY). */
+export const readAppleWatchSeen = (storage = globalThis.localStorage) => readWatchSeen(storage, WATCH_SEEN_APPLE_KEY)
+export function markAppleWatchSeen(storage = globalThis.localStorage) { markWatchSeen(storage, WATCH_SEEN_APPLE_KEY) }
 
 /** Whether a Garmin with the openGym app was there the last time the link looked. */
 export function readGarminLink(storage = globalThis.localStorage) {

@@ -72,6 +72,8 @@ import org.json.JSONObject;
  *                        /opengym/routines (the JSON an Asset); one item, the next replaces it { sent }
  *   dropClips()          the workout is over: the stills go from the Data Layer (the watch deletes its copies)
  *   garminStatus()       { supported, state, installed, reachable, store, devices: [{ id, name, connected, installed? }] }
+ *                        (Settings → Garmin: turns the link on)
+ *   garminState()        the same shape, read only: never turns the link on (devices sheet)
  *   garminPick()         asks Garmin Connect for its watches again (Android has no picker: Garmin
  *                        Connect pairs them) { ok }
  *   garminStore()        the app's page in the Connect IQ Store { ok }
@@ -298,6 +300,10 @@ public class WatchBridgePlugin extends Plugin {
 
     @PluginMethod
     public void garminStatus(PluginCall call) { call.resolve(GarminLink.use(getContext()).status()); }
+
+    /** Like garminStatus, but does not turn the Garmin link on (devices sheet polling, Settings → Garmin not opened yet). */
+    @PluginMethod
+    public void garminState(PluginCall call) { call.resolve(GarminLink.getReadOnly(getContext()).status()); }
 
     @PluginMethod
     public void garminPick(PluginCall call) {

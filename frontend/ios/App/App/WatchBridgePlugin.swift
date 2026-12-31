@@ -68,6 +68,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ping", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "dropClips", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "garminStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "garminState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "garminPick", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "garminStore", returnType: CAPPluginReturnPromise),
     ]
@@ -84,8 +85,11 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         let g = GarminLink.shared
         let garmin = GarminLink.onMain { g.anyInstalled() }
         guard WCSession.isSupported() else {
+            // No WatchConnectivity here (an iPad): the Apple Watch fields are all false, and
+            // `activated` is left out. It means "still starting" on the page, which can never
+            // become true without a WCSession.
             call.resolve(["supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin,
-                          "apple": ["paired": false, "installed": false, "reachable": false, "activated": false]])
+                          "apple": ["paired": false, "installed": false, "reachable": false]])
             return
         }
         let s = WCSession.default
@@ -113,6 +117,11 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     /* ---------- the Garmin (Settings → Garmin, views/GarminSettings.jsx) ---------- */
 
     @objc func garminStatus(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(GarminLink.shared.status()) }
+    }
+
+    /// Like garminStatus, read only: the devices sheet polls this and must not turn the link on.
+    @objc func garminState(_ call: CAPPluginCall) {
         DispatchQueue.main.async { call.resolve(GarminLink.shared.status()) }
     }
 

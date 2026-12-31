@@ -109,7 +109,7 @@ describe('deviceRows: other rows', () => {
 })
 
 describe('deviceRows: Garmin', () => {
-  const noWatch = { watchOn: false, platform: 'ios', watch: { supported: true, paired: false, installed: false, reachable: false }, seen: false }
+  const noWatch = { watchOn: true, platform: 'ios', watch: { supported: true, paired: false, installed: false, reachable: false }, seen: false }
   const garmin = (over = {}) => ({ installed: true, reachable: true, state: 'ready', ...over })
   const garminOf = over => run({ ...noWatch, ...over }).rows.find(r => r.id === 'garmin')
 
@@ -130,10 +130,13 @@ describe('deviceRows: Garmin', () => {
     expect(garminOf({ garmin: garmin({ reachable: false }) })).toMatchObject({ state: 'notAnswering', warn: true, fix: 'garminSettings' })
   })
   it('a Garmin in trouble does not hide a live Apple Watch, and the other way round', () => {
-    const rows = run({ ...noWatch, watchOn: true, watch: { supported: true, paired: true, installed: true, reachable: true }, seen: true, garmin: garmin({ reachable: false }) })
+    const rows = run({ ...noWatch, watch: { supported: true, paired: true, installed: true, reachable: true }, seen: true, garmin: garmin({ reachable: false }) })
     expect(signFace(rows)).toMatchObject({ kind: 'apple', state: 'live' })
-    const rows2 = run({ ...noWatch, watchOn: true, watch: { supported: true, paired: true, installed: true, reachable: false }, seen: true, garmin: garmin({ reachable: true }) })
+    const rows2 = run({ ...noWatch, watch: { supported: true, paired: true, installed: true, reachable: false }, seen: true, garmin: garmin({ reachable: true }) })
     expect(signFace(rows2)).toMatchObject({ kind: 'garmin', state: 'live' })
+  })
+  it('is hidden when the watch module or watch switch is off (the phone sends it an empty snapshot)', () => {
+    expect(garminOf({ watchOn: false, garmin: garmin() })).toBeUndefined()
   })
   it('a Garmin alone is the watch symbol in the top bar', () => {
     expect(signFace(run({ ...noWatch, garmin: garmin() }))).toMatchObject({ device: 'watch', state: 'live', kind: 'garmin' })

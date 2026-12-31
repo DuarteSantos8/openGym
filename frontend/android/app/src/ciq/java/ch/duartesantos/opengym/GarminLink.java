@@ -116,6 +116,15 @@ final class GarminLink {
         return instance;
     }
 
+    /**
+     * A read-only look at the Garmin link for the devices sheet (lib/device-link-live.js): it never
+     * turns the link on. `get` has always left an unasked link off ("off" state, no SDK start) and
+     * only Settings → Garmin's `use` turns it on, so the sheet must not call garminStatus.
+     */
+    static synchronized GarminLink getReadOnly(Context ctx) {
+        return get(ctx);
+    }
+
     /** Settings → Garmin is open: the link is wanted from now on, and starts if it has not. */
     static synchronized GarminLink use(Context ctx) {
         GarminLink g = get(ctx);
