@@ -95,6 +95,7 @@ test('OpenWearables source follows bounded cursor pages and refuses oversized wi
   assert.deepEqual(result.coverage.providers, ['suunto', 'withings']);
   assert.equal(result.coverage.truncated, false);
   assert.equal(calls.length, 2);
+  assert.deepEqual(calls.map(url => url.searchParams.get('limit')), ['1000', '1000']);
   assert.equal(calls[1].searchParams.get('cursor'), 'page-2');
 
   assert.equal(await source.getHeartRateSamples('u', { from, to: from + 8 * 60 * 60_000 + 1 }), null);
@@ -163,6 +164,23 @@ test('OpenWearables source applies a five-second timeout signal to every request
   assert.deepEqual(timeouts, [5000]);
   assert.equal(requests[0].signal, signal);
   assert.equal(requests[0].redirect, 'error');
+});
+
+test('the last page gets only the remaining read budget and a late page fails the read', async () => {
+  let elapsed = 0;
+  const timeouts = [];
+  const source = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    now: () => elapsed,
+    timeoutFor: ms => { timeouts.push(ms); return new AbortController().signal; },
+    fetchImpl: async () => {
+      elapsed += 4500;
+      return Response.json({ data: [], pagination: { next_cursor: 'more' } });
+    },
+  });
+  assert.equal(await source.getHeartRateSamples('u', { from: 1000, to: 60_000 }), null);
+  assert.deepEqual(timeouts, [5000, 5000, 5000, 1500]);
+  assert.equal(source.status('u'), 'error');
 });
 
 const sourceWith = fetchImpl => openWearablesSource({

@@ -18,6 +18,8 @@ const BPM_MIN = 25;
 const BPM_MAX = 250;
 const MAX_WINDOW_MS = 8 * 60 * 60_000;
 const MAX_PAGES = 100;
+const PAGE_TIMEOUT_MS = 5000;
+const READ_TIMEOUT_MS = 15_000;
 const MAX_RECORDS = 10_000;
 const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 
@@ -55,7 +57,7 @@ const gapsOf = samples => {
 /** Open Wearables' raw heart-rate time series, reduced to the one shape openGym consumes. */
 export function openWearablesSource({
   url, tokenFor = () => null, userFor = () => null, fetchImpl = globalThis.fetch,
-  timeoutFor = ms => AbortSignal.timeout?.(ms),
+  timeoutFor = ms => AbortSignal.timeout(ms), now = () => performance.now(),
 } = {}) {
   const base = httpsBase(url);
   const errors = new Set();
@@ -75,17 +77,22 @@ export function openWearablesSource({
       endpoint.searchParams.set('end_time', new Date(end).toISOString());
       endpoint.searchParams.set('types', 'heart_rate');
       endpoint.searchParams.set('resolution', 'raw');
-      endpoint.searchParams.set('limit', '100');
+      // Open Wearables' timeseries endpoint accepts up to 1000 raw samples per page.
+      endpoint.searchParams.set('limit', '1000');
       try {
+        const deadline = now() + READ_TIMEOUT_MS;
         const records = [];
         let cursor = null, truncated = false;
         for (let page = 0; page < MAX_PAGES; page++) {
+          // Many individually fast pages still share one deadline, including body reads.
+          const remainingMs = Math.ceil(deadline - now());
+          if (remainingMs <= 0) throw new Error('Health read timed out');
           const pageUrl = new URL(endpoint);
           if (cursor) pageUrl.searchParams.set('cursor', cursor);
           const response = await fetchImpl(pageUrl, {
             headers: { 'X-Open-Wearables-API-Key': token, Accept: 'application/json' },
             redirect: 'error',
-            signal: timeoutFor(5000),
+            signal: timeoutFor(Math.min(PAGE_TIMEOUT_MS, remainingMs)),
           });
           if (!response.ok) {
             await response.body?.cancel();
@@ -93,6 +100,7 @@ export function openWearablesSource({
             return null;
           }
           const body = await readPage(response);
+          if (now() >= deadline) throw new Error('Health read timed out');
           const data = body.data;
           const remaining = MAX_RECORDS - records.length;
           if (data.length > remaining) truncated = true;
