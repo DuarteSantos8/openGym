@@ -29,6 +29,7 @@ function detail(r) {
   if (r.state === 'offline') return r.lastHeard ? t('Last heard {0}', fmtAgo(r.lastHeard)) : null
   if (r.state === 'notAnswering') return t('Open openGym on your watch')
   if (r.state === 'notFound') return r.reason === 'unpaired' ? t('Pair your watch') : t('Install openGym on your watch')
+  if (r.kind === 'hr' && r.source === 'ble') return r.state === 'delayed' ? t('Reconnecting…') : t('Bluetooth heart-rate sensor')
   return SYNCS[r.kind]?.() || null
 }
 
@@ -69,6 +70,7 @@ export function DevicesSheet({ close }) {
           </Row>
           {down && r.pending && <div className="small dim dev-note">{t('Your changes wait on this phone')}</div>}
           {r.fix === 'watchSettings' && <Button className="dev-fix" onClick={() => closeThenNav(close, '/settings/watch')}>{t('Open Watch settings')}</Button>}
+          {r.fix === 'bleHrSettings' && <Button className="dev-fix" onClick={() => closeThenNav(close, '/settings/ble-hr')}>{t('Open sensor settings')}</Button>}
           {r.fix === 'server' && fixes[r.action] && <Button className="dev-fix" onClick={() => fixes[r.action]()}>{actionLabel({ action: r.action })}</Button>}
         </div>
       })}

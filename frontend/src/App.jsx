@@ -35,6 +35,7 @@ import { EXIDX } from './lib/exercises.ts'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
 import { startWatchRelay } from './lib/watch-relay.js'
 import { startPhoneWorkout, setSessionDeadline } from './lib/phone-workout.js'
+import { startBleHeartRate, isBleHrConfigured, onBleHrConfigChange, isBleMockActive } from './lib/ble-hr.js'
 import { stampWorkout } from './lib/sync-merge.ts'
 import { logWeighIn } from './lib/bodyweight.js'
 import { startWidgetSync } from './lib/widgets.js'
@@ -590,9 +591,9 @@ export default function App() {
       sessionDeadline: setSessionDeadline,
     })
   }, [ready])
-  // iPhone app on iOS 26+: the phone's own workout session when no Apple Watch app takes the
-  // workout, so AirPods that measure the heart rate fill each set's, as the watch does (#818,
-  // lib/phone-workout.js). Nothing on the web, on Android or on an older iOS.
+  // iPhone app on iOS 26+: the phone's own workout session when no Apple Watch app or BLE HRM
+  // takes the workout, so AirPods that measure the heart rate fill each set's, as the watch does
+  // (#818, lib/phone-workout.js). Nothing on the web, on Android or on an older iOS.
   useEffect(() => {
     if (!MOBILE) return
     let stop = null, gone = false
@@ -602,6 +603,27 @@ export default function App() {
         for (const { where, fields } of patches) patchSetIn(s, where, fields, stampWorkout, { recount: w => { w.vol = workoutVolume(w) } })
       }),
       watch: { status: watchStatus, claimed: watchClaimed, onClaim: onWatchClaim, prefs: readWatchPrefs, reported: readWatchStatus },
+      ble: { active: isBleHrConfigured, onChange: onBleHrConfigChange },
+    }).then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
+    return () => { gone = true; stop?.() }
+  }, [])
+  // Bluetooth Low Energy Heart Rate Monitor (0x180D / 0x2A37, lib/ble-hr.js): records live BPM
+  // during workouts on iPhone (or browser dev mock mode) without duplicating HR in Apple Health.
+  useEffect(() => {
+    if (!MOBILE && !isBleMockActive()) return
+    let stop = null, gone = false
+    startBleHeartRate({
+      useStore, useUI,
+      apply: patches => useStore.getState().update(s => {
+        for (const { where, fields } of patches) patchSetIn(s, where, fields, stampWorkout, { recount: w => { w.vol = workoutVolume(w) } })
+      }),
+      applySessionHr: (wid, hr) => useStore.getState().update(s => {
+        const w = (s.workouts || []).find(x => x && x.id === wid)
+        if (!w || w.hr?.src === 'watch') return
+        w.hr = hr
+        stampWorkout(w)
+      }),
+      watch: { claimed: watchClaimed, onClaim: onWatchClaim },
     }).then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
     return () => { gone = true; stop?.() }
   }, [])
