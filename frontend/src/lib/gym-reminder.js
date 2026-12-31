@@ -16,6 +16,7 @@ import { t } from './i18n-core.ts'
 import { isoOf } from './format.ts'
 import { excusedOn } from './day-notes.js'
 import { remoteAuth } from './api.js'
+import { isOn } from './modules.js'
 import { readForgottenPrefs } from './forgotten-workout.js'
 
 export const GYM_KEY = 'gym_reminder_v1'
@@ -111,6 +112,8 @@ export function statusOf(S, now = new Date()) {
     activeSince,
     title: t('Gym spotted'),
     body: t('Ready for your workout? 💪'),
+    checkin: isOn(S, 'checkin') && Array.isArray(S?.gymCards) && S.gymCards.length > 0,
+    checkinAction: t('Check in'),
     // Android's name for the notification channel, in the app's language.
     channel: t('Gym reminder'),
     // Android: the quiet notification while it checks with live location near a gym.
@@ -318,6 +321,13 @@ export async function openAppSettings() {
   try { await p.GymReminder.openSettings(); return true } catch { return false }
 }
 
+async function dismissCheckin(L = null) {
+  try {
+    const notifications = L || (await import('@capacitor/local-notifications')).LocalNotifications
+    await notifications.removeDeliveredNotifications({ notifications: [{ id: NOTIFICATION_ID }] })
+  } catch { /* an older shell: the reminder can remain dismissed by the system */ }
+}
+
 /**
  * Calls `cb` when the gym notification was tapped. Android: the plugin's own `open` event (kept
  * until a listener is there, so a tap that launched the app still arrives). iOS: the notification
@@ -332,12 +342,20 @@ export function onGymReminderOpen(cb) {
   gymPlugin().then(p => {
     if (!p) return
     if (p.platform === 'android') {
-      return Promise.resolve(p.GymReminder.addListener('open', () => cb())).then(keep)
+      return Promise.resolve(p.GymReminder.addListener('open', e => {
+        const action = e?.actionId === 'checkin' ? 'checkin' : 'workout'
+        if (action === 'checkin') dismissCheckin()
+        cb(action)
+      })).then(keep)
     }
     return import('@capacitor/local-notifications').then(({ LocalNotifications }) =>
       Promise.resolve(LocalNotifications.addListener('localNotificationActionPerformed', e => {
         const n = e?.notification
-        if (e?.actionId !== 'dismiss' && (n?.id === NOTIFICATION_ID || n?.extra?.gymReminder)) cb()
+        if (e?.actionId !== 'dismiss' && (n?.id === NOTIFICATION_ID || n?.extra?.gymReminder)) {
+          const action = e?.actionId === 'checkin' ? 'checkin' : 'workout'
+          if (action === 'checkin') dismissCheckin(LocalNotifications)
+          cb(action)
+        }
       })).then(keep))
   }).catch(() => {})
   return () => { gone = true; handles.splice(0).forEach(h => { try { h?.remove?.() } catch { /* gone already */ } }) }

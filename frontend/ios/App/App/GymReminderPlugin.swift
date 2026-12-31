@@ -52,6 +52,7 @@ public class GymReminderPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "currentPosition", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "left", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "registerActionTypes", returnType: CAPPluginReturnPromise),
     ]
 
     override public func load() {
@@ -65,6 +66,16 @@ public class GymReminderPlugin: CAPPlugin, CAPBridgedPlugin {
     /// notification comes through Capacitor's local-notifications handler (category og-left).
     @objc func left(_ call: CAPPluginCall) {
         DispatchQueue.main.async { call.resolve(["at": self.center.leftAt, "answer": ""]) }
+    }
+
+    /// Uses the same serialized category writer as the native gym reminder. Capacitor's own
+    /// local-notifications writer replaces the whole set and must not race this one.
+    @objc func registerActionTypes(_ call: CAPPluginCall) {
+        guard let types = call.getArray("types", JSObject.self) else {
+            call.reject("types are required")
+            return
+        }
+        center.registerActionTypes(types, done: { call.resolve() })
     }
 
     private var center: GymReminderCenter { GymReminderCenter.shared }
@@ -83,6 +94,8 @@ public class GymReminderPlugin: CAPPlugin, CAPBridgedPlugin {
             "trainedOn": call.getString("trainedOn") ?? "",
             "quietOn": call.getString("quietOn") ?? "",
             "activeSince": call.getDouble("activeSince") ?? 0,
+            "checkin": call.getBool("checkin") ?? false,
+            "checkinAction": call.getString("checkinAction") ?? "Check in",
             "title": call.getString("title") ?? "",
             "body": call.getString("body") ?? "",
             // Forgotten workouts: ask when leaving a gym with a workout running, in the app's words.
@@ -168,6 +181,7 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
     static let maxGyms = 20
 
     private let manager = CLLocationManager()
+    private let categoryUpdates = SerialAsyncQueue()
     private var authWaiters: [() -> Void] = []
     private var fixWaiters: [(CLLocation?) -> Void] = []
     private var promptShown = false
@@ -508,6 +522,87 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Serializes the read/modify/write cycle so a stale snapshot cannot remove a newer category.
+    func updateNotificationCategories(
+        _ update: @escaping (inout Set<UNNotificationCategory>) -> Void,
+        done: @escaping () -> Void = {}
+    ) {
+        categoryUpdates.enqueue { finish in
+            let center = UNUserNotificationCenter.current()
+            center.getNotificationCategories { existing in
+                var categories = existing
+                update(&categories)
+                center.setNotificationCategories(categories)
+                done()
+                finish()
+            }
+        }
+    }
+
+    private func actionOptions(_ action: JSObject) -> UNNotificationActionOptions {
+        let foreground = action["foreground"] as? Bool ?? false
+        let destructive = action["destructive"] as? Bool ?? false
+        let requiresAuthentication = action["requiresAuthentication"] as? Bool ?? false
+        if foreground { return .foreground }
+        if destructive { return .destructive }
+        if requiresAuthentication { return .authenticationRequired }
+        return []
+    }
+
+    private func categoryOptions(_ type: JSObject) -> UNNotificationCategoryOptions {
+        let customDismiss = type["iosCustomDismissAction"] as? Bool ?? false
+        let carPlay = type["iosAllowInCarPlay"] as? Bool ?? false
+        let hiddenPreviewsShowTitle = type["iosHiddenPreviewsShowTitle"] as? Bool ?? false
+        let hiddenPreviewsShowSubtitle = type["iosHiddenPreviewsShowSubtitle"] as? Bool ?? false
+        if customDismiss { return .customDismissAction }
+        if carPlay { return .allowInCarPlay }
+        if hiddenPreviewsShowTitle { return .hiddenPreviewsShowTitle }
+        if hiddenPreviewsShowSubtitle { return .hiddenPreviewsShowSubtitle }
+        return []
+    }
+
+    func registerActionTypes(_ types: [JSObject], done: @escaping () -> Void) {
+        var categories = [
+            UNNotificationCategory(identifier: "GENERAL", actions: [], intentIdentifiers: [], options: .customDismissAction)
+        ]
+        for type in types {
+            guard let id = type["id"] as? String else { continue }
+            let actions = (type["actions"] as? [JSObject] ?? []).compactMap { action -> UNNotificationAction? in
+                guard let actionId = action["id"] as? String else { return nil }
+                let title = action["title"] as? String ?? ""
+                let options = actionOptions(action)
+                if action["input"] as? Bool == true {
+                    let inputButtonTitle = action["inputButtonTitle"] as? String
+                    let inputPlaceholder = action["inputPlaceholder"] as? String ?? ""
+                    if let buttonTitle = inputButtonTitle {
+                        return UNTextInputNotificationAction(
+                            identifier: actionId, title: title, options: options,
+                            textInputButtonTitle: buttonTitle, textInputPlaceholder: inputPlaceholder
+                        )
+                    }
+                    return UNTextInputNotificationAction(identifier: actionId, title: title, options: options)
+                }
+                return UNNotificationAction(identifier: actionId, title: title, options: options)
+            }
+            let hidden = type["iosHiddenPreviewsBodyPlaceholder"] as? String ?? ""
+            categories.append(UNNotificationCategory(
+                identifier: id,
+                actions: actions,
+                intentIdentifiers: [],
+                hiddenPreviewsBodyPlaceholder: hidden,
+                options: categoryOptions(type)
+            ))
+        }
+        updateNotificationCategories({ existing in
+            for category in categories {
+                if let previous = existing.first(where: { $0.identifier == category.identifier }) {
+                    existing.remove(previous)
+                }
+                existing.insert(category)
+            }
+        }, done: done)
+    }
+
     private func post(gymId: String, gyms: [[String: Any]], now: Date, done: @escaping () -> Void) {
         let st = status
         let gym = gyms.first { ($0["id"] as? String) == gymId }
@@ -520,6 +615,25 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         content.sound = .default
         // How Capacitor's local-notifications handler hands `extra` to the page on a tap.
         content.userInfo = ["cap_extra": ["gymReminder": true]]
+        if (st["checkin"] as? Bool) == true {
+            let label = st["checkinAction"] as? String ?? "Check in"
+            let action = UNNotificationAction(identifier: "checkin", title: label, options: [.foreground])
+            let category = UNNotificationCategory(identifier: "og-gym-checkin", actions: [action], intentIdentifiers: [])
+            content.categoryIdentifier = category.identifier
+            updateNotificationCategories({ categories in
+                if let previous = categories.first(where: { $0.identifier == category.identifier }) {
+                    categories.remove(previous)
+                }
+                categories.insert(category)
+            }, done: {
+                self.addRequest(content: content, now: now, done: done)
+            })
+        } else {
+            addRequest(content: content, now: now, done: done)
+        }
+    }
+
+    private func addRequest(content: UNMutableNotificationContent, now: Date, done: @escaping () -> Void) {
         let request = UNNotificationRequest(identifier: GymReminderCenter.notificationId, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { [weak self] error in
             DispatchQueue.main.async {

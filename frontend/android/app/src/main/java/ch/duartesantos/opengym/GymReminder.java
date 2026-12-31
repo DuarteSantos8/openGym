@@ -520,6 +520,7 @@ final class GymReminder {
      * own channel, with the phone's default sound.
      */
     static boolean post(Context ctx, String title, String body, String channelName, String soundChannel) {
+        JSONObject st = status(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || !nm.areNotificationsEnabled()) return false;
         String channelId = CHANNEL_ID;
@@ -542,6 +543,13 @@ final class GymReminder {
                 .setWhen(System.currentTimeMillis())
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setContentIntent(tap);
+        if (st.optBoolean("checkin", false)) {
+            Intent checkin = new Intent(ctx, MainActivity.class).setAction(actionOpen(ctx)).putExtra("actionId", "checkin");
+            checkin.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent checkinTap = PendingIntent.getActivity(ctx, NOTIFICATION_ID + 1, checkin, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String label = st.optString("checkinAction", "Check in");
+            b.addAction(new Notification.Action.Builder(null, label.isEmpty() ? "Check in" : label, checkinTap).build());
+        }
         try {
             nm.notify(NOTIFICATION_ID, b.build());
             return true;

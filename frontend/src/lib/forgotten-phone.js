@@ -19,6 +19,7 @@ export const ASK_NOTIFICATION_ID = 3100
 export const LEFT_NOTIFICATION_ID = 3001   // posted by the native gym reminder (GymReminder.java, GymReminderPlugin.swift)
 export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
+export const CHECKIN_ACTIONS = 'og-gym-checkin'
 const CHECK_MS = 30 * 1000
 
 let deps = null          // { useStore, useUI, finish, discard, openPrompt, closePrompt, gymOn, sessionDeadline }
@@ -52,15 +53,28 @@ export function forgottenCopy(prefs = readForgottenPrefs()) {
 
 let actionsRegistered = false
 async function registerActions(L) {
-  if (actionsRegistered || !L?.registerActionTypes) return
+  if (actionsRegistered) return
   const c = forgottenCopy()
+  const types = [
+    // Both open the app: a Keep going the page never heard (iOS runs no page for a background
+    // action) would let the workout end by itself after all.
+    { id: ASK_ACTIONS, actions: [{ id: 'keep', title: c.keep, foreground: true }, { id: 'finish', title: c.finish, foreground: true }] },
+    { id: LEFT_ACTIONS, actions: [{ id: 'finish', title: c.finishNow, foreground: true }, { id: 'keep', title: c.keep, foreground: true }] },
+    // The native gym reminder registers this category before JS on a cold start. Keep it in
+    // this payload too; the status flag still gates its use.
+    { id: CHECKIN_ACTIONS, actions: [{ id: 'checkin', title: t('Check in'), foreground: true }] },
+  ]
   try {
-    await L.registerActionTypes({ types: [
-      // Both open the app: a Keep going the page never heard (iOS runs no page for a background
-      // action) would let the workout end by itself after all.
-      { id: ASK_ACTIONS, actions: [{ id: 'keep', title: c.keep, foreground: true }, { id: 'finish', title: c.finish, foreground: true }] },
-      { id: LEFT_ACTIONS, actions: [{ id: 'finish', title: c.finishNow, foreground: true }, { id: 'keep', title: c.keep, foreground: true }] },
-    ] })
+    const { nativePlatform } = await import('./mobile.js')
+    const platform = await nativePlatform?.()
+    if (platform === 'ios') {
+      const { registerPlugin } = await import('@capacitor/core')
+      const GR = registerPlugin('GymReminder')
+      await GR.registerActionTypes({ types })
+    } else {
+      if (!L?.registerActionTypes) return
+      await L.registerActionTypes({ types })
+    }
     actionsRegistered = true
   } catch { /* an older shell: the notification still opens the app */ }
 }
