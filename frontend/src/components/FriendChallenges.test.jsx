@@ -97,6 +97,7 @@ describe('FriendChallenges', () => {
     await act(async () => {
       root.render(<NewChallengeSheet friend={{ id: 'u2', name: 'Max' }} close={close} done={done} />)
     })
+    expect(host.querySelector('.kb-lift')).not.toBeNull()
     const btn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Send challenge')
     await act(async () => { btn.click() })
     expect(mocks.createFriendChallenge).toHaveBeenCalledWith(expect.objectContaining({ friendId: 'u2', metric: 'sessions' }))

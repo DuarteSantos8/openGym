@@ -6325,4 +6325,5 @@ export default {
   "New challenge": "Yeni meydan okuma",
   "{0} challenged you on openGym.": "{0} size openGym’de meydan okudu.",
   "{0} accepted your challenge.": "{0} meydan okumanızı kabul etti.",
+  "Web push in browsers & PWA only": "Yalnızca tarayıcı ve PWA web bildirimleri",
 }

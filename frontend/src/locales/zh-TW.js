@@ -6318,4 +6318,5 @@ export default {
   "New challenge": "新挑戰",
   "{0} challenged you on openGym.": "{0} 在 openGym 上向你發起了挑戰。",
   "{0} accepted your challenge.": "{0} 接受了你的挑戰。",
+  "Web push in browsers & PWA only": "僅限瀏覽器與 PWA 網頁推播",
 }

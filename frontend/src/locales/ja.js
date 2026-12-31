@@ -6257,4 +6257,5 @@ export default {
   "New challenge": "新しいチャレンジ",
   "{0} challenged you on openGym.": "{0}がopenGymであなたに挑戦しました。",
   "{0} accepted your challenge.": "{0}があなたのチャレンジを受け入れました。",
+  "Web push in browsers & PWA only": "ブラウザとPWAのWebプッシュのみ",
 }

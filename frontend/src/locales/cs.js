@@ -6291,4 +6291,5 @@ export default {
   "New challenge": "Nová výzva",
   "{0} challenged you on openGym.": "{0} vás vyzval na openGym.",
   "{0} accepted your challenge.": "{0} přijal vaši výzvu.",
+  "Web push in browsers & PWA only": "Webové notifikace jen v prohlížeči a PWA",
 }

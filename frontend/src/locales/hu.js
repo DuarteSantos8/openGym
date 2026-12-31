@@ -6328,4 +6328,5 @@ export default {
   "New challenge": "Új kihívás",
   "{0} challenged you on openGym.": "{0} kihívott téged az openGymben.",
   "{0} accepted your challenge.": "{0} elfogadta a kihívásodat.",
+  "Web push in browsers & PWA only": "Csak webes push böngészőben és PWA-ban",
 }

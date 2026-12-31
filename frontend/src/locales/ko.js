@@ -6325,4 +6325,5 @@ export default {
   "New challenge": "새 챌린지",
   "{0} challenged you on openGym.": "{0}님이 openGym에서 도전했습니다.",
   "{0} accepted your challenge.": "{0}님이 챌린지를 수락했습니다.",
+  "Web push in browsers & PWA only": "브라우저 및 PWA 웹 푸시 전용",
 }

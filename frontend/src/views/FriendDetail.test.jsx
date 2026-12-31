@@ -32,6 +32,7 @@ vi.mock('../store/useStore.js', () => {
 })
 vi.mock('../store/useUI.js', () => {
   const ui = {
+    sheets: [],
     toast: msg => mocks.toasts.push(msg),
     openSheet: render => { mocks.sheets.push(render); return { close: vi.fn() } },
   }
@@ -57,6 +58,7 @@ vi.mock('../lib/friends-api.ts', async orig => {
 })
 
 import FriendDetail from './FriendDetail.jsx'
+import { overlayTakesBack } from '../lib/back.js'
 
 const PROFILE = {
   friendshipId: 'fr1',
@@ -173,6 +175,13 @@ describe('FriendDetail view', () => {
     await act(async () => { await Promise.resolve() })
     expect(mocks.getFriendPreview).toHaveBeenCalledWith('fr1', expect.any(String))
     expect(host.textContent).toContain('This is exactly what they see.')
+    const backBtn = host.querySelector('.tr-back')
+    expect(backBtn?.getAttribute('data-back')).toBe('')
+    let handled = false
+    await act(async () => { handled = overlayTakesBack() })
+    expect(handled).toBe(true)
+    expect(host.textContent).not.toContain('This is exactly what they see.')
+    expect(host.textContent).toContain('Max')
     act(() => r2.unmount())
     box.remove()
   })

@@ -6336,4 +6336,5 @@ export default {
   "New challenge": "ชาเลนจ์ใหม่",
   "{0} challenged you on openGym.": "{0} ท้าคุณบน openGym",
   "{0} accepted your challenge.": "{0} ยอมรับชาเลนจ์ของคุณแล้ว",
+  "Web push in browsers & PWA only": "เฉพาะการแจ้งเตือนเว็บในเบราว์เซอร์และ PWA",
 }

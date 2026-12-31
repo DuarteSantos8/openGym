@@ -6325,4 +6325,5 @@ export default {
   "New challenge": "नई चुनौती",
   "{0} challenged you on openGym.": "{0} ने आपको openGym पर चुनौती दी।",
   "{0} accepted your challenge.": "{0} ने आपकी चुनौती स्वीकार की।",
+  "Web push in browsers & PWA only": "केवल ब्राउज़र और PWA में वेब पुश",
 }

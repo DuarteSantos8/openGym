@@ -4350,9 +4350,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (max-width:360px){.fr-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fr-code-row{display:flex;gap:8px;align-items:center;padding:10px 14px}
 .fr-code-row input{flex:1;min-width:0}
-.fr-optin{text-align:center;padding:16px 8px}
-.fr-optin h2{margin:8px 0 6px}
-.fr-optin p{margin:0 0 16px;color:var(--label-2);line-height:var(--lh-small)}
+.fr-code-row+.lrow::before{content:'';position:absolute;inset-inline-start:14px;inset-inline-end:0;top:0;height:var(--hair);background:var(--sep)}
+.fr-req{flex-wrap:wrap}
+.fr-req-a{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+@media (max-width:480px){.fr-req .lrow-m{min-width:calc(100% - 48px)}.fr-req-a{width:100%;padding-inline-start:44px;margin-top:2px}}
+.card.fr-optin{text-align:center;padding:20px 16px}
+.card.fr-optin>.icn{margin:0 auto 6px}
+.card.fr-optin h2{margin:6px 0 8px;font-size:var(--fs-title3);font-weight:600;color:var(--label)}
+.card.fr-optin p{margin:0 0 16px;color:var(--label-2);line-height:var(--lh-small)}
 /* kudos, compare & friend challenges (Phase 2) */
 .fr-kudos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:var(--hair) solid var(--sep)}
 .fr-kudo{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 12px;border:0;border-radius:99px;background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-footnote);cursor:pointer;transition:transform var(--fast) var(--ease)}

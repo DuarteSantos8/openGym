@@ -6325,4 +6325,5 @@ export default {
   "New challenge": "Nouveau défi",
   "{0} challenged you on openGym.": "{0} vous a défié sur openGym.",
   "{0} accepted your challenge.": "{0} a accepté votre défi.",
+  "Web push in browsers & PWA only": "Notifications web uniquement dans le navigateur et PWA",
 }

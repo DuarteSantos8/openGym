@@ -7,8 +7,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { fmtDaysAgo, fmtDate, todayISO } from '../lib/format.ts'
-import { webScanner, scanCode, MODULE_MISSING } from '../lib/scan.js'
+import { webScanner, scanCode, importCodeFromImage, MODULE_MISSING } from '../lib/scan.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { isOn, setModule } from '../lib/modules.js'
 import { sharingLog, sharingExport, logLine, sharingError } from '../lib/sharing-api.js'
 import {
@@ -28,6 +29,7 @@ import Icon from '../components/Icon.jsx'
 
 const CAT_ICON = { metrics: 'gauge', plans: 'calendar', workouts: 'dumbbell', bodyweight: 'scale' }
 const CAT_TINT = { metrics: 'var(--blue)', plans: 'var(--orange)', workouts: 'var(--green)', bodyweight: 'var(--teal)' }
+const isShareDismissed = e => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e?.errorMessage || ''))
 
 export function FriendScopeSwitches({ scopes, onChange }) {
   return FRIEND_CATEGORIES.map(cat => (
@@ -169,6 +171,8 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
   const [q, setQ] = useState('')
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const searchRef = useRef(null)
+  const onSearchFocus = useSheetKeyboard(searchRef)
   useEffect(() => {
     let gone = false
     setLoading(true)
@@ -184,10 +188,10 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
     close()
     openSheet(c => <RequestConsentSheet target={u} defaults={defaults} consent={consent} lang={lang} close={c} done={done} />)
   }
-  return <>
+  return <div className="kb-lift">
     <h3>{t('Find friends')}</h3>
     <p className="intg-lead">{t('Only people who turned on “Findable on this server” show up here.')}</p>
-    <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search by name')} />
+    <SearchField ref={searchRef} onFocus={onSearchFocus} value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search by name')} />
     <div style={{ height: 10 }} />
     {loading && <p className="muted small">{t('Loading…')}</p>}
     {!loading && !users.length && <p className="muted small">{t('No one found.')}</p>}
@@ -197,7 +201,7 @@ function DiscoverSheet({ defaults, consent, lang, close, done }) {
       ))}
     </Section>}
     <Button onClick={close}>{t('Close')}</Button>
-  </>
+  </div>
 }
 
 function FriendsSettingsSheet({ data, close, reload }) {
@@ -224,7 +228,7 @@ function FriendsSettingsSheet({ data, close, reload }) {
     a.download = name
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }).catch(e => toast(sharingError(e)))
+  }).catch(e => { if (!isShareDismissed(e)) toast(sharingError(e)) })
   const save = (patch, rollback) => {
     setBusy(true)
     saveFriendsSettings(patch)
@@ -292,7 +296,7 @@ function FriendsSettingsSheet({ data, close, reload }) {
       <Row icon="magnifier" iconTint="var(--blue)" title={t('Findable on this server')} subtitle={t('Let others find your name in search')}>
         <Switch aria-label={t('Findable on this server')} checked={discoverable} disabled={busy} onChange={toggleDiscover} />
       </Row>
-      <Row icon="bell" iconTint="var(--orange)" title={t('Friend notifications')} subtitle={t('Requests, kudos and challenge invites')}>
+      <Row icon="bell" iconTint="var(--orange)" title={t('Friend notifications')} subtitle={MOBILE ? t('Web push in browsers & PWA only') : t('Requests, kudos and challenge invites')}>
         <Switch aria-label={t('Friend notifications')} checked={notifications} disabled={busy} onChange={toggleNotify} />
       </Row>
     </Section>
@@ -345,6 +349,7 @@ function Friends() {
   const [optInDiscover, setOptInDiscover] = useState(false)
   const handledCodeRef = useRef(null)
   const scanBusyRef = useRef(false)
+  const photoInputRef = useRef(null)
   const reqGenRef = useRef(0)
 
   const enabledOnServer = friendsOn(config, user)
@@ -445,6 +450,19 @@ function Friends() {
     }
   }
 
+  const onPhotoFile = async ev => {
+    const file = ev.target.files?.[0]
+    ev.target.value = ''
+    if (!file) return
+    try {
+      const code = await importCodeFromImage(file)
+      if (code?.value) openLookup(code.value)
+      else toast(t('No QR code found in that image.'))
+    } catch {
+      toast(t('No QR code found in that image.'))
+    }
+  }
+
   const enableFriends = () => {
     saveFriendsSettings({ enabled: true, discoverable: optInDiscover, defaults: FRIEND_DEFAULTS })
       .then(() => { toast(t('Friends turned on')); load() })
@@ -453,7 +471,7 @@ function Friends() {
 
   if (!enabledOnServer) return <Navigate to="/home" replace />
 
-  return <div className="page">
+  return <div className="narrow">
     <div className="fr-head">
       <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <h1>{t('Friends')}</h1>
@@ -495,25 +513,29 @@ function Friends() {
           />
           <Button size="sm" variant="primary" disabled={!codeInput.trim()} onClick={() => openLookup(codeInput, { clearInput: true })}>{t('Check')}</Button>
         </div>
+        <Row icon="image" iconTint="var(--blue)" title={t('Import photo')} accessory="chevron" onClick={() => photoInputRef.current?.click()} />
       </Section>
+      <input ref={photoInputRef} type="file" accept="image/*" hidden onChange={onPhotoFile} />
 
       {(data.incoming || []).length > 0 && <Section title={t('Friend requests')}>
         {data.incoming.map(r => (
-          <div key={r.id} className="lrow tr-req">
+          <div key={r.id} className="lrow tr-req fr-req">
             <Avatar id={r.friend.id} name={r.friend.name} size={34} />
             <span className="lrow-m">
               <span className="lrow-t">{r.friend.name}</span>
               <span className="lrow-s">{t('Wants to connect')}</span>
             </span>
-            <Button size="xs" variant="tinted" onClick={() => openSheet(c => <AcceptRequestSheet req={r} defaults={data.defaults} consent={data.consent} lang={lang} close={c} done={load} />)}>{t('Accept')}</Button>
-            <Button size="xs" variant="plain" className="dim" onClick={() => answerFriendRequest({ id: r.id, accept: false }).then(() => { toast(t('Declined')); load() }).catch(e => toast(friendError(e)))}>{t('Decline')}</Button>
-            <Button size="xs" variant="plain" className="tr-danger" onClick={() => confirmSheet({
-              title: t('Block {0}?', r.friend.name),
-              message: t('This removes the friendship and hides both of you from each other. Unblocking later will not restore the friendship.'),
-              confirmText: t('Block'),
-              danger: true,
-              onConfirm: () => blockFriend(r.friend.id).then(() => { toast(t('{0} blocked', r.friend.name)); load() }).catch(e => toast(friendError(e))),
-            })}>{t('Block')}</Button>
+            <span className="fr-req-a">
+              <Button size="xs" variant="tinted" onClick={() => openSheet(c => <AcceptRequestSheet req={r} defaults={data.defaults} consent={data.consent} lang={lang} close={c} done={load} />)}>{t('Accept')}</Button>
+              <Button size="xs" variant="plain" className="dim" onClick={() => answerFriendRequest({ id: r.id, accept: false }).then(() => { toast(t('Declined')); load() }).catch(e => toast(friendError(e)))}>{t('Decline')}</Button>
+              <Button size="xs" variant="plain" className="tr-danger" onClick={() => confirmSheet({
+                title: t('Block {0}?', r.friend.name),
+                message: t('This removes the friendship and hides both of you from each other. Unblocking later will not restore the friendship.'),
+                confirmText: t('Block'),
+                danger: true,
+                onConfirm: () => blockFriend(r.friend.id).then(() => { toast(t('{0} blocked', r.friend.name)); load() }).catch(e => toast(friendError(e))),
+              })}>{t('Block')}</Button>
+            </span>
           </div>
         ))}
       </Section>}
@@ -567,7 +589,7 @@ export default function FriendsPage() {
   if (!isOn(S, 'friends')) {
     const hasCode = !!new URLSearchParams(loc.search).get('code')
     if (!hasCode) return <Navigate to="/home" replace />
-    return <div className="page">
+    return <div className="narrow">
       <div className="fr-head">
         <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{t('Friends')}</h1>

@@ -6329,4 +6329,5 @@ export default {
   "New challenge": "Новый челлендж",
   "{0} challenged you on openGym.": "{0} бросил вам вызов в openGym.",
   "{0} accepted your challenge.": "{0} принял ваш челлендж.",
+  "Web push in browsers & PWA only": "Только веб-уведомления в браузере и PWA",
 }

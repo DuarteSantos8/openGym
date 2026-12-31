@@ -6321,4 +6321,5 @@ export default {
   "New challenge": "Naujas iššūkis",
   "{0} challenged you on openGym.": "{0} metė jums iššūkį openGym.",
   "{0} accepted your challenge.": "{0} priėmė jūsų iššūkį.",
+  "Web push in browsers & PWA only": "Tik naršyklės ir PWA žiniatinklio pranešimai",
 }

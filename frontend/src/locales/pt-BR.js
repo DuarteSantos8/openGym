@@ -4727,6 +4727,7 @@ export const PT_BR_OVERRIDES = {
   "New challenge": "Novo desafio",
   "{0} challenged you on openGym.": "{0} desafiou você no openGym.",
   "{0} accepted your challenge.": "{0} aceitou seu desafio.",
+  "Web push in browsers & PWA only": "Apenas notificações web no navegador e PWA",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

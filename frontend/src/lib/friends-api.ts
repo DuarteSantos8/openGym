@@ -221,7 +221,7 @@ export const makeFriendCode = (opts: { maxUses?: number; days?: number } = {}): 
   send('POST', '/api/friends/codes', opts)
 
 export const revokeFriendCode = (id: string) =>
-  send('DELETE', '/api/friends/codes', { id })
+  send('DELETE', `/api/friends/codes?id=${encodeURIComponent(id)}`, { id })
 
 export const lookupFriendCode = (code: string): Promise<FriendCodePreview> =>
   send('POST', '/api/friends/code/lookup', { code })

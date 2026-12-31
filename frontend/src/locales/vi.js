@@ -6291,4 +6291,5 @@ export default {
   "New challenge": "Thử thách mới",
   "{0} challenged you on openGym.": "{0} đã thách đấu bạn trên openGym.",
   "{0} accepted your challenge.": "{0} đã chấp nhận thử thách của bạn.",
+  "Web push in browsers & PWA only": "Chỉ hỗ trợ thông báo web trên trình duyệt & PWA",
 };

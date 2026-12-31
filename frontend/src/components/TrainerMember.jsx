@@ -295,7 +295,7 @@ export default function TrainerMember({ d, onBack, backTo = null, onComment, onE
   const gym = (d.grants || []).find(g => g.gym)?.gym
   return <div className="tr-detail">
     <div className="tr-dh">
-      {onBack && <button className="iconbtn tr-back" {...(backTo ? { 'data-back': backTo } : {})} onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
+      {onBack && <button className="iconbtn tr-back" {...(backTo != null ? { 'data-back': backTo } : {})} onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
       <Avatar id={d.member?.id} name={d.member?.name} size={52} />
       <div className="tr-dh-t">
         <h2>{d.member?.name}</h2>

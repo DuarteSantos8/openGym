@@ -28,6 +28,14 @@ const mocks = vi.hoisted(() => ({
   confirms: [],
   webScanner: vi.fn(),
   scanCode: vi.fn(),
+  importCodeFromImage: vi.fn(),
+  mobile: false,
+  shareExport: vi.fn(),
+}))
+
+vi.mock('../lib/mobile.js', () => ({
+  get MOBILE() { return mocks.mobile },
+  shareExport: (...a) => mocks.shareExport(...a),
 }))
 
 vi.mock('../sheets.jsx', () => ({ confirmSheet: opts => mocks.confirms.push(opts) }))
@@ -58,6 +66,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../lib/scan.js', () => ({
   webScanner: () => mocks.webScanner(),
   scanCode: () => mocks.scanCode(),
+  importCodeFromImage: (...a) => mocks.importCodeFromImage(...a),
   MODULE_MISSING: 'module-missing',
 }))
 vi.mock('../components/CameraScan.jsx', () => ({
@@ -96,6 +105,7 @@ beforeEach(() => {
   mocks.toasts = []
   mocks.sheets = []
   mocks.confirms = []
+  mocks.mobile = false
   vi.clearAllMocks()
   mocks.webScanner.mockResolvedValue(true)
   mocks.getFriendChallenges.mockResolvedValue({ challenges: [] })
@@ -337,5 +347,41 @@ describe('Friends view', () => {
     await mountAt('/friends?code=FR-ABCDE-23456')
     expect(host.textContent).toContain('Friends module is turned off')
     expect(host.textContent).toContain('Turn on Friends module')
+  })
+
+  it('imports a QR photo directly from the code section and suppresses Share canceled toast on mobile export', async () => {
+    mocks.mobile = true
+    mocks.importCodeFromImage.mockResolvedValue({ value: 'https://host/#/friends?code=FR-PHOTO-12345', fmt: 'qrcode' })
+    mocks.lookupFriendCode.mockResolvedValue({ user: { id: 'u9', name: 'Sam' }, expires: Date.now() + 86400000, defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: CONSENT })
+    mocks.shareExport.mockRejectedValue(new Error('Share canceled'))
+    mocks.getFriends.mockResolvedValue({
+      enabled: true, discoverable: false, notifications: true,
+      defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' },
+      consent: CONSENT, friends: [], incoming: [], outgoing: [], blocks: [], codes: [], today: '2026-12-29',
+    })
+    await mountAt()
+
+    // Photo import row works directly without opening CameraScan
+    const fileInput = host.querySelector('input[type="file"]')
+    expect(fileInput).toBeTruthy()
+    const file = new File([new Uint8Array([1, 2, 3])], 'qr.png', { type: 'image/png' })
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true })
+    await act(async () => { fileInput.dispatchEvent(new Event('change', { bubbles: true })) })
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.importCodeFromImage).toHaveBeenCalledWith(file)
+    expect(mocks.lookupFriendCode).toHaveBeenCalledWith('FR-PHOTO-12345')
+
+    // Mobile settings sheet shows Web push hint and ignores Share canceled on export
+    const gearBtn = host.querySelector('button[aria-label="Friends settings"]')
+    await act(async () => { gearBtn.click() })
+    const s = await renderLastSheet()
+    expect(s.box.textContent).toContain('Web push in browsers & PWA only')
+    const dlRow = [...s.box.querySelectorAll('button, .lrow')].find(el => el.textContent.includes('Download my sharing record'))
+    expect(dlRow).toBeTruthy()
+    await act(async () => { dlRow.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.shareExport).toHaveBeenCalled()
+    expect(mocks.toasts).toEqual([])
+    s.unmount()
   })
 })

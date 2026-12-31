@@ -9,6 +9,7 @@ import { t, baseLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
 import { registerCustom } from '../lib/exercises.ts'
 import { isOn } from '../lib/modules.js'
+import { setOverlayBack } from '../lib/back.js'
 import {
   FRIEND_CATEGORIES, friendsOn, friendSharesNothing, getFriendProfile, getFriendPreview, getFriendsSettings,
   updateFriendScopes, removeFriend, blockFriend, copyFriendRoutineToState,
@@ -110,6 +111,12 @@ function FriendDetail() {
     load()
     return () => { reqGen.current++; chGen.current++ }
   }, [load])
+
+  useEffect(() => {
+    if (!preview) return
+    setOverlayBack(() => { setPreview(null); return true })
+    return () => setOverlayBack(null)
+  }, [preview])
 
   const loadMore = () => {
     if (!data?.workouts?.next) return
@@ -235,7 +242,7 @@ function FriendDetail() {
   }
 
   if (loading && !data) {
-    return <div className="page">
+    return <div className="narrow">
       <div className="fr-head">
         <button className="iconbtn" data-back="/friends" onClick={() => nav('/friends')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
         <h1>{t('Friend')}</h1>
@@ -247,17 +254,18 @@ function FriendDetail() {
   if (!data) return null
 
   if (preview) {
-    return <div className="page">
+    return <div className="narrow">
       <TrainerMember
         d={preview}
         preview
         notSharedCategories={FRIEND_CATEGORIES}
+        backTo=""
         onBack={() => setPreview(null)}
       />
     </div>
   }
 
-  return <div className="page">
+  return <div className="narrow">
     <div style={{ margin: '0 0 12px' }}>
       <Segmented
         className="tr-tabs seg-scroll"

@@ -1,9 +1,10 @@
 // 1:1 friend challenges: list, accept/decline, live scoreboard, cancel, and create sheet (docs/FRIENDS.md).
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, fmtDate, todayISO } from '../lib/format.ts'
 import { exName } from '../lib/trainer-api.js'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import {
   createFriendChallenge, answerFriendChallenge, cancelFriendChallenge, friendError,
 } from '../lib/friends-api.ts'
@@ -32,6 +33,8 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
   const [days, setDays] = useState(7)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
+  const titleRef = useRef(null)
+  const onTitleFocus = useSheetKeyboard(titleRef, true, { reveal: true })
   const canE1rm = commonLifts.length > 0
   const activeExId = canE1rm ? (commonLifts.some(l => l.id === exId) ? exId : commonLifts[0].id) : ''
 
@@ -51,7 +54,7 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
       .catch(e => { setBusy(false); toast(friendError(e)) })
   }
 
-  return <>
+  return <div className="kb-lift">
     <h3>{t('Challenge {0}', friend.name)}</h3>
     <Section footer={metric === 'e1rm' && !canE1rm ? t('No shared exercises logged in the last 6 months yet.') : null}>
       <SelectRow
@@ -85,6 +88,8 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
     </Section>
     <div style={{ margin: '0 0 12px' }}>
       <TextField
+        ref={titleRef}
+        onFocus={onTitleFocus}
         value={title}
         onChange={e => setTitle(e.target.value)}
         placeholder={t('Optional title')}
@@ -94,7 +99,7 @@ export function NewChallengeSheet({ friend, commonLifts = [], customEx = [], clo
     <Button variant="primary" disabled={busy || (metric === 'e1rm' && !activeExId)} onClick={submit}>{t('Send challenge')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close} disabled={busy}>{t('Cancel')}</Button>
-  </>
+  </div>
 }
 
 export default function FriendChallenges({ challenges = [], onChanged, title = null }) {
