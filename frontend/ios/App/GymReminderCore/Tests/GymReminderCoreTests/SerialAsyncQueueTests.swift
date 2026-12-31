@@ -8,10 +8,11 @@ final class SerialAsyncQueueTests: XCTestCase {
         let lock = NSLock()
         var events: [String] = []
         var finishFirst: (() -> Void)?
+        var firstCompleted = false
         let firstStarted = expectation(description: "first started")
         let secondStarted = expectation(description: "second started")
         let unexpectedSecondStart = expectation(description: "second waits for first completion")
-        unexpectedSecondStart.invert()
+        unexpectedSecondStart.isInverted = true
         let finished = expectation(description: "finished")
 
         func record(_ event: String) {
@@ -29,6 +30,10 @@ final class SerialAsyncQueueTests: XCTestCase {
         }
         queue.enqueue { finish in
             record("second:start")
+            lock.lock()
+            let early = !firstCompleted
+            lock.unlock()
+            if early { unexpectedSecondStart.fulfill() }
             secondStarted.fulfill()
             finish()
             record("second:end")
@@ -39,10 +44,11 @@ final class SerialAsyncQueueTests: XCTestCase {
         wait(for: [unexpectedSecondStart], timeout: 0.2)
         lock.lock()
         let release = finishFirst
-        lock.unlock()
         XCTAssertNotNil(release)
-        record("first:end")
+        events.append("first:end")
+        firstCompleted = true
         release?()
+        lock.unlock()
         wait(for: [secondStarted, finished], timeout: 1)
 
         lock.lock()
