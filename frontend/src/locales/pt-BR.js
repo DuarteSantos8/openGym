@@ -4,6 +4,21 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Stretching ---
+  "Front split": "Espacate frontal",
+  "Middle split": "Espacate lateral",
+  "Hip flexor stretch": "Alongamento dos flexores do quadril",
+  "Bent-knee middle split": "Espacate lateral com joelhos flexionados",
+  "Splits routine": "Rotina de espacate",
+  "My stretches": "Meus alongamentos",
+  "Ease of entry": "Facilidade para entrar na posição",
+  "Ease of holding": "Facilidade para manter a posição",
+  "Halfway": "Na metade",
+  "Full split": "Espacate completo",
+  "Upright": "Tronco ereto",
+  "Past toes": "Além dos dedos dos pés",
+  "Save template": "Salvar modelo",
+  "Goal position": "Posição desejada",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

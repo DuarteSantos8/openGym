@@ -101,6 +101,14 @@ function copiedEntry(entry, source) {
   const defaults = defaultConfig(entry?.id, modeForEntry(entry, modeOf({ ...target, id: entry?.id })))
   const cfg = { ...defaults, ...target, id: entry?.id, sets: Math.max(1, setsFromRows({ ...defaults, ...target }, work.length) || 1), warmupSets: rows.filter(isWarmupRow).length }
   const mode = modeOf(cfg)
+  if (mode === 'time' && target.stretch?.warmup) {
+    // A promoted hold is now work, even if its original template was a warm-up.
+    if (work.length) cfg.stretch.warmup = false
+    else {
+      cfg.sets = Math.max(1, setsFromRows(cfg, rows.length))
+      cfg.warmupSets = 0
+    }
+  }
   // An entry with no saved setup at all (an imported history) can only say it was per side
   // through its rows. Every done work set logged per side makes the copy per side, the way
   // lastLoggedShape starts an exercise picked from the library. With a setup, its flag decides:

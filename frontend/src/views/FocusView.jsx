@@ -1,3 +1,6 @@
+import { StretchRatingsPanel } from '../components/StretchRatings.tsx'
+import { previousHold, stretchPlan } from '../lib/stretch.ts'
+import { sessionHistory } from '../lib/backfill.js'
 import { TempoTag, tempoGuideSheet, RepHoldTag, repHoldGuideSheet } from '../components/Tempo.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, guideReps } from '../lib/tempo.js'
@@ -143,7 +146,9 @@ export default function FocusView({
   const speedUnit = speedUnitOf(S)
   const entry = S.active.entries[entryIdx]
   const ex = exOr(entry.id)
-  const last = lastEntryFor(S, entry.id)
+  const stretch = stretchPlan(entry)
+  const history = stretch ? sessionHistory(S) : S
+  const last = lastEntryFor(history, entry.id)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
@@ -238,6 +243,9 @@ export default function FocusView({
   const onProgress = ({ unitDone }) => {
     const active = useStore.getState().S.active
     if (!active) return
+    // Keep the finished hold on screen so its optional ratings stay with
+    // that side. The next-set control advances when the athlete is ready.
+    if (stretch && !isWarmupRow(set) && active.entries[entryIdx]?.sets[setIdx]?.done) { selectSet(setIdx); return }
     if (unitDone) {
       onAdvanceUnit()
       const nextEntryIdx = useStore.getState().S.active?.cur
@@ -341,6 +349,7 @@ export default function FocusView({
       <div className="focus-context">
         <div className="focus-tags">
           {mode === 'cardio' && <span className="tag acc">{t('Cardio')}</span>}
+          {stretch && set?.side && <span className="tag acc">{set.side === 'L' ? t('Left') : t('Right')}</span>}
           {set && isSideSet(set) && <span className="tag acc">{t('Per side')}</span>}
           {mode === 'reps' && <TempoTag tempo={tempoOf(entry.target, set)} onClick={() => tempoGuideSheet({ tempo: tempoOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {mode === 'reps' && <RepHoldTag hold={repHoldOf(entry.target, set)} onClick={() => repHoldGuideSheet({ hold: repHoldOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
@@ -377,8 +386,8 @@ export default function FocusView({
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
           </> : <>
-            <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
-              onChange={value => onField(setIdx, 'w', value)} />
+            {!stretch && <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
+              onChange={value => onField(setIdx, 'w', value)} />}
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
             <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
@@ -388,6 +397,9 @@ export default function FocusView({
             : <Stepper label={t('Reps')} ariaLabel="reps" value={set.r || 0} step={1} decimal={false} disabled={readOnly}
             onChange={value => onField(setIdx, 'r', value)} />}</>}
         </>}
+        {stretch && set && !locked && !isWarmupRow(set) && <StretchRatingsPanel key={setIdx} plan={stretch} row={set}
+          previous={previousHold(history.workouts, entry, setIdx, S.active.entries.slice(0, entryIdx), last?.d)}
+          onChange={ratings => onMutateSet(setIdx, row => ({ ...row, stretch: ratings }))} />}
         <div className="focus-extras">
           {drops.map((drop, index) => <div className="focus-extra" key={`drop-${index}`}>
             <span>{t('Drop {0}', index + 1)}</span>
