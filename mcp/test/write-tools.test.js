@@ -72,6 +72,18 @@ describe('log_workout writes through the server', () => {
     expect(r.revision).toBe(8)
   })
 
+  test('a superset is shown in the preview, saved, and a split label saves nothing (#2082)', async () => {
+    const sets = [{ reps: 8, weight: 60 }]
+    const pair = { exercises: [{ exercise: 'bench press', superset: 'A', sets }, { exercise: 'barbell row', superset: 'A', sets }, { exercise: 'dumbbell curl', sets }] }
+    const groups = r => r.exercises.map(e => e.superset_group ?? null)
+    expect(groups((await call({ ...pair, dry_run: true })).would_log)).toEqual(['sg-0', 'sg-0', null])
+    expect(groups(await call(pair))).toEqual(['sg-0', 'sg-0', null])
+    expect(api.puts[0].state.workouts[0].entries.map(e => e.sg ?? null)).toEqual(['sg-0', 'sg-0', null])
+    const split = await call({ exercises: [pair.exercises[0], pair.exercises[2], pair.exercises[1]] })
+    expect(split).toMatchObject({ logged: false, problems: [{ field: 'exercises[2].superset' }] })
+    expect(api.puts).toHaveLength(1)
+  })
+
   test('dry_run shows the PR badge the save gives, and the save gives it (#942)', async () => {
     const dry = await call({ ...CURLS, dry_run: true })
     expect(dry.would_log.prs).toEqual(['dumbbell biceps curl'])

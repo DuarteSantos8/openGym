@@ -9,6 +9,7 @@
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.js'
 import { canonicalExId } from './exercises.ts'
+import { routineOnDay } from './day-edit.ts'
 
 // An offer older than this is a different week's plan, not a session to finish.
 export const LEFTOVER_DAYS = 7
@@ -39,7 +40,9 @@ export function leftoversOf(S, today) {
   const done = new Set((w.entries || []).flatMap(e => [e?.id, ...(Array.isArray(e?.swapFrom) ? e.swapFrom : [])]).filter(id => id != null).map(id => canonicalExId(String(id))))
   const routines = [], ex = []
   for (const rid of rids) {
-    const r = (S.routines || []).find(x => x && x.id === rid)
+    // As that day's session was built (lib/day-edit.ts): an exercise taken out for the day was not
+    // left over, one put in for it can be.
+    const r = routineOnDay(S, (S.routines || []).find(x => x && x.id === rid), w.d)
     if (!r) continue
     const left = (r.ex || []).filter(e => e && e.id != null && !done.has(canonicalExId(String(e.id))))
     if (!left.length) continue
@@ -64,5 +67,5 @@ export function leadEntries(S, lead) {
   if (!lead?.ex?.length) return []
   const want = new Set(lead.ex.map(x => `${x.rid}|${x.id}`))
   const rids = [...new Set(lead.ex.map(x => x.rid))]
-  return buildCombinedEntries(S, rids).entries.filter(e => want.has(`${e.rid}|${e.id}`))
+  return buildCombinedEntries(S, rids, { day: lead.d }).entries.filter(e => want.has(`${e.rid}|${e.id}`))
 }

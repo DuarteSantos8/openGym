@@ -29,6 +29,7 @@ import { EXDB, registerCustom } from './exercises.ts'
 import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from './muscles.ts'
 import { fatigueStateOf } from './recovery-view.js'
 import { estimate1RM } from './onerm.ts'
+import { syncSideAggregate } from './workout-model.ts'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -838,5 +839,99 @@ describe('anchorsByWorkout and resolveSetRir', () => {
     expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, entry, workout, anchors, {}).source).toBe('estimated')
     expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, { id: 'unknown' }, workout, anchors, {}))
       .toBeNull()
+  })
+
+  it('estimates per-side sets from single-limb reps instead of aggregate reps', () => {
+    // 20 kg x 10 per side anchors at ~26.67 kg; an unrated L:5 / R:5 set (aggregate r=10)
+    // is RIR 5 per limb, not RIR 0, and L:7 / R:7 (aggregate r=14 > REP_CAP) stays estimable.
+    const anchorSet = syncSideAggregate({
+      w: 20, r: 20,
+      sides: { L: { w: 20, r: 10, done: true }, R: { w: 20, r: 10, done: true } },
+    })
+    const halfSet = syncSideAggregate({
+      w: 20, r: 10,
+      sides: { L: { w: 20, r: 5, done: true }, R: { w: 20, r: 5, done: true } },
+    })
+    const sevenSet = syncSideAggregate({
+      w: 20, r: 14,
+      sides: { L: { w: 20, r: 7, done: true }, R: { w: 20, r: 7, done: true } },
+    })
+    const w0 = at(SINGLE.id, NOW - DAY, [anchorSet])
+    const w1 = at(SINGLE.id, NOW, [halfSet, sevenSet])
+    const anchors = anchorsByWorkout([w0, w1])
+
+    const rHalf = resolveSetRir(halfSet, halfSet, { id: SINGLE.id }, w1, anchors.get(w1), {})
+    expect(rHalf.source).toBe('estimated')
+    expect(rHalf.rir).toBeCloseTo(5, 1)
+
+    const rSeven = resolveSetRir(sevenSet, sevenSet, { id: SINGLE.id }, w1, anchors.get(w1), {})
+    expect(rSeven.source).toBe('estimated')
+    expect(rSeven.rir).toBeCloseTo(3, 1)
+
+    // Unrated L:5/R:5 scores discounted fatigue (< 1 full set) against the 20x10 anchor.
+    expect(fatigueOf([w0, at(SINGLE.id, NOW, [halfSet])], NOW)[SINGLE_SLUG])
+      .toBeLessThan(fatigueOf([w0, at(SINGLE.id, NOW, [anchorSet])], NOW)[SINGLE_SLUG])
+  })
+
+  it('counts single-side completion and per-side drops in fatigueOf without stealing side ratings', () => {
+    const oneSide = syncSideAggregate({
+      sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: false } },
+    })
+    expect(fatigueOf([at(SINGLE.id, NOW, [oneSide])], NOW)[SINGLE_SLUG])
+      .toBeCloseTo(expectedSets(0.5, 1, SINGLE_SLUG), 10)
+
+    const withDrops = syncSideAggregate({
+      type: 'dropset',
+      sides: {
+        L: { w: 80, r: 8, done: true, type: 'dropset', drops: [{ w: 60, r: 6 }] },
+        R: { w: 80, r: 8, done: true, type: 'dropset', drops: [{ w: 60, r: 6 }] },
+      },
+    })
+    expect(fatigueOf([at(SINGLE.id, NOW, [withDrops])], NOW)[SINGLE_SLUG])
+      .toBeCloseTo(expectedSets(1 + FATIGUE_RIR_FLOOR_WEIGHT, 1, SINGLE_SLUG), 8)
+
+    // L rated at RIR 5 while R is unrated (syncSideAggregate puts rir: 5 on parent):
+    // R estimates RIR 0 against its own 20x8 anchor rather than borrowing L's RIR 5.
+    const mixedRating = syncSideAggregate({
+      sides: { L: { w: 20, r: 8, done: true, rir: 5 }, R: { w: 20, r: 8, done: true } },
+    })
+    const expectedMixed = expectedSets(0.5 * rirWeightFor(5) + 0.5 * 1, 1, SINGLE_SLUG)
+    expect(fatigueOf([at(SINGLE.id, NOW, [mixedRating])], NOW)[SINGLE_SLUG])
+      .toBeCloseTo(expectedMixed, 8)
+  })
+})
+
+// Home, the session builder and Stats share the slow part of the answer (effSetsOf). Shared or
+// worked out anew, the numbers are the same; anything they depend on starts it over.
+describe('one shared result', () => {
+  const rows = [{ w: 60, r: 8, done: true, rir: 1 }, { w: 60, r: 7, done: true }]
+  const log = () => Array.from({ length: 40 }, (_, i) => ({ id: 'w' + i, start: NOW - (40 - i) * 2 * DAY, entries: [{ id: i % 3 ? SINGLE.id : 'mine', sets: rows.map(s => ({ ...s, w: s.w + i })) }] }))
+  // A copy of every workout is never the shared one, so this is always worked out anew.
+  const anew = (ws, now, opts) => fatigueOf(ws.map(w => ({ ...w })), now, opts)
+  const mine = bp => registerCustom([{ id: 'mine', n: 'Mine', custom: true, bp }])
+
+  it('gives every caller the numbers it would get alone, at its own time', () => {
+    mine('chest')
+    const ws = log(), opts = { unit: 'kg', bodyweightKg: 80 }
+    for (const now of [NOW, NOW + HOUR, NOW - 9 * DAY, NOW + 3 * DAY]) {
+      const shared = fatigueOf(ws, now, opts)
+      expect(shared).toEqual(anew(ws, now, opts))
+      expect(fatigueOf([...ws].reverse(), now, { ...opts })).toEqual(anew([...ws].reverse(), now, opts))
+    }
+    registerCustom([])
+  })
+  it('starts over for an edited workout, an edited exercise of your own, another unit or body weight', () => {
+    mine('chest')
+    const ws = log(), opts = { unit: 'kg', bodyweightKg: 80 }
+    const first = fatigueOf(ws, NOW, opts)
+    const edited = ws.map((w, i) => (i === 39 ? { ...w, entries: [{ ...w.entries[0], sets: [{ w: 1, r: 1, done: true, rir: 9 }] }] } : w))
+    expect(fatigueOf(edited, NOW, opts)).toEqual(anew(edited, NOW, opts))
+    expect(fatigueOf(edited, NOW, opts)).not.toEqual(first)
+    expect(fatigueOf(ws, NOW, opts)).toEqual(first)
+    mine('back')
+    expect(fatigueOf(ws, NOW, opts)).toEqual(anew(ws, NOW, opts))
+    expect(fatigueOf(ws, NOW, opts)).not.toEqual(first)
+    for (const o of [{ unit: 'lb', bodyweightKg: 80 }, { unit: 'kg', bodyweightKg: 95 }, {}]) expect(fatigueOf(ws, NOW, o)).toEqual(anew(ws, NOW, o))
+    registerCustom([])
   })
 })

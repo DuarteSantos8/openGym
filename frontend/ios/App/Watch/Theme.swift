@@ -40,6 +40,7 @@ enum Theme {
 
 private struct AccentKey: EnvironmentKey { static let defaultValue: Color = Theme.green }
 private struct OnAccentKey: EnvironmentKey { static let defaultValue: Color = Theme.onGreen }
+private struct DecimalMarkKey: EnvironmentKey { static let defaultValue = "." }
 
 extension EnvironmentValues {
     /// The app's accent, as the phone sends it.
@@ -52,6 +53,11 @@ extension EnvironmentValues {
         get { self[OnAccentKey.self] }
         set { self[OnAccentKey.self] = newValue }
     }
+    /// The decimal sign of the app's language ("62,5" in German), as the phone prints it (NumberText).
+    var decimalMark: String {
+        get { self[DecimalMarkKey.self] }
+        set { self[DecimalMarkKey.self] = newValue }
+    }
 }
 
 extension Color {
@@ -60,14 +66,6 @@ extension Color {
         guard let c = Hex.rgb(hex) else { return nil }
         self.init(red: c.r, green: c.g, blue: c.b)
     }
-}
-
-func formatNumber(_ v: Double) -> String {
-    // SafeNum: a weight of 1e20 (a typo on the phone) or infinity would trap Int(v).
-    if v.rounded() == v { return String(SafeNum.int(v)) }
-    // 62.25 keeps its second decimal (a keypad value), 62.5 has one.
-    let two = String(format: "%.2f", v)
-    return two.hasSuffix("0") ? String(format: "%.1f", v) : two
 }
 
 /* ---------- buttons ---------- */
@@ -133,6 +131,8 @@ struct PressStyle: ButtonStyle {
 /// A quieter choice: a grey row, like a row in the app's grouped lists.
 struct RowButtonStyle: ButtonStyle {
     var tint: Color = .white
+    /// `.center` for a button between two others; a row of a list reads from its leading edge.
+    var alignment: Alignment = .leading
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.isEnabled) private var enabled
 
@@ -141,7 +141,7 @@ struct RowButtonStyle: ButtonStyle {
             .font(.system(.body, design: .rounded))
             .foregroundStyle(tint.opacity(dimmed ? 0.7 : 1))
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: Theme.tap, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: Theme.tap, alignment: alignment)
             .glass(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous),
                    fill: dimmed ? Color.clear : (configuration.isPressed ? Theme.surface2 : Theme.surface), dimmed: dimmed)
             .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))

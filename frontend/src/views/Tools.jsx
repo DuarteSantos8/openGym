@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { exOr } from '../lib/exercises.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseShortName, exerciseNameClass } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import { Segmented, Stepper, TextField } from '../components/ui.jsx'
 import { exercisePicker } from '../sheets.jsx'
 import { best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
@@ -16,6 +17,7 @@ import { sexOf } from '../lib/strength-level.js'
 import { lengthUnitOf } from '../lib/measurements.js'
 import { distUnitOf, distLabel } from '../lib/distance.js'
 import { isoRun } from '../lib/bidi.js'
+import { gymStandingAll } from '../lib/gym-split.js'
 import {
   LB_PER_KG, CM_PER_IN, percentTable, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat,
   pace, timeAt, RACES, fmtClock, parseClock,
@@ -34,7 +36,8 @@ const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overwe
 
 export default function Tools() {
   const nav = useNavigate()
-  const S = countedS(useStore(s => s.S))
+  // A lift kept per gym counts where you are, or where it was last done (lib/gym-split.js).
+  const S = gymStandingAll(countedS(useStore(s => s.S)))
   const update = useStore(s => s.update)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const toKg = v => (unit === 'lb' ? v / LB_PER_KG : v)
@@ -58,9 +61,7 @@ export default function Tools() {
   const latest = key => { for (let i = (S.measurements || []).length - 1; i >= 0; i--) { const v = Number(S.measurements[i]?.[key]); if (v > 0) return v } return null }
 
   return <>
-    <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Tools')}</h1>
-        <div className="sub">{t('Calculators, already filled in from your log.')}</div></div></div>
+    <SubHead back="/stats" onBack={() => nav('/stats')} label={t('Stats')} title={t('Tools')} sub={t('Calculators, already filled in from your log.')} />
     <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />
     <RpeCard S={S} lifts={lifts} unit={unit} />
     <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} />
@@ -72,9 +73,13 @@ export default function Tools() {
 }
 
 function LiftChips({ lifts, value, onPick, onOther }) {
+  // Two lifts can share one translated name (band squat and resistance band squat): those keep the
+  // English one in brackets, or nobody could tell the chips apart.
+  const names = lifts.map(l => exerciseShortName(exOr(l.id)))
+  const nameOf = i => (names.filter(n => n === names[i]).length > 1 ? exerciseNameFor(exOr(lifts[i].id)) : names[i])
   return <div className="chips tools-chips">
-    {lifts.map(l => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
-      <span className={exerciseNameClass(exOr(l.id))}>{exerciseNameFor(exOr(l.id))}</span></button>)}
+    {lifts.map((l, i) => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
+      <span className={exerciseNameClass(exOr(l.id))}>{nameOf(i)}</span></button>)}
     <button type="button" className="chip add" onClick={onOther}><Icon name="magnifier" />{t('Other')}</button>
   </div>
 }

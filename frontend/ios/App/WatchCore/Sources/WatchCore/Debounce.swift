@@ -19,4 +19,9 @@ final class Debounce {
         pending = item
         queue.asyncAfter(deadline: .now() + after, execute: item)
     }
+
+    func cancel() {
+        pending?.cancel()
+        pending = nil
+    }
 }

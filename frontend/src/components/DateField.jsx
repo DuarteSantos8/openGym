@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import { fmtDate, todayISO, dayHead, MONTHS, monthLong, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
@@ -99,7 +99,7 @@ export function DatePicker({ value, min, max, label, onPick, close }) {
       <div className="datep-months" role="group" aria-label={String(y)} data-year={y}>
         {MONTHS.map((short, i) => <button type="button" key={short} data-month={i}
           className={'cal-d datep-m' + (i === m ? ' sel' : '') + (monthKey(y, i) === today.slice(0, 7) ? ' today' : '')}
-          disabled={outM(y, i)} aria-label={t(MONTHS_LONG[i]) + ' ' + y} aria-pressed={i === m}
+          disabled={outM(y, i)} aria-label={monthLong(i) + ' ' + y} aria-pressed={i === m}
           onClick={() => { moveFocus.current = true; showMonth(y, i); setView('days') }}>{t(short)}</button>)}
       </div>
     </>
@@ -120,9 +120,9 @@ export function DatePicker({ value, min, max, label, onPick, close }) {
     body = <>
       {head(t('Previous month'), t('Next month'), () => { moveFocus.current = false; showMonth(y, m - 1) }, () => { moveFocus.current = false; showMonth(y, m + 1) },
         outM(y, m - 1), outM(y, m + 1),
-        t(MONTHS_LONG[m]) + ' ' + y, t('Pick a month'), () => setView('months'))}
-      <div className="cal-grid datep-grid" role="group" aria-label={t(MONTHS_LONG[m]) + ' ' + y} ref={grid} onKeyDown={onKey}>
-        {weekOrder(ws).map(d => <div key={d} className="cal-h" aria-hidden="true">{t(DAYS[d])}</div>)}
+        monthLong(m) + ' ' + y, t('Pick a month'), () => setView('months'))}
+      <div className="cal-grid datep-grid" role="group" aria-label={monthLong(m) + ' ' + y} ref={grid} onKeyDown={onKey}>
+        {weekOrder(ws).map(d => <div key={d} className="cal-h" aria-hidden="true">{dayHead(d)}</div>)}
         {cells}
       </div>
     </>
@@ -140,13 +140,17 @@ export function datePickerSheet(opts) {
 
 export default function DateField({ value, min, max, onChange, label, compact = false, className = '' }) {
   useStore(s => s.S.weekStart) // re-render with the profile, like every other date on screen
-  const text = ISO.test(value || '') ? fmtDate(value, !compact, true) : t('Pick a day')
+  const set = ISO.test(value || ''), today = todayISO()
+  // Short on the button, or a 360 px phone cut it ("Wed, 23 Dec 20…"): today by its name, and the
+  // year only where it is not this one. A screen reader hears the whole date.
+  const full = set ? fmtDate(value, !compact, true) : t('Pick a day')
+  const text = !set ? full : value === today ? t('Today') : fmtDate(value, !compact, value.slice(0, 4) !== today.slice(0, 4))
   return (
     <button type="button" value={value || ''} data-datefield
       className={(compact ? 'timef' : 'field') + ' datef ' + className}
-      aria-haspopup="dialog" aria-label={label ? label + ': ' + text : text}
+      aria-haspopup="dialog" aria-label={(label ? label + ': ' : '') + (set && value === today ? text + ', ' : '') + full}
       onClick={() => datePickerSheet({ value, min, max, label, onPick: onChange })}>
-      {ISO.test(value || '') ? <time dateTime={value}>{text}</time> : <span className="datef-ph">{text}</span>}
+      {set ? <time dateTime={value}>{text}</time> : <span className="datef-ph">{text}</span>}
       {!compact && <Icon name="calendar" />}
     </button>
   )

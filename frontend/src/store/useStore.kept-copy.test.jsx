@@ -73,3 +73,70 @@ describe('another account on a copy whose session ended', () => {
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
 })
+
+// #1730: "Keep profile as is" set a device's copy aside and nothing in the app brought it back.
+describe('the copy "Keep profile as is" set aside', () => {
+  let server
+  const answered = async (local, remote) => {
+    localStorage.removeItem('gym_owner')
+    useStore.setState({ S: { ...clone(DEF), _ts: 500, ...local }, user: null, ready: true })
+    server = { rev: 4, state: { ...clone(DEF), _ts: 400, ...remote } }
+    api.mockImplementation(async (p, o) => {
+      if (o?.method !== 'PUT') return clone(server)
+      server = { rev: server.rev + 1, state: JSON.parse(o.body).state }
+      return { ok: true, rev: server.rev }
+    })
+    useStore.getState().setUser({ id: 'me', name: 'Me' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => false)
+    return (await useStore.getState().keptChanges())[0]
+  }
+
+  it('says when its last workout was, and is added to the profile, which keeps its own', async () => {
+    const k = await answered({ workouts: [w('d2', '2026-12-02'), w('d1', '2026-12-01')], theme: 'light', bodyweight: [{ d: '2026-11-20', w: 70, t: 9 }] },
+      { workouts: [w('s1', '2026-11-20')], theme: 'dark', bodyweight: [{ d: '2026-11-20', w: 80, t: 5 }] })
+    expect(k).toMatchObject({ uid: expect.stringMatching(/^device-/), last: '2026-12-02' })
+    expect(ids(useStore.getState().S.workouts)).toEqual(['s1'])
+    expect(await useStore.getState().addKept(k.server, 'device-none')).toBe(false)
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(ids(server.state.workouts)).toEqual(['d1', 'd2', 's1'])
+    expect(server.state.theme).toBe('dark')
+    expect(await useStore.getState().keptChanges()).toEqual([])
+  })
+
+  it('a reset or a removal made on that copy says nothing about the account', async () => {
+    const k = await answered({ workouts: [w('d1', '2026-12-01')], resetAt: 450, resetIds: { workouts: ['s1'] }, deleted: { workouts: { s1: 460 }, routines: { r9: 460 } } },
+      { workouts: [w('s1', '2026-11-20')], routines: [{ id: 'r9', name: 'Pull', ex: [] }] })
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(ids(server.state.workouts)).toEqual(['d1', 's1'])
+    expect(ids(server.state.routines)).toEqual(['r9'])
+    expect(server.state.resetAt).toBeUndefined()
+  })
+
+  it('a copy with only gym cards is kept too: it was asked about', async () => {
+    const card = { id: 'c1', name: 'My gym', code: '123' }
+    const k = await answered({ gymCards: [card] }, { workouts: [w('s1', '2026-11-20')] })
+    expect(k).toMatchObject({ last: null })
+    expect((await useStore.getState().keptState(k.server, k.uid)).gymCards).toEqual([card])
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(server.state.gymCards.map(c => c.id)).toEqual(['c1'])
+  })
+
+  it('its plan days are added too, and the account keeps the days it planned itself', async () => {
+    const edit = id => ({ r1: { ex: [{ id }] } })
+    const k = await answered({ week: { 1: ['r1'], 2: ['r1'] }, dayPlan: { '2026-12-30': 'r1' }, dayEdits: { '2026-12-30': edit('bench') } },
+      { workouts: [w('s1', '2026-11-20')], week: { 2: ['r2'] } })
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(server.state.week).toMatchObject({ 1: ['r1'], 2: ['r2'] })
+    expect(server.state.dayPlan).toEqual({ '2026-12-30': 'r1' })
+    expect(server.state.dayEdits).toEqual({ '2026-12-30': edit('bench') })
+    expect(await useStore.getState().keptChanges()).toEqual([])
+  })
+
+  it('another account’s kept changes cannot be added to this one', async () => {
+    olgasCopy()
+    useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
+    const [k] = await useStore.getState().keptChanges()
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(false)
+    expect(useStore.getState().S.workouts).toEqual([])
+  })
+})

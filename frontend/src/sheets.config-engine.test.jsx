@@ -141,7 +141,7 @@ describe('exercise settings: training-max rules', () => {
     pick(host, 'Rule', 'Accumulation / intensification')
     expect(field(host, 'Reps from')).toBeTruthy()
     expect(field(host, 'Heavy sets')).toBeUndefined()
-    act(() => button(host, 'More').click())
+    act(() => button(host, 'More options').click())
     type(field(host, 'Heavy sets'), '5')
     save(host)
     expect(saved(onSave)).toMatchObject({ prog: 'accumulation', reps: 12, repsMin: 8, intSets: 5 })

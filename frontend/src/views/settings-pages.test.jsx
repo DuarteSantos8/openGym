@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
+import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, closeSettings, pageTrail, fold } from './settings-pages.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -46,6 +46,7 @@ import Settings from './Settings.jsx'
 import { FLOWS } from '../lib/tour.js'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
+import { confirmSheet } from '../sheets.jsx'
 
 globalThis.__APP_VERSION__ ??= 'test'
 
@@ -258,6 +259,9 @@ describe('the search lands on a row', () => {
     expect(titles('record hints', { ...guestWeb, recordHints: false })).not.toContain('Record hints')
     expect(titles('rests', { ...guestWeb, mobile: true, ios: true })).toContain('+15 s on rests')
     expect(titles('rests', { ...guestWeb, mobile: true, android: true })).not.toContain('+15 s on rests')
+    // the Play build has no such switch, so its search does not lead to one (1.4.8)
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true })).toContain('Send sets as segments')
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true, play: true })).not.toContain('Send sets as segments')
     for (const q of ['voice', 'gym reminder']) {
       const keys = searchSettings(q, { ...guestWeb, mobile: true, spokenCues: true }, s => s).map(h => h.page + ':' + h.title)
       expect(keys.length, q).toBe(new Set(keys).size)
@@ -442,7 +446,7 @@ describe('the pages', () => {
   it('each search entry is a row on its page (guest in a browser)', () => {
     const byPage = {}
     for (const e of SEARCH) if (pageVisible(PAGES[e.page].parent || e.page, guestWeb) && (!e.when || e.when(guestWeb))) (byPage[e.page] ||= []).push(e.title)
-    expect(Object.keys(byPage).sort()).toEqual(['about', 'account', 'advanced', 'alerts', 'data', 'equipment', 'integrations', 'live', 'look', 'modules', 'plan', 'themes', 'units', 'voice', 'workout'])
+    expect(Object.keys(byPage).sort()).toEqual(['about', 'account', 'advanced', 'alerts', 'data', 'equipment', 'integrations', 'live', 'look', 'modules', 'plan', 'rest', 'sets', 'streak', 'themes', 'units', 'voice', 'workout'])
     for (const [page, want] of Object.entries(byPage)) {
       mount(page)
       // A row, or a button with the same words (the "Works with" chips on Integrations).
@@ -451,39 +455,86 @@ describe('the pages', () => {
     }
   })
 
-  it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
+  // 1.4.9: Workout had 27 rows in four groups. What people change is on the page, the rest is one
+  // tap further, and nothing got lost on the way.
+  const REST_ROWS = ['Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Count on after the rest']
+  const SET_ROWS = ['Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'Number wheel', 'Later sets follow a weight', 'New exercises start with', 'Your warm-up ramp']
+  it('Workout keeps eight rows; Rest, Set rows and Fine-tuning hold every other one', () => {
     mount('workout')
-    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
-      'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
+    expect(titles()).toEqual(['Layout', 'Rest timer', 'Next exercise comes up', 'Effort per set', 'Automatic warm-ups', 'Preview before starting', 'Keep screen awake', 'Exercise animations',
+      'Rest', 'Set rows', 'Fine-tuning', 'Live widget'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
     expect(rowTitled('Exercise animations').querySelector('.lrow-s')).toBeNull()
     expect([...host.querySelectorAll('.sect-f')].some(f => /screen stays on/.test(f.textContent))).toBe(false)
+    for (const [name, page] of [['Rest', 'rest'], ['Set rows', 'sets'], ['Fine-tuning', 'advanced'], ['Live widget', 'live']]) {
+      act(() => rowTitled(name).click())
+      expect(mocks.navs.at(-1)).toEqual(['/settings/' + page])
+    }
+    mount('rest')
+    expect(titles()).toEqual(REST_ROWS)
+    mount('sets')
+    expect(titles()).toEqual(SET_ROWS)
     mount('advanced')
-    expect(titles()).toEqual(['Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Weight and reps buttons',
+    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Before you start', 'Sessions and timed sets', 'Layout', 'Buttons on the workout screen'])
+    expect(titles()).toEqual(['Start button', 'Weigh in before workouts', 'Daily check-in', 'Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Collapse completed exercises', 'Collapse all but the current one', 'Skip completed exercises', 'Weight and reps buttons',
       'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Superset buttons in the exercise header', 'Move, swap and remove buttons below the exercise'])
+  })
+
+  it('has every streak row on one page, and none of them on Look & Home', () => {
+    const streak = ['Streak freezes', 'Sick and travel weeks', 'Recovery counts for the streak', 'Sport counts for the streak', 'Streak flame', 'Streak freeze']
+    mount('streak')
+    expect(titles()).toEqual(streak)
+    expect(host.querySelector('.sp-back').textContent).toBe('Look & Home')
+    mount('look')
+    for (const row of streak) expect(titles()).not.toContain(row)
+    act(() => rowTitled('Streak').click())
+    expect(mocks.navs.at(-1)).toEqual(['/settings/streak'])
+    // off with the Motivation module, on Look & Home and in the search
+    const off = { ...guestWeb, mod: id => id !== 'motivation' }
+    expect(pageVisible('streak', off)).toBe(false)
+    expect(searchSettings('streak', off, x => x).map(h => h.page)).not.toContain('streak')
+  })
+
+  it('the search finds each moved row under its new place', () => {
+    const phone = { ...guestWeb, mobile: true, android: true, effortScale: true }
+    const trail = q => { const h = searchSettings(q, phone, x => x)[0]; return h && [h.title, h.trail] }
+    for (const row of REST_ROWS) expect(trail(row)).toEqual([row, 'Workout › Rest'])
+    for (const row of [...SET_ROWS, 'Rate warm-ups too']) expect(trail(row)).toEqual([row, 'Workout › Set rows'])
+    for (const row of ['Start button', 'Weigh in before workouts', 'Daily check-in', 'Collapse completed exercises', 'Skip completed exercises', 'Screen orientation', 'Animation quality', 'Time to answer']) expect(trail(row)).toEqual([row, 'Workout › Fine-tuning'])
+    for (const row of ['Streak freezes', 'Streak flame', 'Sport counts for the streak']) expect(trail(row)).toEqual([row, 'Look & Home › Streak'])
+    // the pages themselves, with the page they hang under
+    expect(trail('set rows')).toEqual(['Set rows', 'Workout'])
+    // rows that start with the word come first, the page itself after them
+    expect(searchSettings('streak', phone, x => x).map(h => [h.title, h.trail])).toContainEqual(['Streak', 'Look & Home'])
+    expect(searchSettings('fine-tuning', phone, x => x).filter(h => h.title === 'Fine-tuning')).toHaveLength(1)
+    // a page and the row that opens it are one hit, not two that read the same
+    for (const q of ['live widget', 'rest', 'gym reminder', 'streak', 'seasonal']) {
+      const seen = searchSettings(q, { ...phone, gymReminder: true }, x => x).map(h => h.title + ' | ' + h.trail)
+      expect(new Set(seen).size, q).toBe(seen.length)
+    }
+    expect(searchSettings('live widget', phone, x => x)[0]).toMatchObject({ page: 'live', isPage: true, trail: 'Workout' })
   })
 
   it('#1535: "Ask on the watch too" sits under the daily check-in on the phones, on until switched off', () => {
     mocks.MOBILE = true
-    mount('workout')
+    mount('advanced')
     expect(rowTitled('Ask on the watch too')).toBeUndefined()
     mocks.S.dailyForm = true
-    mount('workout')
+    mount('advanced')
     const t = titles()
     expect(t[t.indexOf('Daily check-in') + 1]).toBe('Ask on the watch too')
     const sw = rowTitled('Ask on the watch too').querySelector('[role="switch"]')
     expect(sw.getAttribute('aria-checked')).toBe('true')
     act(() => sw.click())
     expect(mocks.S.dailyFormWatch).toBe(false)
-    mount('workout')
+    mount('advanced')
     act(() => rowTitled('Ask on the watch too').querySelector('[role="switch"]').click())
     expect('dailyFormWatch' in mocks.S).toBe(false)
     // the web app has no watch to ask on
     mocks.MOBILE = false
-    mount('workout')
+    mount('advanced')
     expect(rowTitled('Ask on the watch too')).toBeUndefined()
   })
 
@@ -502,7 +553,7 @@ describe('the pages', () => {
   })
 
   it('Collapse completed exercises is saved for every session and drops a running session\'s own choice', () => {
-    mount('workout')
+    mount('advanced')
     mocks.S.active = { collapseCompleted: false, entries: [] }
     const sw = rowTitled('Collapse completed exercises').querySelector('[role="switch"]')
     expect(sw.getAttribute('aria-checked')).toBe('false')
@@ -596,7 +647,7 @@ describe('the rest wheels', () => {
   })
 
   it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {
-    mount('workout')
+    mount('rest')
     act(() => rowTitled('Rest-pause rest').click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
     const [min, sec] = h.querySelectorAll('[role="spinbutton"]')
@@ -604,6 +655,23 @@ describe('the rest wheels', () => {
     act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restPauseSec).toBe(5)
+    act(() => r.unmount()); h.remove()
+  })
+  it('with a workout running it asks first, as the workout’s own gym menu does', () => {
+    bindUI(useUI)
+    mocks.S = { ...mocks.S, equipProfiles: [{ id: 'p1', name: 'Home', equipment: [] }, { id: 'p2', name: 'Big gym', equipment: [] }], active: { id: 'w', start: 1, entries: [] } }
+    mount('equipment')
+    act(() => rowTitled('Active gym').click())
+    const h = document.createElement('div'); document.body.appendChild(h)
+    const r = createRoot(h)
+    act(() => r.render(mocks.sheets.at(-1)(vi.fn())))
+    confirmSheet.mockClear()
+    act(() => [...h.querySelectorAll('button, [role="button"], .lrow')].find(e => e.textContent.startsWith('Big gym')).click())
+    expect(mocks.S.activeEquipId).toBe('p1')
+    expect(confirmSheet.mock.lastCall[0].title).toBe('Switch to Big gym?')
+    act(() => confirmSheet.mock.lastCall[0].onConfirm())
+    expect(mocks.S.activeEquipId).toBe('p2')
+    expect(mocks.S.active.gym).toEqual({ id: 'p2', name: 'Big gym' })
     act(() => r.unmount()); h.remove()
   })
 })
@@ -614,7 +682,7 @@ describe('searchSettings', () => {
     expect(searchSettings('Vibrate', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
     expect(searchSettings('buzz', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
     expect(searchSettings('pounds', guestWeb, tr).map(h => h.title)).toEqual(['Weight unit'])
-    expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme'])
+    expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme', 'Dark animations'])
     expect(searchSettings('gif', guestWeb, tr).map(h => h.title)).toEqual(['Exercise animations'])
     expect(searchSettings('RÉST TIMER', guestWeb, tr)[0].title).toBe('Rest timer')
     expect(fold('Thème')).toBe('theme')
@@ -640,6 +708,35 @@ describe('searchSettings', () => {
     expect(searchSettings('coach', { ...guestWeb, mobile: true }, tr)[0].page).toBe('coach')
     expect(searchSettings('vibrate silent', { ...guestWeb, mobile: true, android: true }, tr).map(h => h.title)).toEqual(['Vibrate on silent too'])
     expect(searchSettings('   ', guestWeb, tr)).toEqual([])
+  })
+
+  it('takes either number, words run together, and the everyday words', () => {
+    const titles = (q, c = guestWeb) => searchSettings(q, c, tr).map(h => h.title)
+    const phone = { ...guestWeb, mobile: true, android: true }
+    expect(titles('notification', phone).length).toBeGreaterThan(3)
+    expect(titles('notifications', phone)).toEqual(expect.arrayContaining(titles('notification', phone)))
+    expect(titles('sounds', { ...guestWeb, sound: true })).toContain('Sound')
+    expect(titles('darkmode')).toEqual(titles('dark mode'))
+    expect(titles('resttimer')[0]).toBe('Rest timer')
+    expect(titles('mute')).toContain('Play a sound')
+    expect(titles('first day of week')).toEqual(['Week starts on'])
+    expect(titles('first day of the week')).toEqual(['Week starts on'])
+  })
+
+  it('offers what comes close only when nothing matches, a typo in a title first', () => {
+    const close = (q, c = guestWeb) => closeSettings(q, c, tr).map(h => h.title)
+    expect(searchSettings('timmer', guestWeb, tr)).toEqual([])
+    expect(close('timmer')[0]).toMatch(/timer/i)
+    expect(close('vibrte')[0]).toBe('Vibrate')
+    expect(close('langauge')[0]).toMatch(/language/i)
+    expect(close('theme zzzzz')).toContain('Theme')
+    // what is asked for counts, not the words around it
+    expect(close('turn off sound')).toContain('Play a sound')
+    expect(close('how do i change the language')).toContain('Language')
+    // four letters are too few to guess, and nonsense is close to nothing
+    for (const q of ['tmer', 'qwertzuiop', '']) expect(close(q), q).toEqual([])
+    // a row this device has not got is not close either
+    expect(close('nudgee')).not.toContain('Nudge me when I skip a planned workout')
   })
 
   it('searches in the app language as well', () => {
@@ -704,7 +801,11 @@ describe('the equipment page with two gyms', () => {
       ],
     }
     mount('equipment')
-    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
+    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Ask which gym when I start'])
+    // Two gyms: a start can ask which one (#2014), off until switched on, written only when on.
+    const ask = rowTitled('Ask which gym when I start').querySelector('[role="switch"], input')
+    act(() => ask.click())
+    expect(mocks.S.askGym).toBe(true)
     expect(rowTitled('Active gym').querySelector('.lrow-v').textContent).toBe('Home')
     expect([...host.querySelectorAll('.sect-h, h2, .sect-t')].map(e => e.textContent)).toContain('Equipment at Home')
     act(() => rowTitled('Active gym').click())

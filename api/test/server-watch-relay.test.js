@@ -92,6 +92,17 @@ test('page and watch meet in the mailbox, and only there', async t => {
   await call('POST', '/api/watch/ack', { headers: page, body: { ids: ['z-1'] } });
   assert.deepEqual((await call('GET', '/api/watch/events', { headers: page })).body.events.map(e => e.id), ['z-2']);
 
+  // The workout runs on the phone; the web app opened at home has none and does not end it.
+  const none = JSON.stringify({ v: 1, unit: 'kg', active: null, ready: null });
+  await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: snap, from: 'phone-0001' } });
+  const web = await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: none, from: 'web-000001' } });
+  assert.deepEqual([web.status, web.body], [200, { ok: true, kept: true }]);
+  assert.equal((await call('GET', '/api/watch/box', { headers: watch })).body.json, snap);
+  assert.deepEqual((await call('GET', '/api/watch/events?from=web-000001', { headers: page })).body.events, []);
+  assert.deepEqual((await call('GET', '/api/watch/events?from=phone-0001', { headers: page })).body.events.map(e => e.id), ['z-2']);
+  await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: none, from: 'phone-0001' } });
+  assert.equal((await call('GET', '/api/watch/box', { headers: watch })).body.json, none);
+
   const links = (await call('GET', '/api/watch/links', { headers: page })).body.links;
   assert.equal(links.length, 1);
   assert.equal(links[0].name, 'Amazfit Balance');

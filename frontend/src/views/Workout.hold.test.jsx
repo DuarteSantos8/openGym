@@ -10,6 +10,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { addExerciseToSession } from '../components/Nfc.jsx'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
@@ -21,8 +22,8 @@ const plank = () => ({ id: '1001', target: { mode: 'time', sets: 2, sec: 10 }, s
 let root
 let container
 
-function renderWorkout(entries) {
-  const S = clone(DEF)
+function renderWorkout(entries, over = {}) {
+  const S = Object.assign(clone(DEF), over)
   S.sound = true
   S.active = { id: 'hold-test', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Hold', bw: null, cur: 0, entries }
   useStore.setState({ S, user: null })
@@ -84,6 +85,44 @@ describe('the end of a hold', () => {
   })
 })
 
+// The List layout can hold a set further down than the current exercise, and a new exercise goes in
+// right after the current one: the held one moves down a place (#2250).
+describe('an exercise added above the one being held', () => {
+  const press = () => ({ id: '0025', target: { mode: 'reps', sets: 1, reps: 5 }, sets: [{ w: 60, r: 5, done: false }] })
+  const holdThenAdd = () => {
+    renderWorkout([press(), plank()], { workoutView: 'list' })
+    startHold()
+    expect(useUI.getState().work.owner).toEqual({ idx: 1, i: 0, id: '1001' })
+    act(() => { vi.advanceTimersByTime(4_000) })
+    act(() => { addExerciseToSession('0032') })
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['0025', '0032', '1001'])
+  }
+  const heldSet = () => {
+    const [, added, held] = useStore.getState().S.active.entries
+    expect(added.sets.some(s => s.done || s.sec != null)).toBe(false)
+    return held.sets[0]
+  }
+
+  it('ran out: ticks its own set', () => {
+    holdThenAdd()
+    act(() => { vi.advanceTimersByTime(7_000) })
+    expect(heldSet()).toMatchObject({ sec: 10, done: true })
+    expect(useUI.getState().timer.forIdx).toBe(2)
+  })
+
+  it('Done early: its own set keeps the seconds held', () => {
+    holdThenAdd()
+    act(() => useUI.getState().finishWorkEarly())
+    expect(heldSet()).toMatchObject({ sec: 4, done: true })
+  })
+
+  it('displaced by a rest: its own set keeps the seconds, unticked', () => {
+    holdThenAdd()
+    act(() => useUI.getState().startRest(90, 0))
+    expect(heldSet()).toMatchObject({ sec: 4, planSec: 10, done: false })
+  })
+})
+
 // Owner's call: a timed per-side set pauses ten seconds to switch sides between its left and
 // right hold, and rests in full only once both are held.
 describe('a per-side hold', () => {
@@ -138,5 +177,50 @@ describe('a per-side hold', () => {
     // The one-letter badge a phone shows instead of the word, which has no room there (#1239).
     expect(pills.map(p => p.querySelector('.short').textContent)).toEqual(['L', 'R', 'L', 'R'])
     for (const p of pills) expect([p.dataset.l, p.dataset.r]).toEqual(['Left', 'Right'])
+  })
+})
+
+// One side held, the other to come: Focus shows that one next, whatever pause there is between them.
+describe('a per-side hold in Focus', () => {
+  const side = (s, done = false) => ({ sec: 10, w: 0, done, side: s })
+  const plankOf = (over = {}, target = {}) => ({ id: '1001', target: { mode: 'time', sets: 3, sec: 10, side: true, ...target }, sets: [side('L'), side('R'), side('L'), side('R'), side('L'), side('R')], ...over })
+  const squat = () => ({ id: '0043', sg: 'g', target: { mode: 'reps', sets: 3, reps: 5 }, sets: [{ w: 60, r: 5, done: false }, { w: 60, r: 5, done: false }, { w: 60, r: 5, done: false }] })
+  const start = () => {
+    const go = [...container.querySelectorAll('button')].find(b => b.textContent === 'Start')
+    expect(go).toBeTruthy()
+    act(() => go.click())
+    act(() => { vi.advanceTimersByTime(11_000) })
+  }
+  const done = i => useStore.getState().S.active.entries[i].sets.map(s => s.done)
+
+  it('walks through every side with rest off', () => {
+    renderWorkout([plankOf()], { workoutView: 'focus', restSec: 0 })
+    for (let n = 1; n <= 6; n++) {
+      start()
+      expect(done(0).filter(Boolean)).toHaveLength(n)
+    }
+  })
+  it('walks through every side with no timer between the sides', () => {
+    renderWorkout([plankOf({}, { sideRestOff: true })], { workoutView: 'focus', restSec: 30 })
+    start(); start()
+    expect(done(0)).toEqual([true, true, false, false, false, false])
+  })
+  it('holds both sides before the superset partner, with a switch pause or without', () => {
+    for (const restSec of [0, 60]) {
+      renderWorkout([plankOf({ sg: 'g' }), squat()], { workoutView: 'focus', restSec })
+      start(); act(() => { vi.advanceTimersByTime(12_000) }); start()
+      expect(done(0).slice(0, 3)).toEqual([true, true, false])
+      expect(useStore.getState().S.active.cur).toBe(1)
+      act(() => root.unmount()); container.remove(); root = null; container = null
+      useUI.getState().stopRest()
+    }
+  })
+})
+
+describe('a set added after a rest-pause set', () => {
+  it('asks for the reps before the bursts', () => {
+    renderWorkout([{ id: '0025', target: { mode: 'reps', sets: 1, reps: 8, weight: 60 }, sets: [{ w: 60, r: 14, done: false, type: 'restpause', act: true, clusters: [{ r: 6, restSec: 15 }] }] }])
+    act(() => container.querySelector('button.wk-add').click())
+    expect(useStore.getState().S.active.entries[0].sets[1]).toMatchObject({ w: 60, r: 8, done: false })
   })
 })

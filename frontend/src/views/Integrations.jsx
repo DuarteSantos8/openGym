@@ -127,6 +127,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const S = useStore(s => s.S)
   const webdav = useWebdavConfig()
   const nutrition = useNutritionLink()
+  // What the server offers may have changed since the app was started (#2038).
+  useEffect(() => { if (user && !DEMO) useStore.getState().refreshConfig?.() }, [user])
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   // The calendar feed's state, asked once per visit where the server has tokens.
   const [calendar, setCalendarState] = useState(null)
@@ -483,7 +485,7 @@ function WebhookDetail({ close, conn: initial, server, toast }) {
     </div>
     {/* The log reads like a list of what happened: the outcome as a glyph in the status ink, not a
         tinted tile on every line (Integrations pass, I6). */}
-    {log && <Section title={t('Activity')} className="intg-log">
+    {log && <Section title={t('Recent activity')} className="intg-log">
       {log.length ? log.slice(0, 50).map((e, i) => <Row key={i} className={e.ok ? 'ok' : 'bad'}
         title={<><Icon name={e.ok ? 'checkCircle' : 'warning'} className="intg-log-i" /><span className="intg-line">{eventName(e.ev)}{e.status ? ' · ' + e.status : ''}</span></>}
         subtitle={[fmtAgo(e.at), e.msg].filter(Boolean).join(' · ')} />)

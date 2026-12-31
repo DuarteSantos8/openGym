@@ -12,7 +12,7 @@
 import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
-import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
+import { EVE_COPY, pausedOn, reminderTimeOf, NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
 import { stateJson } from './state-json.js'
 import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.js'
@@ -178,7 +178,8 @@ export function buildReminderNotifications(S, now = new Date()) {
   const routines = Array.isArray(S.routines) ? S.routines : []
   const completed = new Set((S.workouts || []).map(w => w.d))
   const state = { ...S, routines, week: S.week || {}, dayPlan: S.dayPlan || {} }
-  const [hour, minute] = (r.time || '08:00').split(':').map(Number)
+  const eve = r.eve === true   // on the evening before (lib/nudge.js)
+  const [hour, minute] = reminderTimeOf(r).split(':').map(Number)
   if (!Number.isInteger(hour) || !Number.isInteger(minute)) return []
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
   const notifications = []
@@ -187,7 +188,7 @@ export function buildReminderNotifications(S, now = new Date()) {
     day.setDate(date.getDate() + offset)
     const iso = isoOf(day)
     // A day you noted as sick or away (lib/day-notes.js) is off the hook, reminder included.
-    if (completed.has(iso) || excusedOn(S, iso)) continue
+    if (completed.has(iso) || excusedOn(S, iso) || pausedOn(S, iso)) continue
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
     // asked as if it were today: a coach week's next session is due every day until it is done,
     // so it is reminded every day (the app re-syncs these after every workout and on open).
@@ -195,13 +196,17 @@ export function buildReminderNotifications(S, now = new Date()) {
     if (!dayRoutines.length) continue
     const label = dayRoutines.length <= 2 ? dayRoutines.map(r => r.name).join(' + ') : tn('{0} routine', '{0} routines', dayRoutines.length)
     const at = new Date(day)
+    // The calendar day before, not 24 hours: the clock may change in between.
+    if (eve) at.setDate(at.getDate() - 1)
     at.setHours(hour, minute, 0, 0)
     if (at <= now) continue
     notifications.push({
       id: REMINDER_ID_BASE + offset,
-      title: t('Workout day'),
-      body: t('{0} is on the plan today. Let’s go!', label),
+      title: t(eve ? EVE_COPY.title : 'Workout day'),
+      body: t(eve ? EVE_COPY.body : '{0} is on the plan today. Let’s go!', label),
       schedule: { at, allowWhileIdle: true },
+      // It fires on another day than the one it is about (lib/nudge-check.js).
+      ...(eve ? { extra: { eve: true } } : {}),
     })
   }
   return notifications
@@ -217,7 +222,8 @@ const NUDGE_ID_BASE = 2000
 export function buildNudgeNotifications(S, now = new Date()) {
   const r = S?.reminder
   if (!r?.on || !r.nudge) return []
-  const at = nudgeMinute(r.time || '08:00')
+  // Two hours after the reminder at the earliest; one the evening before is no reason to wait.
+  const at = nudgeMinute(r.eve === true ? null : reminderTimeOf(r))
   if (at == null) return []
   const routines = Array.isArray(S.routines) ? S.routines : []
   const copy = NUDGE_COPY[toneOf(r)]
@@ -252,44 +258,83 @@ const reminderChannels = S => import('./reminder-sounds.js')
   .catch(() => [null, null])
 export const onChannel = (list, channelId) => (channelId ? list.map(n => ({ ...n, channelId })) : list)
 
+// What this run of the app last booked with the phone, as text; null when that is not known (a start,
+// a booking under way or one that failed). A save that changes nothing about the reminders, and a
+// ticked set never does, then leaves the booked ones alone instead of taking back up to 140 of them
+// and booking them again (@cubetes had the idea in #2151).
+let booked = null
+let bookingNow = 0, bookings = 0   // under way, and begun so far
+const bookedAs = (perm, list) => JSON.stringify([todayISO(), perm, list])
+
 // (Re)schedule the workout-day reminder: one one-off notification per future calendar date in
 // the bounded window. Cheap enough to run after any state change — the plan or the reminder time
 // may just have been edited. `interactive` gates the OS permission prompt to the Settings toggle;
-// a background resync never pops a dialog.
-export async function syncReminder(S, interactive = false) {
+// a background resync never pops a dialog. `rebuild` books again whatever was booked before: on
+// the way back into the app, where the phone or its background check may have dropped some.
+export async function syncReminder(S, interactive = false, rebuild = interactive) {
   // The gym reminder (lib/gym-reminder.js) decides on the phone whether to go off, from what it
   // was last told about today: told again here, after every save and on every return to the app.
   if (MOBILE) import('./gym-reminder.js').then(m => m.pushGymStatus(S)).catch(() => {})
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
-    await LocalNotifications.cancel({ notifications: [
-      ...LEGACY_REMINDER_IDS,
-      ...Array.from({ length: REMINDER_WINDOW_DAYS }, (_, d) => ({ id: REMINDER_ID_BASE + d })),
-      ...Array.from({ length: NUDGE_WINDOW_DAYS }, (_, d) => ({ id: NUDGE_ID_BASE + d })),
-      ...Array.from({ length: CHECKIN_WINDOW_DAYS }, (_, d) => ({ id: CHECKIN_ID_BASE + d })),
-    ] }).catch(() => {})
     const r = S.reminder
+    if (r?.on) clearShown(LocalNotifications, S).catch(() => {})
     // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
     // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
     const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
-    if (!r?.on && !checkin) { await check([]); return true }
+    // Takes back what was booked and books `list`, unless exactly that is booked already. Two runs
+    // that overlap leave `booked` unknown, so the next save sorts the phone out.
+    const book = async (perm, list) => {
+      const key = bookedAs(perm, list)
+      if (!rebuild && booked === key) return
+      booked = null
+      let cancelled = true
+      const mine = ++bookings, alone = bookingNow++ === 0
+      try {
+        await LocalNotifications.cancel({ notifications: [
+          ...LEGACY_REMINDER_IDS,
+          ...Array.from({ length: REMINDER_WINDOW_DAYS }, (_, d) => ({ id: REMINDER_ID_BASE + d })),
+          ...Array.from({ length: NUDGE_WINDOW_DAYS }, (_, d) => ({ id: NUDGE_ID_BASE + d })),
+          ...Array.from({ length: CHECKIN_WINDOW_DAYS }, (_, d) => ({ id: CHECKIN_ID_BASE + d })),
+        ] }).catch(() => { cancelled = false })
+        if (list.length) await LocalNotifications.schedule({ notifications: list })
+        booked = cancelled && alone && mine === bookings ? key : null
+      } finally { bookingNow-- }
+    }
+    if (!r?.on && !checkin) { await book('off', []); await check([]); return true }
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
-    if (perm.display !== 'granted') { await check([]); return false }
+    if (perm.display !== 'granted') { await book(perm.display, []); await check([]); return false }
     // Settings → Reminders → Sounds (lib/reminder-sounds.js): each kind on the channel of its sound.
     const [workoutCh, checkinCh] = await reminderChannels(S)
     const notifications = onChannel(r?.on ? [...buildReminderNotifications(S), ...buildNudgeNotifications(S)] : [], workoutCh)
     const checkins = onChannel(checkin ? buildCheckinNotifications(S, { t, names: keys => checkinNames(S, keys, t) }) : [], checkinCh)
-    // Exact when Android allows it; the "Alarms & reminders" screen only from the Settings switch (lib/exact-alarm.js).
-    if (notifications.length || checkins.length) {
-      const { withoutAlarmPrompt } = await import('./exact-alarm.js')
-      await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [...notifications, ...checkins], { prompt: interactive }) })
-    }
+    // Exact when Android allows it; the "Alarms & reminders" screen only from the Settings switch
+    // (lib/exact-alarm.js). Written on every notification, so a permission given or taken books again.
+    const { withoutAlarmPrompt } = await import('./exact-alarm.js')
+    await book(perm.display, await withoutAlarmPrompt(LocalNotifications, [...notifications, ...checkins], { prompt: interactive }))
     await check(notifications)
     return true
   } catch (e) { return false }
 }
+
+// A reminder already on the screen goes once today's workout is logged (#2311): cancelling only takes
+// back the ones still to come. Once a day per run. One that comes the evening before is left alone,
+// the one showing may be about tomorrow.
+let cleared = null
+async function clearShown(LocalNotifications, S) {
+  const today = todayISO()
+  if (cleared === today || !(S.workouts || []).some(w => w.d === today)) return
+  cleared = today
+  const ids = (base, n) => Array.from({ length: n }, (_, d) => base + d)
+  await LocalNotifications.removeDeliveredNotificationsById({
+    ids: [...(S.reminder?.eve === true ? [] : ids(REMINDER_ID_BASE, REMINDER_WINDOW_DAYS)), ...ids(NUDGE_ID_BASE, NUDGE_WINDOW_DAYS)],
+  }).catch(() => { cleared = null })
+}
+
+/** Tests only: a fresh start of the app. */
+export function _resetReminderSync() { cleared = null; booked = null; bookingNow = 0; bookings = 0 }
 
 // Capacitor emits appStateChange when the native shell returns to the foreground. The visibility
 // listener also covers WebView/browser transitions, and both are harmless on a non-mobile build.
@@ -299,7 +344,7 @@ export function initReminderSync(getState) {
   reminderSyncStarted = true
   const resync = () => {
     if (document.visibilityState === 'hidden') return
-    syncReminder(getState()).catch(() => {})
+    syncReminder(getState(), false, true).catch(() => {})
   }
   document.addEventListener('visibilitychange', resync)
   // addListener is a promise of its own — it rejects when the App plugin is not behind the bridge
@@ -388,8 +433,9 @@ export async function printHtml(html, name, { paper = 'a4', footer } = {}) {
 }
 
 // "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/openGym/ —
-// visible in Files (iOS) / a file manager (Android), unlike the private mirror nativeSave keeps
-// — so whatever the user points at that folder (a sync app, a manual copy) always has something
+// visible in a file manager on Android, unlike the private mirror nativeSave keeps (on the iPhone
+// the app's Documents are not shown in Files: the private files live there too, so a folder that
+// can be opened is one the person picks, below) — so whatever the user points at that folder (a sync app, a manual copy) always has something
 // recent. One file per day; later triggers the same day just overwrite it.
 //
 // The folder is ours alone (#161): until v1.3.9 the files landed in the Documents root, so a
@@ -411,7 +457,7 @@ const AUTO_BACKUP_NAME = /^opengym-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
 // The other install's files stay where they are; this one cannot see them to prune them.
 export async function writeAutoBackup(state) {
   const day = todayISO()
-  // A folder the person chose (Android, #161) comes first. When it can no longer be written —
+  // A folder the person chose (#161, #1542) comes first. When it can no longer be written —
   // the permission revoked, the folder deleted, the sync app gone — the copy goes to the default
   // folder after all, and Settings says so: a backup that silently stops is the one thing this
   // feature must not do.
@@ -455,12 +501,15 @@ async function pruneAutoBackups({ Filesystem, Directory }, written) {
   }
 }
 /* ------------------------------------------------- the backup folder (#161) --
-   Android only: the system folder picker (Storage Access Framework) through the local
-   BackupFolder plugin (android/.../BackupFolderPlugin.java), since @capacitor/filesystem cannot
-   write into a picked folder. The choice is a fact of this phone, kept in its own private file
-   and never in S: S syncs and exports, and a content:// address means nothing anywhere else.
+   The system folder picker through the local BackupFolder plugin, since @capacitor/filesystem
+   cannot write into a picked folder: Android's Storage Access Framework (BackupFolderPlugin.java)
+   and, on the iPhone, any folder in Files, iCloud Drive included (BackupFolderPlugin.swift, #1542).
+   The choice is a fact of this phone, kept in its own private file and never in S: S syncs and
+   exports, and the folder's address means nothing anywhere else.
 
    { uri, label }       the chosen folder, and its name as the picker showed it
+   { uri, label, missed }  the same, but the last copy did not get there (iPhone: offline, no
+                        room). It went to Documents/openGym; the next one tries the folder again
    { lost, lostLabel }  the folder stopped accepting copies; they go to Documents/openGym again
    {}                   the default, Documents/openGym */
 export const BACKUP_FOLDER_FILE = 'opengym-backup-folder.json'
@@ -527,16 +576,26 @@ async function writeToChosenFolder(state, day) {
   const folder = await backupFolder()
   if (!folder.uri) return false
   const name = `opengym-backup-${day}.json`
+  // Another folder may have been chosen while a slow one was still being tried: its word is out.
+  const current = () => folderState?.uri === folder.uri
   try {
     await loadFolderPlugin()
-    const { ok } = await folderPlugin.check({ uri: folder.uri })
-    if (!ok) throw new Error('permission lost')
+    const { ok, reason } = await folderPlugin.check({ uri: folder.uri })
+    if (!ok) throw Object.assign(new Error('permission lost'), { code: reason })
     await folderPlugin.write({ uri: folder.uri, name, data: JSON.stringify(state) })
   } catch (e) {
+    if (!current()) return false
+    // The iPhone says when a folder is only out of reach. Without signal in the gym that is every
+    // other day, and no reason to make someone choose the folder again.
+    if (e?.code === 'unreachable') {
+      if (!folder.missed) await setFolderState({ ...folder, missed: true })
+      return false
+    }
     await setFolderState({ lost: true, lostLabel: folder.label || null })
     await releaseFolder(folder.uri)
     return false
   }
+  if (folder.missed && current()) await setFolderState({ uri: folder.uri, label: folder.label || null })
   // Pruning waits for a successful write, and only ever touches the app's own dated names.
   try { await folderPlugin.prune({ uri: folder.uri, keep: AUTO_BACKUP_KEEP, pattern: AUTO_BACKUP_NAME.source, written: name }) } catch (e) { /* housekeeping */ }
   return true

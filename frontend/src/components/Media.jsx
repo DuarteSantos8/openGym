@@ -7,7 +7,7 @@ import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
-import { youtubeId, youtubeLinks } from '../lib/youtube.js'
+import { youtubePart, youtubeLinks } from '../lib/youtube.js'
 import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
@@ -27,11 +27,14 @@ function useOwnMedia(ex) {
 // ignored). The one exception is a copy of a catalogue exercise with no picture of its own: it
 // names that exercise in `mediaFrom` and shows the shipped files of that exercise as they are
 // (lib/exercises.ts mediaSourceOf). The split is by component, not by branch, so each side keeps its own hooks in order.
-export default function Media(p) {
+// `expand` ({ on, toggle }): a picture that starts small and grows on a tap, where something else on
+// the sheet comes first (an exercise's settings).
+export default function Media(props) {
+  const p = props.expand ? { ...props, compact: !props.expand.on } : props
   const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
   const own = useOwnMedia(p.ex)
-  const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
+  const links = youtubeLinks(p.notes).filter(url => !custom || youtubePart(url) !== youtubePart(p.ex?.url))
   // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   // A custom copy of a catalogue exercise (lib/exercise-copy.ts) shows that exercise's animation.
@@ -42,7 +45,7 @@ export default function Media(p) {
       : own && (own.show === 'own' || !p.ex?.gif)
         ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
         : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
-    {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
+    {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={props.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
 
@@ -53,7 +56,7 @@ export default function Media(p) {
 // future workouts (issue #12). Settings can also turn workout media off entirely
 // (gifSize 'off') — then nothing renders here and the exercise card closes up, exactly like
 // an exercise without media. Any other/legacy value behaves as 'full'.
-function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
+function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
   // Opens on the still when the system asks for reduced motion; a tap still plays it.
   const [playing, setPlaying] = useState(() => !reducedMotion())
   // 'gif' → the animation failed, the still is showing; 'all' → the still failed too. Media is
@@ -77,32 +80,28 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const clipSrc = useClipInMemory(clip)
   const mini = minimizable && gifSize === 'mini'
+  const small = mini || (!!expand && !expand.on)
   const hidden = !ex.gif || (minimizable && gifSize === 'off')
   const hasClip = !hidden && failed == null && !anim.still && Boolean(clip && clipSrc)
   const videoRef = useRef(null)
   useEffect(() => {
     const el = videoRef.current
     if (!hasClip || !el) return
-    if (playing) {
-      delete el.dataset.paused
-      // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
-      // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
-      const p = autoplayMuted(el)
-      if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
-    } else {
+    if (playing) delete el.dataset.paused   // autoplayClip below starts it, or onTap did
+    else {
       el.dataset.paused = '1'
       el.pause?.()
     }
   }, [hasClip, playing, clipSrc])
   useEffect(() => {
     const el = videoRef.current
-    if (!hasClip || !el || typeof IntersectionObserver === 'undefined') return
-    const io = clipsInView()
-    io.observe(el)
-    return () => io.unobserve(el)
+    if (!hasClip || !el) return
+    // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
+    // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
+    return autoplayClip(el, () => setPlaying(false))
   }, [hasClip, clipSrc])
   if (hidden) return null
-  const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
+  const toggleSize = e => { e.stopPropagation(); if (expand) expand.toggle(); else update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
   const showGif = playing && failed == null && !anim.still
   const showingAnim = failed == null && !anim.still && (hasClip || playing)
   const onError = () => {
@@ -110,6 +109,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
     setFailed(showingAnim ? 'gif' : 'all')
   }
   const onTap = () => {
+    if (expand && !expand.on) { expand.toggle(); return }
     if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
     if (anim.still) return
     // Start the clip here, inside the tap: WebKit lets a muted video play from a user gesture even
@@ -119,33 +119,40 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
     if (!playing && hasClip && el) { delete el.dataset.paused; autoplayMuted(el) }
     setPlaying(p => !p)
   }
+  // `cat`: the catalogue's own picture, which Dark animations may draw inverted (index.css).
   return (
-    <div className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '')} id={id} onClick={onTap}>
+    <div className={'exmedia cat' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (minimizable ? ' wk' : '') + (failed === 'all' ? ' broken' : '')} id={id} onClick={onTap}>
       {failed === 'all'
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
         : hasClip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
-          // still below stands in while the clip loads, so nothing is lost without it).
-          ? <video ref={videoRef} className="catvid" src={clipSrc} autoPlay={playing} muted loop playsInline disablePictureInPicture
+          // still below stands in while the clip is read, so nothing is lost without it).
+          // No autoPlay either: the browser would start clips autoplayClip holds back. An iPhone
+          // draws nothing of a clip that never played, so the still is its background till then.
+          ? <video ref={videoRef} className="catvid" src={clipSrc} muted loop playsInline disablePictureInPicture
+              style={ex.img ? { backgroundImage: `url(${JSON.stringify(imgSrc(ex, body))})` } : undefined}
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place
             ? <img decoding="async" draggable={false} src={imgSrc(ex, body)} alt={exerciseNameFor(ex)} />
           : <img decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
-      {minimizable && (
-        // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
-        // own, and a superset or a list view has one of these per exercise (P4).
-        <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}>
-          <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
-        </button>
-      )}
-      {!mini && !failed && !anim.still && (
-        // A button for a screen reader and the keyboard too: the whole media area is the tap target.
-        <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>
-          <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
-        </span>
-      )}
+      {/* Both on one row, and one above the other when the words do not fit beside each other. */}
+      <div className="gifbar">
+        {(minimizable || expand) && (
+          // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
+          // own, and a superset or a list view has one of these per exercise (P4).
+          <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), small ? t('Expand') : t('Minimize'))} onClick={toggleSize}>
+            <Icon name={small ? 'expand' : 'minimize'} />{small ? t('Expand') : t('Minimize')}
+          </button>
+        )}
+        {!small && !failed && !anim.still && (
+          // A button for a screen reader and the keyboard too: the whole media area is the tap target.
+          <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>
+            <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
+          </span>
+        )}
+      </div>
     </div>
   )
 }
@@ -212,24 +219,49 @@ export function autoplayMuted(el) {
 // mounted: in the List layout every exercise of the workout has one, and five clips nobody could
 // see decoded ~28 frames a second each (headless Chrome, synthetic clips). One observer for all of
 // them pauses a clip that scrolls out of view and starts it again just before it comes back.
-// Without IntersectionObserver (old browsers, tests) the clips simply loop as before.
+// No clip starts while the page scrolls (#2258): a chip tap flies past every exercise in between,
+// and each one woke its decoder for a few frames. One that already plays keeps playing.
+// Without IntersectionObserver (old browsers, tests) the clips simply loop.
+const SCROLL_REST_MS = 120
+const clips = new Map()              // video -> { seen, onRefused }
 let clipObserver = null
-const clipsInView = () => clipObserver || (clipObserver = new IntersectionObserver(entries => {
-  for (const e of entries) {
-    const v = e.target
-    if (e.isIntersecting) {
-      if (v.dataset?.paused) continue
-      const p = v.play?.(); if (p && typeof p.catch === 'function') p.catch(() => {})
+let scrollRest = null                // the timer that runs out once the page is still
+const startClip = v => {
+  const clip = clips.get(v)
+  if (scrollRest || !clip?.seen || v.dataset?.paused || v.paused === false) return
+  playOr(v, clip.onRefused)
+}
+const startWhenStill = () => {
+  if (!clips.size) return
+  clearTimeout(scrollRest)
+  scrollRest = setTimeout(() => { scrollRest = null; for (const v of clips.keys()) startClip(v) }, SCROLL_REST_MS)
+}
+const clipsInView = () => {
+  if (clipObserver) return clipObserver
+  window.addEventListener('scroll', startWhenStill, { passive: true, capture: true })
+  // Back from the background, where a phone may have paused them.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) startWhenStill() })
+  return (clipObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const clip = clips.get(e.target)
+      if (!clip) continue
+      clip.seen = e.isIntersecting
+      if (clip.seen) startClip(e.target)
+      else e.target.pause?.()
     }
-    else v.pause?.()
-  }
-}, { rootMargin: '100px 0px' }))
-export function autoplayClip(el) {
-  autoplayMuted(el)
-  if (!el || typeof IntersectionObserver === 'undefined') return
+  }, { rootMargin: '100px 0px' }))
+}
+const playOr = (el, onRefused) => {
+  const p = autoplayMuted(el)
+  if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) onRefused?.() })
+}
+export function autoplayClip(el, onRefused) {
+  if (!el) return
+  if (typeof IntersectionObserver === 'undefined') { if (!el.dataset?.paused) playOr(el, onRefused); return }
   const io = clipsInView()
+  clips.set(el, { seen: false, onRefused })
   io.observe(el)
-  return () => io.unobserve(el)
+  return () => { clips.delete(el); io.unobserve(el) }
 }
 
 // A still that will not load (offline and never cached, a lapsed session on a gated instance, a
@@ -248,5 +280,6 @@ function BuiltinThumb({ ex }) {
   const src = ex.img ? imgSrc(ex, body) : null
   const [broken, setBroken] = useState(null)
   if (!src || broken === src) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
-  return <img className="thumb" loading="lazy" decoding="async" draggable={false} src={src} alt="" onError={() => setBroken(src)} />
+  // `cat`: a catalogue picture, which Dark animations may draw inverted (index.css).
+  return <img className="thumb cat" loading="lazy" decoding="async" draggable={false} src={src} alt="" onError={() => setBroken(src)} />
 }

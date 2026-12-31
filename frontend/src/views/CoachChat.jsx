@@ -18,7 +18,7 @@ import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseAsTypedClass } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.ts'
+import { fmtDate, fmtNum, fmtChatTimestamp, dayHead, weekOrder, weekStartOf, isoOf, todayISO, DAYN } from '../lib/format.ts'
 import { exLine } from '../lib/history.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
@@ -28,7 +28,7 @@ import ChatInput from '../components/ChatInput.jsx'
 import {
   coachAvailable, hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines,
   markStale, applicable, applyChangeSet, applyCreatedPlan, recordDismissal, recordDebrief, decisionBody, logEntry,
-  changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast
+  changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast, revertPreview
 } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
@@ -49,7 +49,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
 import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.jsx'
 import '../coach.css'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 export default function CoachChat() {
   const nav = useNavigate()
@@ -111,7 +111,8 @@ export default function CoachChat() {
         // failure it sorts by cause says which cause, even in a build that has no translated
         // line for that class yet.
         appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
-      } else if (!pending && !settled) {
+      } else if (last?.outcome === 'nochange' || (!pending && !settled)) {
+        // Also beside a card still waiting: "nothing to change" leaves that one alone (#2288).
         appendChat(s, {
           role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading
@@ -157,18 +158,21 @@ export default function CoachChat() {
   const live = pending && !(coach.log || []).some(l => l.proposalId === pending.id) ? pending : null
   const community = !!config?.coach?.community && !DEMO && !(MOBILE && coachMode === 'byok')
 
+  const sendText = async msg => {
+    // A message about a proposed plan refines it. With no plan at all — the first attempt
+    // failed, or nothing was ever built — the message asks for one; a review would only
+    // answer that there is no workout to look at, which is how people got stuck. Anything else
+    // is a question, answered in words (`ask`): "how long should I rest?" is not a request to
+    // review the whole plan. A review is the chip and the menu's, as it always was.
+    if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
+    else await askCoach(msg)
+  }
   const send = async () => {
     const msg = text.trim()
     if (!msg || busy) return
     setBusy(true)
     try {
-      // A message about a proposed plan refines it. With no plan at all — the first attempt
-      // failed, or nothing was ever built — the message asks for one; a review would only
-      // answer that there is no workout to look at, which is how people got stuck. Anything else
-      // is a question, answered in words (`ask`): "how long should I rest?" is not a request to
-      // review the whole plan. A review is the chip and the menu's, as it always was.
-      if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
-      else await askCoach(msg)
+      await sendText(msg)
       update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
       setText('')
       setExpanded(false)
@@ -182,24 +186,34 @@ export default function CoachChat() {
     setBusy(false)
   }
 
-  const ask = async (fn, line) => {
+  // What a chip or the menu asks for. `how` ({ k, id }) goes into the thread with its line, so Retry
+  // can ask for the same thing again, after a restart too.
+  const start = how => how.k === 'debrief' ? requestDebrief(how.id || null)
+    : how.k === 'plan' ? requestPlan(coach.profile)
+      : how.k === 'routine' ? requestReview(t('Focus only on my routine “{0}”. Improve it: exercise choice, order, sets and reps, rep ranges, progression. Leave the other routines alone.', (S.routines || []).find(r => r.id === how.id)?.name || how.name))
+        : requestReview('')
+  // `line` null: a retry, whose line is in the thread already.
+  const ask = async (fn, line, how) => {
     setBusy(true)
     try {
       await fn()
-      update(s => appendChat(s, { role: 'user', kind: 'text', text: line }))
+      if (line) update(s => appendChat(s, { role: 'user', kind: 'text', text: line, how }))
       refresh()
     } catch (e) { if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || t('Could not ask the Coach')) }
     setBusy(false)
   }
-  const askReview = () => ask(() => requestReview(''), t('Have a look at my training and tell me what you would change.'))
+  const askFor = (how, line) => ask(() => start(how), line, how)
+  const askReview = () => askFor({ k: 'review' }, t('Have a look at my training and tell me what you would change.'))
   const lastWorkout = (S.workouts || []).filter(w => w && w.d).at(-1) || null
-  const askDebrief = () => ask(() => requestDebrief(lastWorkout?.id || null), lastWorkout?.name
+  const askDebrief = () => askFor({ k: 'debrief', id: lastWorkout?.id || null }, lastWorkout?.name
     ? t('How did my {0} session go?', lastWorkout.name)
     : t('How did my last workout go?'))
-  const askNewPlan = () => ask(() => requestPlan(coach.profile), t('Build me a fresh plan from my answers.'))
-  const askImprove = r => ask(
-    () => requestReview(t('Focus only on my routine “{0}”. Improve it: exercise choice, order, sets and reps, rep ranges, progression. Leave the other routines alone.', r.name)),
-    t('Improve my routine “{0}”.', r.name))
+  const askNewPlan = () => askFor({ k: 'plan' }, t('Build me a fresh plan from my answers.'))
+  const askImprove = r => askFor({ k: 'routine', id: r.id, name: r.name }, t('Improve my routine “{0}”.', r.name))
+
+  // The last thing asked, when the answer to it was an error (#2335).
+  const failed = (coach.chat || []).at(-1)?.kind === 'error' ? coach.chat.filter(m => m.role === 'user').at(-1) : null
+  const retry = () => ask(() => failed.kind === 'intake' ? requestPlan(coach.profile) : failed.how ? start(failed.how) : sendText(failed.text), null)
 
   const pickRoutine = () => openSheet(close => <div className="chat-menu">
     <h3>{t('Improve which routine?')}</h3>
@@ -232,16 +246,30 @@ export default function CoachChat() {
     <div style={{ height: 10 }} />
   </div>)
 
-  const doRevert = () => confirmSheet({
-    title: t('Undo the last Coach changes?'),
-    message: t('Your plan goes back to how it was before you accepted them. Workouts you have logged since are untouched.'),
-    confirmText: t('Undo'),
-    onConfirm: () => {
-      let ok = false
-      update(s => { ok = revertLast(s); if (ok) appendChat(s, { role: 'coach', kind: 'reverted', text: t('Done! Your plan is back to how it was before my last changes.') }) })
-      toast(ok ? t('Plan restored') : t('Nothing to undo'))
-    }
-  })
+  const doRevert = () => {
+    const undo = revertPreview(S)
+    if (!undo) return toast(t('Nothing to undo'))
+    const day = isoOf(new Date(undo.at))
+    const when = fmtDate(day, false, day.slice(0, 4) !== todayISO().slice(0, 4))
+    if (!undo.ok) return confirmSheet({
+      title: t('Undo the last Coach changes?'), noCancel: true, confirmText: t('Got it'),
+      message: t('Your plan has changed since the Coach changes from {0}, so they can’t be undone safely.', when),
+    })
+    // Changed again since, so it stays (#2262): said before and after, by name.
+    const stays = undo.kept.length ? ' ' + t('Changed again since, so this stays: {0}.', undo.kept.map(k => (k.kind === 'day' ? t(DAYN[k.day]) : k.kind === 'rotation' ? t('Rotation') : k.name)).join(', ')) : ''
+    // A date given by hand to a routine that goes is free again: said, not just done.
+    const freed = undo.dates ? ' ' + t('The Coach’s routines also come off the dates you gave them: {0}.', undo.dates.map(d => fmtDate(d)).join(', ')) : ''
+    confirmSheet({
+      title: t('Undo the last Coach changes?'),
+      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays + freed,
+      confirmText: t('Undo'),
+      onConfirm: () => {
+        let ok = false
+        update(s => { ok = revertLast(s); if (ok) appendChat(s, { role: 'coach', kind: 'reverted', text: t('Done! My last changes are out again. What you changed yourself since then is still there.') + stays }) })
+        toast(ok ? t('Plan restored') : t('Nothing to undo'))
+      }
+    })
+  }
 
   const status = job || pending?.kind === 'ask' ? t('thinking…') : live ? t('has a suggestion for you') : t('here when you need it')
   const placeholder = live?.kind === 'create'
@@ -256,13 +284,15 @@ export default function CoachChat() {
         <h1>{t('Coach')}</h1>
         <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
       </div>
-      <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
+      <button className="iconbtn" onClick={menu} aria-label={t('More options')}><Icon name="more" /></button>
     </div>
 
     <div className="msgs">
       <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
 
       {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
+
+      {failed && !job && <div className="msg coach"><Button size="sm" icon="reset" disabled={busy} onClick={retry}>{t('Retry')}</Button></div>}
 
       {job && <Typing S={S} kind={job.kind} coachLocal={coachLocal} config={config} />}
 
@@ -434,7 +464,7 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
 
 // In the order the week is set to start on (Settings), like the Plan's own week.
 const WeekStrip = ({ days, ws }) => <div className="pcard-week">
-  {weekOrder(ws).map(d => <div key={d} className={'pcard-wd' + (days.has(d) ? ' on' : '')}>{t(DAYS[d])}</div>)}
+  {weekOrder(ws).map(d => <div key={d} className={'pcard-wd' + (days.has(d) ? ' on' : '')}>{dayHead(d)}</div>)}
 </div>
 
 const RoutineBlock = ({ r, unit, speedUnit }) => <div className="pcard-rt">
@@ -464,7 +494,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     try {
       update(s => {
         const res = applyChangeSet(s, marked, ids)
-        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) })
+        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) + (res.today ? ' ' + t('The workout you are doing now has the swap too.') : '') })
       })
       resolvePending({ id: p.id, accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {}).finally(refresh)
       toast(tn('{0} change applied', '{0} changes applied', ids.length))
@@ -540,7 +570,7 @@ const Notes = ({ notes }) => !!notes?.length && <div className="pcard-notes">
 
 /* ---------------------------------- insights ---------------------------------- */
 
-const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
+const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck muscles', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
 const bpLabel = bp => t(BP_LABEL[bp] || bp)
 
 /**
@@ -565,7 +595,7 @@ function Insights({ S, window: win, compact }) {
       <div className="ins-h">
         <span>{t('Body weight')}</span>
         <span className={'ins-delta' + (bw.delta > 0 ? ' up' : bw.delta < 0 ? ' down' : '')}>
-          {bw.delta > 0 ? '+' : ''}{fmtNum(bw.delta)} {S.unit}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
+          {ltrRun((bw.delta > 0 ? '+' : '') + fmtNum(bw.delta) + ' ' + S.unit)}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
         </span>
       </div>
       <div className="chart"><LineChart points={bw.points} h={compact ? 96 : 120} unit={S.unit} goal={bw.goal} axes={!compact} ariaLabel={t('Body weight')} /></div>
@@ -630,7 +660,7 @@ function DebriefBody({ p, S }) {
     <DebriefList icon="arrowUp" tint="var(--acc)" title={t('Next time')} items={p.nextTime} />
   </>
 }
-const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{v > 0 ? '+' : ''}{fmtNum(v)} {unit} {label}</span>
+const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{ltrRun((v > 0 ? '+' : '') + fmtNum(v) + ' ' + unit)} {label}</span>
 const DebriefList = ({ icon, tint, title, items }) => !!items?.length && <div className="deb-list">
   <div className="deb-list-h" style={{ color: tint }}><Icon name={icon} />{title}</div>
   {items.map((x, i) => <div key={i} className="deb-item">{x}</div>)}

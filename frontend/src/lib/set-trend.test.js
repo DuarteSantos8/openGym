@@ -110,3 +110,23 @@ describe('labels and the switch', () => {
     expect(setTrendOn({ setTrend: false })).toBe(false)
   })
 })
+
+// Discord: 30 lb as entered last time, 15 each today, and a down arrow. Nothing says whether the 30
+// was one bell or both, so an arrow needs both readings to agree.
+describe('a dumbbell weight logged as entered beside one that says what it means', () => {
+  const PRESS = '0289'
+  const e = (sets, dbLoad) => ({ id: PRESS, target: { mode: 'reps', ...(dbLoad ? { dbLoad } : {}) }, sets })
+  const glyphs = (today, last) => setTrendsFor(today, { sets: last.sets, target: last.target }).map(trendGlyph)
+  test('no arrow while it could be either', () => {
+    expect(glyphs(e([set(15, 8)], 'each'), e([set(30, 8)]))).toEqual([''])
+    expect(glyphs(e([set(30, 8)]), e([set(15, 8)], 'each'))).toEqual([''])
+    expect(glyphs(e([set(30, 8)], 'total'), e([set(15, 8)]))).toEqual([''])
+  })
+  test('an arrow where both readings say the same', () => {
+    expect(glyphs(e([set(35, 8)], 'each'), e([set(30, 8)]))).toEqual(['↑'])
+    expect(glyphs(e([set(12, 8)], 'each'), e([set(30, 8)]))).toEqual(['↓'])
+  })
+  test('one bell means the same either way', () => {
+    expect(setTrendsFor({ id: '0292', target: { mode: 'reps', dbLoad: 'each' }, sets: [set(15, 8)] }, { sets: [set(30, 8)], target: { mode: 'reps' } }).map(trendGlyph)).toEqual(['↓'])
+  })
+})

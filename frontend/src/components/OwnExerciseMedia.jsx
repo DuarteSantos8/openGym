@@ -9,6 +9,9 @@ import { CustomThumb } from './CustomMedia.jsx'
 import { Row, Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 
+/** Whether it is offered here. A signed-in app on a server from before this would see the file swept: not there. */
+export const takesOwnMedia = (ex, user, config) => !!ex && !ex.missing && !isCustomEx(ex) && serverTakesExMedia(user, config)
+
 // "Your photo or video" on a built-in exercise's page (#259, #534, lib/ex-media.js): film how you
 // do it on your machine and it shows instead of the stock animation, or beside it, one tap apart.
 // The same picker and store as a custom exercise's media (CustomMediaField.jsx useMediaPicker), so
@@ -22,9 +25,7 @@ export default function OwnExerciseMedia({ ex }) {
   const config = useStore(s => s.config)
   const { pick, busy, busyLabel, warning, note, showAdd, canAdd } = useMediaPicker()
   const fileRef = useRef(null)
-  if (!ex || ex.missing || isCustomEx(ex)) return null
-  // A signed-in app on a server from before this would see the file swept: nothing is offered.
-  if (!serverTakesExMedia(user, config)) return null
+  if (!takesOwnMedia(ex, user, config)) return null
   const onFile = async ev => {
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = ''

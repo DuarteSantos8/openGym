@@ -115,7 +115,7 @@ export function statusOf(S, now = new Date()) {
     channel: t('Gym reminder'),
     // Android: the quiet notification while it checks with live location near a gym.
     scan: t('Checking if you made it to the gym'),
-    // Settings → Workout → Forgotten workouts (lib/forgotten-workout.js): leaving a gym with a
+    // Settings → Workout → Fine-tuning → Forgotten workouts (lib/forgotten-workout.js): leaving a gym with a
     // workout running asks at once. The native side posts it; the page decides what follows.
     ...leftCopy(),
   }

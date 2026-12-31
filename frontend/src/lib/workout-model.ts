@@ -19,9 +19,10 @@ function normalizedPhase(value: unknown, fallback: unknown = 'work'): SetPhase {
 
 /** Resolve a row's phase. An explicit phase wins over the legacy warmup boolean. */
 export function phaseForSet(set: unknown, fallback: unknown = 'work'): SetPhase {
-  const source = objectOf(set)
-  if (source.phase != null && source.phase !== '') return normalizedPhase(source.phase, fallback)
-  return source.warmup === true ? 'warmup' : normalizedPhase(undefined, fallback)
+  const source = objectOf(set), phase = source.phase as unknown
+  if (phase === 'work' || phase === 'warmup') return phase   // as the app writes it: no trimming, this is asked per set
+  if (phase != null && phase !== '') return normalizedPhase(phase, fallback)
+  return source.warmup === true || fallback === 'warmup' ? 'warmup' : 'work'
 }
 
 export function isWarmupRow(set: unknown): boolean {
@@ -71,10 +72,56 @@ export function dropsOf(set: unknown): Drop[] {
   return isDropSet(source) && Array.isArray(source.drops) ? source.drops : []
 }
 
+/**
+ * The reps of a row as a plan reads them (rest-pause on the last set only, 1.4.8): a rest-pause row
+ * planned since #1252 (`act`) carries its activation set and its bursts in `r`, and only the
+ * activation set is the set the plan asked for. Any other row, bursts added live included, is its
+ * own `r`. A per-side row reads both sides' bursts off its total.
+ */
+export function activationReps(set: unknown): number {
+  const source = objectOf(set)
+  const r = Number(source.r) || 0
+  const act = isRestPauseSet(source) && source.cluster !== true && (source.act === true || objectOf(objectOf(source.sides).L).act === true)
+  if (!act) return r
+  const parts = isSideSet(source) ? [source.sides.L, source.sides.R] : [source]
+  const bursts = parts.reduce((n: number, x: unknown) => n + clustersOf(x).reduce((m, c) => m + (Number(c?.r) || 0), 0), 0)
+  return Math.max(0, r - bursts)
+}
+
+/**
+ * The reps before the first short rest of a rest-pause row (or one side of a per-side one), for a
+ * plain set copied from it: the bursts stay behind, so their reps do too, added live or planned. A
+ * cluster set's mini-sets are the set itself, and a row from before 1.4.6 holds its bursts alone:
+ * both keep their `r`, like any other row.
+ */
+export function firstPartReps(set: unknown): number {
+  const source = objectOf(set)
+  if (isSideSet(source)) return firstPartReps(source.sides.L) + firstPartReps(source.sides.R)
+  const parts = restPauseParts(source)
+  return parts && parts.first > 0 ? parts.first : Number(source.r) || 0
+}
+
 /** A rest-pause set's short-rest bursts, oldest first; empty for anything else. */
 export function clustersOf(set: unknown): Cluster[] {
   const source = objectOf(set)
   return isRestPauseSet(source) && Array.isArray(source.clusters) ? source.clusters : []
+}
+
+/**
+ * What a rest-pause row's `r` is made of (#2129): the reps before the first short rest and the bursts
+ * after it. `short` when the bursts alone make up `r` or more, so the first part went missing. Pass a
+ * straight row or one side of a per-side one. Null for a row without bursts, for a cluster set, whose
+ * mini-sets are all alike, and for a row planned before 1.4.6 (no `act`) that holds exactly its bursts:
+ * its first part was a row of its own (history/build-sets.ts), so nothing is missing.
+ */
+export function restPauseParts(set: unknown): { total: number; first: number; bursts: number; short: boolean } | null {
+  const list = clustersOf(set)
+  const source = objectOf(set)
+  if (!list.length || source.cluster === true) return null
+  const total = Number(source.r) || 0
+  const bursts = list.reduce((n, c) => n + (Number(c?.r) || 0), 0)
+  if (source.act !== true && bursts > 0 && total === bursts) return null
+  return { total, first: Math.max(0, total - bursts), bursts, short: total <= bursts && bursts > 0 }
 }
 
 /**
@@ -301,6 +348,39 @@ export function syncSideAggregate(row: unknown): SetRow {
   return out
 }
 
+/** A fresh row after `prev`: each side at its own weight and reps (a rest-pause side's without its bursts), nothing done, no effort or drops. */
+export function nextSideSet(prev: SideSetRow): SetRow {
+  const side = (s: SetRow): SideRow => ({ w: Number(s.w) || 0, r: firstPartReps(s), done: false })
+  return syncSideAggregate({ sides: { L: side(prev.sides.L), R: side(prev.sides.R) } })
+}
+
+/** Where a side at `own` goes when the heavier one moves to `weight` (setPlannedSideWeight, below). */
+export function movedSideWeight(own: number, heavier: number, weight: number): number {
+  // To the gram, so the subtraction leaves no float dust.
+  const moved = Math.round((own + weight - heavier) * 1000) / 1000
+  return !(own > 0) ? weight : moved > 0 ? moved : Math.min(own, weight)
+}
+
+/**
+ * Open a per-side row at the weight a plan decided. The plan names one weight, read off the
+ * heavier side (the row's `w`), so that side opens at it and the other moves by the same amount:
+ * 95 / 75 raised to 100 opens at 100 / 80, and held at 95 stays 95 / 75. The weaker limb is never
+ * handed the stronger one's load. Where the gap leaves the lighter side nothing to lift it keeps
+ * its own weight, up to the plan's. A side already done is not touched.
+ *
+ * Call it once per row, on the weights that were logged: a second shift would start from the first
+ * one's result. `from` is the row the gap is read off, when that is not `row` itself.
+ */
+export function setPlannedSideWeight(row: SideSetRow, weight: number, from: SideSetRow = row): SetRow {
+  const heavier = Math.max(Number(from.sides.L.w) || 0, Number(from.sides.R.w) || 0)
+  const open = (key: 'L' | 'R'): SetRow => {
+    const side = row.sides[key]
+    if (side.done) return side
+    return { ...side, w: movedSideWeight(Number(from.sides[key].w) || 0, heavier, weight) }
+  }
+  return syncSideAggregate({ ...row, sides: { ...row.sides, L: open('L'), R: open('R') } })
+}
+
 // Patch one field on one side ('L'|'R'), returning a new row with the aggregate resynced. A null
 // value clears an optional field (effort), mirroring how a straight row drops the key.
 export function setSideField(row: unknown, side: string, field: string, value: unknown): SetRow {
@@ -358,12 +438,14 @@ export function setSideDropAt(row: unknown, side: string, i: number, patch: Drop
 
 // Append a rest-pause burst to both sides, each seeded from its own side's rep count. The side's
 // own `r` grows by the added burst, mirroring the non-per-side rule that a rest-pause row's `r`
-// is the running total across its bursts.
-export function addSideCluster(row: unknown, restSec?: number | null): SetRow {
+// is the running total across its bursts. `size` is a cluster set's mini-set, reps on each
+// side as build-sets.ts cuts them: one more of it is the same again, where a burst halves.
+export function addSideCluster(row: unknown, restSec?: number | null, size?: number | null): SetRow {
+  const mini = Number(size) > 0 ? Math.round(Number(size)) : 0
   return patchBothSides(row, side => {
     const clusters = clustersOf(side)
     const base = clusters.length ? clusters[clusters.length - 1]!.r : (side.r || 0)
-    const added = nextBurstReps(base)
+    const added = mini || nextBurstReps(base)
     return { ...addCluster(side, { r: added, restSec }), r: (side.r || 0) + added }
   })
 }
@@ -386,25 +468,31 @@ export function normalizeMode(value: unknown, fallback: unknown = 'reps'): SetMo
   return isMode(fallback) ? fallback : 'reps'
 }
 
-function modeFromUnit(value: unknown): SetMode | null {
-  const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  if (['rep', 'reps', 'repetition', 'repetitions'].includes(token)) return 'reps'
-  if (['sec', 'secs', 'second', 'seconds'].includes(token)) return 'time'
-  if (['min', 'mins', 'minute', 'minutes'].includes(token)) return 'cardio'
-  return null
-}
+const UNIT_MODE = new Map<string, SetMode>([
+  ['rep', 'reps'], ['reps', 'reps'], ['repetition', 'reps'], ['repetitions', 'reps'],
+  ['sec', 'time'], ['secs', 'time'], ['second', 'time'], ['seconds', 'time'],
+  ['min', 'cardio'], ['mins', 'cardio'], ['minute', 'cardio'], ['minutes', 'cardio'],
+])
+const modeFromUnit = (value: unknown): SetMode | null =>
+  (typeof value === 'string' && UNIT_MODE.get(value.trim().toLowerCase())) || null
 
+// Asked several times for every set of the whole history (Stats, records): the usual row, with
+// neither a mode nor a unit of its own, is through after two checks.
 function explicitMode(source: unknown): SetMode | null {
-  const value = objectOf(source).mode
-  const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return isMode(token) ? token : modeFromUnit(objectOf(source).unit)
+  const { mode, unit } = objectOf(source) as { mode?: unknown; unit?: unknown }
+  if (typeof mode === 'string') {
+    if (isMode(mode)) return mode
+    const token = mode.trim().toLowerCase()
+    if (isMode(token)) return token
+  }
+  return unit == null ? null : modeFromUnit(unit)
 }
 
 function inferredMode(source: unknown): SetMode | null {
   const value = objectOf(source)
   const explicit = explicitMode(value)
   if (explicit) return explicit
-  if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps'
+  if (value.mode && String(value.mode).trim().toLowerCase() === 'amrap') return 'reps'
   if (value.min != null || value.speed != null) return 'cardio'
   if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time'
   if (value.m != null && value.r == null) return 'distance'
@@ -415,6 +503,12 @@ function inferredMode(source: unknown): SetMode | null {
 /** Resolve one row's mode: explicit row, parent target, then legacy result fields. */
 export function modeForSet(set: unknown, target: unknown = {}): SetMode {
   return explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps'
+}
+
+/** modeForSet for the rows of one target, which is read once and not again for every row. */
+export function modeReader(target: unknown): (set: unknown) => SetMode {
+  const planned = inferredMode(target)
+  return set => explicitMode(set) || planned || inferredMode(set) || 'reps'
 }
 
 /** A logged row can outlive an edit to its target. Use that target only if the row has no mode evidence. */
@@ -436,3 +530,12 @@ export function modeForEntry(entry: unknown, fallback: unknown = null): SetMode 
   if (targetMode) return targetMode
   return fallback == null ? modeForSet(source, target) : normalizeMode(fallback)
 }
+
+/** A burst or mini-set taken off a row (both sides of a per-side one), its reps off the row's total. */
+export function removeBurstAt(row: SetRow, i: number): SetRow {
+  if (isSideSet(row)) return removeSideClusterAt(row, i)
+  const removed = clustersOf(row)[i]?.r || 0
+  return { ...removeClusterAt(row, i), r: Math.max(0, (row.r || 0) - removed) }
+}
+/** A drop taken off a row, on both sides of a per-side one. */
+export const removeAnyDropAt = (row: SetRow, i: number): SetRow => (isSideSet(row) ? removeSideDropAt(row, i) : removeDropAt(row, i))

@@ -55,7 +55,7 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   const ramp = rampOf(st)
   const seed = () => {
     // The ramp's bar row only where there is a bar: the body alone on a bodyweight lift, else left out.
-    const own = ramp.flatMap(r => (!r.wb || floor > 0 ? [r] : bw ? [{ wp: 0, r: r.r }] : []))
+    const own = ramp.flatMap(r => (isAssisted(cfg) ? (r.wb || r.wp === 0 ? [] : [r]) : !r.wb || floor > 0 ? [r] : bw ? [{ wp: 0, r: r.r }] : []))
     if (own.length) return own
     const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isCompoundEx(ex.id), bw })
     return (rungs.length ? rungs : [{ wp: 50, r: 10 }]).slice(0, MAX_OWN_WARMUPS)
@@ -73,7 +73,9 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   const shown = choice === 'auto' || (choice === 'default' && followsAuto) || choice === 'own'
   const preview = shown && mode === 'reps' ? previewLine(st, cfg, work, unit) : null
   // The lightest a rung can be: the bar on a barbell lift, the body alone on a bodyweight one.
-  const lowest = floor > 0 || bw ? 0 : 5
+  // An assistance machine has neither: its rows are how hard the set is, never nothing.
+  const assisted = isAssisted(cfg)
+  const lowest = !assisted && (floor > 0 || bw) ? 0 : 5
   return <div className="warmup-cfg" style={{ marginBottom: 18 }}>
     <div className="sect-b" style={{ marginBottom: 6 }}>
       <SelectRow icon="sunrise" iconTint="var(--orange)" title={t('Warm-ups')} value={choice} onChange={pick} options={options} />
@@ -82,7 +84,8 @@ export default function WarmupConfig({ st, ex, c, setC }) {
       <Stepper label={t('Warm-up sets')} value={c.warmupSets || 1} step={1} min={1} max={MAX_PLANNED_WARMUPS} decimal={false}
         onChange={v => setC(x => ({ ...x, warmupSets: Math.max(1, Math.min(MAX_PLANNED_WARMUPS, Math.round(v) || 1)) }))} />
     </div>}
-    {choice === 'own' && <OwnWarmupRows rows={rows} setRows={setRows} lowest={lowest} bar={floor > 0} />}
+    {choice === 'own' && <OwnWarmupRows rows={rows} setRows={setRows} lowest={lowest} bar={floor > 0 && !assisted} />}
+    {choice === 'own' && assisted && <div className="small dim" style={{ marginTop: 6 }}>{t('On an assistance machine a lower share is an easier set: 50% gives you one and a half times the help.')}</div>}
     <div className="small dim" style={{ marginTop: 6 }}>
       {/* Settings > Units can count warm-ups in volume (#719); records and progression never do. */}
       {preview ? t('With {0} {1} today: {2}', fmtNum(work), unit, preview)

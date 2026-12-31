@@ -15,6 +15,7 @@ import { dateLocale } from '../lib/i18n-core.ts'
 import { api, webauthnOK, passkeyAssertion, passwordLogin, passwordRegister, passwordResetRedeem } from '../lib/api.js'
 import { askAddDeviceData } from '../sheets.jsx'
 import { Row, Button } from './ui.jsx'
+import SaveFoot from './SaveFoot.jsx'
 import { MOBILE } from '../lib/mobile.js'
 import { oidcOn, oidcLabel, startWebSignIn } from '../lib/oidc.js'
 
@@ -140,9 +141,7 @@ export function PasswordSignInSheet({ close, onPasskey }) {
         <div className="dim small" style={{ marginTop: 6 }}>{t('At least {0} characters. A few unrelated words make a good one.', MIN_PASSWORD)}</div>
       </> : <input className="input" type="password" name="password" autoComplete="current-password" placeholder={t('Password')}
         value={pw} onChange={e => setPw(e.target.value)} />}
-      {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
-      <div style={{ height: 12 }} />
-      <Button type="submit" variant="primary" disabled={busy}>{reset ? t('Set password & sign in') : t('Sign in')}</Button>
+      <SaveFoot err={err}><Button type="submit" variant="primary" disabled={busy}>{reset ? t('Set password & sign in') : t('Sign in')}</Button></SaveFoot>
     </form>
     <div style={{ height: 8 }} />
     <Button type="button" variant="ghost" className="dim" onClick={() => { setErr(null); setMode(reset ? 'signin' : 'reset') }}>
@@ -205,9 +204,7 @@ export function PasswordRegisterForm({ close, inviteOnly, name, setName, code, s
     <input className="input" type="password" name="new-password-again" autoComplete="new-password" placeholder={t('Repeat the password')}
       value={again} onChange={e => setAgain(e.target.value)} />
     <div className="dim small" style={{ marginTop: 6 }}>{t('At least {0} characters. A few unrelated words make a good one.', MIN_PASSWORD)}</div>
-    {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
-    <div style={{ height: 12 }} />
-    <Button type="submit" variant="primary" disabled={busy}>{t('Create profile')}</Button>
+    <SaveFoot err={err}><Button type="submit" variant="primary" disabled={busy}>{t('Create profile')}</Button></SaveFoot>
   </form>
 }
 
@@ -293,15 +290,14 @@ export function ProveOwner({ passkey, password, onProof, explain = passwordError
       <input type="text" name="username" autoComplete="username" value={name} readOnly hidden />
       <input className="input" type="password" name="current-password" autoComplete="current-password" placeholder={t('Current password')}
         value={pw} onChange={e => setPw(e.target.value)} />
-      <div style={{ height: 10 }} />
-      <Button type="submit" variant={withPasskey && !danger ? 'plain' : main} disabled={busy}>{submitText || t('Continue')}</Button>
+      <SaveFoot err={err}><Button type="submit" variant={withPasskey && !danger ? 'plain' : main} disabled={busy}>{submitText || t('Continue')}</Button></SaveFoot>
     </form>}
     {/* A profile with no passkey whose password no longer counts — the instance switched
         passwords off — has nothing left to answer with (docs/SELF_HOSTING.md). */}
     {!withPasskey && !password && !withProvider && <div className="dim small">{passkey
       ? t('This browser cannot confirm with your passkey. Do this on a device that holds one.')
       : t('This profile has no passkey, and this server does not take passwords, so nothing here can confirm that it is you. Ask your admin.')}</div>}
-    {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
+    {err && !password && <div className="small" role="alert" style={errStyle}>{err}</div>}
   </>
 }
 
@@ -388,9 +384,7 @@ export function PasswordSheet({ status, close, done }) {
       <input className="input" type="password" name="new-password-again" autoComplete="new-password" placeholder={t('Repeat the password')}
         value={again} onChange={e => setAgain(e.target.value)} />
       <div className="dim small" style={{ marginTop: 6 }}>{t('At least {0} characters. A few unrelated words make a good one.', MIN_PASSWORD)}</div>
-      {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
-      <div style={{ height: 12 }} />
-      <Button type="submit" variant="primary" disabled={busy}>{status.set ? t('Save') : t('Confirm with passkey & save')}</Button>
+      <SaveFoot err={err}><Button type="submit" variant="primary" disabled={busy}>{status.set ? t('Save') : t('Confirm with passkey & save')}</Button></SaveFoot>
     </form>
     {status.set && status.passkeys > 0 && webauthnOK() && <>
       <div style={{ height: 8 }} />
@@ -470,9 +464,7 @@ export function EmailSheet({ status, close, done }) {
       <form onSubmit={next} noValidate>
         <input className="input" type="email" name="email" autoComplete="email" inputMode="email" placeholder={t('E-mail address')} maxLength={254}
           value={email} onChange={e => setEmail(e.target.value)} {...field} />
-        {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
-        <div style={{ height: 12 }} />
-        <Button type="submit" variant="primary">{t('Continue')}</Button>
+        <SaveFoot err={err}><Button type="submit" variant="primary">{t('Continue')}</Button></SaveFoot>
       </form>
       {status.email && <>
         <div style={{ height: 8 }} />

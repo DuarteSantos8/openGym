@@ -1,7 +1,7 @@
 # The phone app (Android and iOS)
 
 **Just want the app?** See [getting the app](#getting-the-app): the App Store (and the public
-TestFlight beta) on an iPhone, the APK on Android. Then read
+TestFlight beta) on an iPhone, Google Play or the APK on Android. Then read
 [how the phone app works](#how-the-phone-app-works) and
 [connecting it to your server](#connecting-the-app-to-your-own-server). Everything from
 [Prerequisites](#prerequisites) on is for building the app yourself.
@@ -13,7 +13,7 @@ TestFlight beta) on an iPhone, the APK on Android. Then read
 | **iPhone and iPad** | The [App Store](https://apps.apple.com/app/id6822275400). To test the next version early: the [public TestFlight beta](https://testflight.apple.com/join/RKATb61k) | the App Store or TestFlight |
 | **Apple Watch** | Comes with the iPhone app | with the iPhone app |
 | **Android, APK** | [GitHub release](https://github.com/DuarteSantos8/openGym/releases/latest) or [opengym.ch](https://opengym.ch). From v1.4.2 in three sizes: Standard (animations at 180 px), Plus (240 px) and HD (360 px, the biggest download) | the app itself, each size to its own kind |
-| **Android, Google Play** | Coming: the account has to run a closed test first | Google Play, sharper animations as downloads |
+| **Android, Google Play** | [openGym on Google Play](https://play.google.com/store/apps/details?id=ch.duartesantos.opengym) | Google Play, sharper animations as downloads |
 
 The APK and the Google Play app are signed with the same key, so a phone can move from one to
 the other, or between Standard, Plus and HD, without losing its data. How the store builds are made and
@@ -39,8 +39,8 @@ through the OS share sheet instead of a browser download.
 
 ### Connecting the app to your own server
 
-On first launch the app asks how you want to use it. Alongside the fully local mode above,
-you can instead **connect it to a self-hosted openGym server**: your data then lives there,
+On first launch **Get started** opens the fully local mode above. With **I have an openGym server**
+you instead **connect it to a self-hosted openGym server**: your data then lives there,
 synced the same way the browser PWA does, instead of only on the phone. This is a mode of the
 same app, not a different build or download.
 
@@ -95,8 +95,8 @@ If your server sits behind [Cloudflare Access](https://developers.cloudflare.com
    app runs on its own origin, so every request is preceded by a CORS preflight, and a
    preflight never carries the token. Without the bypass, Access refuses it and nothing
    gets through. The openGym API answers the preflight itself and allows both headers.
-4. In the app, before connecting: first-launch screen → **Connection settings** (or the
-   **Cloudflare Access** button in the Connect sheet), enter your server's address and the two
+4. In the app, before connecting: the **Cloudflare Access** button in the Connect sheet
+   (first-launch screen → **I have an openGym server**), enter your server's address and the two
    values, then pair as usual. They can be changed later under Settings → **Server & sync** →
    **Cloudflare Access**.
 
@@ -156,6 +156,12 @@ Where the phone keeps things, in case you ever need them by hand:
   stops accepting copies (the permission revoked, the folder deleted), they go to
   `Documents/openGym` again and Settings says so until you choose the folder again or tap
   **Use default folder**.
+  On the iPhone the app's Documents are not shown in Files (the app's private files live there
+  too), so the same **Backup folder** row is how the copies get out: it takes any folder in Files,
+  in iCloud Drive, On My iPhone or another app (`BackupFolderPlugin.swift`, a security-scoped
+  bookmark). A folder that is deleted or no longer allowed counts as lost, as above. One that is
+  only out of reach (offline, no room, no answer within 30 seconds) stays chosen: that copy is
+  kept inside the app, Settings says so, and the next backup tries the folder again.
 
 ### Photos and videos of your own exercises
 
@@ -244,6 +250,26 @@ that.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
   `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
+  Since v1.4.8 (#1370) a workout with a heart rate gets a `HeartRateRecord` of its own
+  (`<session id>-hr`, over the session's start and end) and every workout a
+  `TotalCaloriesBurnedRecord` (`<session id>-total-kcal`, the active estimate plus 1 kcal per kg and
+  hour; a Wear OS watch's own total where there is one). openGym keeps averages, not the watch's
+  readings, so the samples are averages: one in the middle of each set and each rest, or, with only
+  the session's average, that one four times over the workout (`lib/heart-rate.js`
+  `workoutHrSamples`). Not for a workout of more than a day. openGym's own heart rate is skipped
+  when reading back.
+- **Samsung Health** (measured by @loaspra and @NGroens in #1370, Samsung Health 7.1.4) takes a
+  workout only with heart-rate samples inside it from the same app, counts only total calories, and
+  skips a session that has segments. So the card has "Send sets as segments" (`segments` in
+  `opengym-health.json`, on unless switched off): off writes every workout again without them.
+- **Optional writes.** `WRITE_ACTIVE_CALORIES_BURNED`, `WRITE_TOTAL_CALORIES_BURNED` and
+  `WRITE_HEART_RATE` are in the first dialog and may be refused; the workouts are then written
+  without. Who turned writing on before v1.4.8 is asked for the last two once, when a workout has a
+  heart rate (`hrAsked`, set before the dialog opens). Granting or taking one back in Health Connect
+  later writes the workouts again. Deleting a workout deletes its heart rate; if the permission is
+  gone by then, the removal is tried again until it is back. A build whose manifest leaves one out
+  never asks for it. The Google Play build leaves out `WRITE_TOTAL_CALORIES_BURNED` and
+  `WRITE_HEART_RATE` (`src/play/AndroidManifest.xml`), so it asks for the same eight as 1.4.7.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
@@ -366,11 +392,12 @@ workout in Apple Health, the watch's).
 
 ### Animation quality and the animation packs (store apps)
 
-Settings → Workout → **Animation quality**, in the store apps only (the web and a self-hosted
+Settings → Workout → Fine-tuning → **Animation quality**, in the store apps only (the web and a self-hosted
 server show nothing new): **Auto** (360 px on a phone, 720 px on a tablet), **Still only** (no
 animation, just the still), **Built in** (the files inside the app), or 240, 360, 480, 720 or
 1080 px. Plus **Download over Wi-Fi only** (on by default) and, per pack on the device, its size
-and **Delete**.
+and **Delete**. Packs the current choice does not show (an earlier size, the other figure) say
+**Not in use**, and with more than one of them a row deletes them together.
 
 - **Licence first.** The animations are licensed from Gym visual. The repository, the web build
   and every self-hosted server only ever have the 180 px files. Anything larger reaches people
@@ -395,12 +422,18 @@ and **Delete**.
 - **Downloads.** Choosing a quality whose pack is not there starts its download for the figure
   shown, and the built-in animations show meanwhile; switching the figure (Look & Home → Exercise
   drawings) fetches the other figure's pack of that quality. Auto does the same, over Wi-Fi.
+- **Asked first, in both stores.** At the first start on an unmetered network with the pack's size
+  plus 1 GB free (the plugins' `network()`), a one-time sheet offers the quality Auto picks, with
+  its size and Later; a pick in Settings is a yes too (`lib/anim-packs.js` offerFor,
+  needsConsent). Until 1.4.8 the iPhone downloaded it unasked: a pack it already has stays, but
+  another one is asked for. Deleting the pack in use also means it is not fetched again until
+  someone picks a quality. The app never removes a pack by itself.
 - **This device only.** The choice is kept in the WebView's localStorage (`gym_anim_v1`), never in
   the synced profile: packs are downloaded per device, and a phone and an iPad want different
   sizes. Switching quality or figure never writes the profile; `src/lib/anim-data-safety.test.js`
   holds that, and that every exercise a profile refers to keeps a picture at every quality.
 - **iOS:** `AnimationPacksPlugin.swift` (`AssetPackManager`: status, download with progress,
-  remove, the folder of a pack's files). Before iOS 26 it answers "unavailable" and the setting
+  remove, the folder of a pack's files, `network()`). Before iOS 26 it answers "unavailable" and the setting
   offers only Still only and Built in. Apple-hosted packs need the downloader extension
   `ios/App/AnimationPacksDownloader` (a `StoreDownloaderExtension`), added and embedded by
   `ios/ci/add-asset-downloader.rb` (run once and commit the project; CI runs it until then), the
@@ -410,10 +443,7 @@ and **Delete**.
 - **Android:** in the `play` flavour the same interface goes through Play Asset Delivery (status,
   download with progress, Wi-Fi only with Play's own prompt for mobile data, remove) for the packs
   its `assets/anim-packs.json` lists, and serves their files to the page at
-  `https://localhost/_opengym_pack/<packId>/<drawing>.webp`, never a file path. Nothing downloads
-  unasked there: at the first start on an unmetered network with the pack's size plus 1 GB free
-  (the plugin's `network()`), a one-time sheet offers the quality Auto picks, with Later; a pick in
-  Settings is a yes too (`lib/anim-packs.js` offerFor, needsConsent). The pack modules
+  `https://localhost/_opengym_pack/<packId>/<drawing>.webp`, never a file path. The pack modules
   are generated on the release machine by `scripts/android/make-asset-packs.mjs` and never
   committed. The `sideload` flavour (the APKs) answers "unavailable" and only ever has its
   built-in animations: 180 px in the Standard APK, 240 px in Plus, 360 px in HD. Each APK's updater
@@ -570,7 +600,7 @@ created like a plan file's. A newer link format than the app reads asks for an u
 | Website | `https://opengym.ch/r#P` | `website/r/index.html` (served at /r/): the routine by name and sets, Open in openGym, Get the app, Open in the web app (your server or the demo) |
 | Android | same link | VIEW filter on `MainActivity` (https, opengym.ch, path `/r` and `/r/`, `autoVerify`), so it opens the app directly once opengym.ch serves `/.well-known/assetlinks.json` with the app's signing certificates (Play and sideload). Until then Android may show the page or ask |
 | App | `opengym://r#P` | the website's Open in openGym; the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
-| Web app | `<server>/#/r/P` | read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
+| Web app | `<server>/#/r/P` | the page's Open in the web app, and what the web app itself shared from 1.4.6 to 1.4.9; read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
 
 iPhone: without associated domains the https link opens the page in Safari, one more tap to the
 app. Adding `applinks:opengym.ch` (see the NFC notes below) would cover `/r*` too.
@@ -831,7 +861,8 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
   the app syncs, so a paired phone also runs a **background check** before them
   (`lib/nudge-check.js`, the native `NudgeCheck` plugin): it asks the server
   `GET /api/nudge-check?date=…` (a few bytes: was the day trained or excused, would the server
-  still nudge it) and takes back that day's reminder and nudge when the answer says so. Offline,
+  still nudge it) and takes back that day's reminder and nudge when the answer says so (a reminder
+  set to the evening before is about the next day, so it is not checked). Offline,
   an error or no answer leaves everything as it was, and the app resyncs in full whenever it is
   opened. On Android a `JobScheduler` job runs in the half hour before the notification, with a
   network if there is one. On iOS it is a `BGAppRefreshTask` asked for an hour before, and

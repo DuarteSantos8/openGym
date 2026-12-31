@@ -24,6 +24,12 @@ describe('workoutText', () => {
     ],
   }
 
+  it('a run says no volume, and an import without a clock leaves no empty line', () => {
+    const run = { id: 'e', d: '2026-11-05', start: 0, end: 32 * 60000, name: 'Easy run', vol: 0, entries: [{ id: 'run', target: { mode: 'cardio' }, sets: [{ min: 30, speed: 10, done: true }] }] }
+    expect(workoutText(run, { unit: 'kg', nameOf }).split('\n').slice(0, 3)).toEqual([`Easy run · ${fmtDate('2026-11-05', true, true)}`, '32 min', ''])
+    expect(workoutText({ ...run, end: 0 }, { unit: 'kg', nameOf }).split('\n')[1]).toBe('')
+  })
+
   it('reads as the heading, each exercise with its work sets, supersets together, then the note', () => {
     expect(workoutText(w, { unit: 'kg', nameOf })).toBe([
       `Push · ${fmtDate('2026-09-03', true, true)}`,
@@ -153,5 +159,17 @@ describe('workoutText exercise names per language', () => {
     }
     _setLangState('en', {}, null, null)
     expect(nameLine()).toBe('Barbell Bench Press')
+  })
+})
+
+// #2105: a per-side hold is one row per side, and the text has to say which.
+describe('a per-side hold', () => {
+  const hold = (side, extra = {}) => ({ sec: 39, w: 0, done: true, side, ...extra })
+  const text = sets => workoutText({ d: '2026-09-03', name: 'Core', entries: [{ id: '0715', target: { mode: 'time', side: true }, sets }] }, { unit: 'kg', nameOf: () => 'side plank' }).split('\n').at(-1)
+  it('names its side', () => {
+    expect(text([hold('L')])).toBe('L 0:39')
+    expect(text([hold('R')])).toBe('R 0:39')
+    expect(text([hold('L'), hold('R', { w: 5 })])).toBe('L 0:39, R 0:39 · 5 kg')
+    expect(text([{ sec: 39, w: 0, done: true }])).toBe('0:39')
   })
 })

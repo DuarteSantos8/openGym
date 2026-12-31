@@ -16,6 +16,7 @@
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.ts'
+import { entryContext, samePlace } from './gym-split.js'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
@@ -92,13 +93,18 @@ export function withYear(S, list, year) {
 }
 export const notifyOn = S => S?.wrappedNotify !== false && isOn(S, 'motivation')
 
-/** The year Home's card is about now, or null: in season, with workouts that year, not yet opened or dismissed. */
+/** Workouts a year needs before Home or a notification brings it up: with fewer there is little to look
+    back on. The row in Stats has no such floor. Mirrored in api/wrapped.js. */
+export const READY_MIN = 10
+export const yearReady = (S, year) => workoutsOfYear(S, year).length >= READY_MIN
+
+/** The year Home's card is about now, or null: in season, with READY_MIN workouts that year, not yet opened or dismissed. */
 export function homeCardYear(S, now = new Date()) {
   const y = seasonYear(now)
   if (y == null) return null
   const w = wrappedOf(S)
   if (w.opened.includes(y) || w.dismissed.includes(y)) return null
-  return workoutsOfYear(S, y).length ? y : null
+  return yearReady(S, y) ? y : null
 }
 
 // The one notification of the season goes out at 18:00 on Dec 1, local.
@@ -111,8 +117,8 @@ export const NOTIFY_ID = 7120  // the local notification's fixed id: planning it
  *   { action: 'cancel' }              switched off: take a planned one back
  *   { action: 'none' }                nothing to do
  * `granted` is whether notifications are allowed already: the app never asks for this one, it
- * is not worth a permission prompt. A year with no workouts yet still gets one planned (December
- * is weeks away and the year is not over), and planning it again is harmless (same id). Once
+ * is not worth a permission prompt. Below READY_MIN workouts nothing is planned yet; the app looks
+ * again at every start and once the year has them, and planning it twice is harmless (same id). Once
  * Dec 1 18:00 has passed there is nothing to plan: the Home card says it.
  */
 export function notificationPlan(S, now = new Date(), { granted = false } = {}) {
@@ -123,8 +129,7 @@ export function notificationPlan(S, now = new Date(), { granted = false } = {}) 
   if (now >= at) return { action: 'none' }
   // From November on: earlier than that, the plan would only sit in the system for months.
   if (now.getMonth() < 10) return { action: 'none' }
-  const hasAny = workoutsOfYear(S, year).length > 0
-  if (!hasAny) return { action: 'none' }
+  if (!yearReady(S, year)) return { action: 'none' }
   return { action: 'schedule', year, at }
 }
 
@@ -295,7 +300,7 @@ export function biggestPr(S, year, ws = workoutsOfYear(S, year)) {
     for (const id of Array.isArray(w.prs) ? w.prs : []) {
       if (typeof id !== 'string' || isAssisted(id)) continue
       const top = Math.max(0, ...(w.entries || []).filter(e => e?.id === id).flatMap(e => workSets(e).map(setWeight)))
-      if (top > 0 && top >= (recorded.get(id)?.w || 0)) recorded.set(id, { w: top, d: workoutDay(w) })
+      if (top > 0 && top >= (recorded.get(id)?.w || 0)) recorded.set(id, { w: top, d: workoutDay(w), at: entryContext(w, (w.entries || []).find(e => e?.id === id)) })
     }
   }
   if (!recorded.size) return null
@@ -305,7 +310,8 @@ export function biggestPr(S, year, ws = workoutsOfYear(S, year)) {
     const day = w && workoutDay(w)
     if (!day || day >= start) continue
     for (const e of w.entries || []) {
-      if (!recorded.has(e?.id)) continue
+      // Grown past the best at its own gym, for a lift kept per gym (lib/gym-split.js).
+      if (!recorded.has(e?.id) || !samePlace(S, e.id, entryContext(w, e), recorded.get(e.id).at)) continue
       const top = Math.max(0, ...workSets(e).map(setWeight))
       if (top > (before.get(e.id) || 0)) before.set(e.id, top)
     }

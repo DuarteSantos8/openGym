@@ -15,6 +15,10 @@
 #   sim/run.sh tour <dev> <dir>   build, load, then every screen of the redesign as screenshots
 #   sim/run.sh test <dev>         the unit tests (source/CoreTest.mc) in the simulator
 #   sim/run.sh long <dev> [n]     a watch-only workout of n sets (40), then the memory peak
+#   sim/run.sh soak <dev> [n]     a workout of n sets (60) by itself, the phone's snapshots coming all
+#                                 the while; the memory peak, or the error. SIM_BALLAST=<bytes> taken
+#                                 away first (what is left at the peak), SIM_BAD=1 broken messages too, SIM_BIG=1 every
+#                                 snapshot as big as the phone makes them
 #   sim/run.sh stop               stops only what start started
 #
 # Needs: the SDK ($CIQ_SDK), the device files in ~/.Garmin/ConnectIQ/Devices (SDK Manager, Garmin
@@ -333,13 +337,31 @@ long_run() {
   ( cd "$garmin" && node sim/gen.mjs >/dev/null )
 }
 
+# soak <dev> [sets]: no buttons, the workout does itself (sim/soak.mc.in).
+soak_run() {
+  local dev=$1 n=${2:-60} i log=$SIM_OUT/logs/monkeydo-$1.log
+  SIM_SOAK=$n build "$dev"
+  start
+  if alive monkeydo; then kill "$(cat "$SIM_OUT/pids/monkeydo")" 2>/dev/null || true; sleep 1; fi
+  : > "$log"
+  ( cd "$SIM_OUT" && nice -n 10 "$CIQ_SDK/bin/monkeydo" "sim-$dev.prg" "$dev" > "$log" 2>&1 < /dev/null & echo $! > "$SIM_OUT/pids/monkeydo" ) > /dev/null 2>&1
+  for i in $(seq 1 $((n * 2 + 30))); do
+    sleep 1
+    grep -aqE '^soak done|Error|Out Of Memory|Exception' "$log" && break
+  done
+  sleep 1
+  grep -a -A8 -E 'Error|Out Of Memory|Exception' "$log" | head -12 || true
+  grep -a '^soak done' "$log" || echo "$dev: the workout did not get to its end ($(grep -ac '^mem ' "$log") turns)"
+  ( cd "$garmin" && node sim/gen.mjs >/dev/null )
+}
+
 unit_tests() {
   start
   ( cd "$garmin" && node sim/gen.mjs >/dev/null &&
     nice -n 15 "$CIQ_SDK/bin/monkeyc" -f sim/monkey.jungle -d "$1" -y "$CIQ_KEY" -o "$SIM_OUT/test-$1.prg" -t -w > "$SIM_OUT/logs/testbuild-$1.log" 2>&1 ) ||
     { grep -E 'ERROR' "$SIM_OUT/logs/testbuild-$1.log" >&2; exit 1; }
   ( cd "$SIM_OUT" && timeout 150 nice -n 10 "$CIQ_SDK/bin/monkeydo" "test-$1.prg" "$1" -t > "$SIM_OUT/logs/test-$1.log" 2>&1 < /dev/null ) || true
-  grep -a -A30 '^RESULTS' "$SIM_OUT/logs/test-$1.log" || { echo "no results, see $SIM_OUT/logs/test-$1.log" >&2; exit 1; }
+  grep -a -A90 '^RESULTS' "$SIM_OUT/logs/test-$1.log" || { echo "no results, see $SIM_OUT/logs/test-$1.log" >&2; exit 1; }
   grep -aq 'failed=0, errors=0' "$SIM_OUT/logs/test-$1.log"
 }
 
@@ -348,5 +370,6 @@ case $cmd in
   setup|start|stop|build|load|key|tap|shot|window|tour|swipe|tapcolor|holdtap) $cmd "$@" ;;
   test) unit_tests "$@" ;;
   long) long_run "$@" ;;
-  *) sed -n '2,21p' "$0"; exit 1 ;;
+  soak) soak_run "$@" ;;
+  *) sed -n '2,25p' "$0"; exit 1 ;;
 esac

@@ -14,6 +14,7 @@ import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits, strea
 import { isWarmupRow } from './workout-model.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.ts'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
+import { gymStandingAll } from './gym-split.js'
 import { isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.js'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
@@ -223,6 +224,8 @@ export function reportData(S, { range = '4w', from, to, today = todayISO(), nutr
   const before = { from: addDays(r.from, -r.days), to: addDays(r.from, -1), days: r.days }
   const prevWorkouts = inRange(S, before)
   const totals = totalsOf(workouts, weighIns, S)
+  // The trend of a lift kept per gym is one gym's (lib/gym-split.js); everything else counts it all.
+  const placed = gymStandingAll(S)
   return {
     range: { ...r, kind: range },
     workouts,
@@ -232,7 +235,7 @@ export function reportData(S, { range = '4w', from, to, today = todayISO(), nutr
     buckets: bucketsOf(workouts, r, ws, S),
     calendar: calendarOf(workouts, r, S),
     muscles: musclesOfRange(workouts),
-    lifts: topLiftsOf(S, workouts, r),
+    lifts: topLiftsOf(placed, inRange(placed, r), r),
     prs: prsOf(S, workouts),
     bodyweight: weighIns.map(b => ({ d: b.d, t: weighInAt(b), w: b.w })),
     streak: {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.js'
 import { queueTones, unlock, vibrate } from '../lib/sound.js'
 import { normalizeTempo, parseTempo, tempoSteps, stepAt, tutSec, PHASES, PHASE_LABEL, PHASE_FREQ } from '../lib/tempo.js'
 import { repHoldSteps } from '../lib/rep-hold.ts'
@@ -118,7 +118,7 @@ export function TempoGuide({ tempo, hold = 0, reps: planned, name, close, onTick
     {name && <div className="muted small" style={{ marginBottom: 10 }}>{name}</div>}
     <div className={'tempo-stage' + (where?.step ? ' ph-' + where.step.phase : '')} role="timer" aria-live="polite">
       {t0 == null && <>
-        <div className="tempo-phase">{t('{0} reps', reps)}</div>
+        <div className="tempo-phase">{tn('{0} rep', '{0} reps', reps)}</div>
         <div className="tempo-sub">{t('{0} s under tension', tut)}</div>
       </>}
       {where?.countIn != null && <>

@@ -5,10 +5,12 @@ import { _setLangState } from './i18n-core.ts'
 import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
 import he from '../locales/he.js'
-import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.js'
+import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, keepRun, stripBidi, rtlLang } from './bidi.js'
 import { setLabel, setsRepsOf, exLine } from './history.ts'
 import { fmtVol, fmtWeight } from './format.ts'
 import { bestSetLabel, shareCardModel } from './share-card.js'
+import { plateText } from './plate-text.js'
+import { inventoryFor, rowLoad } from './plates.ts'
 import { wrapText, drawText } from './workout-card.js'
 
 const lri = s => LRI + s + PDI
@@ -104,5 +106,32 @@ describe('canvas lines', () => {
     expect(balanceIso(cut)).toBe(cut + PDI)
     expect(isoRun(cut, true)).toBe(LRI + cut + PDI + PDI)
     expect(balanceIso(lri('25 kg × 10'))).toBe(lri('25 kg × 10'))
+  })
+})
+
+describe('flowArrow', () => {
+  it('points the way the line is read', async () => {
+    const { flowArrow } = await import('./bidi.js')
+    expect(flowArrow(false)).toBe('→')
+    expect(flowArrow(true)).toBe('←')
+  })
+})
+
+// QA 1.4.8: the workout's "Last time" line tore "72.5×8 (RIR 3)" at its space, and the plate line
+// read "kg 20".
+describe('short sets and the plate line', () => {
+  it('keeps a short set on one line in Arabic only, a long one may wrap', () => {
+    expect(keepRun('72.5×8 (RIR 3)')).toBe('72.5×8 (RIR 3)')
+    _setLangState('ar', ar, null, null)
+    expect(keepRun(isoRun('72.5×8 (RIR 3)'))).toBe(LRI + '72.5×8\u00a0(RIR\u00a03)' + PDI)
+    const long = '100×8 + 80×8 + 60×8 (RIR 3)'
+    expect(keepRun(long)).toBe(long)
+  })
+  it('isolates the plates and the bar', () => {
+    _setLangState('ar', ar, null, null)
+    const L = rowLoad('pairs', 72.5, 20, inventoryFor({ unit: 'kg' }))
+    const text = plateText(L, { unit: 'kg', base: 20, first: true })
+    expect(text).toContain(LRI + '20 kg' + PDI)
+    expect(text).toContain(LRI + '25 + 1.25' + PDI)
   })
 })

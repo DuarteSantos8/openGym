@@ -24,7 +24,13 @@ describe('copyRowAt', () => {
     const rows = [{ w: 100, r: 6, done: true, type: 'dropset', drops: [{ w: 80, r: 5 }] }]
     expect(copyRowAt(rows, 0)[1]).toEqual({ w: 100, r: 6, done: false })
     const rp = [{ w: 50, r: 14, done: false, type: 'restpause', clusters: [{ r: 4, restSec: 15 }] }]
-    expect(copyRowAt(rp, 0)[1]).toEqual({ w: 50, r: 14, done: false })
+    // The bursts' reps stay behind with them: 10 and then 4 copies as 10.
+    expect(copyRowAt(rp, 0)[1]).toEqual({ w: 50, r: 10, done: false })
+    const planned = [{ w: 50, r: 30, act: true, done: true, type: 'restpause', clusters: [{ r: 5 }, { r: 5 }] }]
+    expect(copyRowAt(planned, 0)[1]).toEqual({ w: 50, r: 20, done: false })
+    // Before 1.4.6 the row was the bursts alone, and a cluster set is its mini-sets: both keep their reps.
+    expect(copyRowAt([{ w: 50, r: 10, done: false, type: 'restpause', clusters: [{ r: 5 }, { r: 5 }] }], 0)[1].r).toBe(10)
+    expect(copyRowAt([{ w: 50, r: 10, done: false, cluster: true, type: 'restpause', clusters: [{ r: 5 }, { r: 5 }] }], 0)[1]).toEqual({ w: 50, r: 10, done: false })
   })
 
   it('copies a timed hold with its time and a pyramid Max with its flag, but not the set-aside plan', () => {

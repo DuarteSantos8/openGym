@@ -67,12 +67,12 @@ describe('the docked rest bar', () => {
     expect(slots()).toEqual(['adj', 'adj', 'pause', 'skip'])
     expect(host.querySelector('#timer .t').dataset.alt).toBe('+0:00')
     const skipCell = () => [...host.querySelectorAll('#timer .skip > span:not(.skip-probe) > span')].map(s => s.textContent).sort()
-    expect(skipCell()).toEqual(['Dismiss', 'Skip'])
+    expect(skipCell()).toEqual(['Close', 'Skip'])
     act(() => vi.advanceTimersByTime(1000))
     expect(host.querySelector('#timer .t').textContent).toBe('+0:00')
     expect(slots()).toEqual(['adj', 'adj', 'pause-slot', 'skip'])
     expect(host.querySelector('#timer .t').dataset.alt).toBe('0:00')
-    expect(skipCell()).toEqual(['Dismiss', 'Skip'])
+    expect(skipCell()).toEqual(['Close', 'Skip'])
     const stand = host.querySelector('#timer .pause-slot')
     expect(stand.disabled).toBe(true)
     expect(stand.getAttribute('aria-hidden')).toBe('true')
@@ -80,7 +80,7 @@ describe('the docked rest bar', () => {
     expect(host.querySelector('#timer .skip .off').getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('shows Skip as an icon, named in full, when its label does not fit, and Dismiss as × once Ready', () => {
+  it('shows Skip as an icon, named in full, when its label does not fit, and Close as × once Ready', () => {
     const rect = Element.prototype.getBoundingClientRect
     Element.prototype.getBoundingClientRect = function () {
       const r = rect.call(this)
@@ -95,7 +95,7 @@ describe('the docked rest bar', () => {
       expect(skip.querySelector('.on')).toBeNull()
       expect(skip.querySelector('svg')).toBeTruthy()
       act(() => vi.advanceTimersByTime(1000))
-      expect(host.querySelector('#timer .skip').getAttribute('aria-label')).toBe('Dismiss')
+      expect(host.querySelector('#timer .skip').getAttribute('aria-label')).toBe('Close')
       act(() => host.querySelector('#timer .skip').click())
       expect(useUI.getState().timer).toBeNull()
     } finally { Element.prototype.getBoundingClientRect = rect }

@@ -4,6 +4,7 @@
 // provider hands Android 12+ all its shapes at once.
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
+import { buildWidgetSnapshot } from './widgets.js'
 
 const res = new URL('../../android/app/src/main/res/', import.meta.url)
 // developer.android.com/develop/ui/views/appwidgets/layouts (RemoteViews-supported classes).
@@ -37,5 +38,13 @@ describe('the Android widget (#981)', () => {
   it('the configure screen is not a narrow column', () => {
     const java = readFileSync(new URL('../java/ch/duartesantos/opengym/OpenGymWidgetConfigure.java', res), 'utf8')
     expect(java).toMatch(/getWindow\(\)\.setLayout\(/)
+  })
+  it('the configure screen takes each of its words from the snapshot, in the app’s language', () => {
+    const java = readFileSync(new URL('../java/ch/duartesantos/opengym/OpenGymWidgetConfigure.java', res), 'utf8')
+    const { labels } = buildWidgetSnapshot({ unit: 'kg', routines: [], week: {}, workouts: [], bodyweight: [] })
+    const read = [...java.matchAll(/word\(labels, "(\w+)"/g)].map(m => m[1])
+    expect(read).toContain('done')
+    for (const k of read) expect(labels[k], k).toBeTruthy()
+    expect(java).not.toMatch(/setText\(R\.string/)
   })
 })

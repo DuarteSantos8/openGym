@@ -89,11 +89,16 @@ export function useListReorder(count, onMove) {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // FLIP: a row whose place changed since it was last measured slides from there to here.
+  // FLIP: a row whose place changed since it was last measured slides from there to here. Only for
+  // a move: after a drag, or with the rows in another order (the arrow keys, a menu's Move up, a
+  // row gone). A row that only sits higher because one above it folded is put there at once: it
+  // was still sliding while the workout scrolled to it, and the scroll went too far (QA 1.4.8).
   useLayoutEffect(() => {
     if (drag && !drag.quiet) return
     const now = measure()
-    if (!reduced()) {
+    const before = [...tops.current.keys()], after = [...now.keys()]
+    const moved = !!drag || before.length !== after.length || before.some((k, i) => k !== after[i])
+    if (moved && !reduced()) {
       for (const row of rowsOf()) {
         const key = row.getAttribute('data-reorder-key')
         const was = tops.current.get(key), is = now.get(key)

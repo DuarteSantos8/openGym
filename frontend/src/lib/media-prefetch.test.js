@@ -5,7 +5,7 @@
  * only what the worker's cache is missing. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { planMediaUrls, prefetchAllowed, prefetchMedia, startMediaPrefetch, installedApp, MEDIA_CACHE, PREFETCH_DELAY_MS } from './media-prefetch.js'
-import { EXIDX, imgSrc, gifSrc } from './exercises.ts'
+import { EXIDX, imgSrc, gifSrc, registerCustom } from './exercises.ts'
 
 const BASE = 'https://gym.test/app/'
 const abs = src => new URL(src, BASE).href
@@ -25,6 +25,16 @@ describe('planMediaUrls', () => {
     }
     const urls = planMediaUrls(S, BASE, { ...EXIDX, 'custom-1': { id: 'custom-1', n: 'Mine' } })
     expect(urls.sort()).toEqual([abs(gifSrc(bench)), abs(imgSrc(bench)), abs(gifSrc(other)), abs(imgSrc(other))].sort())
+  })
+
+  it('a custom copy of a catalogue exercise needs that exercise\'s files, unless it has media of its own', () => {
+    const S = { routines: [{ ex: [{ id: 'copy-1' }, { id: 'copy-2' }] }] }
+    const index = {
+      ...EXIDX,
+      'copy-1': { id: 'copy-1', n: 'My row', custom: true, mediaFrom: other.id },
+      'copy-2': { id: 'copy-2', n: 'My bench', custom: true, mediaFrom: bench.id, media: [{ id: 'm1', kind: 'photo' }] },
+    }
+    expect(planMediaUrls(S, BASE, index).sort()).toEqual([abs(gifSrc(other)), abs(imgSrc(other))].sort())
   })
 
   it('an empty or missing plan needs nothing', () => {
@@ -159,6 +169,72 @@ describe('startMediaPrefetch', () => {
     await flush()
     expect(fetchImpl.mock.calls.slice(2).map(c => c[0]).sort()).toEqual([abs(gifSrc(other)), abs(imgSrc(other))].sort())
     stop()
+  })
+
+  it('a custom copy that loses its own photo gets the animation it borrows', async () => {
+    vi.useFakeTimers()
+    const copy = { id: 'copy-x', n: 'My row', custom: true, mediaFrom: other.id }
+    const withPhoto = { ...copy, media: [{ id: 'm1', kind: 'photo' }] }
+    registerCustom([withPhoto])
+    try {
+      const { store, cachesApi, nav, fetchImpl, win } = setup({ S: { routines: [{ ex: [{ id: copy.id }] }], customEx: [withPhoto] } })
+      const stop = startMediaPrefetch(store, { win, nav, cachesApi })
+      await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+      await flush()
+      expect(fetchImpl).not.toHaveBeenCalled()
+      registerCustom([copy])
+      store.set({ ...store.state.S, customEx: [copy] })
+      await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+      await flush()
+      expect(fetchImpl.mock.calls.map(c => c[0]).sort()).toEqual([abs(gifSrc(other)), abs(imgSrc(other))].sort())
+      stop()
+    } finally { registerCustom([]) }
+  })
+
+  it('a plan change that arrives during a run gets a run of its own once that one ends', async () => {
+    vi.useFakeTimers()
+    const { store, cachesApi, nav, fetchImpl, win } = setup()
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    fetchImpl.mockImplementationOnce(async () => { await gate; return answer() })
+    const stop = startMediaPrefetch(store, { win, nav, cachesApi })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    await flush()
+    store.set({ routines: [{ ex: [{ id: bench.id }, { id: other.id }] }] })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    await flush()
+    release()
+    await flush()
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    await flush()
+    const got = fetchImpl.mock.calls.map(c => c[0])
+    expect(got).toContain(abs(gifSrc(other)))
+    expect(got).toContain(abs(imgSrc(other)))
+    stop()
+  })
+
+  it('stop() ends it, even with a run the browser has queued for idle time', async () => {
+    vi.useFakeTimers()
+    const { store, cachesApi, nav, fetchImpl, win } = setup()
+    const idle = []
+    vi.stubGlobal('requestIdleCallback', cb => { idle.push(cb) })
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    fetchImpl.mockImplementationOnce(async () => { await gate; return answer() })
+    const stop = startMediaPrefetch(store, { win, nav, cachesApi })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    idle.shift()()
+    await flush()
+    store.set({ routines: [{ ex: [{ id: bench.id }, { id: other.id }] }] })
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    stop()
+    idle.shift()()
+    release()
+    await flush()
+    await vi.advanceTimersByTimeAsync(PREFETCH_DELAY_MS)
+    await flush()
+    expect(idle).toHaveLength(0)
+    expect(fetchImpl.mock.calls.map(c => c[0])).not.toContain(abs(gifSrc(other)))
   })
 
   it('does nothing without a worker in charge of the page, or on a connection that costs', async () => {

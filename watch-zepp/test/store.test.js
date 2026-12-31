@@ -48,5 +48,18 @@ test('an unpaired watch, and a phone out of reach, keep the outbox', async () =>
   assert.equal(await syncOnce(store, async () => { throw new Error('timeout') }), 'away')
   assert.equal(store.link.away, true)
   assert.equal(await syncOnce(store, async () => ({ error: 'offline' })), 'away')
+  store.setLink({ paired: true, away: false })
+  assert.equal(await syncOnce(store, async () => undefined), 'away')
+  assert.equal(store.link.paired, true, 'an empty answer does not unpair')
   assert.equal(store.outbox.length, 1)
+})
+
+test('a workout runs on through every answer without a snapshot', async () => {
+  const store = createStore(mem())
+  await syncOnce(store, async () => ({ accepted: [], json: JSON.stringify(snapshot) }))
+  const answers = [undefined, { error: 'offline' }, { unpaired: true }, { accepted: [], json: null }, { accepted: [], json: '' }, { accepted: [], json: '{"v":1,"act' }]
+  for (const a of answers) {
+    await syncOnce(store, async () => a)
+    assert.equal(store.state.workout?.id, 'w-1', JSON.stringify(a))
+  }
 })

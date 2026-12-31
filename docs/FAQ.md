@@ -13,7 +13,7 @@ No, there are three ways to use it:
 
 - **Try it:** the [online demo](https://opengym.ch/demo/) runs entirely in your
   browser with example data.
-- **Phone only:** the Android app needs no server and no account; everything stays on the phone.
+- **Phone only:** the iPhone and Android apps need no server and no account; everything stays on the phone.
   See [MOBILE.md](MOBILE.md).
 - **Your own instance:** `docker compose up` on any machine with Docker gives you sync between
   devices and profiles for friends and family. See [SELF_HOSTING.md](SELF_HOSTING.md).
@@ -27,26 +27,30 @@ offline), or build the app onto your own phone with Xcode; both are in [MOBILE.m
 
 ### Is it on Google Play?
 
-In closed testing since November 2026: Google wants 12 testers for 14 days before it lets everyone
-in. Join the [tester group](https://groups.google.com/g/opengym-testers/about), then
-[opt in](https://play.google.com/apps/testing/ch.duartesantos.opengym). Until it is public the signed
-APK is the way to go. It's published with a `.sha256` next to every release, comes in three sizes
-(Standard, Plus, HD) and updates itself, plus openGym Offline, a build with no internet permission at
-all. Get it from the [latest release](https://github.com/DuarteSantos8/openGym/releases/latest) or
-[opengym.ch](https://opengym.ch).
+Yes: [openGym on Google Play](https://play.google.com/store/apps/details?id=ch.duartesantos.opengym).
+You can also take the signed APK from the
+[latest release](https://github.com/DuarteSantos8/openGym/releases/latest) or
+[opengym.ch](https://opengym.ch). It comes in three sizes (Standard, Plus, HD), has a `.sha256` next to
+it and updates itself. Both share one signing key, so you can switch and keep your data. There is also
+openGym Offline, a build with no internet permission at all. openGym is not on F-Droid yet.
 
 ### Which watches work?
 
-Three, with one design: the Apple Watch (it comes with the App Store app), Wear OS watches (the
-Play test, or `openGym-WearOS-watch-only-X.Y.Z.apk` from the GitHub release next to the phone APK (on the watch only: on a phone it replaces the phone app), see
-[WEAR_OS.md](WEAR_OS.md)) and Garmin watches (the
-[Connect IQ Store](https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08), with openGym
-1.4.5 or later on the phone, see [GARMIN.md](GARMIN.md)). The phone runs the workout and the watch
-follows it. The F-Droid build and openGym Offline have no watch link.
+Three, with one design:
+
+- **Apple Watch**: comes with the App Store app.
+- **Wear OS** (beta): from Google Play on the watch, or `openGym-WearOS-watch-only-X.Y.Z.apk` from the
+  GitHub release, installed on the watch and not on the phone. See [WEAR_OS.md](WEAR_OS.md).
+- **Garmin**: from the
+  [Connect IQ Store](https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08), with openGym
+  1.4.5 or later on the phone. See [GARMIN.md](GARMIN.md).
+
+The phone runs the workout and the watch follows it. openGym Offline has no watch link. For Amazfit
+watches there is a [Zepp OS app](ZEPP_OS.md) you install yourself; it needs your own server.
 
 ### Where is my data?
 
-On a self-hosted instance, in the `./data` folder next to `docker-compose.yml`: one JSON file per
+On a self-hosted instance, in the `./data` folder next to your Compose file: one JSON file per
 profile plus the account list. Back up that folder and you've backed up everything. In the phone app
 it's in the app's private storage. In guest mode it's only in that browser. You can export
 everything as one file at any time under **Settings → Data & backup**.
@@ -69,8 +73,8 @@ the [README](../README.md#how-opengym-is-built).
 
 Only if you turn it on. The default install calls no AI service. Two optional pieces exist: the
 [AI coach](AI_COACH.md) (off until an admin enables it, runs with your own provider key, every
-change needs your approval) and the [MCP server](../mcp/README.md), which lets an AI client on your
-computer read your history. Neither is needed for anything else in the app.
+change needs your approval) and the [MCP server](../mcp/README.md), which lets an AI assistant
+read your history and, if you allow it, log workouts. Neither is needed for anything else in the app.
 
 ### My passkey sign-in doesn't work.
 
@@ -96,7 +100,8 @@ invite-only and give yourself an admin dashboard; see
 
 ### How do I update?
 
-`git pull && docker compose pull && docker compose up -d`. Your data is untouched. See
+`docker compose pull && docker compose up -d`, with a `git pull` first if you run from a clone. Your
+data is untouched. See
 [updating](SELF_HOSTING.md#8-updating).
 
 Then update the app on every device that syncs. A phone still on v1.3.9 or older keeps syncing,
@@ -107,7 +112,7 @@ device is updated, nobody has to guess.
 
 ### I'm moving from another app. Can I bring my history?
 
-FitNotes, Strong and Hevy work out of the box, Apple Health for body weight, and any CSV with a date,
+FitNotes, Strong, Hevy, Liftosaur, Fitbod, JEFIT and others work out of the box, Apple Health for body weight, and any CSV with a date,
 an exercise and something measured. See [DATA_IMPORTS.md](DATA_IMPORTS.md).
 
 ### Can I reuse the exercise images in my own project?

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { workoutVolume } from './history.ts'
 import { parseWhen, parseWorkoutCSV, parseBodyweight, mergeImport } from './import-csv.js'
 import { muscleWeightsOf } from './muscles.ts'
@@ -376,5 +376,59 @@ describe('AM/PM time parsing', () => {
     expect((push.end - push.start) / 60000).toBe(81)
     expect(legs.start).toBe(new Date(2025, 11, 28, 18, 10).getTime())
     expect((legs.end - legs.start) / 60000).toBe(50)
+  })
+
+  it('parses numeric dd/mm/yy dates and rejects malformed years (#2188)', () => {
+    expect(parseWhen('07/03/24')).toEqual({ d: '2024-03-07', t: null })
+    expect(parseWhen('7/3/24')).toEqual({ d: '2024-03-07', t: null })
+    expect(parseWhen('20.12.26')).toEqual({ d: '2026-12-20', t: null })
+    expect(parseWhen('29/02/24')).toEqual({ d: '2024-02-29', t: null })
+    expect(parseWhen('01/01/99')).toEqual({ d: '1999-01-01', t: null })
+    expect(parseWhen('27/12/25, 1:05:30 PM')).toEqual({ d: '2025-12-27', t: 13 * 3600000 + 5 * 60000 + 30 * 1000 })
+    expect(parseWhen('29/02/25')).toBeNull()
+    expect(parseWhen('07/03/202')).toBeNull()
+    expect(parseWhen('01/01/69')).toBeNull()
+
+    const csv = 'Date,Exercise,Weight,Reps\n27/12/25,Bench Press,80,5\n'
+    const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
+    expect(parsed.skipped).toBe(0)
+    expect(parsed.workouts).toHaveLength(1)
+    expect(parsed.from).toBe('2025-12-27')
+  })
+})
+
+describe('day and month in a numeric date (#2188)', () => {
+  const days = dates => parseWorkoutCSV('Date,Exercise,Weight,Reps\n' + dates.map(d => d + ',Bench Press,80,5\n').join(''), { unit: 'kg' }).workouts.map(w => w.d).sort()
+  it('one date that can only be month first settles the whole file, two digits or four', () => {
+    expect(days(['12/05/24', '12/25/24'])).toEqual(['2024-12-05', '2024-12-25'])
+    expect(days(['12/05/2024', '12/25/2024'])).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('stays day first when the file says so, says nothing, or says both', () => {
+    expect(days(['25/12/24', '05/12/24'])).toEqual(['2024-12-05', '2024-12-25'])
+    expect(days(['03/04/24'])).toEqual(['2024-04-03'])
+    expect(days(['03/04/24', '25/12/24', '12/26/24'])).toEqual(['2024-04-03', '2024-12-25', '2024-12-26'])
+  })
+  it('reads a body-weight file the same way', () => {
+    const b = parseBodyweight('Date,Weight\n12/05/24,80\n12/25/24,79\n', { unit: 'kg' })
+    expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('reads the end of a workout and a Strong measurements file the same way', () => {
+    const { workouts } = parseWorkoutCSV('Title,start_time,end_time,exercise_title,set_index,weight_kg,reps\n'
+      + 'Push,12/05/2024 23:30,12/06/2024 00:20,Bench Press,0,80,5\nPush,12/25/2024 18:00,12/25/2024 19:00,Bench Press,0,80,5\n', { unit: 'kg' })
+    expect(workouts.map(w => [w.d, (w.end - w.start) / 60000])).toEqual([['2024-12-05', 50], ['2024-12-25', 60]])
+    const b = parseBodyweight('Date,Measurement Type,Value,Unit\n12/05/2024,Weight,80,kg\n12/25/2024,Weight,79,kg\n', { unit: 'kg' })
+    expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('puts the measurements of a row on the same day as its weight', () => {
+    const b = parseBodyweight('date,weight_kg,waist_cm\n12/05/2024,80,84\n12/25/2024,79,83\n', { unit: 'kg' })
+    expect(b.measurements.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('keeps the start time of our own export when the day-first reading is still ahead', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-15T12:00:00') })
+    try {
+      const { workouts } = parseWorkoutCSV('date,start_time,exercise,exercise_id,set_type,weight_kg,reps\n'
+        + '05/12/2026,05/12/2026 07:15,Bench Press,,normal,80,5\n05/25/2026,05/25/2026 07:15,Bench Press,,normal,80,5\n', { unit: 'kg' })
+      expect(workouts.map(w => [w.d, new Date(w.start).getHours()])).toEqual([['2026-05-12', 7], ['2026-05-25', 7]])
+    } finally { vi.useRealTimers() }
   })
 })

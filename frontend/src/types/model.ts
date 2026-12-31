@@ -77,8 +77,12 @@ export interface Entry {
   rid?: string | null
   /** Left out of progression: frozen from its routine's excludeFromProgression (lib/history/lookups.ts entryExcluded). */
   noProg?: boolean
+  /** Beside noProg: a deload did it, not a choice by hand, so the statistics count it (lib/counted-log.js). */
+  deload?: boolean
   /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
   notePin?: unknown
+  /** Pinned notes of the exercises swapped away from this slot, `{ id, note }` each (lib/swap-pins.ts). */
+  swapPins?: unknown
   /** A superset's id, shared by adjacent entries (lib/history/supersets.ts). */
   sg?: string | number | null
   [key: string]: unknown
@@ -119,6 +123,7 @@ export interface RoutineSlot {
   repsMin?: number
   setsMax?: number
   sec?: number
+  secMin?: number
   m?: number
   note?: string
   [key: string]: unknown
@@ -146,15 +151,21 @@ export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
   weekStart?: number
+  /** "Ask which gym when I start" (#2014), written only when on. */
+  askGym?: boolean
   workouts: Workout[]
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
    *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
   week?: Partial<Record<`${Weekday}`, string[]>>
+  /** The first date a weekday's plan counts for, per weekday (lib/week-from.ts, 1.4.9). */
+  weekFrom?: Partial<Record<`${Weekday}`, ISODate>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
   dayPlanIds?: Record<ISODate, string[]>
+  /** A routine changed for one date only, per date and routine id (lib/day-edit.ts, 1.4.8). */
+  dayEdits?: Record<ISODate, Record<string, { ex?: RoutineSlot[]; at: Millis; unit?: 'kg' | 'lb'; reset?: boolean }>>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */
@@ -199,6 +210,8 @@ export interface State {
   newExDefaults?: { sets?: unknown; reps?: unknown; sec?: unknown; [key: string]: unknown } | null
   /** The standing note per exercise id (exNoteFor). */
   exNotes?: Record<string, string | undefined>
+  /** The exercises kept per gym and their machine brands (lib/gym-split.js). */
+  exGym?: Record<string, { split?: boolean; brands?: Record<string, string>; _ts?: number } | undefined>
   /** The effort scale logged: 'rir', 'rpe' or 'none' (lib/history/effort.ts effortOf). */
   effort?: string
   /** Before `effort`: the RIR column on or off. */

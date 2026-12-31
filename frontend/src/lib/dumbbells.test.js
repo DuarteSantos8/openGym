@@ -10,6 +10,7 @@ import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './histo
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
+import { readSession } from './progression.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { EXIDX } from './exercises.ts'
@@ -213,6 +214,34 @@ describe('a session', () => {
     const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', dbLoad: 'each', inc: 2 }, null)
     expect(built.sets.map(s => s.w)).toEqual([22, 22])
     expect(built.target.dbLoad).toBe('each')
+  })
+
+  // #2312: the plan a session was held to is read in today's meaning along with its sets.
+  it('back-off sets done as planned still count as done after a switch', () => {
+    const S = state([workout('2026-10-01', [entry(BENCH, [set(20, 8), set(18, 8)], { dbLoad: 'each', backoffStep: 2, backoff: true })])])
+    const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', dbLoad: 'total', inc: 4, backoff: true }, null)
+    expect(built.sets.map(s => s.w)).toEqual([44, 40])
+  })
+
+  it('a training max goes on in today\'s meaning after a switch', () => {
+    const cfg = { id: BENCH, sets: 3, reps: 5, mode: 'reps', prog: 'wendler', inc: 1, tm: 40, dbLoad: 'each' }
+    const first = buildPlannedEntry(state(), cfg, null)
+    first.sets = first.sets.map(s => ({ ...s, done: true }))
+    const S = state([workout('2026-10-01', [{ ...first, id: BENCH }])])
+    const same = buildPlannedEntry(S, cfg, null)
+    const total = buildPlannedEntry(S, { ...cfg, dbLoad: 'total' }, null)
+    expect(same.target.tm).toBe(40)
+    expect(total.target.tm).toBe(80)
+    expect(total.sets.at(-1).w).toBe(same.sets.at(-1).w * 2)
+  })
+
+  it('a session at planned row weights is still held to them after a switch', () => {
+    const past = entry(BENCH, [set(30, 5), set(34, 5)], { reps: 5, sets: 2, prog: 'accumulation', ph: 'acc', tm: 40, dbLoad: 'total', rowWeights: [30, 34] })
+    expect(readSession(past).ok).toBe(true)
+    expect(readSession(entryAs(past, 'each'))).toMatchObject({ ok: true, weight: 17 })
+    // One row lighter than planned is short of the plan, in either meaning.
+    const short = { ...past, sets: [set(30, 5), set(30, 5)] }
+    expect([readSession(short).ok, readSession(entryAs(short, 'each')).ok]).toEqual([false, false])
   })
 
   it('keeps today\'s numbers for an exercise that never chose', () => {

@@ -67,7 +67,7 @@ describe('menuSheet sections', () => {
         { title: 'Empty', items: [false] },
       ])
       show()
-      expect(labels()).toEqual(['Add note', 'Swap exercise', 'More', 'Remove exercise'])
+      expect(labels()).toEqual(['Add note', 'Swap exercise', 'More options', 'Remove exercise'])
       const more = host.querySelector('.menu-more')
       expect(more.getAttribute('role')).toBe('button')
       expect(more.getAttribute('aria-expanded')).toBe('false')

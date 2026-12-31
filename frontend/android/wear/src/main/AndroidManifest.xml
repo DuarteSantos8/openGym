@@ -83,6 +83,8 @@
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data android:scheme="wear" android:host="*" android:path="/opengym/snapshot" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/opengym/still/" />
+                <!-- Every routine as a file. Missing until 1.4.8: it was only read when the app was opened. -->
+                <data android:scheme="wear" android:host="*" android:path="/opengym/routines" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/opengym/event/" />
             </intent-filter>
             <intent-filter>

@@ -5,7 +5,7 @@
 // came back, both sides touching the same set. After each, the two sides are let come to rest and
 // the history has to hold every set exactly once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeWorld, readyOf } from './watch-sim.js'
+import { makeWorld, readyOf, SessionCore } from './watch-sim.js'
 import { _resetWatchSync } from './watch-sync.ts'
 
 const T0 = 1_800_000_000_000
@@ -264,6 +264,29 @@ describe('a workout led from the watch', () => {
     await W.settle()
     atRest()
     expect(doneOf(saved(wid))).toEqual(['0027#0:85x5', '0027#1:85x4'])
+  })
+})
+
+// The phone moves on while a tick from the wrist is still on its way: the move is made once it is through.
+describe('a move of the phone that came with a tick still pending', () => {
+  const snap = (cur, acked = []) => ({ acked, active: { id: 'w', cur, entries: [
+    { id: 'a', sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] }, { id: 'b', sets: [{ w: 20, r: 10, done: false }] }, { id: 'c', sets: [{ w: 20, r: 10, done: false }] },
+  ] } })
+  const behind = () => {
+    let s = SessionCore.applySnapshot({ workout: null, pending: {}, edits: [], finishedHere: [], startedHere: null, startId: null, entryIndex: 0 }, snap(0))
+    ;[s] = SessionCore.tick(s, 0, 0, { w: 60, r: 8, at: 5, id: 'e1' })
+    s = SessionCore.applySnapshot(s, snap(1))
+    expect(s.entryIndex).toBe(0)
+    return s
+  }
+  it('is followed with the snapshot that confirms the tick', () => {
+    expect(SessionCore.applySnapshot(behind(), snap(1, ['e1'])).entryIndex).toBe(1)
+    expect(SessionCore.applySnapshot(SessionCore.applySnapshot(behind(), snap(1)), snap(1, ['e1'])).entryIndex).toBe(1)
+  })
+  it('is dropped when another page was opened on the wrist since, and followed once only', () => {
+    expect(SessionCore.applySnapshot({ ...behind(), entryIndex: 2 }, snap(1, ['e1'])).entryIndex).toBe(2)
+    const there = SessionCore.applySnapshot(behind(), snap(1, ['e1']))
+    expect(SessionCore.applySnapshot({ ...there, entryIndex: 0 }, snap(1)).entryIndex).toBe(0)
   })
 })
 

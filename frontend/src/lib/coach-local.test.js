@@ -404,6 +404,23 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
   })
 })
 
+describe('"nothing to change" on a phone with its own key', () => {
+  it('leaves a proposal that is still waiting where it was (#2288)', async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+    wire.answer = chat(JSON.stringify(review))
+    await local.localReview(state())
+    const waiting = (await settle()).pending
+    expect(waiting?.kind).toBe('review')
+    wire.answer = chat(JSON.stringify({ coach_contract: 1, nochange: true, reading: 'Steady.' }))
+    await local.localReview(state())
+    const s = await settle()
+    expect(s.last.outcome).toBe('nochange')
+    expect(s.pending).toEqual(waiting)
+  })
+})
+
 describe('forgetting the phone Coach mid-job', () => {
   beforeEach(async () => {
     _resetCoachDevice(); local._resetLocal()

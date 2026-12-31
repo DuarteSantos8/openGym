@@ -1,10 +1,11 @@
 // Numbers as the watch shows them, the Wear OS app's rules (ui/Theme.kt fmt, clock).
+import { decimalMark } from './i18n.js'
 
-/** 62.5 → "62.5", 60 → "60", 1.25 → "1.25". */
+/** 62.5 → "62.5" ("62,5" where the app's language writes a comma), 60 → "60", 1.25 → "1.25". For the screen only. */
 export function fmt (v) {
   if (v == null || !isFinite(v)) return '0'
   const r = Math.round(v * 100) / 100
-  return r === Math.floor(r) ? String(r) : String(r).replace(/0+$/, '').replace(/\.$/, '')
+  return r === Math.floor(r) ? String(r) : String(r).replace('.', decimalMark())
 }
 
 /** 3125 s → "52:05", 4000 s → "1:06:40". */

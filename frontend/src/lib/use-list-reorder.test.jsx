@@ -65,3 +65,50 @@ describe('useListReorder with rows of every height', () => {
     expect(moves).toEqual([[1, 0]])
   })
 })
+
+// QA 1.4.8: a finished exercise folded, the ones under it slid up for .2 s, and the workout scrolled
+// to a row that was still on its way: the next exercise ended above the screen.
+describe('useListReorder: only a move slides', () => {
+  let order, tops, dropped, slides
+  function Keyed() {
+    const r = useListReorder(order.length, (from, to) => { const [k] = order.splice(from, 1); order.splice(to, 0, k); if (dropped) tops = dropped; rerender() })
+    return <div ref={r.listRef}>{order.map((k, i) => <div key={k} data-reorder-row data-reorder-key={k} style={r.rowStyle(i)} {...r.press(i)} ref={el => {
+      if (!el) return
+      const y = () => tops[k] + (Number(/translateY\((-?[\d.]+)px/.exec(el.style.transform)?.[1]) || 0)
+      el.getBoundingClientRect = () => ({ top: y(), bottom: y() + 50, height: 50, left: 0, right: 300, width: 300 })
+      el.animate = frames => { slides.push([k, frames[0].transform]); return { cancel() {}, finished: Promise.resolve() } }
+    }}>{k}</div>)}</div>
+  }
+  const rerender = () => act(() => root.render(<Keyed />))
+  const start = () => {
+    order = ['a', 'b', 'c']; tops = { a: 0, b: 60, c: 120 }; slides = []; dropped = null
+    host = document.createElement('div'); document.body.appendChild(host)
+    root = createRoot(host)
+    rerender()
+    host.firstChild.getBoundingClientRect = () => ({ top: 0, bottom: 180, height: 180, left: 0, right: 300, width: 300 })
+  }
+  it('a row above that folds leaves the others where they land, one, two and three times', () => {
+    start()
+    for (const t of [{ a: 0, b: 40, c: 100 }, { a: 0, b: 40, c: 80 }, { a: 0, b: 20, c: 60 }]) { tops = t; rerender() }
+    expect(slides).toEqual([])
+  })
+  it('another order still slides, from where each row was after the folds', () => {
+    start()
+    tops = { a: 0, b: 40, c: 80 }; rerender()
+    order = ['b', 'a', 'c']; tops = { b: 0, a: 40, c: 80 }; rerender()
+    expect(slides.map(s => s[0]).sort()).toEqual(['a', 'b'])
+    expect(slides.find(s => s[0] === 'b')[1]).toBe('translateY(40px)')
+  })
+  it('a row dropped by hold-to-move still slides into its place', () => {
+    vi.useFakeTimers()
+    start()
+    const first = host.querySelector('[data-reorder-key="a"]')
+    at(first, 'pointerdown', 20)
+    act(() => vi.advanceTimersByTime(HOLD_MS + 10))
+    at(first, 'pointermove', 95)
+    dropped = { b: 0, a: 60, c: 120 }
+    at(first, 'pointerup', 95)
+    expect(order).toEqual(['b', 'a', 'c'])
+    expect(slides.length).toBeGreaterThan(0)
+  })
+})

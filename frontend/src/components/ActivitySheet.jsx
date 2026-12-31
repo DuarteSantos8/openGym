@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { isoRun } from '../lib/bidi.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
@@ -8,6 +9,7 @@ import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { SPORTS, SPORT_LABEL, SPORT_ICON, SPORT_PRESETS, ACTIVITY_MIN_MAX, activitiesOf, withActivity, activityName } from '../lib/activities.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import SaveFoot from './SaveFoot.jsx'
 import { Button, Stepper } from './ui.jsx'
 
 // Activities (lib/activities.js): a run, a ride, a padel match. Most arrive by themselves from
@@ -62,7 +64,7 @@ function ActivityLog({ id = null, day = null, close }) {
     <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
       {SPORT_PRESETS.map(m => <button key={m} type="button" className={'chip nocap' + (min === m ? ' on' : '')}
         aria-pressed={min === m} onClick={() => setMin(m)}>{t('{0} min', m)}</button>)}
-      <Stepper value={min} min={1} max={ACTIVITY_MIN_MAX} step={5} decimal={false} onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
+      <Stepper value={min} min={1} max={ACTIVITY_MIN_MAX} step={5} decimal={false} clock onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
     </div>
     <label className="measure-date">
       <span>{t('Date')}</span>
@@ -70,8 +72,7 @@ function ActivityLog({ id = null, day = null, close }) {
     </label>
     <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
       placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
-    <div style={{ height: 16 }} />
-    <Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button></SaveFoot>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove')}</Button></>}
   </>
 }
@@ -86,7 +87,7 @@ export function ActivityRow({ a, showDate = true }) {
   return <div className="item act-row" data-activity={a.id} {...tappable(() => activitySheet({ id: a.id }))}>
     <span className="lrow-i act-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={SPORT_ICON[a.sport] || 'flag'} /></span>
     <div className="grow"><div className="tt">{activityName(a, t)}</div>
-      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note].filter(Boolean).join(' · ')}</div></div>
+      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note && isoRun(a.note)].filter(Boolean).join(' · ')}</div></div>
     <Icon name="chevronRight" className="chev" />
   </div>
 }

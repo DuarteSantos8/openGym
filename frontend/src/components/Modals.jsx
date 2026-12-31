@@ -148,7 +148,10 @@ function Sheet({ sheet }) {
     return () => {
       const a = document.activeElement
       if (a && a !== document.body && !el.contains(a)) return   // something else took it meanwhile
-      if (canTakeFocusBack(opener)) { try { opener.focus({ preventScroll: true }) } catch (e) { /* gone */ } }
+      // The button may stand elsewhere by now (an empty routine's Add exercise moves up to the heading).
+      const tour = opener && !opener.isConnected && opener.dataset?.tour
+      const back = tour ? document.querySelector(`[data-tour="${tour}"]`) : opener
+      if (canTakeFocusBack(back)) { try { back.focus({ preventScroll: true }) } catch (e) { /* gone */ } }
     }
   }, [])
   const dialog = { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }

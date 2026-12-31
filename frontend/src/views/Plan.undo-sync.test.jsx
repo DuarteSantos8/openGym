@@ -94,3 +94,19 @@ describe('the accent colour syncs per field like any other setting', () => {
     expect(m.accent).toBe('custom')   // drawn as the default without a usable colour (accentKey)
   })
 })
+
+describe('Deleting the last routine still to do in the round', () => {
+  it('starts the next round, and Undo puts the old one back with what was done in it', () => {
+    const d = new Date(Date.now() - 86400000), iso = d.toISOString().slice(0, 10), start = d.getTime()
+    const done = id => ({ id: 'w-' + id, d: iso, start, routineIds: [id], routineId: id, entries: [] })
+    useStore.setState({ S: { ...shared(), rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'Rotation' }, queue: { ids: ['a', 'b', 'c'], since: start - 1000, startsOn: iso, label: 'Rotation', rotationId: 'r1' }, workouts: [done('a'), done('b')] }, user: null })
+    const before = clone(S())
+    deleteRoutineWithUndo('c')
+    expect(S().queue.ids).toEqual(['a', 'b'])
+    expect(S().queue.since).toBeGreaterThan(before.queue.since)
+    undo()
+    expect(S().queue).toEqual(before.queue)
+    expect(S().rotation).toEqual(before.rotation)
+    expect(ids(S().routines)).toEqual(['a', 'b', 'c'])
+  })
+})

@@ -4,6 +4,7 @@ import { MUSCLES, musclesOf } from './muscles.ts'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'
 import { rirOf, HARD_RIR } from './effort.ts'
+import { historyKey } from './gym-split.js'
 import type { Entry, Millis, SetRow, Workout } from '../types/model.ts'
 import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
 
@@ -269,9 +270,15 @@ export function estimateSetRir(set: { w?: unknown; r?: unknown; unit?: unknown }
 // scaled by its RIR weight: logged effort first, estimated RIR second, full credit
 // when intensity is unknowable (rings, load-less imports). Anchors come
 // from the 90-day window ending at this session, never from its future.
+function sideFallbackRir(set: SetRow | null | undefined): number | null {
+  if (!isSideSet(set)) return null
+  if (rirOf(set.sides!.L) != null || rirOf(set.sides!.R) != null) return null
+  return rirOf(set)
+}
+
 function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefined, opts: FatigueOpts = {}): MuscleWeights {
   const sums = emptyMuscleMap(0)
-  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true) => {
+  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true, share = 1) => {
     if (requireDone && row?.done !== true) return
     const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
     const count = resolved?.source !== 'logged' && isWarmupRow(set)
@@ -283,18 +290,28 @@ function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefin
       ? Math.max(0, minutes) / CARDIO_MINUTES_PER_SET
       : 1
     for (const [slug, weight] of Object.entries(weights)) {
-      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug]! += count * durationScale * weight
+      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug]! += share * count * durationScale * weight
     }
   }
   for (const entry of workout?.entries || []) {
     const ex = exerciseFor(entry)
     const weights = musclesOf(ex)
     for (const set of entry.sets || []) {
-      score(set, set, entry, weights)
-      // Drop-set drops carry their own load against the same anchor - extra work at
-      // a discount, never double-counted. Drops carry no done flag of their own;
-      // performed as part of a done set, they count unconditionally.
-      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
+      if (isSideSet(set)) {
+        const fallback = sideFallbackRir(set)
+        for (const side of [set.sides!.L, set.sides!.R]) {
+          if (side?.done !== true) continue
+          const row = fallback != null && rirOf(side) == null ? { ...side, rir: fallback } : side
+          score(row as SetRow, set, entry, weights, false, 0.5)
+          for (const drop of dropsOf(side)) score(drop as SetRow, set, entry, weights, false, 0.5)
+        }
+      } else {
+        score(set, set, entry, weights)
+        // Drop-set drops carry their own load against the same anchor - extra work at
+        // a discount, never double-counted. Drops carry no done flag of their own;
+        // performed as part of a done set, they count unconditionally.
+        if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
+      }
     }
   }
   for (const slug of MUSCLES) sums[slug] = Math.min(sums[slug]!, FATIGUE_MAX_SETS_PER_SESSION)
@@ -318,11 +335,13 @@ function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefin
 function sessionBests(workout: Workout, opts: FatigueOpts = {}): Map<string, number> {
   const best = new Map<string, number>()
   const consider = (ex: Exercise | Entry | null | undefined, set: SetRow, entry: Entry, exId: string) => {
-    if (set?.done !== true) return
-    const sides = isSideSet(set) ? [set.sides.L, set.sides.R].filter(s => s?.done === true) : [set]
+    const sides = isSideSet(set)
+      ? [set.sides!.L, set.sides!.R].filter(s => s?.done === true)
+      : (set?.done === true ? [set] : [])
+    const fallback = sideFallbackRir(set)
     for (const side of sides) {
       const reps = numeric(side?.r)
-      const logged = rirOf(side) ?? rirOf(set)
+      const logged = rirOf(side) ?? fallback
       const effective = reps != null && logged != null ? reps + logged : reps
       const est = estimate1RM(loadKgFor(ex, entry, set, workout, opts, side), effective)
       if (est !== null && (!best.has(exId) || est > best.get(exId)!)) best.set(exId, est)
@@ -354,21 +373,39 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const bests = ordered.map(item => sessionBests(item.workout, opts))
   const out = new Map<Workout, Map<string, number>>()
-  // `ordered` is sorted by time, so the window's first workout only ever moves forward: each
-  // workout looks back over its own 90 days instead of visiting the whole history to skip it.
-  let lo = 0
+  // Per exercise, the bests of the last 90 days that nothing later has beaten: heaviest first, so
+  // the front is the anchor. A best goes in once and out once, where every workout used to add up
+  // all the bests of its own 90 days. A workout's map holds the exercises it logged: nobody asks
+  // for another one, and a session is scored from its own sets.
+  const standing = new Map<string, { at: number; est: number }[]>()
   ordered.forEach((item, i) => {
+    // An exercise kept per gym has an anchor at each (lib/gym-split.js): 40 kg on the other gym's
+    // light stack is no easy set.
+    const keys = new Map((item.workout?.entries || []).filter(e => e?.id).map(e => [e.id, historyKey(opts, item.workout, e)]))
+    for (const [id, est] of bests[i]!) {
+      const exId = keys.get(id) ?? id
+      const list = standing.get(exId) || []
+      while (list.length && list[list.length - 1]!.est <= est) list.pop()
+      list.push({ at: item.timestamp, est })
+      standing.set(exId, list)
+    }
     const anchors = new Map<string, number>()
-    while (lo < i && ordered[lo]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) lo += 1
-    for (let j = lo; j <= i; j += 1) {
-      if (ordered[j]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) continue
-      for (const [exId, est] of bests[j]!) {
-        if (!anchors.has(exId) || est > anchors.get(exId)!) anchors.set(exId, est)
-      }
+    for (const entry of item.workout?.entries || []) {
+      const list = standing.get(keys.get(entry?.id) ?? entry?.id)
+      if (!list) continue
+      while (list.length && list[0]!.at <= item.timestamp - FATIGUE_RIR_WINDOW_MS) list.shift()
+      if (list.length) anchors.set(entry.id, list[0]!.est)
     }
     out.set(item.workout, anchors)
   })
   return out
+}
+
+/** The anchors for the last `days` days (0 = the whole log): a set's anchor looks 90 days back from
+ *  its own workout, so that much before the period is read too, and a day to spare. */
+export function anchorsForWindow(workouts: Workout[], days: number, opts: FatigueOpts = {}): Map<Workout, Map<string, number>> {
+  const from = Date.now() - days * 86400000 - FATIGUE_RIR_WINDOW_MS - 86400000
+  return anchorsByWorkout(days ? workouts.filter(w => workoutTimestamp(w) > from) : workouts, opts)
 }
 
 /**
@@ -377,6 +414,15 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
  * precedence fatigue scoring uses, so stats and the map never disagree about a set.
  */
 export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null | undefined, entry: Entry | null | undefined, workout: Workout | null | undefined, anchors: Map<string, number> | null | undefined, opts: FatigueOpts = {}): SetRir | null {
+  if (isSideSet(row)) {
+    const fallback = sideFallbackRir(row)
+    const results = [row.sides!.L, row.sides!.R]
+      .filter(s => s?.done === true)
+      .map(side => resolveSetRir(fallback != null && rirOf(side) == null ? { ...side, rir: fallback } : side, set || row, entry, workout, anchors, opts))
+      .filter(Boolean)
+    if (!results.length) return null
+    return results.reduce((hardest, cur) => (cur!.rir < hardest!.rir ? cur : hardest))
+  }
   const logged = rirOf(row)
   if (logged != null) return { rir: logged, source: 'logged' }
   const anchor = anchors?.get(entry?.id!)
@@ -384,6 +430,28 @@ export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null
   // Same load rule as the anchor: canonical kg, body mass included for bodyweight work.
   const loadKg = loadKgFor(exerciseFor(entry), entry, set || row, workout, opts, row)
   return estimateSetRir({ w: loadKg, r: row?.r }, anchor, 'kg')
+}
+
+// The slow part of fatigueOf, kept from one caller to the next: Home's hint, the session builder and
+// Stats ask about the same workouts minutes apart. Used again only while the answer cannot differ:
+// the very same workout objects (the store never changes one in place), the same meaning of every
+// exercise in them (your own can be edited), the same unit and body weight. `now` is not part of
+// it: decay and windows are worked out fresh each time.
+interface EffSets { pool: Workout[]; exercises: Map<string, unknown>; unit: unknown[]; sets: MuscleWeights[] }
+let lastEffSets: EffSets | null = null
+
+function effSetsOf(pool: Workout[], opts: FatigueOpts): MuscleWeights[] {
+  const unit = [opts.unit, opts.profileUnit, opts.bodyweightKg, opts.bodyweight, opts.bodyweightUnit, opts.exGym].map(v => v ?? null)
+  const last = lastEffSets
+  if (last && last.pool.length === pool.length && last.pool.every((w, i) => w === pool[i])
+    && last.unit.every((v, i) => Object.is(v, unit[i]))
+    && [...last.exercises].every(([id, ex]) => EXIDX[id] === ex)) return last.sets
+  const byWorkout = anchorsByWorkout(pool, opts)
+  const sets = pool.map(workout => sessionEffSets(workout, byWorkout.get(workout), opts))
+  const exercises = new Map<string, unknown>()
+  for (const w of pool) for (const e of w?.entries || []) if (e?.id) exercises.set(e.id, EXIDX[e.id])
+  lastEffSets = { pool, exercises, unit, sets }
+  return sets
 }
 
 // Build normalised stimuli in workout order. Each session is scored from its own
@@ -408,8 +476,7 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
     .filter(item => Number.isFinite(item.timestamp) && item.timestamp > poolCutoff)
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const scored = pool.filter(item => item.timestamp > scanCutoff)
-  const byWorkout = anchorsByWorkout(pool.map(item => item.workout), opts)
-  const effSets = pool.map(item => sessionEffSets(item.workout, byWorkout.get(item.workout), opts))
+  const effSets = effSetsOf(pool.map(item => item.workout), opts)
   const byMuscle: Record<string, FatigueEvent[]> = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const item of scored) {

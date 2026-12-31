@@ -50,6 +50,11 @@ describe('workoutCardModel', () => {
     expect(m.records).toEqual([])
   })
 
+  it('a run has no volume to show, not "0 kg"', () => {
+    const run = { ...w, vol: 0, prs: [], entries: [{ id: 'run', target: { mode: 'cardio' }, sets: [{ min: 30, speed: 10, done: true }] }] }
+    expect(stat(workoutCardModel(run, { unit: 'kg', nameOf }))).toEqual(['Duration 58 min', 'Sets 1', 'PRs –'])
+  })
+
   it('carries the session\'s muscle map, shaded against its own hardest-worked muscle', () => {
     const bench = { ...w, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [
       { w: 40, r: 8, done: true, phase: 'warmup' }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: false },

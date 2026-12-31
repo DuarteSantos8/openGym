@@ -22,6 +22,29 @@ export function cleanupSg(ex: Grouped[]): void {
   syncSupersetMeta(ex)
 }
 
+/** The longest superset label a described routine or workout may give. */
+const SG_LABEL_MAX = 20
+
+/**
+ * Superset labels as the MCP tools take them ("A", "b "): per exercise the tidied label, null for
+ * none given and '' for an empty one; the runs of neighbours each label stands for; and the indexes
+ * where a label comes back after its run had ended, which is a mistake to report, not a superset.
+ */
+export function labelledSupersets(given: unknown[]): { labels: (string | null)[]; runs: number[][]; misplaced: number[] } {
+  const labels = given.map(v => (v == null ? null : String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, SG_LABEL_MAX).toLowerCase()))
+  const runs = new Map<string, number[]>()
+  const misplaced: number[] = []
+  labels.forEach((l, i) => {
+    if (!l) return
+    const run = runs.get(l)
+    if (!run) runs.set(l, [i])
+    else if (run[run.length - 1] === i - 1) run.push(i)
+    else misplaced.push(i)
+  })
+  return { labels, runs: [...runs.values()], misplaced }
+}
+export const SUPERSET_APART = 'the exercises of one superset go next to each other'
+
 // Return the contiguous run around an entry that shares its superset id. A repeated id in a
 // separated part of the list is deliberately not included: the display semantics are adjacent
 // entries sharing one id, not every entry that happens to carry that id.

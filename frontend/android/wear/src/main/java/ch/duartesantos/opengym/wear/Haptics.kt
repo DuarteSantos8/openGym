@@ -1,8 +1,10 @@
 package ch.duartesantos.opengym.wear
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -24,6 +26,28 @@ object Haptics {
             (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
     }
 
+    /** Kept apart for the same reason: VibrationAttributes is only taken by vibrate from API 33. */
+    @RequiresApi(33)
+    private object Api33 {
+        fun alarm(v: Vibrator, effect: VibrationEffect) =
+            v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    }
+
+    /**
+     * A tap of the rest's end, marked as an alarm as on the phone (RestAlert.java): without a usage the
+     * system may take it for touch feedback and drop it with the screen off or the watch's touch
+     * vibration down, just when nobody is looking (#2122, a OnePlus Watch 2).
+     */
+    @Suppress("DEPRECATION") // the AudioAttributes way is the one before API 33
+    private fun alarm(ctx: Context, effect: VibrationEffect) {
+        val v = vibrator(ctx) ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= 33) Api33.alarm(v, effect)
+            else v.vibrate(effect, AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        } catch (_: Exception) {}
+    }
+
     /** A set logged: one crisp tick, enough to know it counted without looking. */
     fun tick(ctx: Context) {
         val v = vibrator(ctx) ?: return
@@ -32,17 +56,13 @@ object Haptics {
 
     /** The rest is over: two pairs of strong pulses, felt through a sleeve. */
     fun restOver(ctx: Context) {
-        val v = vibrator(ctx) ?: return
         val timings = longArrayOf(0, 180, 110, 180, 380, 180, 110, 180)
         val amps = intArrayOf(0, 255, 0, 255, 0, 255, 0, 255)
-        try { v.vibrate(VibrationEffect.createWaveform(timings, amps, -1)) } catch (_: Exception) {}
+        alarm(ctx, VibrationEffect.createWaveform(timings, amps, -1))
     }
 
     /** Ten seconds left: one soft nudge to pick the bar up. */
-    fun restSoon(ctx: Context) {
-        val v = vibrator(ctx) ?: return
-        try { v.vibrate(VibrationEffect.createOneShot(60, 120)) } catch (_: Exception) {}
-    }
+    fun restSoon(ctx: Context) = alarm(ctx, VibrationEffect.createOneShot(60, 120))
 
     /** One side of a per-side set done, the other side next: lighter than a set. */
     fun side(ctx: Context) = predefined(ctx, VibrationEffect.EFFECT_TICK)
@@ -83,14 +103,11 @@ object Haptics {
         try { v.vibrate(VibrationEffect.createWaveform(timings, amps, -1)) } catch (_: Exception) {}
     }
 
-    /** One beat of a 3-2-1 (and the last seconds of a hold): a light tick. */
-    fun count(ctx: Context) {
-        val v = vibrator(ctx) ?: return
-        try { v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) } catch (_: Exception) {}
-    }
+    /** One beat of a 3-2-1 (and the last seconds of a hold): a light tick. An alarm too: in a plank the screen is off. */
+    fun count(ctx: Context) = alarm(ctx, VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
 
     /** One beat of the rest's last 3 seconds: a heavy click, a tick is lost with the wrist down. */
-    fun restCount(ctx: Context) = predefined(ctx, VibrationEffect.EFFECT_HEAVY_CLICK)
+    fun restCount(ctx: Context) = alarm(ctx, VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
 }
 
 /**

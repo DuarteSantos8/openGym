@@ -8,7 +8,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({ health: { on: false }, link: { paired: true, installed: true } }))
 vi.mock('../lib/health-sync.js', () => ({ loadHealth: async () => mocks.health, onHealthChange: () => () => {}, initHealthSync: () => {} }))
-vi.mock('../lib/watch-sync.ts', () => ({ watchStatus: async () => mocks.link }))
+vi.mock('../lib/watch-sync.ts', () => ({ appleStatus: async () => mocks.link, pingWatch: async () => ({ ok: true }) }))
 
 import WatchSettingsPage from './WatchSettings.jsx'
 import { useStore } from '../store/useStore.js'
@@ -43,6 +43,15 @@ describe('Settings → Apple Watch', () => {
     await act(async () => { row(el, 'Apple Health').click() })
     expect(where.pathname).toBe('/settings/apple-health')
     expect(where.state).toEqual({ find: 'Write to Apple Health' })
+  })
+
+  it('lets the crown wait for a tap, off until you say so (#1557)', async () => {
+    const el = await mount()
+    const sw = () => row(el, 'Tap a number before the crown turns it').querySelector('[role="switch"]')
+    expect(sw().getAttribute('aria-checked')).toBe('false')
+    await act(async () => { sw().click() })
+    expect(sw().getAttribute('aria-checked')).toBe('true')
+    expect(readWatchPrefs().crownTap).toBe(true)
   })
 
   // CodeRabbit on #1109: with the Health module off, Apple Health's page is not there (Settings sends

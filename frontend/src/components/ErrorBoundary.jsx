@@ -42,3 +42,22 @@ export default class ErrorBoundary extends Component {
     )
   }
 }
+
+/** Sheet-scoped boundary so a failed lazy chunk shows a closeable error instead of blanking the app. */
+export class SheetErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(err) { console.error('openGym sheet error:', err) }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="empty">
+        <div className="ico"><Icon name="info" /></div>
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>{t('Something went wrong')}</div>
+        <p className="small dim" style={{ margin: '0 0 12px' }}>{t('This screen could not be drawn. Your data is safe on this device.')}</p>
+        <Button variant="primary" onClick={this.props.close}>{t('Close')}</Button>
+      </div>
+    )
+  }
+}

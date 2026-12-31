@@ -64,24 +64,27 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
   // ever pushes out its own kind.
   const map = boundedMap(maxKeys, e => (locked(e) ? 1e9 : 0) + Math.max(0, e.n - 1), keep);
   const fresh = e => e && now() - Math.max(e.last, e.until) <= forgetMs;
-  // `calm` is the pause the key had before attempts still in flight pushed it over `free`: what
-  // it goes back to once they are all taken back, whichever order they settle in. A real failure
-  // over `free` earns its own pause, which no undo lifts (calm is dropped then).
+  // `open` holds the pauses started by attempts whose answer may still be out, `floor` the pause
+  // the key goes back to once those are taken back, whichever order they settle in. A real failure
+  // over `free` earns its own pause, which no undo lifts: it becomes the floor. So does a pause
+  // that has run out, once something new is counted: there is nothing left of it to take back.
   function bump(key, real) {
     const prev = map.get(key);
-    const e = fresh(prev) ? prev : { n: 0, until: 0, last: 0 };
-    const wasUntil = e.until;
+    const e = fresh(prev) ? prev : { n: 0, until: 0, last: 0, seq: 0, floor: 0, open: [] };
+    if (!locked(e)) { e.floor = e.until; e.open = []; }
+    const before = e.last;
+    let lock = 0, pause = null;
     e.n += 1;
+    e.seq += 1;
     e.last = now();
-    let lock = 0;
     if (e.n > free) {
-      if (real) e.calm = undefined;
-      else if (e.n === free + 1) e.calm = wasUntil;
       lock = Math.min(maxMs, baseMs * 2 ** Math.min(30, e.n - free - 1));
       e.until = e.last + lock;
+      if (real) { e.floor = e.until; e.open = []; }
+      else e.open.push(pause = { until: e.until });
     }
     map.set(key, e);
-    return { e, lock: Math.ceil(lock / 1000) };
+    return { e, pause, before, seq: e.seq, lock: Math.ceil(lock / 1000) };
   }
   return {
     /** Seconds the key still has to wait, 0 when it may try. */
@@ -96,7 +99,7 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
      *  Returns the lock in seconds it started (0 for none) and `undo()`, which takes the attempt
      *  back once it turns out not to have been a failure after all. */
     attempt(key) {
-      const { e, lock } = bump(key, false);
+      const { e, pause, before, seq, lock } = bump(key, false);
       let open = true;
       return {
         lock,
@@ -106,11 +109,14 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
           // Cleared, forgotten or evicted since: nothing of this attempt is left to take back.
           if (map.get(key) !== e) return;
           e.n -= 1;
-          // Back at or under `free`, the pause the attempts started goes with them, unless a real
-          // failure earned one meanwhile. Restoring the pause from before *this* attempt went
-          // wrong when attempts settled out of order: eight sign-ins side by side, all taken
-          // back, left the name paused for two minutes without a single wrong password.
-          if (e.n <= free && e.calm !== undefined) { e.until = e.calm; e.calm = undefined; }
+          // Its own pause goes with it, also above `free` (#1798): a right password from an address
+          // whose earlier pause had run out started a longer one every time. Back at or under
+          // `free` the others' go too, or eight sign-ins side by side, all taken back, would leave
+          // the name paused without a single wrong password.
+          e.open = e.n <= free ? [] : e.open.filter(x => x !== pause);
+          e.until = e.open.length ? e.open[e.open.length - 1].until : e.floor;
+          // Nor does it keep older failures from being forgotten.
+          if (e.seq === seq) e.last = before;
           if (e.n <= 0 && !locked(e)) map.delete(key);
         }
       };

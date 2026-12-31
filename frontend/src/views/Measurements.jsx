@@ -12,11 +12,13 @@ import {
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
+import { fmtDate, fmtNum, todayISO, uid, rangeLabel } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
+import { ltrRun } from '../lib/bidi.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import HealthBodyCard from '../components/HealthBodyCard.jsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
@@ -301,11 +303,8 @@ export default function Measurements() {
   })
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Body measurements')}</h1><div className="sub">{t('Circumference & composition')}</div></div>
-      <button className="iconbtn" onClick={manageMeasurementsSheet} aria-label={t('Choose measurements')}><Icon name="gear" /></button>
-    </div>
+    <SubHead back="/stats" onBack={() => nav('/stats')} label={t('Stats')} title={t('Body measurements')} sub={t('Circumference & composition')}
+      actions={<button className="iconbtn" onClick={manageMeasurementsSheet} aria-label={t('Choose measurements')}><Icon name="gear" /></button>} />
 
     <div className="card">
       <div className="row between" style={{ marginBottom: 10 }}>
@@ -313,7 +312,7 @@ export default function Measurements() {
           <div className="muted small">{field ? t(field.label) : t('Body measurements')}</div>
           <div className="big" style={{ marginTop: 3 }}>{latest ? <>{latestBp ? bpText(latestBp) : fmtNum(latest.y)} <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>{unit}</span></> : '–'}</div>
           {latestBp?.pulse != null && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{t('Pulse {0} bpm', latestBp.pulse)}</div>}
-          {delta != null && delta !== 0 && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{delta > 0 ? '+' : ''}{withUnit(delta, unit)} {t('since previous')}</div>}
+          {delta != null && delta !== 0 && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{ltrRun((delta > 0 ? '+' : '') + withUnit(delta, unit))} {t('since previous')}</div>}
         </div>
         <Button size="sm" icon="plus" onClick={() => measurementLogSheet()}>{t('Log')}</Button>
       </div>
@@ -322,7 +321,7 @@ export default function Measurements() {
         options={available.map(f => ({ value: f.key, label: t(f.label) }))} />
       </div>}
       <Segmented className="seg-range" value={range} onChange={setRange}
-        options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+        options={[{ value: 30, label: rangeLabel(1, 'month') }, { value: 90, label: rangeLabel(3, 'month') }, { value: 365, label: rangeLabel(1, 'year') }, { value: 0, label: t('All') }]} />
       <div className="chart">{isBp
         ? <LineChart points={bpLines.sys} h={170} unit={unit} ariaLabel={t('Blood pressure')}
           series={[{ points: bpLines.sys, color: 'var(--red)', label: t('Systolic') }, { points: bpLines.dia, color: 'var(--blue)', label: t('Diastolic') }]} />
@@ -364,7 +363,7 @@ export default function Measurements() {
           {bp && bpText(bp) && <span>{t('Blood pressure')} <b>{bpText(bp)}</b></span>}
           {bp?.pulse != null && <span>{t('Pulse')} <b>{bp.pulse}</b></span>}
           {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, lengthUnitOf(S)))}</b></span>)}</div>}
-        {entry.note && <div className="measure-note-line">{entry.note}</div>}
+        {entry.note && <div className="measure-note-line" dir="auto">{entry.note}</div>}
       </div>
     })}</div> : <div className="empty small">{t('No measurements yet')}</div>}
   </div>

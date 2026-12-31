@@ -22,18 +22,23 @@
 //   rack rounded is not an edit, and every done work set has to agree on it. Where progression
 //   decides the numbers, today's are its prescription and the lifter's performance, never a new
 //   plan: writing them in would read as an edited plan next time (#275) and restart the climb.
+// - The rest you picked for the exercise, or for one of its sets (#2057). Often only today's (a busy
+//   gym, a short lunch), so the summary leaves it unticked. A rest the progression set (shorter
+//   rests) is its own, not a pick.
 //
 // Pure: it reads plain data and takes what needs the store (an added exercise's setup, a swap's
 // slot) as functions, so the diff can be tested without a store or React.
-import { modeOf, isPerSide, setsFromRows, cleanupSg } from './history.ts'
+import { modeOf, isPerSide, setsFromRows, cleanupSg, restPauseWhole } from './history.ts'
 import { plannedOf } from './progression.ts'
+import { dayPlanOf, ownSlotIndexes } from './day-entry.ts'
 import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
+import { ownExerciseRest, ownSetRest } from './supersetFlow.js'
 import { uid } from './format.ts'
 import type { Entry, Routine, RoutineSlot, SetRow } from '../types/model.ts'
 
 /** A plan's numbers that a change of reps writes: the reps and range, a hold's seconds, a carry's metres. */
-export interface RepsPlan { reps?: number; repsMin?: number; sec?: number; m?: number }
+export interface RepsPlan { reps?: number; repsMin?: number; sec?: number; secMin?: number; m?: number }
 
 interface Base { key: string }
 export interface AddChange extends Base { kind: 'add'; id: string; pos: number; cfg: RoutineSlot; /** Added with Add exercise (#592), which "New in this workout" offers on its own. */ flagged: boolean }
@@ -43,7 +48,9 @@ export interface OrderChange extends Base { kind: 'order' }
 export interface SetsChange extends Base { kind: 'sets'; at: number; id: string; from: number; to: number }
 export interface RepsChange extends Base { kind: 'reps'; at: number; id: string; from: RepsPlan; to: RepsPlan }
 export interface WeightChange extends Base { kind: 'weight'; at: number; id: string; from: number; to: number }
-export type RoutineChange = AddChange | RemoveChange | SwapChange | OrderChange | SetsChange | RepsChange | WeightChange
+/** Seconds, 0 for "No timer", null for the default rest. */
+export interface RestChange extends Base { kind: 'rest'; at: number; id: string; from: number | null; to: number | null }
+export type RoutineChange = AddChange | RemoveChange | SwapChange | OrderChange | SetsChange | RepsChange | WeightChange | RestChange
 
 export interface RoutineOffer {
   routineId: string
@@ -58,8 +65,16 @@ export interface RoutineOffer {
 export interface OfferContext {
   /** Settings → Planned sessions start from: Your last session (session-start.js startsFromLast). */
   fromLast?: boolean
+  /** The profile's rest (S.restSec): picking it by hand for an exercise on the default is no change. */
+  restSec?: number
   /** How an exercise added in the session is set up as a slot (session-routines.js, as Save as routine copies it). */
   addedSlot?: (entry: Entry, routine: Routine) => RoutineSlot | null
+  /**
+   * The edit of a routine for the session's day (day-edit.ts dayEditOf). A session started from one
+   * is read against that day's exercises, so only what changed in the workout itself is offered:
+   * what the day changed was for that day.
+   */
+  dayEdit?: (routineId: string) => { ex: RoutineSlot[]; at: number } | null
 }
 
 const MAX_SETS = 20
@@ -91,10 +106,11 @@ const repsPlanOf = (p: Record<string, unknown> | null | undefined, mode: string)
   }
   const sec = pos(p?.sec), m = pos(p?.m)
   if (mode === 'time' && sec != null) out.sec = sec
+  if (mode === 'time' && pos(p?.secMin) != null) out.secMin = pos(p?.secMin)!
   if (mode === 'distance' && m != null) out.m = m
   return out
 }
-const sameReps = (a: RepsPlan, b: RepsPlan): boolean => a.reps === b.reps && a.repsMin === b.repsMin && a.sec === b.sec && a.m === b.m
+const sameReps = (a: RepsPlan, b: RepsPlan): boolean => a.reps === b.reps && a.repsMin === b.repsMin && a.sec === b.sec && a.secMin === b.secMin && a.m === b.m
 
 const manual = (row: SetRow): boolean => row.weightOrigin != null || (isSideSet(row) && (row.sides?.L?.weightOrigin != null || row.sides?.R?.weightOrigin != null))
 
@@ -112,16 +128,17 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   const out: RoutineChange[] = []
   const plan = plannedOf(slot)
   const planSets = plan.sets ?? 1
-  const planned = obj(e.planned)
+  const planned = obj(dayPlanOf(e))
   const work = (e.sets || []).filter(r => !isWarmupRow(r))
   const doneWork = work.filter(hasCompletedWork)
 
   // Sets: the plan the session ended with (the settings sheet may have changed it), and the rows
   // added or taken away on the card on top of what the prescription opened with.
-  // A rest-pause exercise trains one work set whatever its set count (build-sets.ts shapeRows), so
-  // its rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets"
-  // was offered, and keeping it wrote one set without the rest-pause (QA 1.4.7).
-  const oneSet = obj(target.intensifier)?.type === 'restpause'
+  // A whole rest-pause is one row whatever its set count (#1252, build-sets.ts shapeRows), so its
+  // rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets" was
+  // offered, and keeping it wrote one set without the rest-pause (QA 1.4.7). On the last set only
+  // (1.4.8) the rows are the sets, as for any lift. A count changed in the settings sheet still counts.
+  const oneSet = restPauseWhole(obj(target.intensifier) as { type?: string; on?: string } | null)
   const basePlan = pos(planned?.sets) ?? planSets
   const opened = pos(target.sets) ?? basePlan
   const now = oneSet ? opened : setsFromRows({ ...target, id: e.id }, work.length)
@@ -161,6 +178,17 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
     }
     if (w != null && w >= 0) out.push({ key: `weight:${at}`, kind: 'weight', at, id: slot.id, from: was, to: w })
   }
+
+  // The rest: the exercise's own as its menu or settings changed it, else the one its sets were
+  // given in theirs, when they agree on it.
+  const restWas = ownExerciseRest(slot), restNow = ownExerciseRest(target)
+  const effective = (v: number | null): number => v ?? num(ctx.restSec)
+  let rest = restNow !== null && restNow === pos(prog?.rest) ? restWas : restNow
+  if (rest === restWas) {
+    const picked = new Set(work.map(ownSetRest).filter((v): v is number => v !== null))
+    if (picked.size === 1) rest = [...picked][0]!
+  }
+  if (rest !== restWas && effective(rest) !== effective(restWas)) out.push({ key: `rest:${at}`, kind: 'rest', at, id: slot.id, from: restWas, to: rest })
   return out
 }
 
@@ -174,6 +202,60 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
  * either, and neither is a change that would leave a routine empty.
  */
 export function routineOffers(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null; start?: number } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
+  const out: RoutineOffer[] = []
+  for (const routine of Array.isArray(routines) ? routines : []) {
+    if (!routine || !Array.isArray(routine.ex)) continue
+    const from = (Array.isArray(active?.entries) ? active.entries : []).find(e => e?.rid === routine.id && obj(e.dayEdit)?.at != null)
+    if (!from) { out.push(...offersAgainst(active, [routine], ctx)); continue }
+    // Built from an edit that is not there any more (reset or edited again meanwhile): nothing
+    // says what the day looked like, so nothing is offered.
+    const day = ctx.dayEdit?.(routine.id)
+    if (!day || day.at !== obj(from.dayEdit)!.at) continue
+    for (const offer of offersAgainst(active, [{ ...routine, ex: day.ex }], ctx)) {
+      const saved = forSaved(offer, routine, day.ex)
+      if (saved) out.push(saved)
+    }
+  }
+  const order = ([] as unknown[]).concat(active?.routineIds ?? active?.routineId ?? [])
+  return out.sort((a, b) => order.indexOf(a.routineId) - order.indexOf(b.routineId))
+}
+
+// An offer read against a day's exercises, said about the routine itself: each change on the slot
+// it was made from. Left out: a change of a slot the routine does not have, of a number the day had
+// changed already (it was put on top of a number for that day), and of an order that was the day's.
+function forSaved(offer: RoutineOffer, routine: Routine, dayEx: RoutineSlot[]): RoutineOffer | null {
+  const ownAt = ownSlotIndexes(routine.ex, dayEx)
+  const sameNumber = (kind: string, own: RoutineSlot, day: RoutineSlot): boolean => {
+    const a = plannedOf(own), b = plannedOf(day)
+    if (kind === 'sets') return a.sets === b.sets
+    if (kind === 'weight') return sameW(own.weight, day.weight)
+    if (kind === 'rest') return ownExerciseRest(own) === ownExerciseRest(day)
+    const mode = modeOf(own)
+    return mode === modeOf(day) && sameReps(repsPlanOf(a as Record<string, unknown>, mode), repsPlanOf(b as Record<string, unknown>, mode))
+  }
+  const changes: RoutineChange[] = []
+  for (const c of offer.changes) {
+    if (c.kind === 'add') { if (!routine.ex.some(s => s?.id === c.id)) changes.push(c); continue }
+    if (c.kind === 'order') {
+      const at = ownAt.filter(k => k >= 0)
+      if (at.every((k, i) => i === 0 || k > at[i - 1]!)) changes.push(c)
+      continue
+    }
+    const k = ownAt[c.at] ?? -1
+    if (k < 0) continue
+    if (c.kind !== 'remove' && c.kind !== 'swap' && !sameNumber(c.kind, routine.ex[k]!, dayEx[c.at]!)) continue
+    changes.push({ ...c, at: k, key: `${c.kind}:${k}` })
+  }
+  const slotPos = routine.ex.map((_, k) => { const j = ownAt.indexOf(k); return j < 0 ? null : offer.slotPos[j] ?? null })
+  // The order means something only between two slots both lists have.
+  const held = slotPos.filter((p): p is number => p != null)
+  const kept = changes.filter(c => c.kind !== 'order' || held.some((p, i) => i > 0 && p < held[i - 1]!))
+  if (!kept.length) return null
+  if (kept.filter(c => c.kind === 'remove').length === routine.ex.length && !kept.some(c => c.kind === 'add')) return null
+  return { ...offer, base: routineBase(routine), slotPos, changes: kept }
+}
+
+function offersAgainst(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null; start?: number } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const ids = ([] as unknown[]).concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : [])).filter((x): x is string => typeof x === 'string' && !!x)
   const out: RoutineOffer[] = []
@@ -282,12 +364,20 @@ export function updatedRoutineEx(routine: Routine | null | undefined, offer: Rou
     else if (c.kind === 'swap') items[c.at]!.cfg = swapSlot(items[c.at]!.cfg, c.to)
     else if (c.kind === 'sets') items[c.at]!.cfg.sets = c.to
     else if (c.kind === 'weight') items[c.at]!.cfg.weight = c.to
+    else if (c.kind === 'rest') {
+      const cfg = items[c.at]!.cfg
+      delete cfg.restSec
+      delete cfg.restOff
+      if (c.to === 0) cfg.restOff = true
+      else if (c.to != null) cfg.restSec = c.to
+    }
     else if (c.kind === 'reps') {
       const cfg = items[c.at]!.cfg
-      for (const k of ['reps', 'repsMin', 'sec', 'm'] as const) {
+      for (const k of ['reps', 'repsMin', 'sec', 'secMin', 'm'] as const) {
         if (c.to[k] != null) cfg[k] = c.to[k]
         // A plan with no range has no bottom to keep (plannedConfigOf).
         else if (k === 'repsMin' && c.to.reps != null) delete cfg.repsMin
+        else if (k === 'secMin' && c.to.sec != null) delete cfg.secMin
       }
     }
   }

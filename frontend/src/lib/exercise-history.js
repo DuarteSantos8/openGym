@@ -1,8 +1,9 @@
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
-import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
-import { bestSetOf } from './onerm.ts'
-import { beatsWeight } from './exercises.ts'
+import { completedVolumeOf, isWarmupRow, isSideSet } from './workout-model.ts'
+import { bestSetOf, formulaOf } from './onerm.ts'
+import { beatsWeight, betterWeight, isAssisted } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
+import { gymSplitView } from './gym-split.js'
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
 // last few sessions, derived in a single pass over the log so the sheet can memoise the
@@ -31,7 +32,7 @@ const entryVolume = (rows, en) => rows.reduce((v, s) => v + completedVolumeOf(s)
 export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
-  const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
+  const workouts = historyAs(gymSplitView(S, exId), exId, currentDbLoad(S, exId))?.workouts || []
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
   const logged = []
@@ -66,11 +67,13 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   }
 
   let best = 0, prId = null
+  // The profile's own formula, as on the exercise page and in Stats.
+  const formula = formulaOf(S)
   const sessions = [], points = [], e1rmPoints = []
   logged.forEach(({ w, en, mode: m, rows, warm }) => {
     const same = m === mode
     const value = same ? valueOf({ en, rows }) : null
-    const e1rm = m === 'reps' ? (bestSetOf(en)?.est ?? null) : null
+    const e1rm = m === 'reps' ? (bestSetOf(en, formula)?.est ?? null) : null
     const t = workoutAt(w)
     // "PR" goes on the session that first reached the all-time best, not on every session
     // that later matched it — one marker says where the record was set.
@@ -102,17 +105,33 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * (pull-ups) comes down to its reps that way.
  *
  * Unlike "Last time" this looks across every routine: a record belongs to the exercise, not to
- * the slot it was set in. Only sets logged in `mode` count, so a hold is never measured against
+ * the slot it was set in. One kept per gym (lib/gym-split.js) has its best at each. Only sets logged in `mode` count, so a hold is never measured against
  * a rep set. A tie keeps the first time it was reached, as the PR marker does.
  * `as` reads dumbbell weights in that meaning (lib/dumbbells.js): the session's own, so a past
  * "40 total" is held against today's sets as the "20 each" it was.
  * Returns { d, set, target } or null.
  */
+/**
+ * The load a set lifted: a plain row's own, and for a per-side set the heavier (on an assistance
+ * machine, the lighter) of its ticked sides. Its row total also holds an unticked side's draft,
+ * which is not something lifted (#2096). On an assistance machine a 0 is a side with no help
+ * entered, not the least help ever, so it is left out (as bestWeightForEntry does).
+ */
+export function bestTickedLoad(exId, s) {
+  if (!isSideSet(s)) return Number(s?.w) || 0
+  const assisted = isAssisted({ id: exId })
+  const loads = [s.sides.L, s.sides.R].filter(x => x?.done === true).map(x => Number(x.w) || 0)
+    .filter(w => !assisted || w > 0)
+  return loads.length ? loads.reduce((a, b) => betterWeight(exId, a, b)) : 0
+}
+
 export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
+  // A per-side set counts what its ticked sides did: their reps and bestTickedLoad (#2096).
+  const repsKeys = s => (isSideSet(s) ? [bestTickedLoad(exId, s), completedRepsOf(s)] : [Number(s.w) || 0, Number(s.r) || 0])
   const keys = s => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || 0]
     : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
       : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
-      : [Number(s.w) || 0, Number(s.r) || 0]
+      : repsKeys(s)
   const better = (a, b) => {
     const [a1, a2] = keys(a), [b1, b2] = keys(b)
     if (a1 !== b1) return mode === 'reps' ? beatsWeight(exId, a1, b1) : a1 > b1
@@ -125,11 +144,11 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
   // until it is filed again), so a tie is settled by the start time, not by which came first
   // in the array; within one session the set logged first keeps it.
   let best = null
-  for (const stored of S?.workouts || []) {
+  for (const stored of gymSplitView(S, exId)?.workouts || []) {
     const w = as ? workoutAs(stored, exId, as) : stored
     let t = null
     for (const en of w.entries || []) {
-      if (en.id !== exId) continue
+      if (en?.id !== exId) continue
       for (const set of metricRowsForEntry(en, mode)) {
         t ??= workoutAt(w)
         if (!best || better(set, best.set) || (!better(best.set, set) && t < best.t)) best = { d: w.d, set, target: en.target || null, t }

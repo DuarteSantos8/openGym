@@ -653,8 +653,8 @@ test('validateBaseUrl: an Azure OpenAI Responses or deployment URL is answered w
 });
 
 test('isPrivateHost / phoneMayCall: http:// from the phone only to the home network (#913)', () => {
-  for (const u of ['http://192.168.0.10:8080', 'http://10.1.2.3', 'http://172.20.0.1', 'http://100.88.1.2', 'http://nas.local', 'http://localhost:11434', 'http://[fd00::5]', 'http://[fe80::1]', 'http://ollama:11434']) assert.equal(phoneMayCall(u), true, u);
-  for (const u of ['http://example.com', 'http://1.1.1.1', 'http://172.40.0.1', 'http://100.200.0.1', 'http://[2606:4700::1111]', 'http://ollama.example.com']) assert.equal(phoneMayCall(u), false, u);
+  for (const u of ['http://192.168.0.10:8080', 'http://10.1.2.3', 'http://172.20.0.1', 'http://100.88.1.2', 'http://nas.local', 'http://nas.internal', 'http://nas.home.arpa', 'http://localhost:11434', 'http://[fd00::5]', 'http://[fe80::1]', 'http://ollama:11434']) assert.equal(phoneMayCall(u), true, u);
+  for (const u of ['http://example.com', 'http://1.1.1.1', 'http://172.40.0.1', 'http://100.200.0.1', 'http://[2606:4700::1111]', 'http://ollama.example.com', 'http://nas.internal.example.com', 'http://nas.arpa']) assert.equal(phoneMayCall(u), false, u);
   assert.equal(phoneMayCall('https://example.com'), true);
   assert.equal(isPrivateHost('[fd12:3456::1]'), true);
 });
@@ -773,6 +773,21 @@ test('compatible and OpenAI ask for a stream and fold the deltas back into one a
     assert.equal(bodies[0].body.stream, true);
     assert.equal(bodies[0].accept, 'text/event-stream');
   }
+});
+
+test('a streamed answer whose text comes as content parts keeps all of it, thinking left out (#2214)', async () => {
+  const cut = ANSWER.length >> 1;
+  const deltas = [
+    [{ type: 'thinking', thinking: [{ type: 'text', text: 'Let me see.' }] }],
+    [{ type: 'thinking', thinking: [] }, { type: 'text', text: ANSWER.slice(0, cut) }],
+    null,
+    ANSWER.slice(cut)
+  ];
+  const sse = deltas.map(content => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] })).join('\n\n') + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+  const f = async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }), text: async () => sse });
+  const r = await compatible.invoke({ cfg: { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://parts.test/v1' } } }, prompt: 'P', env, model: 'reasoner', fetch: f });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.text, ANSWER);
 });
 
 test('a stream read chunk by chunk that breaks halfway says how much of the answer came (#1035)', async () => {

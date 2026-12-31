@@ -11,7 +11,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 // The store apps' built-in animations are animated WebP (VITE_CLIP_EXT=webp), shown as images.
 vi.hoisted(() => { vi.stubEnv('VITE_CLIP_EXT', 'webp') })
 const mocks = vi.hoisted(() => ({
-  MOBILE: true, available: true, channel: 'appstore', ready: new Set(), downloads: [], sheets: [], writes: 0,
+  MOBILE: true, available: true, wifi: true, channel: 'appstore', ready: new Set(), downloads: [], sheets: [], writes: 0,
   S: { gifSize: 'full', exFigure: 'female', workouts: [{ id: 'w1', entries: [{ id: '0001' }] }] },
 }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
@@ -35,6 +35,7 @@ vi.mock('@capacitor/core', () => {
     localPath: async ({ packId }) => ({ path: '/packs/' + packId }),
     download: async ({ packId }) => { mocks.downloads.push(packId) },
     remove: async ({ packId }) => { mocks.ready.delete(packId) },
+    network: async () => ({ unmetered: mocks.wifi, freeBytes: 8 * 1024 ** 3 }),
     addListener: () => ({ remove() {} }),
   }
   return {
@@ -44,7 +45,7 @@ vi.mock('@capacitor/core', () => {
 })
 
 import Media from './Media.jsx'
-import { AnimationQualityRow, AnimationQualitySheet, AnimOfferSheet } from './Animations.jsx'
+import { AnimationQualityRow, AnimationQualitySheet, AnimOfferSheet, useAnimOffer, useAnimPacksBoot } from './Animations.jsx'
 import * as packs from '../lib/anim-packs.js'
 import { EXIDX } from '../lib/exercises.ts'
 
@@ -58,7 +59,7 @@ const fire = (el, type) => act(() => { el.dispatchEvent(new Event(type)) })
 
 beforeEach(async () => {
   localStorage.clear()
-  Object.assign(mocks, { MOBILE: true, available: true, channel: 'appstore', ready: new Set(), downloads: [], sheets: [], writes: 0 })
+  Object.assign(mocks, { MOBILE: true, available: true, wifi: true, channel: 'appstore', ready: new Set(), downloads: [], sheets: [], writes: 0 })
   mocks.S = { gifSize: 'full', exFigure: 'female', workouts: [{ id: 'w1', entries: [{ id: '0001' }] }] }
   packs._resetAnimPacks()
   host = document.createElement('div')
@@ -188,5 +189,57 @@ describe('the offer sheet', () => {
     await act(async () => { button('Later').click() })
     expect(packs.readPrefs().offer).toBe('later')
     expect(mocks.downloads).toEqual([])
+  })
+})
+
+// #2203: the iPhone fetched its pack at the first start, unasked.
+describe('on an iPhone', () => {
+  const Shell = () => { useAnimPacksBoot(); useAnimOffer(true); return null }
+  const start = async () => {
+    vi.useFakeTimers()
+    try {
+      await act(async () => { root.render(<Shell />) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    } finally { vi.useRealTimers() }
+  }
+  it('asks once, says it is the App Store’s, and downloads nothing before the yes', async () => {
+    await start()
+    expect(mocks.downloads).toEqual([])
+    expect(mocks.sheets).toHaveLength(1)
+    await mount(mocks.sheets[0](() => {}))
+    expect(host.textContent).toContain('from the App Store, over Wi-Fi. It stays on this device.')
+    expect(host.textContent).not.toContain('Google Play')
+  })
+  it('does not ask on mobile data, nor someone who has the pack', async () => {
+    mocks.wifi = false
+    await start()
+    expect(mocks.sheets).toEqual([])
+    act(() => root.unmount()); root = createRoot(host)
+    mocks.wifi = true
+    mocks.ready.add('anim-360-female'); mocks.ready.add('anim-720-female')
+    packs._resetAnimPacks()
+    await start()
+    expect(mocks.sheets).toEqual([])
+    expect(mocks.downloads).toEqual([])
+    expect(mocks.ready.size).toBe(2)
+  })
+  it('names what is not in use, and one tap frees it; the pack in use stays', async () => {
+    for (const id of ['anim-480-female', 'anim-720-female', 'anim-480-male']) mocks.ready.add(id)
+    packs.writePrefs({ choice: 720 })
+    await packs.refresh()
+    await mount(<AnimationQualitySheet close={() => {}} />)
+    expect(rowByTitle('480 px · Male').textContent).toContain('Not in use')
+    expect(rowByTitle('720 px · Female').textContent).not.toContain('Not in use')
+    expect(mocks.ready.size).toBe(3)
+    expect(rowByTitle('Delete animations not in use').textContent).toContain('Frees 84 MB')
+    await act(async () => { rowByTitle('Delete animations not in use').click() })
+    await settle()
+    expect([...mocks.ready]).toEqual(['anim-720-female'])
+  })
+  it('Auto says what it would download before the tap', async () => {
+    await packs.refresh()
+    await mount(<AnimationQualitySheet close={() => {}} />)
+    const auto = [...host.querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Auto ('))
+    expect(auto.textContent).toContain('Not downloaded')
   })
 })

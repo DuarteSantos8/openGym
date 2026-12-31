@@ -150,6 +150,12 @@ test('triple progression and its set ceiling survive a created plan', () => {
   assert.equal(wild.bundle.routines[0].ex[0].setsMax, undefined);
 });
 
+test('a hold can add time, then weight, with a bottom below its seconds', () => {
+  const hold = over => validatePlan({ routines: [{ id: 'r1', name: 'A', ex: [{ id: '0043', mode: 'time', sets: 3, sec: 40, secMin: 30, weight: 10, prog: 'timeDouble', ...over }] }] }).bundle.routines[0].ex[0];
+  assert.deepEqual([hold().prog, hold().sec, hold().secMin], ['timeDouble', 40, 30]);
+  assert.equal(hold({ secMin: 40 }).secMin, undefined, 'a bottom at the top is no range');
+});
+
 test('unilateral reps are a total across both sides, so an odd one is refused', () => {
   const odd = validatePlan({ routines: [{ id: 'r1', name: 'A', ex: [{ id: '0043', sets: 3, reps: 15, side: true }] }] });
   assert.equal(odd.ok, false);

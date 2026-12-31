@@ -14,3 +14,14 @@ describe('clubbell and macebell', () => {
     expect(isLoadedEq({ eq: 'kettlebell' })).toBe(true)
   })
 })
+
+// The catalogue's landmine, weight plate and sandbag lifts were read as work with no load.
+describe('landmine, weight plate and sandbag', () => {
+  it('are loads of their own', () => {
+    for (const eq of ['landmine', 'weight plate', 'sandbag']) expect(isLoadedEq({ eq })).toBe(true)
+  })
+
+  it('leaves gear with no load to enter alone', () => {
+    for (const eq of ['suspension trainer', 'stability ball', 'wheel roller', 'rope']) expect(isLoadedEq({ eq })).toBe(false)
+  })
+})

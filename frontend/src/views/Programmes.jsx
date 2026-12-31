@@ -6,8 +6,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
-import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
-import Icon from '../components/Icon.jsx'
+import { confirmSheet, exportProgrammeFile, starterPlanSheet } from '../sheets.jsx'
+import SubHead from '../components/SubHead.jsx'
+import { flowArrow, isoRun } from '../lib/bidi.js'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
 import { effortOf, modeOf, isBw } from '../lib/history.ts'
@@ -16,7 +17,7 @@ import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.js'
 import { starterProgrammeOptions, buildStarterProgramme } from '../lib/starter.js'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
-import { dbLoadOf } from '../lib/dumbbells.ts'
+import { dbLoadOf, ownedWeightsFor } from '../lib/dumbbells.ts'
 import {
   programmesOf, programmeById, programmeStatus, newProgramme, saveProgramme, deleteProgramme, resizeWeeks,
   stepWeek, cleanWeek, currentSchedule, startProgramme, pauseProgramme, resumeProgramme, endProgramme,
@@ -45,7 +46,7 @@ export function weekSummary(w, S) {
 
 function scheduleSummary(S, p) {
   const name = id => (id === REST ? t('Rest day') : (S.routines || []).find(r => r.id === id)?.name)
-  if (p.sequence) return p.sequence.map(name).filter(Boolean).join(' → ')
+  if (p.sequence) return p.sequence.map(name).filter(Boolean).join(` ${flowArrow()} `)
   return weekOrder(weekStartOf(S)).filter(d => p.days?.[d]?.length)
     .map(d => `${t(DAYS[d])} ${p.days[d].map(name).filter(Boolean).join(' + ')}`).join(' · ')
 }
@@ -128,11 +129,8 @@ export default function Programmes() {
   }
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}><h1>{t('Programmes')}</h1>
-        <div className="sub">{t('Your routines as a block of weeks, each week with its own %1RM or RPE.')}</div></div>
-    </div>
+    <SubHead back="/plan" onBack={() => nav('/plan')} label={t('Plan')} title={t('Programmes')}
+      sub={t('Your routines as a block of weeks, each week with its own %1RM or RPE.')} />
     <RunningCard S={S} nav={nav} />
     <Section title={t('Your programmes')}>
       {list.length ? list.map(p => <Row key={p.id} icon="calendar" title={p.name || t('Programme')} accessory="chevron"
@@ -149,6 +147,10 @@ export default function Programmes() {
         return <Row key={o.id} icon="clipboard" title={c.name} accessory="chevron"
           subtitle={c.about + ' ' + tn('{0} day a week', '{0} days a week', o.days)} onClick={() => addStarter(o.id)} />
       })}
+    </Section>
+    {/* The starter plans moved here from Plan's menu (1.4.9): a ready-made week, no block around it. */}
+    <Section>
+      <Row icon="clipboard" iconTint="var(--green)" title={t('Pick a starter plan')} accessory="chevron" onClick={starterPlanSheet} />
     </Section>
   </div>
 }
@@ -202,10 +204,11 @@ function WeekSheet({ id, index, close }) {
         // Worked out and rounded in the lift's own weight unit (#657): 5 lb steps on a lb-pinned bar.
         const unit = exUnitOf(S, cfg.id)
         const as = dbLoadOf(cfg.dbLoad) || dbLoadOf(S?.dbLoad?.[cfg.id]) || undefined
-        const est = pct != null ? pctWeight(exView(S, cfg.id), cfg.id, pct, { step: weightIncrement(viewTarget(S, cfg.id, cfg), unit), as }) : null
+        const V = exView(S, cfg.id), slot = viewTarget(S, cfg.id, cfg)
+        const est = pct != null ? pctWeight(V, cfg.id, pct, { step: weightIncrement(slot, unit), owned: ownedWeightsFor(V, slot), as }) : null
         return <div key={cfg.id} className="lrow prog-lift">
           <span className="lrow-m"><span className="lrow-t">{exerciseNameText(exOr(cfg.id))}</span>
-            {pct != null && <span className="lrow-s">{est != null ? t('about {0}', fmtNum(est) + ' ' + unit) : t('Log a set first to work this out')}</span>}</span>
+            {pct != null && <span className="lrow-s">{est != null ? t('about {0}', isoRun(fmtNum(est) + ' ' + unit)) : t('Log a set first to work this out')}</span>}</span>
           <PctField pct={pct} onChange={v => setPct(cfg.id, v)} label={t('%1RM for {0}', exerciseNameText(exOr(cfg.id)))} />
         </div>
       })}
@@ -235,9 +238,7 @@ export function ProgrammeEdit() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const p = programmeById(S, id)
-  if (!p) return <div className="narrow"><div className="hdr">
-    <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
-  </div><div className="empty">{t('This programme is gone.')}</div></div>
+  if (!p) return <div className="narrow"><SubHead back="/plan/programmes" onBack={() => nav('/plan/programmes')} label={t('Programmes')} title={t('Programme')} /><div className="empty">{t('This programme is gone.')}</div></div>
   const st = programmeStatus(S)
   const running = st?.programme.id === id
   const edit = fn => update(s => { const cur = programmeById(s, id); if (cur) saveProgramme(s, fn(cur)) })
@@ -250,13 +251,9 @@ export function ProgrammeEdit() {
   })
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}>
-        <input className="input" defaultValue={p.name} aria-label={t('Name')} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em', width: '100%' }}
-          onChange={e => { const v = e.target.value.trim(); edit(cur => ({ ...cur, name: v || t('Programme') })) }} />
-      </div>
-    </div>
+    <SubHead back="/plan/programmes" onBack={() => nav('/plan/programmes')} label={t('Programmes')} title={t('Programme')} />
+    <input className="input" defaultValue={p.name} aria-label={t('Name')} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em', width: '100%', marginBottom: 16 }}
+      onChange={e => { const v = e.target.value.trim(); edit(cur => ({ ...cur, name: v || t('Programme') })) }} />
     {running && <RunningCard S={S} nav={nav} />}
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <div className="lrow prog-weeks">

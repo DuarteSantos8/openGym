@@ -4,7 +4,7 @@
 import { isWarmupRow, isDropSet, isRestPauseSet, hasCompletedWork, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { isAssisted } from '../exercises.ts'
 import { ownedFloor } from '../dumbbells.ts'
-import { isRungRow, rungWeight } from '../warmup-snap.js'
+import { isRungRow, rungWeight, assistedRungWeight, snapHelp } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
 import { isPerSide } from './modes.ts'
 import type { SetRow } from '../../types/model.ts'
@@ -49,14 +49,11 @@ const rungDown = (x: number, step: WarmupStep): number => (typeof step === 'func
 // part of your body weight, so less load is harder, and halving it made the warm-up harder than
 // the work sets. Its warm-ups give MORE help instead: the first at 1.5× the work weight, each
 // next one halving what is left down to it, rounded UP to the step (a notch more help is still a
-// warm-up). `from` is the warm-up before it, 0 for the first. The step is never a dumbbell list
-// here (ownedWeightsFor), but should one arrive the rung is kept as is rather than snapped down.
+// warm-up). `from` is the warm-up before it, 0 for the first.
 function assistedRung(from: number, to: number, step: WarmupStep): number {
   const top = from > 0 ? from : 2 * to
   if (!(top > to)) return to
-  const x = to + (top - to) / 2
-  if (Array.isArray(step) || typeof step === 'function') return x
-  return Math.max(to, Math.round(Math.ceil(x / step - 1e-9) * step * 1000) / 1000)   // 1e-9: 37.5 / 2.5 must stay 15, not 16
+  return snapHelp(to + (top - to) / 2, step, to)
 }
 
 // `keep` says which rows stay as they are: a logged one always (rewriting performed work is data
@@ -72,8 +69,9 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
     if (keep(out[i]!)) { from = out[i]!.w || 0; continue }
     // A rung of a generated or saved block (lib/warmup-ramp.js) keeps its own share of the work
     // weight instead of halving the gap: 60% stays 60% of whatever the work set now weighs.
-    const w = isRungRow(out[i]) && !assisted
-      ? rungWeight(out[i], target, step, floor)
+    // On an assistance machine that share is mirrored, more help before less (#2028).
+    const w = isRungRow(out[i]) && !(assisted && out[i]!.wb)
+      ? (assisted ? assistedRungWeight(out[i], target, step) : rungWeight(out[i], target, step, floor))
       : assisted
       ? assistedRung(from, target, step)
       : target > from

@@ -2,7 +2,7 @@
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
 // i18n-core rather than i18n, like history.js: nothing here needs the React half.
-import { setLabel, sessionSections, workoutVolume } from './history.ts'
+import { sidedSetLabel, sessionSections, workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
@@ -17,13 +17,14 @@ import { viewEntry, exUnitOf } from './ex-unit.js'
  * profile: an exercise in a weight unit of its own (#657) is then written in that one.
  */
 export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state = null }) {
+  // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
+  const vol = warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w))
   const facts = [
     ...durPart((w.end || 0) - (w.start || 0)),
-    // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
-    fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit),
+    ...(vol > 0 ? [fmtVol(vol, unit)] : []),
     ...(w.bw ? [t('Body weight') + ' ' + fmtNum(w.bw) + ' ' + unit] : []),
   ]
-  const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].join('\n')]
+  const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].filter(Boolean).join('\n')]
   // Work sets only: the text is what you trained, the work the volume above counts. Warm-ups are
   // left out of volume, records and progression everywhere else, and listed here with nothing to
   // tell them apart they would read as sets of their own.
@@ -37,7 +38,7 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
     // The unit goes next to each weight, so a pasted "60×8" is not left guessing which is which:
     // the exercise's own when it is pinned to one (#657), else the profile's.
     const wUnit = state ? exUnitOf(state, entry.id) : unit
-    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => setLabel(entry.id, s, entry.target, speedUnit, wUnit)).join(', '), ...(entry.note ? [entry.note] : [])]
+    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => sidedSetLabel(entry.id, s, entry.target, speedUnit, wUnit)).join(', '), ...(entry.note ? [entry.note] : [])]
   }
   // Grouped the way the detail sheet groups it (sessionSections): per routine first, so a
   // superset is only ever paired inside one routine's section, in the order the sheet lists them.

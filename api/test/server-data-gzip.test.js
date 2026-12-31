@@ -135,3 +135,28 @@ test('GET /api/config says gzip_body to a session only, and the preflight allows
   const pre = await fetch(`${h.api}/api/data`, { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'PUT', 'Access-Control-Request-Headers': 'content-type,content-encoding' } });
   assert.match(pre.headers.get('access-control-allow-headers') || '', /Content-Encoding/);
 });
+
+/* The JSON as application/octet-stream (#1947): CrowdSec flattens a JSON body into one argument per
+   value and refuses a training log for having too many ("protocol error: too_many_args"). */
+test('PUT /api/data takes the JSON as application/octet-stream, with the same checks', async t => {
+  const h = await startServer(t);
+  const raw = { ...plain, 'Content-Type': 'application/octet-stream' };
+  let r = await put(h, raw, JSON.stringify(doc(0, ['w1'])));
+  assert.equal(r.status, 200);
+  assert.deepEqual(h.disk().workouts.map(w => w.id), ['w1']);
+  r = await put(h, raw, JSON.stringify(doc(0, ['stale'])));
+  assert.equal(r.status, 409, 'the revision still decides');
+  assert.equal((await put(h, raw, 'not json')).body.error, 'invalid json');
+  // Another site's page, with the visitor's cookie: refused before the body is read.
+  r = await put(h, { ...raw, Origin: 'https://evil.example' }, JSON.stringify(doc(1, ['x'])));
+  assert.equal(r.status, 403);
+  // No session, no write; and the types a form or a no-cors fetch can send stay refused.
+  assert.equal((await put(h, { 'Content-Type': 'application/octet-stream' }, JSON.stringify(doc(1, ['x'])))).status, 401);
+  for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=a']) {
+    assert.equal((await put(h, { ...plain, 'Content-Type': type }, JSON.stringify(doc(1, ['x'])))).status, 415, type);
+  }
+  assert.equal(h.disk()._rev, 1);
+  // Every other route keeps asking for application/json.
+  const other = await fetch(`${h.api}/api/login/verify`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: '{"cid":"nope"}' });
+  assert.equal(other.status, 415);
+});
