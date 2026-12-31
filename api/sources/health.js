@@ -19,11 +19,27 @@ const BPM_MAX = 250;
 const MAX_WINDOW_MS = 8 * 60 * 60_000;
 const MAX_PAGES = 100;
 const MAX_RECORDS = 10_000;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 
-const httpBase = value => {
+// Count decoded bytes as they arrive. Content-Length can be missing or
+// describe compressed data. Leaving the loop early cancels the stream.
+async function readPage(response) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > MAX_PAGE_BYTES) throw new RangeError('Health page too large');
+    chunks.push(chunk);
+  }
+  const page = JSON.parse(Buffer.concat(chunks, size).toString('utf8'));
+  if (!Array.isArray(page?.data)) throw new TypeError('Invalid health page');
+  return page;
+}
+
+const httpsBase = value => {
   try {
     const url = new URL(String(value || ''));
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return '';
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return '';
     return url.href.replace(/\/+$/, '');
   } catch {
     return '';
@@ -41,7 +57,7 @@ export function openWearablesSource({
   url, tokenFor = () => null, userFor = () => null, fetchImpl = globalThis.fetch,
   timeoutFor = ms => AbortSignal.timeout?.(ms),
 } = {}) {
-  const base = httpBase(url);
+  const base = httpsBase(url);
   const errors = new Set();
   const linked = memberId => base && tokenFor(memberId) && userFor(memberId);
   return {
@@ -52,7 +68,8 @@ export function openWearablesSource({
       const externalUser = token ? userFor(memberId) : null;
       if (!token || !externalUser) return null;
       const start = Number(from), end = Number(to);
-      if (!(start > 0) || !(end > start) || end - start > MAX_WINDOW_MS) return null;
+      if (!(start > 0) || !(end > start) || end - start > MAX_WINDOW_MS ||
+          !Number.isFinite(new Date(end).getTime())) return null;
       const endpoint = new URL(`${base}/api/v1/users/${encodeURIComponent(externalUser)}/timeseries`);
       endpoint.searchParams.set('start_time', new Date(start).toISOString());
       endpoint.searchParams.set('end_time', new Date(end).toISOString());
@@ -67,11 +84,16 @@ export function openWearablesSource({
           if (cursor) pageUrl.searchParams.set('cursor', cursor);
           const response = await fetchImpl(pageUrl, {
             headers: { 'X-Open-Wearables-API-Key': token, Accept: 'application/json' },
+            redirect: 'error',
             signal: timeoutFor(5000),
           });
-          if (!response.ok) { errors.add(memberId); return null; }
-          const body = await response.json();
-          const data = Array.isArray(body?.data) ? body.data : [];
+          if (!response.ok) {
+            await response.body?.cancel();
+            errors.add(memberId);
+            return null;
+          }
+          const body = await readPage(response);
+          const data = body.data;
           const remaining = MAX_RECORDS - records.length;
           if (data.length > remaining) truncated = true;
           records.push(...data.slice(0, remaining));
@@ -91,6 +113,9 @@ export function openWearablesSource({
         const unique = rows.filter((row, i) => !i || row.at !== rows[i - 1].at);
         const samples = unique.map(row => [row.at, row.bpm]);
         const gaps = gapsOf(samples);
+        const mid = Math.floor(gaps.length / 2);
+        const medianGapMs = gaps.length === 0 ? null
+          : gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
         errors.delete(memberId);
         return {
           source: 'openwearables',
@@ -101,7 +126,7 @@ export function openWearablesSource({
             observedFrom: samples[0]?.[0] ?? null,
             observedTo: samples.at(-1)?.[0] ?? null,
             count: samples.length,
-            medianGapMs: gaps.length ? gaps[gaps.length >> 1] : null,
+            medianGapMs,
             maxGapMs: gaps.length ? gaps.at(-1) : null,
             providers: [...new Set(unique.map(row => row.provider).filter(Boolean))].sort(),
             truncated,
@@ -117,7 +142,7 @@ export function openWearablesSource({
 
 /** The source this server uses. Unknown and incomplete configurations stay off. */
 export function healthSourceFrom(env = process.env, deps = {}) {
-  if (env.HEALTH_SOURCE === 'openwearables' && httpBase(env.HEALTH_URL)) {
+  if (env.HEALTH_SOURCE === 'openwearables' && httpsBase(env.HEALTH_URL)) {
     return openWearablesSource({ url: env.HEALTH_URL, ...deps });
   }
   return nullSource;
