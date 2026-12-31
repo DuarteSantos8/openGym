@@ -6299,4 +6299,8 @@ export default {
   "Remind me again from": "通知を再開する日",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "旅行、試験、しつこい風邪。選んだ日まで、リマインダーも催促も届きません。",
   "Sent at this time on the evening before a day with a routine planned.": "ルーティンの予定がある日の前の夜、この時刻に通知します。",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "下限（{0}）",
+  "High ({0})": "上限（{0}）",
+  "Changed on another device: check the range": "別の端末で変更されました：範囲を確認してください",
 }

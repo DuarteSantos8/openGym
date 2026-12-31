@@ -165,6 +165,75 @@ export function bandResistanceKg(ids, list = known) {
   return Math.round(sum * 100) / 100
 }
 
+// A band's rated range, low to high, as the maker prints it ("15–35 kg" on a loop band), in kg like
+// `kg`. It lives in S.bandRanges = { [bandId]: { lo, hi, mid } }, not on the band, because an older
+// app's cleanBand keeps only the keys it knows and its next save would drop the range. Setting a
+// range writes the band's own `kg` as the midpoint, so every load reader (volume, set trends,
+// bandRank) reads the midpoint, here and in an older app alike. `mid` records that kg: once an
+// older app has changed the band's resistance, the range is stale and the band reads its new kg.
+// Writers keep an entry's other keys, so a later version's fields survive this one's edits.
+export const BAND_RANGE_STALE_KG = 0.01
+const round3 = v => Math.round(v * 1000) / 1000
+const okKg = v => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 500
+
+/** The profile's band ranges as stored, {} without any. */
+export const bandRangesOf = S => (isMap(S?.bandRanges) ? S.bandRanges : {})
+const entryOf = (ranges, id) => (isMap(ranges) && okId(id) && Object.hasOwn(ranges, id) && isMap(ranges[id]) ? ranges[id] : null)
+
+/**
+ * Band `b`'s range in kg, low first: its entry's while that is current, else [kg, kg], else null.
+ * `stale` when the entry holds a range that the band's kg no longer matches.
+ */
+export function bandRangeInfo(b, ranges) {
+  const entry = entryOf(ranges, b?.id)
+  const kg = b?.kg > 0 ? b.kg : null
+  const own = entry && okKg(entry.lo) && okKg(entry.hi) && okKg(entry.mid) ? [Math.min(entry.lo, entry.hi), Math.max(entry.lo, entry.hi)] : null
+  if (own && kg != null && Math.abs(entry.mid - kg) <= BAND_RANGE_STALE_KG) return { range: own, stale: false }
+  return { range: kg != null ? [kg, kg] : null, stale: !!own }
+}
+
+/** The bands' ranges added up, in kg, or null when any of them has no resistance (as bandResistanceKg). */
+export function bandRangeKg(ids, list, ranges) {
+  if (!ids || !ids.length) return null
+  const m = byId(list)
+  let lo = 0, hi = 0
+  for (const id of ids) {
+    const r = bandRangeInfo(m.get(id), ranges).range
+    if (!r) return null
+    lo += r[0]
+    hi += r[1]
+  }
+  return [round3(lo), round3(hi)]
+}
+
+/**
+ * `S`'s bands and ranges with band `id`'s range set to `lo`..`hi` in kg, or cleared when both are
+ * empty: `{ bands, bandRanges }` to store together. The band's kg becomes the midpoint. One value
+ * alone, or low and high the same, is the band's kg and nothing else, as it always was; clearing
+ * takes the kg away as well, as emptying the old Resistance field did.
+ */
+export function withBandRange(S, id, lo, hi) {
+  // Over 500 kg is no resistance, as cleanBand has it.
+  const val = v => (okKg(Number(v)) ? Number(v) : null)
+  let a = val(lo), b = val(hi)
+  if (a == null) a = b
+  if (b == null) b = a
+  if (a > b) [a, b] = [b, a]
+  const ranges = { ...bandRangesOf(S) }
+  const { lo: _lo, hi: _hi, mid: _mid, ...rest } = entryOf(ranges, id) || {}
+  // Rounded once, by cleanBand, like any resistance typed in; the entry keeps a thousandth.
+  const kg = a == null ? null : (a + b) / 2
+  if (kg != null && round3(a) !== round3(b)) ranges[id] = { ...rest, lo: round3(a), hi: round3(b), mid: round3(kg) }
+  else if (Object.keys(rest).length) ranges[id] = rest
+  else delete ranges[id]
+  const bands = cleanBands(S?.bands).map(x => {
+    if (x.id !== id) return x
+    const { kg: _kg, ...keep } = x
+    return kg != null ? { ...keep, kg } : keep
+  })
+  return { bands: cleanBands(bands), bandRanges: ranges }
+}
+
 const LB_PER_KG = 2.2046226218
 
 /**

@@ -6367,4 +6367,8 @@ export default {
   "Remind me again from": "从哪天起恢复提醒",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "度假、考试、赖着不走的感冒：在你选的那天之前，不提醒，也不催你。",
   "Sent at this time on the evening before a day with a routine planned.": "在安排了训练计划的前一天晚上，此时间提醒你。",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "下限（{0}）",
+  "High ({0})": "上限（{0}）",
+  "Changed on another device: check the range": "已在其他设备上更改：请检查范围",
 }

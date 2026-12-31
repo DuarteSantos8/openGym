@@ -3,7 +3,7 @@
 // chip opens the editor, where the usual five can be added in one tap.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { BandChips, bandsSheet } from './Bands.jsx'
@@ -118,5 +118,194 @@ describe('band colours', () => {
     expect(cleanBand({ id: 'x', name: 'Lime', color: '#7FFF00' }).color).toBe('#7fff00')
     expect(inBandPalette('#7fff00')).toBe(false)
     expect(inBandPalette('#A82828')).toBe(true)
+  })
+})
+
+// A band's resistance as a range, low and high (one value is both), kept in S.bandRanges with the
+// band's kg as the midpoint.
+describe('the band editor\'s range', () => {
+  const type = (input, value) => act(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  const open = S => {
+    useStore.setState(s => ({ S: { ...s.S, bandRanges: undefined, ...S } }))
+    let sheet = null
+    const was = useUI.getState().openSheet
+    useUI.setState({ openSheet: fn => { sheet = fn } })
+    bandsSheet()
+    useUI.setState({ openSheet: was })
+    mount(sheet(() => {}))
+    act(() => host.querySelector('.bandrow-main').click())
+  }
+  const field = label => host.querySelector(`.bandedit input[aria-label^="${label}"]`)
+  const state = () => useStore.getState().S
+  // One key at a time, as a person types.
+  const keys = (input, text) => {
+    act(() => input.focus())
+    for (let i = 1; i <= text.length; i++) type(input, text.slice(0, i))
+  }
+  const leave = input => act(() => input.blur())
+  const removeBand = () => act(() => [...host.querySelectorAll('.bandedit button')].find(b => /Remove/.test(b.textContent)).click())
+
+  it('a low and a high in lb store kg, with the band\'s kg the midpoint', () => {
+    open({ unit: 'lb', bands: [{ id: 'w', name: 'White', color: '#ffffff' }] })
+    keys(field('Low'), '20')
+    leave(field('Low'))
+    expect(state().bandRanges).toBeUndefined()
+    expect(state().bands[0].kg).toBe(9.07)
+    keys(field('High'), '40')
+    leave(field('High'))
+    // The low was a single value, kept as the band's kg to a hundredth like any resistance.
+    expect(state().bandRanges.w).toEqual({ lo: 9.07, hi: 18.144, mid: 13.607 })
+    expect(state().bands[0].kg).toBe(13.61)
+    expect(host.querySelector('.bandrow-main').textContent).toContain('20–40 lb')
+  })
+
+  it('a band with one resistance shows it as the low, the high empty with the low as its hint', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757', kg: 10 }] })
+    expect(field('Low').value).toBe('10')
+    expect(field('High').value).toBe('')
+    expect(field('High').getAttribute('placeholder')).toBe('10')
+    expect(host.querySelector('.bandrow-main').textContent).toContain('10 kg')
+  })
+
+  it('a single value is written as before, the band\'s kg alone, once the field is left', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    keys(field('Low'), '12')
+    expect('kg' in state().bands[0]).toBe(false)
+    leave(field('Low'))
+    expect(state().bands[0].kg).toBe(12)
+    expect(state().bandRanges).toBeUndefined()
+  })
+
+  it('clearing it takes the band\'s kg away and keeps an entry\'s other keys', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757', kg: 10 }], bandRanges: { r: { later: 'kept' } } })
+    act(() => field('Low').focus())
+    type(field('Low'), '')
+    leave(field('Low'))
+    expect(state().bandRanges.r).toEqual({ later: 'kept' })
+    expect('kg' in state().bands[0]).toBe(false)
+  })
+
+  it('a high that starts with the low\'s digits can be typed: 20 then 2-0-0 is 20–200', () => {
+    open({ unit: 'lb', bands: [{ id: 'w', name: 'White', color: '#ffffff' }] })
+    keys(field('Low'), '20')
+    leave(field('Low'))
+    keys(field('High'), '200')
+    expect(field('High').value).toBe('200')
+    leave(field('High'))
+    expect(state().bandRanges.w).toEqual({ lo: 9.07, hi: 90.718, mid: 49.894 })
+  })
+
+  it('clearing the low of 100–200 to type 90 gives 90–200', () => {
+    open({ unit: 'lb', bands: [{ id: 'k', name: 'Black', color: '#333333', kg: 68.04 }], bandRanges: { k: { lo: 45.359, hi: 90.718, mid: 68.039 } } })
+    act(() => field('Low').focus())
+    type(field('Low'), '')
+    expect(field('High').value).toBe('200')
+    type(field('Low'), '9')
+    type(field('Low'), '90')
+    leave(field('Low'))
+    expect(state().bandRanges.k).toMatchObject({ lo: 40.823, hi: 90.718 })
+    expect(host.querySelector('.bandrow-main').textContent).toContain('90–200 lb')
+  })
+
+  it('a bound not typed in keeps its stored kg, not the tenth the field shows', () => {
+    open({ unit: 'kg', bands: [{ id: 'w', name: 'White', color: '#ffffff', kg: 13.61 }], bandRanges: { w: { lo: 9.072, hi: 18.144, mid: 13.608 } } })
+    expect(field('High').value).toBe('18.1')
+    keys(field('Low'), '8')
+    leave(field('Low'))
+    expect(state().bandRanges.w).toEqual({ lo: 8, hi: 18.144, mid: 13.072 })
+  })
+
+  it('closing the editor or hiding the page saves what was typed', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    keys(field('Low'), '12')
+    keys(field('High'), '20')
+    const was = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(state().bandRanges.r).toEqual({ lo: 12, hi: 20, mid: 16 })
+    } finally {
+      if (was) Object.defineProperty(document, 'visibilityState', was); else delete document.visibilityState
+    }
+    keys(field('Low'), '14')
+    act(() => host.querySelector('.bandrow-main').click())
+    expect(state().bandRanges.r).toEqual({ lo: 14, hi: 20, mid: 17 })
+  })
+
+  it('hiding the page hands the saved range to the store\'s flush, which ran before it', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    // The store flushes on the same events, registered first, so it has already run by the time
+    // the fields save: the range has to go out with a flush of its own.
+    const seen = []
+    const flush = vi.spyOn(useStore.getState(), 'flush').mockImplementation(() => { seen.push(state().bandRanges?.r) })
+    const was = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    try {
+      keys(field('Low'), '12')
+      keys(field('High'), '20')
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(seen).toEqual([{ lo: 12, hi: 20, mid: 16 }])
+      if (was) Object.defineProperty(document, 'visibilityState', was); else delete document.visibilityState
+      keys(field('High'), '24')
+      act(() => { window.dispatchEvent(new Event('pagehide')) })
+      keys(field('High'), '30')
+      // Capacitor's own "going to the background" on the phones.
+      act(() => { document.dispatchEvent(new Event('pause')) })
+      expect(seen).toEqual([{ lo: 12, hi: 20, mid: 16 }, { lo: 12, hi: 24, mid: 18 }, { lo: 12, hi: 30, mid: 21 }])
+      // Nothing typed since: no save, no flush of its own.
+      act(() => { window.dispatchEvent(new Event('pagehide')) })
+      expect(seen).toHaveLength(3)
+    } finally {
+      if (was) Object.defineProperty(document, 'visibilityState', was); else delete document.visibilityState
+      flush.mockRestore()
+    }
+  })
+
+  it('a value typed in kg stays kg when a sync switches the profile to lb before it is saved', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] })
+    keys(field('Low'), '20')
+    act(() => useStore.setState(s => ({ S: { ...s.S, unit: 'lb' } })))
+    // The draft keeps the unit it was typed in, and says so.
+    expect(field('Low').value).toBe('20')
+    expect(field('Low').getAttribute('aria-label')).toBe('Low (kg)')
+    leave(field('Low'))
+    expect(state().bands[0].kg).toBe(20)
+    expect(field('Low').value).toBe('44.1')
+    expect(field('Low').getAttribute('aria-label')).toBe('Low (lb)')
+  })
+
+  it('a range an older app changed since shows its resistance with a note', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757', kg: 14 }], bandRanges: { r: { lo: 9, hi: 11, mid: 10 } } })
+    expect(field('Low').value).toBe('14')
+    expect(host.querySelector('.bandedit').textContent).toContain('Changed on another device: check the range')
+    keys(field('High'), '18')
+    leave(field('High'))
+    expect(state().bandRanges.r).toEqual({ lo: 14, hi: 18, mid: 16 })
+    expect(host.querySelector('.bandedit').textContent).not.toContain('Changed on another device')
+  })
+
+  it('removing a band takes its entry with it, also while its range is being typed', () => {
+    open({ unit: 'kg', bands: [{ id: 'r', name: 'Red', color: '#eb5757', kg: 10 }, { id: 'y', name: 'Yellow', color: '#f2c94c' }], bandRanges: { r: { lo: 9, hi: 11, mid: 10 }, y: { later: 'kept' } } })
+    keys(field('Low'), '12')
+    removeBand()
+    expect(state().bands.map(b => b.id)).toEqual(['y'])
+    expect(state().bandRanges).toEqual({ y: { later: 'kept' } })
+  })
+})
+
+describe('BandChips and band ranges', () => {
+  const bands = [{ id: 'r', name: 'Red', color: '#eb5757', kg: 15 }, { id: 'y', name: 'Yellow', color: '#f2c94c', kg: 5 }]
+  it('shows the picked bands\' range once one of them has a range', () => {
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', bands, bandRanges: { r: { lo: 10, hi: 20, mid: 15 } } } }))
+    mount(<BandChips value={['r', 'y']} onToggle={() => {}} />)
+    expect(host.querySelector('.band-range').textContent).toBe('15–25 kg')
+  })
+  it('shows nothing new for bands with one resistance each', () => {
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', bands, bandRanges: undefined } }))
+    mount(<BandChips value={['r', 'y']} onToggle={() => {}} />)
+    expect(host.querySelector('.band-range')).toBeNull()
   })
 })

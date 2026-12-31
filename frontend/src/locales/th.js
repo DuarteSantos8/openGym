@@ -6378,4 +6378,8 @@ export default {
   "Remind me again from": "เตือนฉันอีกครั้งตั้งแต่",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "วันหยุด สอบ หรือหวัดไม่ยอมหาย: ไม่มีการเตือนหรือสะกิดจนถึงวันที่คุณเลือก",
   "Sent at this time on the evening before a day with a routine planned.": "ส่งตามเวลานี้ในเย็นก่อนวันที่มีรูทีนวางแผนไว้",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "ต่ำสุด ({0})",
+  "High ({0})": "สูงสุด ({0})",
+  "Changed on another device: check the range": "มีการเปลี่ยนบนอุปกรณ์อื่น: ตรวจสอบช่วง",
 }

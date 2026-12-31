@@ -778,6 +778,14 @@ export function stampEdits<T extends SyncDoc | null | undefined>(prev: SyncDoc |
     ed.accent = now
     ed.accentCustom = now
   }
+  // A band's rated range (lib/bands.js) is one value in two settings: the range in bandRanges and
+  // its midpoint in the band's kg. A new range with the same midpoint changes only bandRanges, and
+  // an earlier edit on another device then kept its kg with the later range, which read as stale.
+  // Either one changed stamps both, so the copy that changed them last wins the pair.
+  if (touched && (ed.bands === now || ed.bandRanges === now) && ('bandRanges' in next || (prev && 'bandRanges' in prev))) {
+    ed.bands = now
+    ed.bandRanges = now
+  }
   if (touched) {
     for (const [k, at] of Object.entries(ed)) {
       const dot = k.indexOf('.')

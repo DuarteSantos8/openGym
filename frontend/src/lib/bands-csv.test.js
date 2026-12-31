@@ -54,3 +54,32 @@ describe('bands in the CSV', () => {
     expect(back.workouts[0].entries[0].sets[0].sides.R).toMatchObject({ w: 10, r: 10, done: true })
   })
 })
+
+// A band's rated range (lib/bands.js bandRangeKg): the set's bands added up, in the row's unit.
+describe('band ranges in the CSV', () => {
+  const ranged = {
+    ...S,
+    bands: [{ id: 'y', name: 'Yellow', color: '#f2c94c', kg: 10 }, { id: 'r', name: 'Red', color: '#eb5757', kg: 15 }],
+    bandRanges: { r: { lo: 10, hi: 20, mid: 15 } },
+  }
+  const cells = state => {
+    const rows = parseCSV(workoutsCSV(state).replace(/^\uFEFF/, ''))
+    const lo = rows[0].indexOf('range_low'), hi = rows[0].indexOf('range_high')
+    return rows.slice(1).map(r => [r[lo], r[hi]])
+  }
+
+  it('writes range_low and range_high, a single resistance as both, blank without bands', () => {
+    expect(cells(ranged)).toEqual([['20', '30'], ['', '']])
+    expect(cells({ ...ranged, unit: 'lb' })).toEqual([['44.09', '66.14'], ['', '']])
+  })
+
+  it('leaves them blank when a band has no resistance', () => {
+    expect(cells(S)).toEqual([['', ''], ['', '']])
+  })
+
+  it('the importer reads the sets back as before and leaves the bands alone', () => {
+    const back = parseWorkoutCSV(workoutsCSV(ranged), { unit: 'kg', bands: ranged.bands })
+    expect(back.workouts[0].entries[0].sets.map(s => s.bands)).toEqual([['r', 'y'], undefined])
+    expect(back.bands).toBeUndefined()
+  })
+})

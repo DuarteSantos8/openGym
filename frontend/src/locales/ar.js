@@ -6422,4 +6422,8 @@ export default {
   "Remind me again from": "ذكّرني من جديد ابتداءً من",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "إجازة أو امتحانات أو زكام عنيد: لا تذكير ولا تنبيه حتى اليوم الذي تختاره.",
   "Sent at this time on the evening before a day with a routine planned.": "يُرسل في هذا الوقت من مساء اليوم الذي يسبق يومًا فيه روتين مجدول.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "الأدنى ({0})",
+  "High ({0})": "الأعلى ({0})",
+  "Changed on another device: check the range": "تغيّر على جهاز آخر: تحقّق من النطاق",
 }

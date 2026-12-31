@@ -6367,4 +6367,8 @@ export default {
   "Remind me again from": "다시 알림 받을 날짜",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "휴가, 시험, 끈질긴 감기. 고른 날까지 리마인더도 재촉 알림도 보내지 않아요.",
   "Sent at this time on the evening before a day with a routine planned.": "루틴이 계획된 날의 전날 저녁, 이 시간에 알려 드립니다.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "최소 ({0})",
+  "High ({0})": "최대 ({0})",
+  "Changed on another device: check the range": "다른 기기에서 변경됨: 범위를 확인하세요",
 }

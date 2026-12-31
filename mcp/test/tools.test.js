@@ -1824,6 +1824,43 @@ describe('list_favourites', () => {
   })
 })
 
+/* ---------- list_bands ---------- */
+
+describe('list_bands', () => {
+  afterAll(() => { _seedStateForTests(S = freshState()) })
+  const bands = [
+    { id: 'y', name: 'Yellow', color: '#f2c94c', kg: 5 },
+    { id: 'r', name: 'Red', color: '#eb5757', kg: 15, level: 'Heavy' },
+    { id: 'k', name: 'Black', color: '#333333', kg: 30 },
+    { id: 'n', name: 'Plain', color: '#8d8d8d' },
+  ]
+  // Red 10-20 kg; Black's range was set at 25, then an older app changed its resistance to 30.
+  const bandRanges = { r: { lo: 10, hi: 20, mid: 15 }, k: { lo: 20, hi: 30, mid: 25 } }
+  test('the bands in the app\'s order, each with its range in the profile\'s unit', async () => {
+    const { listBands } = await import('../src/tools.js')
+    const { toolAllowed } = await import('../src/server.js')
+    _seedStateForTests(S = { ...freshState(), unit: 'kg', bands, bandRanges })
+    expect(listBands.handler({})).toEqual({ unit: 'kg', bands: [
+      { id: 'y', name: 'Yellow', level: null, color: '#f2c94c', range: { low: 5, high: 5 } },
+      { id: 'r', name: 'Red', level: 'Heavy', color: '#eb5757', range: { low: 10, high: 20 } },
+      { id: 'k', name: 'Black', level: null, color: '#333333', range: { low: 30, high: 30 }, range_changed_elsewhere: true },
+      { id: 'n', name: 'Plain', level: null, color: '#8d8d8d', range: null },
+    ] })
+    _seedStateForTests(S = { ...freshState(), unit: 'lb', bands, bandRanges })
+    expect(listBands.handler({}).bands[1].range).toEqual({ low: 22.05, high: 44.09 })
+    expect(toolAllowed('list_bands', { workouts: 'view', plans: 'off' })).toBe(true)
+    expect(toolAllowed('list_bands', { workouts: 'off', plans: 'view' })).toBe(true)
+    expect(toolAllowed('list_bands', { workouts: 'off', plans: 'off', bodyweight: 'view' })).toBe(false)
+  })
+  test('no bands is an empty list, and no profile is the usual error', async () => {
+    const { listBands } = await import('../src/tools.js')
+    _seedStateForTests(S = { ...freshState(), bands: undefined })
+    expect(listBands.handler({}).bands).toEqual([])
+    _seedStateForTests(null)
+    expect(listBands.handler({})).toHaveProperty('error')
+  })
+})
+
 /* ---------- muscle_balance: a window of dates (#1099, the idea of @danpetrv's #1099) ---------- */
 
 describe('muscle_balance from/to', () => {

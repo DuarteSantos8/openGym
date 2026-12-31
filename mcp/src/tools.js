@@ -29,7 +29,7 @@ import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.
 import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
 import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
 import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
-import { convertStep } from '../../frontend/src/lib/units.js'
+import { convertStep, convertExact } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
@@ -46,6 +46,7 @@ import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { countedWorkouts, countedPrs } from '../../frontend/src/lib/counted-log.js'
 import { hasCompletedWork } from '../../frontend/src/lib/workout-model.ts'
+import { bandsOf, bandRangesOf, bandRangeInfo } from '../../frontend/src/lib/bands.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -1163,8 +1164,41 @@ export const listFavourites = {
   }
 }
 
+/* ---------- list_bands ---------- */
+
+/**
+ * list_bands: the user's resistance bands (S.bands, lib/bands.js), lightest first, each with its
+ * rated range from S.bandRanges in the profile's unit. Read only: bands are edited in the app.
+ */
+export const listBands = {
+  name: 'list_bands',
+  description: [
+    'List the user\'s resistance bands, lightest first as the app orders them (the order progression climbs through), with name, level and colour.',
+    '`range` is the band\'s rated resistance, `low` to `high` in `unit` (the same for a band with one value), null when none is set; its midpoint is the load the app counts in volume and set trends.',
+    '`range_changed_elsewhere: true` means an older app changed the band\'s resistance after the range was set, so that value is what counts until the user checks the range in the app.',
+    'Bands are added and edited in the app (Settings, Equipment, Resistance bands).',
+  ].join(' '),
+  schema: {},
+  handler: () => {
+    const S = getState()
+    if (!S) return noState()
+    const unit = S.unit === 'lb' ? 'lb' : 'kg'
+    const inUnit = kg => convertExact(kg, 'kg', unit, 2)
+    const ranges = bandRangesOf(S)
+    const bands = bandsOf(S).map(b => {
+      const { range, stale } = bandRangeInfo(b, ranges)
+      return {
+        id: b.id, name: b.name, level: b.level || null, color: b.color,
+        range: range ? { low: inUnit(range[0]), high: inUnit(range[1]) } : null,
+        ...(stale ? { range_changed_elsewhere: true } : {}),
+      }
+    })
+    return { unit, bands }
+  }
+}
+
 export const TOOLS = [
-  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises, listFavourites
+  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises, listFavourites, listBands
 ]
 
 function noState() {

@@ -6367,4 +6367,8 @@ export default {
   "Remind me again from": "Şu günden itibaren yeniden hatırlat",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Tatil, sınavlar, inatçı bir nezle: seçtiğin güne kadar ne hatırlatma ne dürtme.",
   "Sent at this time on the evening before a day with a routine planned.": "Rutin planlanmış bir günden önceki akşam bu saatte gönderilir.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Alt ({0})",
+  "High ({0})": "Üst ({0})",
+  "Changed on another device: check the range": "Başka bir cihazda değiştirildi: aralığı kontrol et",
 }

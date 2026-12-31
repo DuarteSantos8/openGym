@@ -1731,6 +1731,10 @@ export const useStore = create((set, get) => {
     saveNow() {
       return MOBILE ? nativePersist(true) : Promise.resolve()
     },
+    // What the page-hide listeners below do, for a screen that saves a draft on the same events
+    // (Bands.jsx, a band's range): those listeners were added first and have already run, so the
+    // change it saves would otherwise wait out the debounce while the phone suspends the page.
+    flush() { flush() },
     update(mut, push = true) {
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares

@@ -300,12 +300,13 @@ describe('a note on one set (v1.4.5)', () => {
     ] }] }
     const rows = workoutRows(S)
     const col = name => WORKOUT_COLUMNS.indexOf(name)
-    expect(WORKOUT_COLUMNS.at(-5)).toBe('set_note')
-    expect(WORKOUT_COLUMNS.at(-4)).toBe('tempo')
-    expect(WORKOUT_COLUMNS.at(-3)).toBe('bands')
-    expect(WORKOUT_COLUMNS.at(-2)).toBe('set_color')
-    // Hold each rep (1.4.7) went on the end, after them.
-    expect(WORKOUT_COLUMNS.at(-1)).toBe('rep_hold_sec')
+    expect(WORKOUT_COLUMNS.at(-7)).toBe('set_note')
+    expect(WORKOUT_COLUMNS.at(-6)).toBe('tempo')
+    expect(WORKOUT_COLUMNS.at(-5)).toBe('bands')
+    expect(WORKOUT_COLUMNS.at(-4)).toBe('set_color')
+    // Hold each rep (1.4.7) went on the end, after them, and the band range after that.
+    expect(WORKOUT_COLUMNS.at(-3)).toBe('rep_hold_sec')
+    expect(WORKOUT_COLUMNS.slice(-2)).toEqual(['range_low', 'range_high'])
     expect(rows.map(r => [r[col('note')], r[col('set_note')]])).toEqual([['all good', ''], ['', 'grip slipped']])
   })
 })

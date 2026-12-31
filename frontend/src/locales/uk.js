@@ -6364,4 +6364,8 @@ export default {
   "Remind me again from": "Знову нагадувати з",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Відпустка, іспити, вперта застуда: жодних нагадувань і підштовхувань до обраного дня.",
   "Sent at this time on the evening before a day with a routine planned.": "Надходить у цей час увечері напередодні дня із запланованою програмою.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Від ({0})",
+  "High ({0})": "До ({0})",
+  "Changed on another device: check the range": "Змінено на іншому пристрої: перевірте діапазон",
 }

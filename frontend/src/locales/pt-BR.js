@@ -4744,6 +4744,10 @@ export const PT_BR_OVERRIDES = {
   "Dots": "Pontos",
   "Names": "Nomes",
   "Routine settings": "Configurações da rotina",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Mín. ({0})",
+  "High ({0})": "Máx. ({0})",
+  "Changed on another device: check the range": "Alterado em outro dispositivo: confira o intervalo",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
