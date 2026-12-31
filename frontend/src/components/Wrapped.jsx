@@ -70,7 +70,7 @@ function Card({ card, index, total, still, st, body, onHideBody }) {
   const nfmt = n => { try { return new Intl.NumberFormat(dateLocale()).format(n) } catch (e) { return String(n) } }
   return <div className={'wr-card wr-' + card.id} role="group" aria-roledescription={t('Card')} aria-label={t('{0} of {1}', index + 1, total)}>
     <div className="wr-kicker" style={{ '--d': 0 }}>{card.kicker}</div>
-    <div className="wr-body">
+    <div className="wr-card-content">
       {card.bigKind === 'number' && card.big && <div className="wr-big" style={{ '--d': 1 }}>
         <span className="wr-num" aria-hidden={count != null ? 'true' : undefined}>{count != null ? nfmt(count) : card.big}</span>
         {count != null && <span className="vh">{card.big}</span>}
