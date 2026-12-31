@@ -161,6 +161,14 @@ describe('status for the native side', () => {
     expect(copyFor(gym({ text: 'Leg day lives here' }), st)).toEqual({ title: 'Gym spotted', body: 'Leg day lives here' })
     expect(copyFor(gym(), st).body).toBe('Ready for your workout? 💪')
   })
+  it('offers Check in only with a saved card and the check-in module on', () => {
+    const card = { id: 'c1', value: 'ABC' }
+    expect(statusOf({ gymCards: [card], lastGymCardId: 'c1' })).toMatchObject({ checkin: true, checkinAction: 'Check in' })
+    expect(statusOf({ gymCards: [card], modules: { checkin: false } }).checkin).toBe(false)
+    expect(statusOf({ gymCards: [card], checkIn: false }).checkin).toBe(false)
+    expect(statusOf({ gymCards: [] }).checkin).toBe(false)
+    expect(statusOf({}).checkin).toBe(false)
+  })
 })
 
 describe('kept on the device, never in the synced state', () => {
@@ -219,16 +227,19 @@ describe('kept on the device, never in the synced state', () => {
 })
 
 describe('a tap on the notification', () => {
-  it('Android: the plugin\'s open event', async () => {
+  it('Android: the default tap opens the workout and the check-in action opens check-in', async () => {
     const cb = vi.fn()
     const stop = onGymReminderOpen(cb)
     await flush(); await flush()
-    mocks.listeners.open()
-    expect(cb).toHaveBeenCalledTimes(1)
+    mocks.listeners.open({})
+    expect(cb).toHaveBeenLastCalledWith('workout')
+    mocks.listeners.open({ actionId: 'checkin' })
+    expect(cb).toHaveBeenLastCalledWith('checkin')
+    expect(cb).toHaveBeenCalledTimes(2)
     stop()
     expect(mocks.listeners.open).toBeUndefined()
   })
-  it('iOS: Capacitor\'s local-notification tap with our id, not the other notifications', async () => {
+  it('iOS: only our notification actions open workout or check-in', async () => {
     mocks.platform = 'ios'
     const cb = vi.fn()
     onGymReminderOpen(cb)
@@ -236,8 +247,12 @@ describe('a tap on the notification', () => {
     const fire = ln.listeners.localNotificationActionPerformed
     fire({ actionId: 'tap', notification: { id: 1000 } })
     fire({ actionId: 'dismiss', notification: { id: NOTIFICATION_ID } })
+    fire({ actionId: 'checkin', notification: { id: 1000 } })
     expect(cb).not.toHaveBeenCalled()
     fire({ actionId: 'tap', notification: { id: NOTIFICATION_ID } })
-    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb).toHaveBeenLastCalledWith('workout')
+    fire({ actionId: 'checkin', notification: { id: NOTIFICATION_ID } })
+    expect(cb).toHaveBeenLastCalledWith('checkin')
+    expect(cb).toHaveBeenCalledTimes(2)
   })
 })

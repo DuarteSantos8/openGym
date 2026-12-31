@@ -83,6 +83,8 @@ public class GymReminderPlugin: CAPPlugin, CAPBridgedPlugin {
             "trainedOn": call.getString("trainedOn") ?? "",
             "quietOn": call.getString("quietOn") ?? "",
             "activeSince": call.getDouble("activeSince") ?? 0,
+            "checkin": call.getBool("checkin") ?? false,
+            "checkinAction": call.getString("checkinAction") ?? "Check in",
             "title": call.getString("title") ?? "",
             "body": call.getString("body") ?? "",
             // Forgotten workouts: ask when leaving a gym with a workout running, in the app's words.
@@ -520,6 +522,24 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         content.sound = .default
         // How Capacitor's local-notifications handler hands `extra` to the page on a tap.
         content.userInfo = ["cap_extra": ["gymReminder": true]]
+        if (st["checkin"] as? Bool) == true {
+            let label = st["checkinAction"] as? String ?? "Check in"
+            let action = UNNotificationAction(identifier: "checkin", title: label, options: [.foreground])
+            let category = UNNotificationCategory(identifier: "og-gym-checkin", actions: [action], intentIdentifiers: [])
+            content.categoryIdentifier = category.identifier
+            UNUserNotificationCenter.current().getNotificationCategories { existing in
+                var categories = existing
+                categories.removeAll { $0.identifier == category.identifier }
+                categories.insert(category)
+                UNUserNotificationCenter.current().setNotificationCategories(categories)
+                self.addRequest(content: content, now: now, done: done)
+            }
+        } else {
+            addRequest(content: content, now: now, done: done)
+        }
+    }
+
+    private func addRequest(content: UNMutableNotificationContent, now: Date, done: @escaping () -> Void) {
         let request = UNNotificationRequest(identifier: GymReminderCenter.notificationId, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { [weak self] error in
             DispatchQueue.main.async {

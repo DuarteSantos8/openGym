@@ -638,7 +638,11 @@ export default function App() {
   // gym the active one on the way (lib/gym-auto.js, #808).
   useEffect(() => {
     if (!MOBILE) return
-    return onGymReminderOpen(() => {
+    return onGymReminderOpen(action => {
+      if (action === 'checkin') {
+        nav('/checkin')
+        return
+      }
       if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout()
       autoGymHere()
     })

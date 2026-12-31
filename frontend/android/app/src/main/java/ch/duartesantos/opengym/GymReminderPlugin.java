@@ -58,7 +58,10 @@ public class GymReminderPlugin extends Plugin {
         Intent i = getActivity() == null ? null : getActivity().getIntent();
         if (i != null && GymReminder.actionOpen(getContext()).equals(i.getAction())) {
             i.setAction(Intent.ACTION_MAIN);
-            notifyListeners("open", new JSObject(), true);
+            JSObject event = new JSObject();
+            String actionId = i.getStringExtra("actionId");
+            if (actionId != null) event.put("actionId", actionId);
+            notifyListeners("open", event, true);
         }
         if (i != null && GymReminder.actionLeft(getContext()).equals(i.getAction())) {
             GymReminder.answerLeft(getContext(), i.getStringExtra("answer"));
@@ -70,7 +73,10 @@ public class GymReminderPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
         if (intent != null && GymReminder.actionOpen(getContext()).equals(intent.getAction())) {
-            notifyListeners("open", new JSObject(), true);
+            JSObject event = new JSObject();
+            String actionId = intent.getStringExtra("actionId");
+            if (actionId != null) event.put("actionId", actionId);
+            notifyListeners("open", event, true);
         }
         if (intent != null && GymReminder.actionLeft(getContext()).equals(intent.getAction())) {
             GymReminder.answerLeft(getContext(), intent.getStringExtra("answer"));
@@ -147,6 +153,8 @@ public class GymReminderPlugin extends Plugin {
         s.put("leftBody", call.getString("leftBody", ""));
         s.put("leftFinish", call.getString("leftFinish", ""));
         s.put("leftKeep", call.getString("leftKeep", ""));
+        s.put("checkin", Boolean.TRUE.equals(call.getBoolean("checkin", false)));
+        s.put("checkinAction", call.getString("checkinAction", "Check in"));
         GymReminder.saveStatus(getContext(), s);
         call.resolve();
     }

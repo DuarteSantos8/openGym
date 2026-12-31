@@ -16,6 +16,7 @@ import { t } from './i18n-core.ts'
 import { isoOf } from './format.ts'
 import { excusedOn } from './day-notes.js'
 import { remoteAuth } from './api.js'
+import { isOn } from './modules.js'
 import { readForgottenPrefs } from './forgotten-workout.js'
 
 export const GYM_KEY = 'gym_reminder_v1'
@@ -111,6 +112,8 @@ export function statusOf(S, now = new Date()) {
     activeSince,
     title: t('Gym spotted'),
     body: t('Ready for your workout? 💪'),
+    checkin: isOn(S, 'checkin') && Array.isArray(S?.gymCards) && S.gymCards.length > 0,
+    checkinAction: t('Check in'),
     // Android's name for the notification channel, in the app's language.
     channel: t('Gym reminder'),
     // Android: the quiet notification while it checks with live location near a gym.
@@ -332,12 +335,12 @@ export function onGymReminderOpen(cb) {
   gymPlugin().then(p => {
     if (!p) return
     if (p.platform === 'android') {
-      return Promise.resolve(p.GymReminder.addListener('open', () => cb())).then(keep)
+      return Promise.resolve(p.GymReminder.addListener('open', e => cb(e?.actionId === 'checkin' ? 'checkin' : 'workout'))).then(keep)
     }
     return import('@capacitor/local-notifications').then(({ LocalNotifications }) =>
       Promise.resolve(LocalNotifications.addListener('localNotificationActionPerformed', e => {
         const n = e?.notification
-        if (e?.actionId !== 'dismiss' && (n?.id === NOTIFICATION_ID || n?.extra?.gymReminder)) cb()
+        if (e?.actionId !== 'dismiss' && (n?.id === NOTIFICATION_ID || n?.extra?.gymReminder)) cb(e?.actionId === 'checkin' ? 'checkin' : 'workout')
       })).then(keep))
   }).catch(() => {})
   return () => { gone = true; handles.splice(0).forEach(h => { try { h?.remove?.() } catch { /* gone already */ } }) }
