@@ -23,6 +23,12 @@ describe('compound or isolation', () => {
     expect(isCompoundEx(RAISE)).toBe(false)
     expect(isCompoundEx(LEGEXT)).toBe(false)
   })
+  it('"lateral" in a name does not make a pulldown, a lunge or a row isolation', () => {
+    expect(isCompoundEx('0007')).toBe(true) // alternate lateral pulldown
+    expect(isCompoundEx('1410')).toBe(true) // barbell lateral lunge
+    expect(isCompoundEx('1313')).toBe(true) // lever unilateral row
+    expect(isCompoundEx('3237')).toBe(false) // landmine lateral raise
+  })
 })
 
 describe('the ramp by load', () => {
