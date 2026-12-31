@@ -45,6 +45,12 @@ describe('the month as stories', () => {
     act(() => button('Close').click())
     expect(useWrappedUI.getState().month).toBeNull()
   })
+  it('does not show the year-only settings button', () => {
+    seed({ workouts: ['2026-10-02', '2026-10-09', '2026-10-16'].map(d => W(d)) })
+    act(() => openMonthStory('2026-10'))
+    render(<Wrapped />)
+    expect(button('Settings')).toBeUndefined()
+  })
   it('ignores a month that is not one', () => {
     act(() => openMonthStory('october'))
     expect(useWrappedUI.getState().month).toBeNull()

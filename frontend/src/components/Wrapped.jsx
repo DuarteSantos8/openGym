@@ -202,7 +202,7 @@ export default function Wrapped() {
       </div>
       <div className="wr-bar-row">
         <span className="wr-year">{label}</span>
-        <button type="button" className="wr-btn" onClick={() => useUI.getState().openSheet(closeSheet => <WrappedSettingsSheet close={closeSheet} />)} aria-label={t('Settings')}><Icon name="gear" /></button>
+        {!month && <button type="button" className="wr-btn" onClick={() => useUI.getState().openSheet(closeSheet => <WrappedSettingsSheet close={closeSheet} />)} aria-label={t('Settings')}><Icon name="gear" /></button>}
         <button type="button" className="wr-btn" onClick={() => share(card)} aria-label={t('Share this card')}><Icon name="share" /></button>
         <button type="button" className="wr-btn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
       </div>
