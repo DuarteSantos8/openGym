@@ -20,9 +20,9 @@ export function withPoints(row: SetRow, points: PointWeight[]): SetRow {
   return { ...row, points, w: Math.round(w * 1e6) / 1e6 }
 }
 
-// Watches can only send a total. Add to the first point, or unload in order,
-// leaving the other points untouched. Use the same rule for delayed watch ticks.
-export function withWatchWeight(row: SetRow, w: number): SetRow {
+// A watch edit or an explicit session target supplies just a total. Add to
+// the first point or unload in order, preserving the remaining split.
+export function withPointTotal(row: SetRow, w: number): SetRow {
   if (!row.points?.length) return { ...row, w }
   let delta = Math.max(0, w) - row.points.reduce((sum, p) => sum + p.w, 0)
   return withPoints(row, row.points.map(p => {
@@ -45,14 +45,19 @@ export function seedPointRow(row: SetRow, layout: LoadingPoint[], previous?: Set
 
 // Keep the same work-set indexing as lastEntryFor, even when warm-ups are present.
 // Never spread an automatic increase across different lever arms.
-export function seedPoints(sets: SetRow[], layout: LoadingPoint[], last?: { sets: SetRow[] } | null): SetRow[] {
+export function seedPoints(sets: SetRow[], layout: LoadingPoint[], last?: { sets: SetRow[] } | null, policy: 'restore' | 'ceiling' | 'exact' = 'restore'): SetRow[] {
   if (!layout.length) return sets
   let i = 0
   return sets.map(row => {
     if (isWarmupRow(row) || isSideSet(row)) return row
     const previous = last?.sets[i] ?? last?.sets.at(-1)
     i++
-    return seedPointRow(row, layout, previous)
+    const seeded = seedPointRow(row, layout, previous)
+    // Keep increases manual unless a planner explicitly set this row.
+    if (row.w != null && (policy === 'exact' || (policy === 'ceiling' && row.w < (seeded.w ?? 0)))) {
+      return withPointTotal(seeded, row.w)
+    }
+    return seeded
   })
 }
 

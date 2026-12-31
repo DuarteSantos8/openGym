@@ -40,6 +40,52 @@ describe('machine loading points', () => {
     }
   })
 
+  it('respects a lower prescription without silently adding plates on an increase', () => {
+    const S = state()
+    S.active.entries[0].sets.forEach(s => { s.done = true })
+    S.workouts.push(buildCompletedWorkout(S.active))
+    for (const weight of [17.5, 50]) {
+      const [entry] = buildSessionEntries(S, { id: 'r', excludeFromProgression: true, ex: [{ ...cfg, weight }] })
+      expect(entry.sets.map(weights)).toEqual(weight === 50 ? [[20, 10], [25, 10]] : [[7.5, 10], [7.5, 10]])
+    }
+  })
+
+  it('keeps rest-pause points on planned and freestyle rows', () => {
+    const S = state()
+    const plan = { ...cfg, intensifier: { type: 'restpause', totalReps: 6 } }
+    for (const e of [...buildSessionEntries(S, { id: 'r', ex: [plan] }), buildSessionEntry(S, id, plan)]) {
+      expect(e.sets[0]).toMatchObject({ type: 'restpause', points: [{ w: 20 }, { w: 0 }] })
+    }
+  })
+
+  it('rescales both the chart and next planned and freestyle splits when switching to each bell', () => {
+    const bell = '0289'
+    const plan = { ...cfg, id: bell, sets: 1, dbLoad: 'each' }
+    const S = { unit: 'kg', workouts: [{ id: 'prior', d: '2026-02-01', entries: [{
+      id: bell, target: { ...plan, dbLoad: 'total' }, sets: [{ ...row, w: 40, done: true, points: layout.map(p => ({ ...p, w: 20 })) }],
+    }] }], dbLoad: { [bell]: { mode: 'each' } } }
+    saveLayout(S, bell, layout)
+    for (const e of [...buildSessionEntries(S, { id: 'r', ex: [plan] }), buildSessionEntry(S, bell, plan)]) {
+      expect(e.sets[0]).toMatchObject({ w: 20, points: [{ w: 10 }, { w: 10 }] })
+    }
+    expect(exerciseHistory(S, bell).pointSeries.map(s => s.points[0].y)).toEqual([10, 10])
+    expect(weights(S.workouts[0].entries[0].sets[0])).toEqual([20, 20])
+  })
+
+  it('seeds targeted rows at the requested totals and leaves warm-ups scalar', () => {
+    const S = state()
+    S.active.entries[0].sets.forEach(s => { s.done = true })
+    S.workouts.push(buildCompletedWorkout(S.active))
+    S.active = { d: '2026-02-02' }
+    S.sessionTargets = { t: { rid: 'r', d: S.active.d, unit: 'kg', ex: [{ id, rows: [
+      { w: 5, r: 4, warmup: true }, { w: 15, r: 5 }, { w: 40, r: 6, rest: 90 },
+    ] }] } }
+    const [e] = buildSessionEntries(S, { id: 'r', ex: [cfg] })
+    expect(e.sets[0].points).toBeUndefined()
+    expect(e.sets.slice(1).map(weights)).toEqual([[5, 10], [30, 10]])
+    expect(e.sets[2]).toMatchObject({ w: 40, restSec: 90, points: [{ id: 'a' }, { id: 'b' }] })
+  })
+
   it('shows a separate dated series per point even when the total stays the same', () => {
     const S = state()
     const e = S.active.entries[0]

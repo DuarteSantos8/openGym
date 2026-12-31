@@ -1,5 +1,5 @@
 import { PointInputs } from '../components/LoadingPoints.tsx'
-import { changePoint, layoutOf, seedPointRow, withWatchWeight } from '../lib/loading-points.ts'
+import { changePoint, layoutOf, seedPointRow, withPointTotal } from '../lib/loading-points.ts'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
@@ -2631,7 +2631,7 @@ function ActiveWorkout() {
           if (eff) en.sets[i] = setSideField(en.sets[i], oneSide, eff[0], eff[1])
           return
         }
-        if (w != null) Object.assign(set, withWatchWeight(set, w))
+        if (w != null) Object.assign(set, withPointTotal(set, w))
         if (r != null) set.r = r
         if (sec != null) set.sec = sec   // a hold: the seconds it lasted on the watch
         if (eff) { delete set.rpe; delete set.rir; set[eff[0]] = eff[1] }
@@ -3061,7 +3061,7 @@ function ActiveWorkout() {
             {...blockProps(adjacent[0])} />
         }}>
       {focusMode ? (
-        <FocusView entryIdx={cur} unit={unit}
+        <FocusView entryIdx={cur} unit={unit} onBeforeSwap={() => { focusPointerEpoch.current++ }}
           onSelectEntry={selectFocusEntry} onAdvanceUnit={advanceFocusUnit} pointerEpoch={focusPointerEpoch.current}
           onPairPrev={onPairPrev} onPairNext={onPairNext} onUnpair={() => unpairAt(cur)}
           {...blockProps(cur)} />

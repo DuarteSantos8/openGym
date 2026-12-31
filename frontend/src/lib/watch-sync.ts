@@ -1,4 +1,4 @@
-import { withWatchWeight } from './loading-points.ts'
+import { withPointTotal } from './loading-points.ts'
 // The watch link, the page's side. Two transports, one protocol:
 //   iPhone + Apple Watch   native ios/App/App/WatchBridgePlugin.swift (WatchConnectivity), the
 //                          watch app ios/App/Watch
@@ -717,7 +717,7 @@ export function addWatchSet (s: WatchProfile | null | undefined, ev: WatchEvent 
   const row: LiveSetRow = { ...rowLike(e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev!.sid as string }
   if (num(ev!.w) != null) {
     const w = storedWeight(s, e.id, num(ev!.w), row.w)
-    if (w != null) Object.assign(row, withWatchWeight(row, w))
+    if (w != null) Object.assign(row, withPointTotal(row, w))
   }
   if (num(ev!.r) != null) row.r = num(ev!.r)
   if (num(ev!.sec) != null) row.sec = num(ev!.sec)
@@ -1553,7 +1553,7 @@ export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side
       for (const k of Object.keys(set)) if (!(k in agg)) delete set[k]
       Object.assign(set, agg, rest)
     } else if (f.w != null && set.points) {
-      Object.assign(set, withWatchWeight({ ...set, ...f }, f.w))
+      Object.assign(set, withPointTotal({ ...set, ...f }, f.w))
     } else Object.assign(set, f)
   }
   const find = (w: LiveWorkout | null | undefined): LiveSetRow | null => {

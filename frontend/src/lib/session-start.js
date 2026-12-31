@@ -103,10 +103,10 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
-function machineRows(st, cfg, sets, rid) {
+function machineRows(st, cfg, sets, rid, policy = 'ceiling') {
   const layout = layoutOf(st, cfg.id)
   if (!layout.length || modeOf(cfg) !== 'reps' || isBw(cfg) || isPerSide(cfg)) return sets
-  return seedPoints(sets, layout, lastEntryFor(st, cfg.id, rid))
+  return seedPoints(sets, layout, lastEntryFor(st, cfg.id, rid), policy)
 }
 
 function planEntry(stored, cfg, routine, { noProg = false } = {}) {
@@ -355,8 +355,9 @@ function freestyleEntry(st, id, cfg) {
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const built = rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned)
-  const rows = applyIntensifierPlan(machineRows(past, full, built), full, dropGrid(st, full))
+  const converted = historyAs(past, id, dbLoadFor(st, full))
+  const built = rowsOnOwned(buildSets(converted, block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned)
+  const rows = applyIntensifierPlan(machineRows(converted, full, built), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
   return { target: withMeaning(st, cfg, id), plan: null, sets }
 }
@@ -377,6 +378,15 @@ export function buildSessionEntries(st, r) {
   })
   // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
   // in place of the prescription's; the routine and its targets stay what they built.
-  return withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
+  const targeted = withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
+  if (targeted === entries) return entries
+  // Targets replace the whole row list in profile units. Restore each split
+  // from that exercise's history in the same units, after the replacement.
+  return targeted.map((entry, i) => {
+    if (entry === entries[i] || !layoutOf(st, entry.id).length) return entry
+    const cfg = r.ex[i]
+    const converted = historyAs(st, entry.id, dbLoadFor(st, cfg))
+    return { ...entry, sets: machineRows(converted, cfg, entry.sets, r.id, 'exact') }
+  })
 }
 const TARGET_HELPERS = { modeOf, isPerSide }

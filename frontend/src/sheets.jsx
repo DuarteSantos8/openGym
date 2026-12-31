@@ -1282,7 +1282,7 @@ function StackEditor({ ex }) {
 
 // A machine with individually loaded posts is a separate exercise. Its link to the
 // original survives renaming either one and lets the switch find it again next time.
-function BarWeightSheet({ exId, cfg, entryIdx, close }) {
+function BarWeightSheet({ exId, cfg, entryIdx, beforeSwap, close }) {
   const ex = exOr(exId)
   const machine = canHaveStack(ex) && !isBw(cfg) && !isPerSide(cfg)
   const source = ex.loadingPointSource
@@ -1311,7 +1311,10 @@ function BarWeightSheet({ exId, cfg, entryIdx, close }) {
     if (!next || next.id === exId) return
     if (entryIdx == null) return exerciseDetailSheet(next)
     const current = S().active?.entries?.[entryIdx]
-    if (current?.id === exId) commitActiveSwap(entryIdx, next, { ...current.target, id: next.id })
+    if (current?.id === exId) {
+      beforeSwap?.()
+      commitActiveSwap(entryIdx, next, { ...current.target, id: next.id })
+    }
   }
   return <>
     <h3>{t('Plate loading')}</h3>
@@ -1331,7 +1334,8 @@ function BarWeightSheet({ exId, cfg, entryIdx, close }) {
     <Button variant="primary" disabled={enabled && !validLayout(points)} onClick={done}>{t('Done')}</Button>
   </>
 }
-export const barWeightSheet = (exId, cfg, entryIdx) => ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} entryIdx={entryIdx} close={close} />)
+export const barWeightSheet = (exId, cfg, entryIdx, beforeSwap) => ui().openSheet(close =>
+  <BarWeightSheet exId={exId} cfg={cfg} entryIdx={entryIdx} beforeSwap={beforeSwap} close={close} />)
 
 // Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.js)
 // that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,

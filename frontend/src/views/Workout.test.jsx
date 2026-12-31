@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => {
     scrollCalls: [],
     headerHeight: 0,
     swapActiveWorkoutExercise: vi.fn(),
+    barWeightSheet: vi.fn(),
     swapActiveWorkoutToBackup: vi.fn(),
     menuSheet: vi.fn(),
     effortPickerSheet: vi.fn(),
@@ -103,7 +104,7 @@ vi.mock('../sheets.jsx', () => ({
   swapActiveWorkoutExercise: mocks.swapActiveWorkoutExercise,
   swapActiveWorkoutToBackup: mocks.swapActiveWorkoutToBackup,
   menuSheet: mocks.menuSheet,
-  barWeightSheet: vi.fn(),
+  barWeightSheet: mocks.barWeightSheet,
   // Both note sheets belong here even though the tests never open one: Workout.jsx reads
   // sessionNoteSheet during render, so a missing export is a render crash, not a no-op.
   exerciseNoteSheet: vi.fn(),
@@ -2173,6 +2174,20 @@ describe('workout focus view', () => {
     await click(container.querySelector('button[aria-label="Move up"]'))
     await rerender()
 
+    expect(container.textContent).toContain('1/3')
+  })
+
+  it('resets the inspected set when Focus switches loading variants', async () => {
+    await mount([exercise('0576', [false, false, false])], 0, { active: { workoutView: 'focus' } })
+    await click(container.querySelector('button[aria-label="Set 3"]'))
+    await click(buttonNamed('More'))
+    await act(async () => {
+      menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item?.label === 'Plate loading').onClick()
+      const beforeSwap = mocks.barWeightSheet.mock.calls.at(-1)[3]
+      beforeSwap()
+      mocks.S.active.entries[0] = exercise('variant', [false, false, false])
+    })
+    await rerender()
     expect(container.textContent).toContain('1/3')
   })
 
