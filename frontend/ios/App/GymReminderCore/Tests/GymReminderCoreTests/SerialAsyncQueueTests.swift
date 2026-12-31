@@ -34,7 +34,10 @@ final class SerialAsyncQueueTests: XCTestCase {
         }
 
         wait(for: [firstStarted], timeout: 1)
-        XCTAssertFalse(secondStarted.isFulfilled)
+        lock.lock()
+        let startedEarly = events.contains("second:start")
+        lock.unlock()
+        XCTAssertFalse(startedEarly)
         lock.lock()
         let release = finishFirst
         lock.unlock()
