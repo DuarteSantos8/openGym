@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { convertWeight, convertStateUnit } from './units.js'
+import { convertWeight, convertHeld, convertStateUnit } from './units.js'
 import { workoutVolume } from './history.ts'
 import { inventoryFor, withPlatePairs } from './plates.ts'
 
@@ -19,6 +19,23 @@ describe('convertWeight', () => {
     for (const kg of [20, 42.5, 60, 100, 142.5]) {
       expect(convertWeight(convertWeight(kg, 'kg', 'lb'), 'lb', 'kg')).toBe(kg)
     }
+  })
+})
+
+describe('convertHeld', () => {
+  it('brings every half pound home from kg, on the 0.25 kg grid where that does (data-lb-history-drifts)', () => {
+    for (let lb = 0.5; lb <= 1000; lb += 0.5) {
+      const kg = convertHeld(lb, 'lb', 'kg')
+      expect(convertHeld(kg, 'kg', 'lb')).toBe(lb)
+      if (convertWeight(convertWeight(lb, 'lb', 'kg'), 'kg', 'lb') === lb) expect(kg).toBe(convertWeight(lb, 'lb', 'kg'))
+    }
+    expect(convertHeld(35, 'lb', 'kg')).toBe(15.9)
+  })
+  it('and still every quarter kilo from lb', () => {
+    for (let kg = 0.25; kg <= 500; kg += 0.25) expect(convertHeld(convertHeld(kg, 'kg', 'lb'), 'lb', 'kg')).toBe(kg)
+  })
+  it('leaves nothing and garbage alone', () => {
+    for (const v of [null, '', undefined, 'abc', 0]) expect(convertHeld(v, 'lb', 'kg')).toBe(v)
   })
 })
 
@@ -50,6 +67,22 @@ describe('convertStateUnit', () => {
   })
   it('is a no-op for the unit already in use', () => {
     expect(convertStateUnit(S, 'kg')).toBe(S)
+  })
+  it('converts the plan a backup exercise has of its own, wherever a slot is kept', () => {
+    const slot = { id: '0025', sets: 3, reps: 10, weight: 80, subs: ['0047', '0314'], subCfg: { '0047': { sets: 3, reps: 8, weight: 80, inc: 2.5 }, '0314': { sets: 3, reps: 8, weight: 35 } } }
+    const state = {
+      unit: 'kg', exUnit: { '0314': { unit: 'kg', _ts: 1 } }, routines: [{ id: 'r', ex: [slot] }],
+      dayEdits: { '2026-12-28': { r: { ex: [slot], at: 1, unit: 'kg' } } },
+      active: { id: 'a', entries: [{ id: '0025', target: slot, sets: [{ w: 80, r: 10, done: false }] }] }, workouts: [],
+    }
+    const out = convertStateUnit(state, 'lb')
+    for (const cfg of [out.routines[0].ex[0], out.dayEdits['2026-12-28'].r.ex[0], out.active.entries[0].target]) {
+      expect(cfg.weight).toBe(176.5)
+      expect(cfg.subCfg['0047']).toEqual({ sets: 3, reps: 8, weight: 176.5, inc: 5 })
+      expect(cfg.subCfg['0314'].weight).toBe(77.1618)   // kept in kg on its own, so it converts exactly
+    }
+    expect(slot.subCfg['0047'].weight).toBe(80)
+    expect(convertStateUnit(out, 'kg').routines[0].ex[0]).toEqual(slot)
   })
   it('converts a pyramid’s weight per set, leaving a set at 0 at 0 (#445)', () => {
     const state = { ...S, routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 12, weight: 0, pyramid: [12, 10, 8], pyramidWeight: [60, 0, 80] }] }] }

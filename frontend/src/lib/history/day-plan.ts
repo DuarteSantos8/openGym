@@ -3,8 +3,10 @@
 import { todayISO, isoOf } from '../format.ts'
 import { queueNext, pinState, queueLiveOn, loopIds } from '../queue.ts'
 import { dayPick, dayPickList } from '../day-pick.ts'
-import type { ISODate, Routine, State, Weekday } from '../../types/model.ts'
+import { weekIdsOn } from '../week-from.ts'
+import type { ISODate, Routine, State } from '../../types/model.ts'
 import type { NextTrainingDay } from '../../types/history.ts'
+import { routinesOnDay } from '../day-edit.ts'
 
 /**
  * The routines planned for a date, in merge order. Plural is the primary form now that a
@@ -40,11 +42,10 @@ export function effectiveRoutineIds(S: State, iso: ISODate, today: ISODate = tod
   }
   const pin = pinState(S, ov, today, iso)
   if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
-  const wd = new Date(iso + 'T12:00:00').getDay()
   // A routine in the loop this app runs has no weekday of its own, whichever segment is running
   // (#1913): its old fixed-week days would otherwise come back beside the rotation.
   const loop = loopIds(S)
-  const weekday = ([] as string[]).concat(S.week![wd as Weekday] || []).filter(id => S.routines.some(r => r.id === id) && !loop.has(id))
+  const weekday = weekIdsOn(S, iso).filter(id => S.routines.some(r => r.id === id) && !loop.has(id))
   const q = pin === 'open' ? ov : queueNext(S, iso, today)
   // The planner's weekday pointers stay hidden on the queue's day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
@@ -87,7 +88,7 @@ export function nextTrainingDay(S: State, iso: ISODate): NextTrainingDay | null 
     const d = new Date(iso + 'T12:00:00')
     d.setDate(d.getDate() + i)
     const nextIso = isoOf(d)
-    const routines = effectiveRoutines(S, nextIso)
+    const routines = routinesOnDay(S, effectiveRoutines(S, nextIso), nextIso)
     if (routines.some(r => (r.ex || []).length)) {
       return { iso: nextIso, weekday: d.getDay(), routines, routine: routines[0] }
     }

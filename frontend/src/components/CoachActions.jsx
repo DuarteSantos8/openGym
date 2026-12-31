@@ -9,11 +9,23 @@ import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { confirmSheet, exerciseDetailSheet, customExSheet, startBuiltSession, startFlow, planImportSheet } from '../sheets.jsx'
 import { parsePlan } from '../lib/plan-share.js'
+import { nav, onSheetEntry } from '../lib/nav.js'
 import Icon from './Icon.jsx'
 
 const exName = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : t('Unknown exercise'))
 const itemLine = it => `${exName(it.id)} · ${it.sec ? t('{0} × {1} s', it.sets, it.sec) : t('{0} × {1}', it.sets, it.reps)}`
 const NOTE_MAX = 600
+const withNote = (profile, text) => {
+  const cur = String(profile?.notes || '').trim()
+  return cur ? cur + '\n' + text : text
+}
+// Older notes are never cut to make room (#2289): an injury is often the first thing written down.
+const notesFull = () => confirmSheet({
+  title: t('The Coach’s notes are full'),
+  message: t('There’s no room left for this one, so nothing was saved. Your older notes are all still there. Shorten them on the last page of your answers, then try again.'),
+  confirmText: t('Edit my answers'),
+  onConfirm: () => nav('/coach/intake?edit=1', onSheetEntry() ? { replace: true } : undefined)
+})
 
 /** The card's title and icon for one action. */
 function look(a, S) {
@@ -49,16 +61,18 @@ export function runAction(a) {
       return confirmSheet({ title: t('Start “{0}” now?', r.name), confirmText: t('Start'), onConfirm: () => startFlow([r.id]) })
     }
     case 'note':
+      if (withNote(S.coach?.profile, a.text).length > NOTE_MAX) return notesFull()
       return confirmSheet({
         title: t('Should the Coach remember this?'),
         message: a.text,
         confirmText: t('Remember'),
         onConfirm: () => {
-          st.update(s => {
-            if (!s.coach?.profile) return
-            const cur = String(s.coach.profile.notes || '').trim()
-            s.coach.profile.notes = (cur ? cur + '\n' + a.text : a.text).slice(-NOTE_MAX)
-          })
+          // Asked again here: the answers can change on another device while the question is open.
+          const profile = useStore.getState().S.coach?.profile
+          if (!profile) return toast(t('Nothing saved yet. The Coach needs your answers first.'))
+          const notes = withNote(profile, a.text)
+          if (notes.length > NOTE_MAX) return notesFull()
+          st.update(s => { s.coach.profile.notes = notes })
           toast(t('Saved to what the Coach knows about you'))
         }
       })

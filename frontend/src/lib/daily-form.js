@@ -1,9 +1,8 @@
 // Daily form (v1.4.5, gm-insights): a four-tap check-in before a workout, and "go lighter" when
 // the day is a rough one. Optional on every level:
 //
-//   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
-//     asks once (Turn it on / Not for me), and Settings → Workout → Before and during switches it
-//     either way. Starting a workout is never held up by the question. Nothing asks with the Health
+//   - S.dailyForm: off until switched on, in Settings → Workout → Fine-tuning (until 1.4.9 the Daily
+//     form card in Stats asked once too; false is its "Not for me", or switched off). Starting a workout is never held up by the question. Nothing asks with the Health
 //     module off.
 //   - every row is optional, and Skip starts the workout as planned;
 //   - "go lighter" is offered only when the answers add up to a rough day, and is never picked
@@ -84,9 +83,6 @@ export function checkinMode(S, today) {
   return formOf(S, today) ? null : 'ask'
 }
 
-/** Whether the Daily form card asks once whether to switch the check-in on: never asked, and training. */
-export const offerCheckin = S => !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
-
 /** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. */
 export function withForm(map, iso, f, now = Date.now()) {
   const clean = readForm(f)
@@ -116,7 +112,8 @@ const openWork = entry => (entry?.sets || []).filter(s => !isWarmupRow(s) && !ha
 
 /**
  * The changes "go lighter" makes to `active`, in the Coach's change format (lib/coach-adapt.js):
- * 'load' takes LIGHTER_PCT off every open work set that has a weight; 'sets' drops one open work set
+ * 'load' makes every open work set that has a weight LIGHTER_PCT easier (less load, or
+ * more help on an assistance machine, coach-adapt.js); 'sets' drops one open work set
  * from every exercise that has two or more. Exercises with nothing to change are left alone.
  */
 export function lighterChanges(active, kind) {
@@ -175,7 +172,7 @@ export const registerDailyFormSource = () => setDailyFormSource(dailyFormSource)
 // (lib/watch-sync.js) and are stored here exactly like the phone's own, so the journal, the history
 // and the deload suggestion read them the same.
 //
-//   S.dailyFormWatch: "Ask on the watch too" under Settings → Workout → Daily check-in. Undefined is
+//   S.dailyFormWatch: "Ask on the watch too" under Settings → Workout → Fine-tuning → Daily check-in. Undefined is
 //   on: it only ever counts while the check-in itself is on, so whoever uses the check-in gets it on
 //   the wrist too, and nobody else is ever asked.
 //

@@ -194,3 +194,12 @@ test('the start is the wall clock of the device that finished it, without an off
   const old = activityFor(workoutPayload(w, doc)).start_date_local;
   assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
 });
+
+test('a carry logged by distance: metres in the payload, "56 kg × 90 m" in the description', () => {
+  const carry = { ...lifting, id: 'w3', entries: [{ id: '3576', sets: [{ w: 56, m: 90, done: true }, { w: 56, m: 90, done: true }] }], prs: [] };
+  const p = workoutPayload(carry, doc);
+  assert.deepEqual(p.exercises[0].sets, [{ weight: 56, metres: 90 }, { weight: 56, metres: 90 }]);
+  const a = activityFor(p, { strength: true });
+  assert.match(a.description, /56 kg × 90 m, 56 kg × 90 m/);
+  assert.ok(!/× 0\b/.test(a.description), 'no rep count of 0');
+});

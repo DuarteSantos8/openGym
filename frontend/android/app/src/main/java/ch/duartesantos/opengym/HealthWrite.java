@@ -3,7 +3,9 @@ package ch.duartesantos.opengym;
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSegment;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
+import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.Metadata;
 import androidx.health.connect.client.units.Energy;
@@ -12,7 +14,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -32,6 +36,8 @@ import org.json.JSONObject;
  *   its calories  and its sets as segments, only for a workout of at most 24 h, calories finite,
  *                 above 0 and at most 20000; a longer workout (forgotten, left running) is written
  *                 with its real start and end, without them
+ *   its heart     (#1370) for a workout of at most 24 h: the readings inside it, 25 to 250 bpm, in
+ *   rate          order. None left, or a record that is refused: the workout goes in without
  *   a weigh-in    needs an id, a time from 2001 on (at most a day ahead) and 0 < kg < 1000
  */
 final class HealthWrite {
@@ -48,6 +54,10 @@ final class HealthWrite {
     /** Health Connect's limit for a title or notes (lib/health-connect.js TEXT_MAX). */
     static final int TEXT_MAX = 1000;
     static final int MAX_REPS = 10_000;
+    /** lib/heart-rate.js gives two readings per set at most; far more than that is not ours. */
+    static final int MAX_HR_SAMPLES = 2000;
+    /** What a workout's other records are called: its own id, then one of these. */
+    static final String KCAL = "-kcal", TOTAL_KCAL = "-total-kcal", HEART_RATE = "-hr";
 
     /** The records of one write, each with the id of what it belongs to, and the ids left out. */
     static final class Batch {
@@ -56,6 +66,19 @@ final class HealthWrite {
         final List<String> skipped = new ArrayList<>();
 
         void add(Record r, String owner) { records.add(r); owners.add(owner); }
+
+        /**
+         * The client ids of the heart rate or total calories these workouts do not have (any more):
+         * one written before an edit would stay beside the new version, so they are deleted.
+         */
+        List<String> without(Class<? extends Record> type, String suffix) {
+            Set<String> has = new HashSet<>();
+            for (int i = 0; i < records.size(); i++) if (type.isInstance(records.get(i))) has.add(owners.get(i));
+            List<String> out = new ArrayList<>();
+            for (int i = 0; i < records.size(); i++)
+                if (records.get(i) instanceof ExerciseSessionRecord && !has.contains(owners.get(i))) out.add(owners.get(i) + suffix);
+            return out;
+        }
     }
 
     /** A time (ms) from JS as a long, or null when it is missing, NaN, infinite or out of range. */
@@ -82,15 +105,15 @@ final class HealthWrite {
     }
 
     /** The calories to write, or null (NaN, infinite, zero, negative, absurd, not a number). */
-    static Double kcal(JSONObject s) {
-        Object v = s.opt("kcal");
+    static Double kcal(JSONObject s, String key) {
+        Object v = s.opt(key);
         if (!(v instanceof Number)) return null;
         double d = ((Number) v).doubleValue();
         return d > 0 && d <= MAX_KCAL ? d : null;
     }
 
     /** Every record of these sessions and weigh-ins that Health Connect takes. */
-    static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, long version, long now) {
+    static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, boolean withTotal, boolean withHeartRate, long version, long now) {
         Batch b = new Batch();
         for (int i = 0; sessions != null && i < sessions.length(); i++) {
             JSONObject s = sessions.optJSONObject(i);
@@ -102,6 +125,14 @@ final class HealthWrite {
                 if (withKcal) {
                     ActiveCaloriesBurnedRecord k = calories(s, version, now);
                     if (k != null) b.add(k, id);
+                }
+                if (withTotal) {
+                    TotalCaloriesBurnedRecord k = totalCalories(s, version, now);
+                    if (k != null) b.add(k, id);
+                }
+                if (withHeartRate) {
+                    HeartRateRecord hr = heartRate(s, version, now);
+                    if (hr != null) b.add(hr, id);
                 }
             } catch (RuntimeException e) {
                 // Health Connect's own checks (IllegalArgumentException) or a value of the wrong type.
@@ -233,12 +264,54 @@ final class HealthWrite {
     static ActiveCaloriesBurnedRecord calories(JSONObject s, long version, long now) {
         String id = id(s);
         Long startMs = time(s, "start", now), endMs = time(s, "end", now);
-        Double kcal = kcal(s);
+        Double kcal = kcal(s, "kcal");
         if (id == null || startMs == null || endMs == null || kcal == null || endMs <= startMs || endMs - startMs > ENERGY_SPAN_MS) return null;
         Instant start = Instant.ofEpochMilli(startMs);
         Instant end = Instant.ofEpochMilli(endMs);
         return new ActiveCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
-                Energy.kilocalories(kcal), Metadata.manualEntry(id + "-kcal", version));
+                Energy.kilocalories(kcal), Metadata.manualEntry(id + KCAL, version));
+    }
+
+    /** Active and resting energy together, which is what Samsung Health counts (#1370), or null. */
+    static TotalCaloriesBurnedRecord totalCalories(JSONObject s, long version, long now) {
+        String id = id(s);
+        Long startMs = time(s, "start", now), endMs = time(s, "end", now);
+        Double kcal = kcal(s, "totalKcal");
+        if (id == null || startMs == null || endMs == null || kcal == null || endMs <= startMs || endMs - startMs > ENERGY_SPAN_MS) return null;
+        Instant start = Instant.ofEpochMilli(startMs);
+        Instant end = Instant.ofEpochMilli(endMs);
+        return new TotalCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
+                Energy.kilocalories(kcal), Metadata.manualEntry(id + TOTAL_KCAL, version));
+    }
+
+    /**
+     * The workout's heart rate (#1370, lib/heart-rate.js workoutHrSamples: [[ms, bpm]], averages) over
+     * the session's own time, or null for none. Never throws: a heart rate that will not go in is no
+     * reason to leave out the workout.
+     */
+    static HeartRateRecord heartRate(JSONObject s, long version, long now) {
+        String id = id(s);
+        Long startMs = time(s, "start", now), endMs = time(s, "end", now);
+        JSONArray list = s.optJSONArray("hr");
+        if (id == null || startMs == null || endMs == null || list == null || endMs <= startMs || endMs - startMs > ENERGY_SPAN_MS) return null;
+        List<HeartRateRecord.Sample> samples = new ArrayList<>();
+        long last = startMs - 1;
+        for (int i = 0; i < list.length() && samples.size() < MAX_HR_SAMPLES; i++) {
+            JSONArray p = list.optJSONArray(i);
+            if (p == null) continue;
+            double t = p.optDouble(0, Double.NaN), bpm = p.optDouble(1, Double.NaN);
+            if (!(t > last && t <= endMs) || !(bpm >= HealthRead.BPM_MIN && bpm <= HealthRead.BPM_MAX)) continue;
+            last = (long) t;
+            samples.add(new HeartRateRecord.Sample(Instant.ofEpochMilli(last), Math.round(bpm)));
+        }
+        if (samples.isEmpty()) return null;
+        Instant start = Instant.ofEpochMilli(startMs);
+        Instant end = Instant.ofEpochMilli(endMs);
+        try {
+            return new HeartRateRecord(start, offsetAt(start), end, offsetAt(end), samples, Metadata.manualEntry(id + HEART_RATE, version));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** The weigh-in, or null when it is not one Health Connect takes. */

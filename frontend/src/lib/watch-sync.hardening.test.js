@@ -84,6 +84,13 @@ describe('a set for a row the running workout does not have', () => {
     expect(S.active.entries).toHaveLength(2)
   })
 
+  it('a session kept out of progression as a whole takes an exercise the watch adds along (#2138)', () => {
+    const S = { unit: 'kg', workouts: [], active: { ...active(), noProg: true } }
+    const build = () => ({ target: { sets: 1, reps: 10 }, sets: [{ w: 20, r: 10, done: false }] })
+    expect(ensureWatchSet(S, { exId: '0001', setIdx: 0 }, build, { done: true, w: 20, r: 10, at: 7 })).toBe(true)
+    expect(S.active.entries.at(-1).noProg).toBe(true)
+  })
+
   it('never touches a saved workout that is open in the editor', () => {
     const S = { unit: 'kg', workouts: [], active: { ...active(), editingWorkoutId: 'w-0' } }
     expect(ensureWatchSet(S, { exId: '0025', setIdx: 5 }, null, { done: true })).toBe(false)

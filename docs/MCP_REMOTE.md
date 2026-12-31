@@ -16,6 +16,7 @@ In `.env`:
 ```bash
 COMPOSE_PROFILES=mcp   # starts the mcp container
 MCP=on                 # tells the app to show the address in Settings
+TZ=Europe/Zurich       # your time zone, so "today at 18:00" is your 18:00 (UTC when unset)
 ```
 
 Then `docker compose up -d`. The web container already proxies `/mcp` to it, so whatever publishes

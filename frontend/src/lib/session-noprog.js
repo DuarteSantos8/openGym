@@ -26,11 +26,15 @@ export function setSessionNoProg(active, on, routineOwns = () => false) {
   if (!active) return
   if (on) {
     active.noProg = true
-    for (const entry of list(active.entries)) if (entry) entry.noProg = true
+    for (const entry of list(active.entries)) {
+      if (!entry) continue
+      entry.noProg = true
+      if (!routineOwns(entry)) delete entry.deload
+    }
     return
   }
   delete active.noProg
-  for (const entry of list(active.entries)) if (entry && !routineOwns(entry)) delete entry.noProg
+  for (const entry of list(active.entries)) if (entry && !routineOwns(entry)) { delete entry.noProg; delete entry.deload }
 }
 
 /**
@@ -41,6 +45,8 @@ export function setSessionNoProg(active, on, routineOwns = () => false) {
 export function setEntryNoProg(active, index, on) {
   const entry = list(active?.entries)[index]
   if (!entry) return
+  // By hand from here on, whichever way: no longer a deload's doing (counted-log.js).
+  delete entry.deload
   if (on) {
     entry.noProg = true
     return
@@ -50,4 +56,8 @@ export function setEntryNoProg(active, index, on) {
 }
 
 /** An entry joining the session (added, or brought in with a routine): out too while the whole session is. */
-export const joinSessionNoProg = (active, entry) => (sessionNoProg(active) ? { ...entry, noProg: true } : entry)
+export const joinSessionNoProg = (active, entry) => {
+  if (!sessionNoProg(active)) return entry
+  const { deload, ...rest } = entry
+  return { ...(entry.noProg ? entry : rest), noProg: true }
+}

@@ -207,6 +207,15 @@ export function loopIds(S) {
   return new Set(inCharge ? r.sequence.filter(id => typeof id === 'string' && id !== 'rest') : []);
 }
 
+// The routine ids the weekly plan has for `iso`. Before the date a weekday's plan was made it has
+// none (`weekFrom`, frontend lib/week-from.ts): the days before a starter plan are no missed ones.
+export function weekIdsOn(S, iso) {
+  const wd = new Date(iso + 'T12:00:00').getDay();
+  const from = S?.weekFrom?.[wd];
+  if (typeof from === 'string' && iso < from) return [];
+  return [].concat(S?.week?.[wd] || []);
+}
+
 export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?.tz)) {
   const ov = S.dayPlan?.[iso];
   if (ov === 'rest') return null;
@@ -221,11 +230,10 @@ export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?
   if (!pin && ov && S.routines?.some(r => r?.id === ov)) return ov;
   const q = queueNext(S, iso);
   if (q) return q;
-  const wd = new Date(iso + 'T12:00:00').getDay();
   // The planner's weekday pointers stay hidden on a live queue day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
   const live = queueLiveOn(S, iso);
-  const list = [].concat(S.week?.[wd] || []);
+  const list = weekIdsOn(S, iso);
   if (!list.length) return null;
   const sq = stateQueue(S);
   const known = sq ? sq.known : new Set((S.routines || []).map(r => r?.id));

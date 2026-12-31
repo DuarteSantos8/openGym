@@ -171,6 +171,12 @@ One family everywhere: on the watches a small phone glyph, plain when linked, sl
 the phone a link glyph, because it speaks for every device at once. Amber means trouble, always with
 a shape change and, where there is room, a word.
 
+**Hidden until something is set up (1.4.9).** The device button only shows once a watch or a sensor
+is there (`hasDevice`, `lib/device-link-status.js`): a watch app seen before or answering now, or a
+heart-rate source. With only the sync server, or nothing at all, the header has no button; the
+server's trouble has its own banner. The "nothing connected" and server-only faces below are left
+for the sheet and for a watch that was here before.
+
 **Phone: the device button (redesigned with the user on 2026-11-13).** A link glyph did not say
 what was happening, so the sign became a picture of the device itself, glowing when it is live.
 - Its own round button, the same 36 px grey circle as ⋯ (`.iconbtn`), directly left of ⋯. The name

@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, ackedIds, markDiscarded, restLagSec, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
+import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, ensureWatchSet, ensureSetIds, ackedIds, markDiscarded, restLagSec, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { readWatchStatus } from './watch-settings.js'
+import { swapActiveExercise } from './active-exercise-swap.js'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'android', 'wear', 'src', 'test', 'resources')
 const offline = () => JSON.parse(readFileSync(join(fixtures, 'offline-workout.json'), 'utf8'))
@@ -199,6 +200,47 @@ describe('a workout logged on the watch with no phone at all', () => {
     bindWatchActions(P.screen)          // binding drains
     await settle()
     expectTheWorkout(P)
+  })
+})
+
+// 1.4.8: the lifter changes the workout on the phone while sets from the wrist are still on their way.
+describe('the phone reorders or swaps an exercise before the watch\'s sets arrive', () => {
+  const running = () => {
+    const P = phone({ active: { id: 'w1', start: T0, entries: pushDay() } })
+    P.app.ensureSet = vi.fn((where, fields) => P.update(S => { ensureWatchSet(S, where, id => ({ id, sets: [{ w: 60, r: 8, done: false }] }), fields) }))
+    P.bind()
+    P.update(S => { ensureSetIds(S.active) })
+    return P
+  }
+  const tick = (P, ei, si, more = {}) => { const e = P.S.active.entries[ei]; return { id: `e${ei}${si}`, seq: 10 + si, type: 'setDone', wid: 'w1', entryIdx: ei, setIdx: si, exId: e.id, sid: e.sets[si].sid, w: 62.5, r: 7, at: T0 + 60e3 * (si + 1), ...more } }
+  const done = P => P.S.active.entries.map(e => [e.id, e.sets.filter(x => x.done).length])
+
+  it('moved: each set lands on its own exercise, once, also without set ids', () => {
+    for (const withIds of [true, false]) {
+      _resetWatchSync(); localStorage.clear()
+      const P = running()
+      const evs = [tick(P, 0, 0, { id: 'a' + withIds }), tick(P, 0, 1, { id: 'b' + withIds })].map(e => (withIds ? e : { ...e, sid: undefined }))
+      P.update(S => { S.active.entries.push(S.active.entries.shift()) })
+      expect(applyEvents(evs, P.get, NOW)).toHaveLength(2)
+      expect(applyEvents(evs, P.get, NOW)).toHaveLength(2)   // sent again: named again, applied once
+      expect(done(P)).toEqual([['0007', 0], ['0001', 0], ['0009', 0], ['0025', 2]])
+      expect(P.ticked).toBe(2)
+    }
+  })
+
+  it('swapped for another: the set done at the wrist stays with the exercise it was done on', () => {
+    for (const withIds of [true, false]) {
+      _resetWatchSync(); localStorage.clear()
+      const P = running()
+      const ev = tick(P, 0, 0, { id: 's' + withIds, ...(withIds ? {} : { sid: undefined }) })
+      P.update(S => { swapActiveExercise(S.active, 0, { id: '0033', target: { sets: 2, reps: 8 }, sets: [{ w: 24, r: 8, done: false }, { w: 24, r: 8, done: false }] }) })
+      applyEvents([ev], P.get, NOW); applyEvents([ev], P.get, NOW)
+      expect(P.S.active.entries[0].id).toBe('0033')
+      expect(P.S.active.entries[0].sets.some(x => x.done)).toBe(false)
+      const mine = P.S.active.entries.filter(e => e.id === '0025')
+      expect(mine).toHaveLength(1)
+      expect(mine[0].sets.filter(x => x.done)).toEqual([expect.objectContaining({ w: 62.5, r: 7 })])
+    }
   })
 })
 

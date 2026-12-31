@@ -7,6 +7,10 @@ import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
 import { garminCall } from '../lib/watch-sync.ts'
+import { nativePlatform } from '../lib/mobile.js'
+import { openAppSettings } from '../lib/gym-reminder.js'
+import { getChannel } from '../lib/channel.js'
+import WatchCheck, { DeviceOnly } from '../components/WatchCheck.jsx'
 import { garminView, garminDeviceLine, GARMIN_STORE } from '../lib/garmin-view.js'
 
 const lineOf = key => ({
@@ -20,8 +24,14 @@ const lineOf = key => ({
   'on-watch': t('openGym is on your Garmin. Sets you log on the wrist land here.'),
   'on-watch-away': t('openGym is on your Garmin. It catches up as soon as the watch is in reach.'),
   away: t('Your Garmin isn’t in reach right now. Bring it close with Bluetooth on, and this page catches up by itself.'),
-  'get-app': t('Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.'),
+  bluetooth: t('openGym isn’t allowed to use Bluetooth, so it can’t reach your Garmin. Allow it in the iPhone’s settings.'),
+  'get-app': t('No sign of openGym on your Garmin yet. Get it, then open it once on the watch. Already there? Just open it.'),
 }[key] || '')
+
+// What the check gives as the next step: the line above, where there is something to do.
+const todoOf = key => (['checking', 'on-watch'].includes(key) ? '' : key === 'on-watch-away' ? t('Open openGym on the watch, or bring it closer.') : lineOf(key))
+// Where the app came from says something on Android only.
+const channelOf = async () => (await nativePlatform() === 'android' ? getChannel() : '')
 
 const deviceLine = d => ({
   connected: t('Connected'),
@@ -46,6 +56,11 @@ export default function GarminSettingsPage ({ api = garminCall }) {
     return () => { gone = true; clearInterval(tm); document.removeEventListener('visibilitychange', onVisible) }
   }, [api])
   const view = garminView(status)
+  // One look at the watch, for "Check the connection".
+  const [loadCheck] = useState(() => async () => {
+    const st = await api('garminStatus') || { supported: false, state: 'build' }
+    return { link: st, enabled: readWatchPrefs().enabled, todo: todoOf(garminView(st).key) }
+  })
   const set = patch => setPrefs(writeWatchPrefs(patch))
   const pick = () => api('garminPick').then(() => api('garminStatus')).then(st => st && setStatus(st))
   const getApp = async () => {
@@ -60,10 +75,12 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
+    <WatchCheck kind="garmin" load={loadCheck} channel={channelOf} />
     {view.devices.length > 0 && <Section title={t('Your Garmins')}>
       {view.devices.map(d => <Row key={d.id} icon="watch" iconTint={d.connected ? 'var(--green)' : 'var(--grey)'} title={d.name || 'Garmin'} subtitle={deviceLine(d)} />)}
     </Section>}
-    {(view.pick || view.getApp) && <Section>
+    {(view.settings || view.pick || view.getApp) && <Section>
+      {view.settings && <Row icon="gear" iconTint="var(--blue)" accessory="chevron" title={t('Open Settings')} onClick={() => openAppSettings()} />}
       {view.pick && <Row icon={status?.picker ? 'plusCircle' : 'repeat'} iconTint="var(--blue)" accessory="chevron"
         title={status?.picker ? t('Choose watches') : t('Look again')} onClick={pick} />}
       {view.getApp && <Row icon="download" iconTint="var(--green)" accessory="chevron" title={t('Get openGym for Garmin')} onClick={getApp} />}
@@ -73,5 +90,6 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />
       </Row>
     </Section>}
+    <DeviceOnly />
   </>
 }

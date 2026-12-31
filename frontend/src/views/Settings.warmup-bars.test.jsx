@@ -75,23 +75,23 @@ const pick = label => act(() => mocks.menu.items.find(i => i.label === label).on
 // Discord (seals187): one warm-up rest for every exercise without its own.
 describe('Settings: rest between warm-ups', () => {
   it('an older profile reads like the work sets and stores nothing', () => {
-    mount('workout')
+    mount('rest')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
     expect('warmupRestSec' in mocks.S).toBe(false)
   })
 
   it('no timer is a 0, a picked time its seconds, and like the work sets takes the key away', () => {
-    mount('workout')
+    mount('rest')
     act(() => row('Rest between warm-ups').click())
     pick('No timer')
     expect(mocks.S.warmupRestSec).toBe(0)
-    mount('workout')
+    mount('rest')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('No timer')
     act(() => row('Rest between warm-ups').click())
     pick('Pick a time')
     act(() => mocks.wheel.onDone(30))
     expect(mocks.S.warmupRestSec).toBe(30)
-    mount('workout')
+    mount('rest')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('30s')
     act(() => row('Rest between warm-ups').click())
     pick('Like the work sets')

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { EXIDX } from './exercises.ts'
 import { bodyKgFor } from './active-energy.js'
+import { workoutHrSamples } from './heart-rate.js'
 import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, weightRecord, writtenIds } from './health-connect.js'
 
 // #200: what the Android app writes to Health Connect, worked out from the state alone.
@@ -364,5 +365,79 @@ describe('the record of a finished workout is kept between saves', async () => {
     const got = planSync(healthRecords({ ...big, active: {} }, opts), {})
     expect(got).toEqual(want)
     expect(planSync(healthRecords(big, opts), want.written).sessions).toEqual([])
+  })
+})
+
+// #1370: the heart rate and the total calories Samsung Health and others need, Health Connect only.
+describe('heart rate and total calories', () => {
+  const rated = [
+    { w: 60, r: 10, done: true, at: at(18, 10), hr: { avg: 120, max: 135 }, restHr: { avg: 100, max: 120 } },
+    { w: 60, r: 10, done: true, at: at(18, 13), hr: { avg: 128, max: 140 }, restHr: { avg: 104, max: 125 } },
+  ]
+  const w = workout([{ ...strength, sets: rated }])
+  it('puts each average in the middle of its set or rest', () => {
+    expect(workoutHrSamples(w)).toEqual([
+      [at(18, 10) - 15000, 120], [(at(18, 10) + at(18, 13) - 30000) / 2, 100],
+      [at(18, 13) - 15000, 128], [at(18, 13) + 150000, 104],
+    ])
+  })
+  it('spreads the session average where the sets say nothing, or too little', () => {
+    const own = { hr: { avg: 111, max: 150, src: 'hc', n: 60 } }
+    const spread = workoutHrSamples(workout([strength], own))
+    expect(spread.map(x => x[1])).toEqual([111, 111, 111, 111])
+    expect(spread.every(([ms]) => ms > at(18) && ms < at(19))).toBe(true)
+    // Two sets measured, no ticks to place them: their average.
+    const loose = rated.map(({ at: _, ...s }) => s)
+    expect(workoutHrSamples(workout([{ ...strength, sets: loose }])).map(x => x[1])).toEqual([124, 124, 124, 124])
+    // One set placed and no average of the session: that one reading.
+    expect(workoutHrSamples(workout([{ ...strength, sets: [{ ...rated[0], restHr: undefined }] }]))).toHaveLength(1)
+  })
+  it('gives nothing without a heart rate, and nothing outside the workout', () => {
+    expect(workoutHrSamples(workout([strength]))).toEqual([])
+    expect(workoutHrSamples({ ...w, end: w.start })).toEqual([])
+    const late = { ...w, end: at(18, 11) }
+    expect(workoutHrSamples(late).every(([ms]) => ms >= late.start && ms <= late.end)).toBe(true)
+  })
+  it('goes into the record only where it may be written, and changes nothing else', () => {
+    const S = { unit: 'kg', workouts: [w], bodyweight: [{ d: '2026-09-17', w: 80 }] }
+    const rec = o => healthRecords(S, { nameOf, now: at(20), ...o }).sessions[0]
+    const plain = rec({})
+    expect(plain).not.toHaveProperty('hr')
+    expect(plain).not.toHaveProperty('totalKcal')
+    const all = rec({ kcal: true, totalKcal: true, heartRate: true })
+    expect(all.hr).toHaveLength(4)
+    expect(all.totalKcal).toBe(all.kcal + 80)
+    // Total without active: each stands on its own permission.
+    expect(rec({ totalKcal: true })).toEqual({ ...plain, totalKcal: all.totalKcal })
+    expect(rec({ heartRate: true })).toEqual({ ...plain, hr: all.hr })
+  })
+  it('Apple Health gets the resting burn beside the active one, never alone (#2109)', () => {
+    const S = { unit: 'kg', workouts: [w], bodyweight: [{ d: '2026-09-17', w: 80 }] }
+    const rec = o => healthRecords(S, { nameOf, now: at(20), ...o }).sessions[0]
+    const before = rec({ kcal: true })
+    expect(before).not.toHaveProperty('basalKcal')
+    // An hour at 80 kg. Allowing it later gives a new record, so the workouts written before get theirs too.
+    expect(rec({ kcal: true, basalKcal: true })).toEqual({ ...before, basalKcal: 80 })
+    expect(recordKey(rec({ kcal: true, basalKcal: true }))).not.toBe(recordKey(before))
+    expect(rec({ basalKcal: true })).not.toHaveProperty('basalKcal')
+    const long = sessionRecord({ ...w, end: w.start + 26 * 3600e3 }, { unit: 'kg', nameOf, kg: 80, resting: true, now: at(18) + 27 * 3600e3 })
+    expect(long).not.toHaveProperty('basalKcal')
+  })
+  it('a Wear OS total stays the total it measured', () => {
+    const S = { unit: 'kg', workouts: [{ ...w, kcal: 430 }], bodyweight: [{ d: '2026-09-17', w: 80 }] }
+    expect(healthRecords(S, { nameOf, now: at(20), kcal: true, totalKcal: true }).sessions[0]).toMatchObject({ kcal: 350, totalKcal: 430 })
+  })
+  it('leaves a workout of more than a day without either', () => {
+    const rec = sessionRecord({ ...w, end: w.start + 26 * 3600e3 }, { unit: 'kg', nameOf, kg: 80, total: true, heartRate: true, now: at(18) + 27 * 3600e3 })
+    expect(rec).not.toHaveProperty('hr')
+    expect(rec).not.toHaveProperty('totalKcal')
+  })
+  it('names a deleted workout whose heart rate went along, also after the permission went', () => {
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const first = planSync(healthRecords(S, { nameOf, now: at(20), heartRate: true }), {})
+    expect(first.written['opengym-w-w1'].hr).toBe(1)
+    const later = planSync(healthRecords(S, { nameOf, now: at(20) }), first.written)
+    expect(later.written['opengym-w-w1'].hr).toBe(1)
+    expect(planSync({ sessions: [], weights: [] }, later.written).remove).toEqual({ sessions: ['opengym-w-w1'], weights: [], heartRate: ['opengym-w-w1'] })
   })
 })

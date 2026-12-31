@@ -3,21 +3,20 @@
   "name": "roller hip stretch",
   "bodyPart": "upper legs",
   "equipment": "roller",
-  "target": "glutes",
+  "target": "quads",
   "secondaryMuscles": [
-    "hamstrings",
-    "quadriceps"
+    "hip flexors",
+    "adductors"
   ],
   "category": "mobility",
-  "description": "A roller-assisted hip opener for the glutes. Helps loosen tight hips with a controlled rolling motion.",
+  "description": "Face down on your forearms, you roll one thigh slowly over a foam roller. Helps loosen the hips and the thighs.",
   "instructions": [
-    "Start by sitting on the ground with your legs extended in front of you.",
-    "Place the roller under your glutes, just above your knees.",
-    "Lean back and place your hands on the ground behind you for support.",
-    "Engage your glutes and slowly roll the roller forward, bending your knees and bringing them towards your chest.",
-    "Pause for a moment at the end of the movement, feeling a stretch in your glutes.",
-    "Slowly roll the roller back to the starting position, extending your legs.",
-    "Repeat for the desired number of repetitions."
+    "Lie face down and prop yourself up on your forearms.",
+    "Place the roller under one thigh, just below the hip.",
+    "Brace your core so your lower back does not sag.",
+    "Pull with your forearms to roll slowly from the hip towards the knee and back.",
+    "Pause on a tight spot and breathe until it eases.",
+    "Repeat for the desired number of repetitions, then switch legs."
   ],
   "femaleVariant": "5434",
   "textSource": "exercisedb"

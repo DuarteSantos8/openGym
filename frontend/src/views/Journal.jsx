@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.ts'
-import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
+import { fmtDate, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import {
   collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder,
@@ -15,8 +15,9 @@ import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import DateField from '../components/DateField.jsx'
+import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
@@ -31,7 +32,7 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = id => exerciseNameFor(exOr(id))
 const monthLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
-const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'sparkles' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
+const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'recovery' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n) {
   if (n.exId) return exName(n.exId)
@@ -100,7 +101,7 @@ function NoteView({ n, close }) {
     <div className="jn-view-kind small muted"><Icon name={noteIcon(n)} />{t(NOTE_KIND_LABEL[n.kind])}</div>
     <h3 className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined} style={{ marginBottom: 2 }}>{noteHead(n)}</h3>
     {noteSub(n) && <div className="muted small" style={{ marginBottom: 12 }}>{noteSub(n)}</div>}
-    <div className="jn-view-text">{n.text}</div>
+    <div className="jn-view-text" dir="auto">{n.text}</div>
     <div className="list menu-list" style={{ marginTop: 16 }}>
       {actions.map((a, i) => <div key={i} className="item menu-item" {...tappable(a.onClick)}>
         <span className="lrow-i"><Icon name={a.icon} /></span>
@@ -112,31 +113,6 @@ function NoteView({ n, close }) {
 export const noteSheet = n => ui().openSheet(close => <NoteView n={n} close={close} />)
 
 /* ---------------- filter sheets ---------------- */
-
-function DatesSheet({ filter, onChange, close }) {
-  const [from, setFrom] = useState(filter.from || '')
-  const [to, setTo] = useState(filter.to || '')
-  const today = todayISO()
-  const back = days => { const d = new Date(); d.setDate(d.getDate() - days); return isoOf(d) }
-  const pick = (f, tt) => { onChange({ ...filter, from: f || undefined, to: tt || undefined }); close() }
-  const presets = [
-    { label: t('Last 30 days'), f: back(30) },
-    { label: t('Last 3 months'), f: back(91) },
-    { label: t('This year'), f: today.slice(0, 4) + '-01-01' },
-  ]
-  return <>
-    <h3>{t('Dates')}</h3>
-    <div className="chips" style={{ flexWrap: 'wrap', margin: '0 0 14px' }}>
-      {presets.map(p => <button key={p.label} type="button" className={'chip nocap' + (filter.from === p.f && !filter.to ? ' on' : '')}
-        onClick={() => pick(p.f, null)}>{p.label}</button>)}
-    </div>
-    <label className="measure-date"><span>{t('From')}</span><DateField value={from} max={to || today} onChange={setFrom} label={t('From')} /></label>
-    <label className="measure-date"><span>{t('To')}</span><DateField value={to} max={today} onChange={setTo} label={t('To')} /></label>
-    <div style={{ height: 8 }} />
-    <Button variant="primary" onClick={() => pick(from, to)}>{t('Show these days')}</Button>
-    {(filter.from || filter.to) && <><div style={{ height: 8 }} /><Button variant="ghost" onClick={() => pick(null, null)}>{t('Any day')}</Button></>}
-  </>
-}
 
 function FolderName({ initial = '', title, onSave, close }) {
   const [name, setName] = useState(initial)
@@ -216,9 +192,7 @@ export default function Journal() {
     ],
   })
   const pickDates = () => ui().openSheet(close => <DatesSheet filter={f} onChange={setFilter} close={close} />)
-  const dateChip = f.from || f.to
-    ? (f.from && f.to ? t('{0} to {1}', fmtDate(f.from), fmtDate(f.to)) : f.from ? t('Since {0}', fmtDate(f.from)) : t('Until {0}', fmtDate(f.to)))
-    : t('Any day')
+  const dateChip = datesLabel(f)
   const unsaved = !filterIsEmpty(f) && (!folder || !sameFilter(folder.filter, f))
 
   // Dated notes by month, then the ones that are true every time.
@@ -231,12 +205,10 @@ export default function Journal() {
   }
 
   return <div className="narrow journal">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Journal')}</h1>
-        <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div></div>
-    </div>
+    <SubHead back="/stats" onBack={() => nav('/stats')} label={t('Stats')} title={t('Journal')} sub={tn('{0} note', '{0} notes', all.length)} />
 
+    {/* Nothing to search or filter yet: just the empty page and what lands on it. */}
+    {(all.length > 0 || folders.length > 0) && <>
     <SearchField value={f.q || ''} placeholder={t('Search your notes')} aria-label={t('Search your notes')}
       onChange={e => setFilter({ ...f, q: e.target.value })} onClear={() => setFilter({ ...f, q: '' })} />
 
@@ -261,6 +233,7 @@ export default function Journal() {
         className={'chip nocap ichip' + (kinds.has(k) ? ' on' : '')} onClick={() => toggleKind(k)}>
         <Icon name={NOTE_KIND_ICON[k]} />{t(NOTE_KIND_LABEL[k])}<span className="dim">{counts[k] || 0}</span></button>)}
     </div>
+    </>}
 
     {!all.length
       ? <EmptyState icon="note" text={t('Nothing written down yet. A note on a set, a workout or a check-in lands here, all in one place.')} />
@@ -273,7 +246,7 @@ export default function Journal() {
             <span className="lrow-i jn-i" aria-hidden="true"><Icon name={noteIcon(n)} /></span>
             <div className="grow">
               <div className="tt"><span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span></div>
-              <div className="jn-text">{n.text}</div>
+              <div className="jn-text" dir="auto">{n.text}</div>
               {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
             </div>
             {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}

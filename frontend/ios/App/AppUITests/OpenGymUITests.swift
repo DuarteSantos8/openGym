@@ -33,20 +33,22 @@ final class OpenGymUITests: XCTestCase {
     }
 
     private func loadStarterPlanIfNeeded() {
-        guard app.buttons["Load starter plan"].waitForExistence(timeout: 5) else { return }
+        guard app.buttons["Pick a starter plan"].waitForExistence(timeout: 5) else { return }
         // Both Plan views offer the same chooser, without Home's seasonal cards.
         tap(app.buttons["Plan"], "Plan tab")
-        XCTAssertTrue(app.buttons["Plan options"].waitForExistence(timeout: 15), "Plan did not show up")
-        tap(app.buttons["Load starter plan"], "Load starter plan")
+        // Any element: a button that opens a menu (aria-haspopup) is not under app.buttons on iOS.
+        XCTAssertTrue(app.descendants(matching: .any)["Plan options"].firstMatch.waitForExistence(timeout: 15), "Plan did not show up")
+        tap(app.buttons["Pick a starter plan"], "Pick a starter plan")
         tap(button(startingWith: "Full Body"), "the Full Body plan")
+        tap(app.buttons["Use this plan"], "Use this plan")
         tap(app.buttons["Home"], "Home tab")
     }
 
     /**
      * Full Body A from the start picker (components/StartSheets.jsx, #930) that Home's "Choose a
      * different workout" opens: a row for each routine, today's on top, each a button whose label
-     * starts with the routine's name ("Full Body A, 3 exercises"). On a day the plan schedules it
-     * (a Monday) it is the row under Today, on any other day the one under Other routines.
+     * starts with the routine's name ("Full Body A, 3 exercises"). The plan
+     * begins today with it, so it is the row under Today; after 21:00 it is under Other routines.
      */
     private func startFullBodyA() {
         let row = button(startingWith: "Full Body A")
@@ -55,7 +57,7 @@ final class OpenGymUITests: XCTestCase {
     }
 
     /**
-     * "Use on this device", until home shows. On a slow simulator the first tap can land while the
+     * "Get started", until home shows. On a slow simulator the first tap can land while the
      * page is still starting and go nowhere. The first-start steps come right after the choice
      * (views/PermissionSteps.jsx): notifications (allowed here, and so is the system's question)
      * and, on an iPhone with Apple Health, the Health step (Continue, then Don't Allow in the iOS
@@ -74,15 +76,19 @@ final class OpenGymUITests: XCTestCase {
         if skip.exists && skip.isHittable { skip.tap() }
     }
 
+    /// Home's gear, the one button it always has: a new profile's Home has no cards yet
+    /// (lib/calm-home.ts). Its label can go on ("Settings, Connection problem").
+    private var gear: XCUIElement { button(startingWith: "Settings") }
+
     private func homeShows(_ timeout: TimeInterval) -> Bool {
-        if app.buttons["Log"].firstMatch.waitForExistence(timeout: timeout) { return true }
+        if gear.waitForExistence(timeout: timeout) { return true }
         skipTour()
-        return app.buttons["Log"].firstMatch.waitForExistence(timeout: 5)
+        return gear.waitForExistence(timeout: 5)
     }
 
     private func chooseLocal() {
         if homeShows(45) { return }   // chosen in an earlier test
-        let local = app.buttons["Use on this device"]
+        let local = app.buttons["Get started"]
         XCTAssertTrue(local.waitForExistence(timeout: 60), "the onboarding choice did not show up")
         for _ in 0..<5 {
             if systemAlertUp() { allowSystemAlert(within: 20) }
@@ -226,11 +232,11 @@ final class OpenGymUITests: XCTestCase {
         app.launch()
         let finish = app.buttons["Finish"]
         let resume = app.buttons["Resume"]
-        let home = app.buttons["Log"].firstMatch
-        let local = app.buttons["Use on this device"]
+        let home = gear
+        let local = app.buttons["Get started"]
         // One query for any of the four, waited on, rather than four polled every second: on a busy
         // simulator each poll is a whole snapshot of the app, and they ran past XCTest's limit (CI 10-13).
-        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Log", "Use on this device"])).firstMatch
+        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Settings", "Get started"])).firstMatch
         XCTAssertTrue(anyScreen.waitForExistence(timeout: 120), "the app never showed a screen")
         if local.exists { chooseLocal() }
         if !finish.exists && resume.exists { resume.tap() }
@@ -289,7 +295,10 @@ final class OpenGymUITests: XCTestCase {
     func test1WeighInSheetStaysAboveTheKeyboard() {
         app.launch()
         chooseLocal()
-        tap(app.buttons["Log"].firstMatch, "Log (body weight)")
+        // Home shows the weight card from the first weigh-in or workout on; Stats always has it.
+        tap(app.buttons["Stats"], "Stats tab")
+        // "Body weight: Log" on a new profile, "Log" on the card once there is something to show.
+        tap(app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Log", "Body weight: Log")).firstMatch, "Log (body weight)")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15), "no weight field")
         // The sheet slides in; wait until the field is where a finger can reach it.
@@ -297,11 +306,46 @@ final class OpenGymUITests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
         shot("5-keyboard")
-        // The sheet's Save is the last one: a new profile's streak rule card on home has its own.
+        // Safari draws a time field wider than Chrome does: it once hung over the right edge here.
+        let edge = app.windows.firstMatch.frame.maxX
+        let times = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Time"))
+        XCTAssertGreaterThan(times.count, 0, "no time field")
+        for i in 0..<times.count {
+            XCTAssertLessThanOrEqual(times.element(boundBy: i).frame.maxX, edge, "the time field runs off the screen")
+        }
+        // The sheet's Save is the last one, whatever else on the page has its own.
         let saves = app.buttons.matching(NSPredicate(format: "label == %@", "Save"))
         XCTAssertTrue(saves.firstMatch.waitForExistence(timeout: 5), "no Save button")
         let save = saves.element(boundBy: saves.count - 1)
         let keyboardTop = app.keyboards.firstMatch.frame.minY
         XCTAssertLessThanOrEqual(save.frame.maxY, keyboardTop + 1, "Save sits under the keyboard")
+    }
+
+    /// #2272: far down the Exercises list, the search stays on the screen, and with the keyboard up
+    /// the tab bar is not floating over the results.
+    func test1ExerciseSearchStaysPinned() {
+        app.launch()
+        chooseLocal()
+        tap(app.buttons["Exercises"], "Exercises tab")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "no search field")
+        app.swipeUp()
+        app.swipeUp()
+        sleep(1)
+        shot("6-exercises-scrolled")
+        XCTAssertTrue(field.isHittable, "the search scrolled away")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
+        field.typeText("squat")
+        sleep(1)
+        shot("7-exercises-typing")
+        XCTAssertTrue(field.isHittable, "the search is gone while typing")
+        XCTAssertFalse(app.buttons["Plan"].exists && app.buttons["Plan"].isHittable, "the tab bar floats above the keyboard")
+        // Drag the list a little with the keyboard up: iOS moves the visible part of the page.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        sleep(1)
+        shot("8-exercises-typing-dragged")
+        XCTAssertTrue(field.isHittable, "the search left the screen when the list moved")
     }
 }

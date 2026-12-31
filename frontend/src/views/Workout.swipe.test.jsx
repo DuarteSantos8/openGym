@@ -23,10 +23,11 @@ const entry = (id, sets, extra = {}) => ({ id, target: { sets: sets.length, reps
 let root
 let container
 
-function setActive(entries, { cur = 0, wc, hints = { swipeSets: true }, editing = false } = {}) {
+function setActive(entries, { cur = 0, wc, hints = { swipeSets: true }, editing = false, workouts = [{ id: 'w0', d: '2026-10-01', start: 1, end: 2, entries: [] }] } = {}) {
   const S = clone(DEF)
   if (wc) S.wc = { ...S.wc, ...wc }
   S.hints = hints
+  S.workouts = workouts
   S.active = {
     id: 'swipe-test', d: '2026-10-06', start: Date.now(), routineId: null,
     name: 'Swipe test', bw: null, cur, entries,
@@ -439,6 +440,15 @@ describe('the one-time hint', () => {
     expect(useUI.getState().swipeHint).toBeNull()
     act(() => vi.advanceTimersByTime(100))
     expect(useUI.getState().swipeHint).toMatchObject({ idx: 0, i: 0 })
+  })
+
+  // The first workout already teaches the tick and how to pick a weight (1.4.10).
+  it('waits for the second workout, and is not used up by the first', () => {
+    setActive([entry('1001', [row(0), row(0)])], { hints: {}, workouts: [] })
+    render()
+    act(() => vi.advanceTimersByTime(5000))
+    expect(useUI.getState().swipeHint).toBeNull()
+    expect(useStore.getState().S.hints.swipeSets).toBeUndefined()
   })
 
   it('stays away with swiping off, or once seen', () => {

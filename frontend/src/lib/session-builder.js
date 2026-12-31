@@ -101,8 +101,8 @@ export function estimateMinutes (cfgs) {
   let sec = 0
   for (const c of cfgs) {
     const sets = Math.max(1, c.sets || 1)
-    const work = c.mode === 'time' ? (c.sec || 30) : Math.max(35, (c.reps || 10) * 4)
-    sec += sets * work + (sets - 1) * (c.restSec || 90) + 90
+    const work = c.mode === 'time' ? (c.sec || 30) : c.mode === 'cardio' ? (c.min || 20) * 60 : Math.max(35, (c.reps || 10) * 4)
+    sec += sets * work + (sets - 1) * (c.restSec ?? 90) + 90
   }
   return Math.round(sec / 60)
 }
@@ -115,7 +115,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const bw = Array.isArray(S?.bodyweight) ? lastBW(S) : null
   const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
   let fatigue = {}
-  try { fatigue = fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {} } catch { fatigue = {} }
+  try { fatigue = fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, exGym: S?.exGym, activities: activityStimuli(S, now) }) || {} } catch { fatigue = {} }
   const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigue)
   const profile = activeProfile(S)
   const out = { picks: [], minutes: 0, muscles, tired: allTired ? [] : tired, allTired, profileName: profile?.name || null }

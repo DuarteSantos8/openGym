@@ -67,6 +67,8 @@ function setText(s, unit) {
     const km = s.distanceKm != null ? s.distanceKm : (s.speedKmh ? s.speedKmh * s.minutes / 60 : null);
     return [fmt(s.minutes) + ' min', km ? fmt(km) + ' km' : null, s.incline ? fmt(s.incline) + '%' : null].filter(Boolean).join(' · ');
   }
+  // A carry logged by distance: "56 kg × 90 m", not a rep count of 0.
+  if (Number(s.metres) > 0 && !(s.reps > 0)) return (s.weight ? fmt(s.weight) + unit + ' × ' : '') + fmt(s.metres) + ' m';
   if (s.seconds != null && !(s.reps > 0)) return (s.weight ? fmt(s.weight) + unit + ' × ' : '') + fmt(s.seconds) + ' s';
   return (s.weight ? fmt(s.weight) + unit + ' × ' : '') + fmt(s.reps || 0);
 }

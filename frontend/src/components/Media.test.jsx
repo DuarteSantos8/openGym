@@ -87,6 +87,15 @@ describe('inline YouTube', () => {
       expect(host.querySelector('iframe').getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
     } finally { delete globalThis.Capacitor }
   })
+  it('starts and stops where the link says, in the player and in YouTube (#1430)', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    mount({ notes: url + '&t=1m30s&end=120&autoplay=0' })
+    act(() => host.querySelector('.youtube-video button').click())
+    expect(host.querySelector('iframe').src).toBe('https://www.youtube-nocookie.com/embed/99QhMQoxmOk?autoplay=1&playsinline=1&start=90&end=120')
+    act(() => host.querySelectorAll('.youtube-actions button')[1].click())
+    expect(open).toHaveBeenCalledWith(url + '&t=90s', '_blank', 'noopener,noreferrer')
+    open.mockRestore()
+  })
   it('does not duplicate a custom exercise link also present in its notes', () => {
     mount({ ex: { id: 'c-demo', custom: true, n: 'Demo', url }, notes: url })
     expect(host.querySelectorAll('.youtube-video')).toHaveLength(1)

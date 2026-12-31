@@ -6074,13 +6074,12 @@
   "2202": {
     "name": "csípőnyújtás hengerrel",
     "instructions": [
-      "Ülj le a földre úgy, hogy a lábad nyújtva legyen magad előtt.",
-      "Helyezd a hengert a farizmad alá, közvetlenül a térdeid fölé.",
-      "Dőlj hátra, és helyezd a kezed magad mögé a földre támasztékként.",
-      "Feszítsd meg a farizmad, és lassan gördítsd előre a hengert, behajlítva a térded, és közelítve azokat a mellkasodhoz.",
-      "Állj meg egy pillanatra a mozgás végén, érezve a nyújtást a farizmadban.",
-      "Lassan gördítsd vissza a hengert a kiindulási helyzetbe, kinyújtva a lábad.",
-      "Ismételd a kívánt ismétlésszámban."
+      "Feküdj hasra, és támaszkodj az alkarodra.",
+      "Tedd a hengert az egyik combod alá, közvetlenül a csípőd alatt.",
+      "Feszítsd meg a törzsed, hogy a derekad ne lógjon be.",
+      "Az alkarod segítségével gördülj lassan a csípődtől a térded felé, majd vissza.",
+      "A feszes ponton állj meg, és lélegezz, amíg enyhül.",
+      "Ismételd a kívánt számú alkalommal, aztán válts lábat."
     ]
   },
   "2203": {
@@ -23116,7 +23115,7 @@
     "name": "függő lábemelés",
     "instructions": [
       "Lógj a húzódzkodórúdon teljesen nyújtott karral, tenyered nézzen előre.",
-      "Feszítsd meg a törzsedet, és emeld fel a lábaidat magad elé, közben tartsd egyenesen őket.",
+      "Feszítsd meg a törzsedet, és emeld fel a lábaidat magad elé, közben tartsd egyenesen őket. A kép a könnyebb változatot mutatja, hajlított térddel.",
       "Folytasd az emelést, amíg a lábaid párhuzamosak nem lesznek a talajjal, vagy ameddig kényelmesen fel tudod emelni őket.",
       "Tarts egy rövid szünetet a mozdulat tetején, majd lassan engedd vissza a lábaidat a kiindulási helyzetbe.",
       "Ismételd a kívánt ismétlésszámban."

@@ -181,8 +181,8 @@ for (const device of [{ width: 480, height: 480 }, { width: 360, height: 360 }, 
         if (!next) break
         next.props.click_func()
       }
-      // On a rest day the first of the others is behind Quick start.
-      assert.deepEqual([...seen].sort(), (withToday ? names : names.slice(1)).sort())
+      // On a rest day too, where Quick start starts the first of them without naming it (#2299).
+      assert.deepEqual([...seen].sort(), names)
       p.onDestroy()
     })
   }

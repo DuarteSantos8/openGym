@@ -12,7 +12,7 @@
 // back over it on a 409.
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry, workoutVolume } from './history.ts'
+import { bestWeightForEntry, workoutVolume, trainedApart } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { legacySyncKey, rebuildPrHistory } from './workout-date.ts'
@@ -60,7 +60,8 @@ const comparable = w => {
 function bestIn(workout, id) {
   let best = 0
   for (const e of list(workout?.entries)) {
-    if (e?.id !== id) continue
+    // A day edited to other numbers never set the kept weight (sheets.jsx doFinishWorkout).
+    if (e?.id !== id || trainedApart(e)) continue
     const w = bestWeightForEntry(e)
     if (beatsWeight(id, w, best)) best = w
   }
@@ -159,7 +160,7 @@ export function saveWorkoutEdit(state, now = Date.now()) {
   // leads with, and a later one loses its own if the edit raised the bar above it — the same
   // asymmetric rule a date move follows, so imported history never sprouts trophies.
   const touched = [...new Set([...list(current.entries), ...record.entries].map(e => e?.id).filter(id => id != null))]
-  state.workouts = rebuildPrHistory(state.workouts, touched, record)
+  state.workouts = rebuildPrHistory(state.workouts, touched, record, state.exGym)
   const saved = state.workouts.find(w => keyOf(w) === key)
   lowerKeptWeights(state, touched, current, saved)
   state.active = null
@@ -197,7 +198,8 @@ function draftRecord(active, current, key) {
     const merged = { ...clone(logged[i]), ...entry }
     delete merged.plan
     delete merged.carried
-    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned']) if (!(k in entry)) delete merged[k]
+    delete merged.racked
+    for (const k of ['note', 'notePin', 'swapPins', 'noProg', 'deload', 'muscleSnapshot', 'rid', 'planned', 'dayEdit']) if (!(k in entry)) delete merged[k]
     return merged
   })
   const record = { ...current, ...updated, id: key, d: current.d, start: current.start, end: current.end }
@@ -221,6 +223,18 @@ export function editedRecord(state) {
 }
 
 /**
+ * Takes one saved workout out of the history. A kept working weight that came from it goes with
+ * it, the way Save lowers one an edit took away: a typed 400 must not stay "Best" once its
+ * workout is gone. `record` is the workout as it is in `state.workouts`. Returns whether it was there.
+ */
+export function deleteSavedWorkout(state, record) {
+  if (!record || !state.workouts.includes(record)) return false
+  state.workouts = state.workouts.filter(w => w !== record)
+  lowerKeptWeights(state, [...new Set(list(record.entries).map(e => e?.id).filter(id => id != null))], record, null)
+  return true
+}
+
+/**
  * Deletes the workout the editor is open on and closes the editor: what an edit that took out
  * every set gets instead of Save (editLeftEmpty). The record is found the way Save finds it, and
  * goes the way History's Delete takes it out; a kept working weight that came from it is lowered
@@ -230,8 +244,5 @@ export function editedRecord(state) {
 export function deleteEditedWorkout(state) {
   const current = editedRecord(state)
   state.active = null
-  if (!current) return false
-  state.workouts = state.workouts.filter(w => w !== current)
-  lowerKeptWeights(state, [...new Set(list(current.entries).map(e => e?.id).filter(id => id != null))], current, null)
-  return true
+  return deleteSavedWorkout(state, current)
 }

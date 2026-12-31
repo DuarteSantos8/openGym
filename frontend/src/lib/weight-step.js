@@ -7,6 +7,7 @@
 import { setProfileSteps } from './exercises.ts'
 import { modeOf } from './history.ts'
 import { fmtPlate } from './format.ts'
+import { mapDayEdits } from './day-edit.ts'
 
 export const STEPS = {
   kg: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5],
@@ -66,18 +67,19 @@ const clearInc = cfg => {
  * can be given its own again in its settings.
  */
 export function applyStepToAll(S) {
-  const routines = (S.routines || []).map(r => (!Array.isArray(r?.ex) ? r : {
-    ...r,
-    ex: r.ex.map(e => {
-      let out = clearInc(e)
-      if (out?.subCfg && typeof out.subCfg === 'object') {
-        out = { ...out, subCfg: Object.fromEntries(Object.entries(out.subCfg).map(([k, c]) => [k, clearInc(c)])) }
-      }
-      return out
-    }),
-  }))
+  const clear = e => {
+    let out = clearInc(e)
+    if (out?.subCfg && typeof out.subCfg === 'object') {
+      out = { ...out, subCfg: Object.fromEntries(Object.entries(out.subCfg).map(([k, c]) => [k, clearInc(c)])) }
+    }
+    return out
+  }
+  const routines = (S.routines || []).map(r => (!Array.isArray(r?.ex) ? r : { ...r, ex: r.ex.map(clear) }))
+  // The dates edited on their own hold copies of those slots (lib/day-edit.ts).
+  const hasStep = e => ownStep(e) || Object.values(e?.subCfg || {}).some(ownStep)
+  const dayEdits = S.dayEdits ? mapDayEdits(S.dayEdits, ex => (ex.some(hasStep) ? ex.map(clear) : ex)) : null
   const active = S.active && Array.isArray(S.active.entries)
     ? { ...S.active, entries: S.active.entries.map(en => (en?.target && ownStep({ ...en.target, id: en.id }) ? { ...en, target: clearInc(en.target) } : en)) }
     : S.active
-  return { routines, active }
+  return { routines, active, ...(dayEdits ? { dayEdits } : {}) }
 }

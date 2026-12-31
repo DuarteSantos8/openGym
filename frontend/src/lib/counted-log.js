@@ -7,21 +7,22 @@
 // is left out as a whole, and the volume of one that lost an entry is worked out again. History,
 // the calendar and the workout's own pages read the log as it is.
 //
-// A deload routine's workouts are the exception: the routine stamps `noProg` on every exercise
-// it starts (session-start.js), but its switch promises they still show in the statistics, and
-// a deload week is training done. An entry whose routine is still a deload routine is counted.
+// A deload is the exception, whether a deload routine's or a deload week's: training done, which
+// the routine's switch promises to show in the statistics. Its entries carry `deload` beside
+// `noProg` (session-start.js). One saved before that counts while its routine is a deload routine.
 import { entryExcluded, entryRoutineId, workoutVolume } from './history.ts'
 
 const byS = new WeakMap()
 
 /**
  * `workouts` without the entries kept out of progression (the same array when none is).
- * `routines` tells a deload routine's entries apart, which are counted.
+ * A deload's entries are counted when `routines` is given; a reader of records (the MCP) leaves
+ * it out, as a deload sets none.
  */
-export function countedWorkouts(workouts, routines = []) {
+export function countedWorkouts(workouts, routines = null) {
   if (!Array.isArray(workouts)) return []
   const deloads = new Set((routines || []).filter(r => r?.excludeFromProgression === true).map(r => r.id))
-  const kept = (w, e) => !entryExcluded(w, e) || deloads.has(entryRoutineId(w, e))
+  const kept = (w, e) => !entryExcluded(w, e) || (!!routines && e?.deload === true) || deloads.has(entryRoutineId(w, e))
   let changed = false
   const out = []
   for (const w of workouts) {
@@ -39,8 +40,25 @@ export function countedWorkouts(workouts, routines = []) {
 export function countedS(S) {
   if (!S || typeof S !== 'object') return S
   if (byS.has(S)) return byS.get(S)
-  const ws = countedWorkouts(S.workouts, S.routines)
+  const ws = countedWorkouts(S.workouts, S.routines || [])
   const res = ws === S.workouts ? S : { ...S, workouts: ws }
   byS.set(S, res)
   return res
+}
+
+/**
+ * A saved workout's records (`w.prs`) without the exercises it kept out of progression (#2138).
+ * New workouts never record one (finish-workout.ts sessionPrs); this is for one saved before that,
+ * read back in History and by the MCP. An exercise logged twice keeps its record when either entry
+ * counted.
+ */
+export function countedPrs(w) {
+  const prs = Array.isArray(w?.prs) ? w.prs : []
+  if (!prs.length) return prs
+  const entries = Array.isArray(w.entries) ? w.entries : []
+  const out = prs.filter(id => {
+    const own = entries.filter(e => e && e.id === id)
+    return !own.length || own.some(e => !entryExcluded(w, e))
+  })
+  return out.length === prs.length ? prs : out
 }

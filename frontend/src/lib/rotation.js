@@ -318,6 +318,60 @@ const rotate = (seq, afterId) => {
   return i < 0 ? seq : [...seq.slice(i + 1), ...seq.slice(0, i + 1)]
 }
 
+const sameList = (a, b) => a.length === b.length && a.every((id, i) => id === b[i])
+
+// `ids` back in the loop `cur`, which was `old` when they were taken out. Only taken out: `old` again,
+// every place of theirs. Changed since: that order stays, each goes in once, after the routine it followed.
+function placeBack(cur, ids, old) {
+  const there = id => id === REST || cur.includes(id)
+  if (sameList(old.filter(there), cur)) return old.filter(id => there(id) || ids.includes(id))
+  const out = [...cur]
+  for (const id of ids.filter(x => old.includes(x)).sort((a, b) => old.indexOf(a) - old.indexOf(b))) {
+    const before = old.slice(0, old.indexOf(id)).filter(x => x !== REST && out.includes(x)).at(-1)
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, id)
+  }
+  return out
+}
+
+/**
+ * Undo of a Coach change that removed routines (lib/coach-undo.ts), once `ids` are back in S.routines:
+ * they get their place in the loop again, and in the running pass this app manages. A pass begun
+ * without them no longer matches its loop, and one like that is never refilled (refillAfter).
+ * `was`: the loop as it was before, `{ id, sequence, since }` (`since`: that of the pass that ran); without it (a snapshot from an older app) only
+ * a loop that still names them can take them back. Another loop, and a planner's queue, stay as they are.
+ * @param {any} s @param {string[]} ids @param {{ id: string, sequence: string[], since?: number } | null} [was]
+ */
+export function putBackInLoop(s, ids, was = null) {
+  const r = s.rotation
+  if (!r || !Array.isArray(r.sequence)) return
+  const kept = id => id === REST || (!ids.includes(id) && s.routines.some(x => x.id === id))
+  const before = r.sequence.filter(kept)
+  const missing = ids.filter(id => !r.sequence.includes(id))
+  const sequence = missing.length && was?.id === r.id && Array.isArray(was.sequence) ? placeBack(r.sequence, missing, was.sequence) : r.sequence
+  if (!ids.some(id => sequence.includes(id))) return
+  if (sequence !== r.sequence) s.rotation = { ...r, sequence }
+  const q = s.queue
+  // No pass, or the pass from before, which still names them: `at` is that of the whole loop.
+  if (!q || !Array.isArray(q.ids) || q.rotationId !== r.id || q.ids.some(id => ids.includes(id))) return
+  // The same where it never named them (another stretch of the loop): nothing moved, so `at` still holds.
+  if (!missing.length && was?.id === r.id && was.since != null && was.since === q.since) return
+  const run = q.ids.filter(id => s.routines.some(x => x.id === id))
+  if (!run.length) return
+  const full = sequenceOf(s), wasSimple = isSimpleSequence(before)
+  if (isSimpleSequence(full)) {
+    if (sameList(run, before)) s.queue = { ...q, ids: full }
+    else if (isCircular(run, before)) { const i = full.indexOf(run[0]); s.queue = { ...q, ids: [...full.slice(i), ...full.slice(0, i)] } }
+    return
+  }
+  // A loop with rest days or repeats: `at` counts in the longer loop now, and the pass is its stretch there.
+  const old = wasSimple ? null : segmentAt(before, r.at)
+  if (wasSimple ? !isCircular(run, before) : !old || !sameList(run, old.ids)) return
+  const places = full.map((id, i) => (ids.includes(id) ? -1 : i)).filter(i => i >= 0)
+  const seg = segmentAt(full, wasSimple ? full.indexOf(run[0]) : places[old.start])
+  s.rotation = { ...s.rotation, at: seg.start }
+  s.queue = { ...q, ids: seg.ids }
+}
+
 /**
  * Called with the state a finished workout has just been written into, before refillAfter. A
  * workout on a session the running pass this app manages already counted done (a redo) starts
@@ -396,4 +450,42 @@ export function refillIfComplete(s, today = todayISO(), now = Date.now()) {
   const last = creditWindow(s, q).filter(w => w.d <= latestDay(today))
     .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1)).at(-1)
   return last ? refillAfter(s, last, today, now) : false
+}
+
+/**
+ * Runs `remove`, which takes routine `id` out of S.routines, and starts the next round when that
+ * leaves the running one with nothing to do, as taking it out of the loop does (saveRotation).
+ * Otherwise the finished round would sit there, a rest day every day, until some workout happened
+ * to be logged. A round that was already complete is left as it was. Returns true when it refilled.
+ */
+export function refillAfterRemoval(s, id, remove, today = todayISO(), now = Date.now()) {
+  const had = queueView(s, today), q = queueOf(s), seq = sequenceOf(s)
+  const loop = !!q?.rotationId && q.rotationId === s.rotation?.id && !!seq.length && !isSimpleSequence(seq)
+  remove()
+  if (!had || had.complete) return false
+  if (!loop) return refillIfComplete(s, today, now)
+  // A loop with rest days or repeats: where the round ends is read from the loop as it was, since
+  // without the routine two stretches can run together, or this one can be gone altogether.
+  const seg = segmentAt(seq, s.rotation.at)
+  if (!sameList(seg.ids, q.ids)) return false
+  const emptied = seg.ids.every(x => x === id)
+  if (!emptied && !queueView(s, today)?.complete) return false
+  const left = sequenceOf(s)
+  if (!left.length) return false
+  let to = (seg.start + seg.ids.length) % seq.length, rest = 0
+  while (seq[to] === REST || seq[to] === id) { if (seq[to] === REST) rest++; to = (to + 1) % seq.length }
+  const at = seq.slice(0, to).filter(x => x !== id).length
+  const simple = isSimpleSequence(left)
+  const ids = simple ? [...left.slice(at), ...left.slice(0, at)] : segmentAt(left, at).ids
+  s.rotation = { ...s.rotation, at: simple ? 0 : at }
+  // Nothing was trained in a round that is gone, so there is nothing to rest from either.
+  const last = creditWindow(s, q).map(w => w.d).filter(d => d <= latestDay(today)).sort().at(-1)
+  const startsOn = emptied ? (q.startsOn > today ? q.startsOn : today) : addDays(last ? dayAfter(last) : today, rest)
+  s.queue = newPass(ids, s.rotation.label || '', s.rotation.id, startsOn, sinceAfter(s, q, now))
+  // A routine of the next stretch trained today already would tick it on the spot: that starts tomorrow.
+  if (queueView(s, today)?.complete) {
+    const next = dayAfter(lastCreditDay(s, today) || today)
+    if (next > startsOn) s.queue = { ...s.queue, startsOn: next }
+  }
+  return true
 }

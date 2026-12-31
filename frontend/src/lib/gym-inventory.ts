@@ -35,7 +35,7 @@ import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.ts'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
-import type { State } from '../types/model.ts'
+import type { Drop, State } from '../types/model.ts'
 
 export const INV_KEYS: string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
@@ -55,6 +55,8 @@ const stampOf = (v: unknown): number => (isMap(v) ? Number(v._ts) || 0 : 0)
 export const gymsOf = (S: GymDoc | null | undefined): Gym[] => list(S?.equipProfiles).filter(p => p && p.id != null)
 /** The gym whose inventory is in use: the active equipment profile, filter on or off. */
 export const activeGym = (S: GymDoc | null | undefined): Gym | null => gymsOf(S).find(p => p.id === S?.activeEquipId) || null
+/** Whether a start asks which gym first (S.askGym, off by default): only with two gyms or more to pick from. */
+export const asksGym = (S: GymDoc | null | undefined): boolean => S?.askGym === true && gymsOf(S).length > 1
 export const gymLabel = (p: GymSlot): string => (p && String(p.name || '').trim()) || t('My gym')
 
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
@@ -405,21 +407,42 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
       const n = tidy(Number(grid(v)))
       return Number.isFinite(n) && n > 0 ? n : w
     }
+    // A set's drops go with it, each one still under the weight it drops from where the gym has a
+    // lighter load. `was` is the set as planned, `w` the weight it moved to.
+    const snapDrops = <D extends { w?: unknown; drops?: Drop[] }>(was: D, w: unknown): D => {
+      if (!Array.isArray(was.drops)) return was
+      let above = Number(w), before = Number(was.w), changed = false
+      const drops = was.drops.map(d => {
+        if (!isMap(d) || !(Number(d.w) > 0)) return d
+        let n = Number(snap(d.w))
+        if (n >= above && Number(d.w) < before) {
+          const under = Number(snap(above - 0.1))   // finer than any plate, coarser than the grid's own rounding
+          if (under < above) n = under
+        }
+        above = n; before = Number(d.w)
+        if (n === d.w) return d
+        changed = true
+        return { ...d, w: n }
+      })
+      return changed ? { ...was, drops } : was
+    }
     let touched = false
     const sets = e.sets.map((s: SidedSet) => {
       if (!isMap(s)) return s
       if (s.sides && isMap(s.sides.L) && isMap(s.sides.R)) {
         if (s.sides.L.done || s.sides.R.done || s.done) return s
         const L = snap(s.sides.L.w), R = snap(s.sides.R.w), w = snap(s.w)
-        if (L === s.sides.L.w && R === s.sides.R.w && w === s.w) return s
+        const l = snapDrops(s.sides.L, L), r = snapDrops(s.sides.R, R)
+        if (L === s.sides.L.w && R === s.sides.R.w && w === s.w && l === s.sides.L && r === s.sides.R) return s
         touched = true; moved++
-        return { ...s, w, sides: { ...s.sides, L: { ...s.sides.L, w: L }, R: { ...s.sides.R, w: R } } }
+        return { ...s, w, sides: { ...s.sides, L: { ...l, w: L }, R: { ...r, w: R } } }
       }
       if (s.done === true) return s
       const w = snap(s.w)
-      if (w === s.w) return s
+      const row = snapDrops(s, w)
+      if (w === s.w && row === s) return s
       touched = true; moved++
-      return { ...s, w }
+      return { ...row, w }
     })
     return touched ? { ...e, sets } : e
   })

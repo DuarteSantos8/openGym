@@ -8,18 +8,20 @@ import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, readWatchStatus, onWatchPrefs, lastHeardAt, routinesSync, readRoutinesSent } from '../lib/watch-settings.js'
-import { wearStatus } from '../lib/watch-sync.ts'
+import { wearStatus, pingWatch } from '../lib/watch-sync.ts'
 import { getChannel } from '../lib/channel.js'
 import { wearView, wearWatchLine, WEAR_DOCS } from '../lib/wear-view.js'
 import WatchPill from '../components/WatchPill.jsx'
+import WatchCheck, { DeviceOnly } from '../components/WatchCheck.jsx'
 
 // The next step under the pill, on trouble: one short line. (F-Droid builds have no Google Play
-// services, the only way to a Wear OS watch; a watch app pairs only with the phone app from the same place.)
+// services, the only way to a Wear OS watch.)
 const lineOf = key => ({
   build: t('This version can’t reach a watch. Get openGym from Google Play or opengym.ch.'),
   'no-watch': t('Pair your watch in its own app, like Galaxy Wearable.'),
-  'get-app-play': t('On the watch, install openGym from the Play Store.'),
-  'get-app-apk': t('Install the Wear OS APK of this release. The Play Store one won’t pair.'),
+  // A watch the phone has no sign of the app on yet: opened there, it says so itself (WatchNodes.java).
+  'get-app-play': t('On the watch, install openGym from the Play Store.') + ' ' + t('Already there? Open it on the watch once.'),
+  'get-app-apk': t('Install the Wear OS APK of this release on the watch.') + ' ' + t('Already there? Open it on the watch once.'),
   'on-watch-away': t('Open openGym on the watch, or bring it closer.'),
 }[key] || '')
 
@@ -29,8 +31,30 @@ const watchLine = w => ({
   'not-installed': t('openGym isn’t on it yet'),
 }[wearWatchLine(w)])
 
+// Where the link stands, from the phone's answer and what the watch said, with the next step.
+function linkOf (wear, channel, status, enabled) {
+  const view = wearView(wear, channel)
+  const there = view.key === 'on-watch' || view.key === 'on-watch-away'
+  // (heardAt: its newest set, rest or status that reached this phone, #1151)
+  const heardAt = lastHeardAt(status)
+  // A watch that never checked in is "silent", as on the Apple Watch page: in reach says nothing about the app.
+  const link = !there ? { checking: 'checking', build: 'unpaired', 'no-watch': 'unpaired' }[view.key] || 'missing'
+    : !heardAt ? 'silent' : view.key === 'on-watch' ? 'live' : 'away'
+  // Whether the watch has every routine (it reports what it shows, each time it takes in a new file).
+  const rs = routinesSync({ link: there ? { paired: true, installed: true } : null, phone: readRoutinesSent(), status, enabled })
+  const todo = link === 'live'
+    ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs] || ''
+    : link === 'silent' ? t('Open openGym on the watch once.') : lineOf(view.key)
+  return { view, heardAt, link, rs, todo }
+}
+
+// One object for good: written into the parameter below it was a new one with every render, and the
+// effect that hangs on it asked the watch again at once, set the state and rendered again, for as
+// long as the page was open.
+const PHONE = { status: wearStatus, channel: getChannel }
+
 /** `api`: the phone's answer and where the app came from (a test hands in its own). */
-export default function WearSettingsPage ({ api = { status: wearStatus, channel: getChannel } }) {
+export default function WearSettingsPage ({ api = PHONE }) {
   const [prefs, setPrefs] = useState(readWatchPrefs)
   const [heard, setHeard] = useState(readWatchStatus)
   const [wear, setWear] = useState(null)
@@ -50,20 +74,16 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
     return () => { gone = true; clearInterval(tm); document.removeEventListener('visibilitychange', onVisible) }
   }, [api])
   const set = patch => setPrefs(writeWatchPrefs(patch))
-  const view = wearView(wear, channel)
-  const there = view.key === 'on-watch' || view.key === 'on-watch-away'
   // The pill's words, as on the Apple Watch page. An F-Droid build has no watch link at all: "not set up", and why.
-  // (heardAt: its newest set, rest or status that reached this phone, #1151)
-  const heardAt = lastHeardAt(heard)
-  // A watch that never checked in is "silent", as on the Apple Watch page: in reach says nothing about the app.
-  const link = !there ? { checking: 'checking', build: 'unpaired', 'no-watch': 'unpaired' }[view.key] || 'missing'
-    : !heardAt ? 'silent' : view.key === 'on-watch' ? 'live' : 'away'
-  // Whether the watch has every routine (it reports what it shows, each time it takes in a new file).
+  const { view, heardAt, link, rs, todo } = linkOf(wear, channel, heard, prefs.enabled)
   const sent = readRoutinesSent()
-  const rs = routinesSync({ link: there ? { paired: true, installed: true } : null, phone: sent, status: heard, enabled: prefs.enabled })
-  const todo = link === 'live'
-    ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs]
-    : link === 'silent' ? t('Open openGym on the watch once.') : lineOf(view.key)
+  // One look at the watch, for "Check the connection".
+  const [loadCheck] = useState(() => async () => {
+    const [w, from] = await Promise.all([api.status(), api.channel().catch(() => 'sideload')])
+    const status = readWatchStatus(), enabled = readWatchPrefs().enabled
+    const at = linkOf(w, from, status, enabled)
+    return { link: w, status, enabled, routines: at.rs, todo: at.todo }
+  })
 
   return <>
     {prefs.enabled && <WatchPill link={link} routines={rs} count={sent?.count} heardAt={heardAt} todo={todo} round />}
@@ -72,6 +92,7 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
         <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
+    <WatchCheck kind="wear" load={loadCheck} ping={pingWatch} channel={api.channel} />
     {view.watches.length > 0 && <Section title={t('Your watches')}>
       {view.watches.map((w, i) => <Row key={w.id || i} icon="watch" iconTint={wearWatchLine(w) === 'connected' ? 'var(--green)' : 'var(--grey)'}
         title={w.name || t('Wear OS watch')} subtitle={watchLine(w)} />)}
@@ -99,5 +120,6 @@ export default function WearSettingsPage ({ api = { status: wearStatus, channel:
         </Row>
       </Section>
     </>}
+    <DeviceOnly />
   </>
 }

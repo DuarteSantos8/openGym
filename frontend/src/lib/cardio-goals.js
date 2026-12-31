@@ -13,14 +13,12 @@
 // What counts for an activity: a cardio exercise by its name (the catalogue's or your own) and its
 // equipment, and an activity (lib/activities.js: Health, Strava through Health, an import, by hand)
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
-import { isWarmupRow } from './workout-model.ts'
-import { cardioMinOf } from './challenges.js'
-import { doneUnits, workoutDay } from './history.ts'
-import { isCardio, exerciseOf } from './exercises.ts'
+import { entryCardio, cardioRole, untimedCardioMin, exOfEntry } from './cardio-minutes.js'
+import { workoutDay } from './history.ts'
 import { kindOfName } from './cardio-kind.js'
-export { kindOfName }
+export { kindOfName, entryCardio }
 import { activitiesOf } from './activities.js'
-import { distanceKmOf, distUnitOf } from './distance.js'
+import { distUnitOf } from './distance.js'
 import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
 export const CARDIO_KINDS = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
@@ -44,11 +42,10 @@ export const SUGGESTED_MIN = 150
 /* ---------------------------------------------------------------- activity ---- */
 
 // A name to a kind lives in lib/cardio-kind.js (a leaf, so lib/history.js can ask it too).
-const exOf = (S, id) => (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
 
 /** The kind a logged entry is, from its exercise: null when it is not one of the kinds. */
 export function kindOfEntry(e, S) {
-  const ex = exOf(S, e?.id)
+  const ex = exOfEntry(S, e?.id)
   return ex ? kindOfName(ex.n || ex.name || ex._name, ex.eq) : null
 }
 
@@ -56,18 +53,6 @@ export function kindOfEntry(e, S) {
 // "other" are not counted at all.
 const SPORT_KIND = { run: 'run', ride: 'ride', swim: 'swim', hike: 'hike', row: 'row', ski: 'ski', football: 'any', racket: 'any', ball: 'any', dance: 'any', fight: 'any' }
 export const kindOfSport = sport => SPORT_KIND[sport] || null
-
-/** One entry's cardio: { min, km }, both 0 for an entry that is no cardio. */
-export function entryCardio(e) {
-  const cardio = isCardio(e?.id)
-  let km = 0
-  for (const s of Array.isArray(e?.sets) ? e.sets : []) {
-    if (!s || isWarmupRow(s) || !doneUnits(s)) continue
-    km += distanceKmOf(s)
-    if (cardio && !(Number(s.km) > 0) && Number(s.m) > 0) km += Number(s.m) / 1000
-  }
-  return { min: cardioMinOf(e), km }
-}
 
 /* ---------------------------------------------------------------- the sums ---- */
 
@@ -91,14 +76,24 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
     const by = day && per.get(weekKey(day, ws))
     if (!by) continue
     const seen = new Set()
+    const kinds = []
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
+      if (cardioRole(e, S) !== 'cardio') continue
       const { min, km } = entryCardio(e)
-      if (!(min > 0) && !(km > 0)) continue
-      for (const kind of ['any', kindOfEntry(e, S)]) {
-        if (!kind) continue
-        add(by, kind, min, km, seen.has(kind) ? 0 : 1)
-        seen.add(kind)
+      const kind = kindOfEntry(e, S)
+      kinds.push(kind)
+      for (const k of ['any', kind]) {
+        if (!k) continue
+        add(by, k, min, km, seen.has(k) ? 0 : 1)
+        seen.add(k)
       }
+    }
+    // A cardio-only workout logged by distance or reps has no minutes of its own (#2196): its length
+    // counts, for the one exercise in it too.
+    const untimed = untimedCardioMin(w, S)
+    if (untimed > 0) {
+      add(by, 'any', untimed, 0, 0)
+      if (kinds.length === 1 && kinds[0]) add(by, kinds[0], untimed, 0, 0)
     }
   }
   for (const a of activitiesOf(S)) {

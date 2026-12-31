@@ -292,6 +292,7 @@ export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
           if (x.r != null) target.r = x.r;
           if (x.done != null) target.done = x.done;
         }
+        if (o.sets.length) delete w.vol;   // the volume saved with it is no longer true: the app adds it up again
         if (o.name) w.name = o.name;
         if (label) w._edit = label;
         rec.inverse.push({ list: 'workouts', key: o.id, value: before });

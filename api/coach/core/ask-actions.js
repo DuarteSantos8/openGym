@@ -62,6 +62,16 @@ function itemsOf(a, where, ctx, errors) {
   return out;
 }
 
+/** The new routine a schedule action means when it names none (#2077). The flat schema lets a model
+ *  send the routine's exercises there instead of its name, and local models do: the only routine of
+ *  the answer, or the one whose exercises it repeats. Anything less clear stays an error. */
+function unnamedTarget(a, routines, ctx) {
+  if (routines.length === 1) return routines[0].id;
+  const items = JSON.stringify(itemsOf(a, '', ctx, []));
+  const same = routines.filter(r => JSON.stringify(r.ex) === items);
+  return same.length === 1 ? same[0].id : null;
+}
+
 /**
  * Sorts an answer's actions into one proposal. Returns
  *   { ok:true, kind:'create', proposal:{ bundle, summary } }
@@ -97,9 +107,9 @@ export function sortActions(data, payload, answer, ctx = {}) {
     const byName = new Map(routines.map(r => [r.name.toLowerCase(), r.id]));
     const week = {};
     acts.filter(a => a.type === 'schedule').forEach(a => {
-      const rid = isStr(a.name) ? byName.get(cut(a.name, 40).toLowerCase()) : null;
+      const rid = isStr(a.name) ? byName.get(cut(a.name, 40).toLowerCase()) : isStr(a.routineId) ? null : unnamedTarget(a, routines, ctx);
       if (!isInt(a.day, 0, 6)) errors.push(`actions[${a._i}].day must be a weekday number 0-6 (0 is Sunday)`);
-      else if (!rid) errors.push(`actions[${a._i}] schedules ${JSON.stringify(a.name)}, which is not the name of a routine action in this answer`);
+      else if (!rid) errors.push(`actions[${a._i}] ${isStr(a.name) ? `schedules ${JSON.stringify(a.name)}, which is not the name of a routine action in this answer` : 'does not say which routine it schedules'}: a schedule action takes "day" and the routine's "name" (${routines.map(r => JSON.stringify(r.name)).join(' or ')}), not "items"`);
       else week[a.day] = rid;
     });
     if (errors.length) return { ok: false, errors };

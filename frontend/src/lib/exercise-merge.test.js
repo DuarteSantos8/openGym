@@ -42,6 +42,13 @@ describe('merging an exercise into another (#656)', () => {
     expect(mergePreview(state(), CUSTOM, BENCH)).toMatchObject({ workouts: 2, sets: 3, routines: 1, programmes: 1, note: true, custom: true })
   })
 
+  test('and the days edited on their own, from today on (data-merge-confirm-ignores-dayedits)', () => {
+    const own = { r1: { ex: [{ id: CUSTOM, sets: 3 }], at: 1 } }
+    const S = { ...state(), dayEdits: { '2020-01-01': own, '2999-01-01': own, '2999-01-02': { r1: { ex: [{ id: SQUAT }], at: 1 }, r2: { reset: true, at: 2 } } } }
+    expect(mergePreview(S, CUSTOM, BENCH).days).toBe(1)
+    expect(mergePreview(state(), CUSTOM, BENCH).days).toBe(0)
+  })
+
   test('all history, plans and settings move to the target, and the custom source is gone', () => {
     const S = state()
     registerCustom(S.customEx)

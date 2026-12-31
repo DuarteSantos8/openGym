@@ -1,0 +1,118 @@
+// The phone the simulator build plays with SIM_SOAK (sim/run.sh soak; sim/gen.mjs copies this to
+// sim/source/SimPhone.mc then): a long workout without a hand on the buttons, as fast as the
+// watch takes it. The phone's snapshots of that workout, one per set (made by lib/garmin-snapshot,
+// each a resource of its own, so it is read into memory as a message is), arrive several times per
+// set through the app's own path (OpenGymApp.took), while sets are logged, rests start and are
+// skipped, laps and storage are written and every page is drawn. SIM_BALLAST takes that many bytes
+// away first: how much still goes without an "Out Of Memory" is what the app has left at its peak.
+// Every now and then a message arrives that no phone should send (sim/bad.json).
+import Toybox.Application;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+(:sim)
+module SimPhone {
+    var ballast = null;
+    var n = 0;
+    var step = 0;
+    var got = 0;
+    var bad = 0;
+    var most = 0;
+
+    function first(snap) {
+        return snap;
+    }
+
+    function begin() as Void {
+        if (SimSoak.BALLAST > 0) {
+            ballast = [];
+            for (var i = 0; i < SimSoak.BALLAST; i += 1000) {
+                ballast.add(new [195]);
+            }
+        }
+        Workout.begin();
+    }
+
+    function app() as OpenGymApp {
+        return Application.getApp() as OpenGymApp;
+    }
+
+    //! The snapshot after set k: what is in the outbox named, the done rows and the rest stamped now.
+    function deliver(k) as Void {
+        var snap = WatchUi.loadResource(SimSoak.SNAPS[k]) as Dictionary;
+        var now = Core.nowMs();
+        snap["now"] = now - 1500l;
+        var ids = [];
+        var ob = G.state["ob"];
+        for (var i = 0; i < ob.size() && i < 16; i += 1) {
+            ids.add(Core.evField(ob[i], 0));
+        }
+        snap["acked"] = ids;
+        var a = snap["active"];
+        a["start"] = now - 1800000l;
+        a["restAt"] = now;
+        a["rest"] = { "endsAt" => now + 60000l, "total" => 60 };
+        var es = a["entries"];
+        for (var e = 0; e < es.size(); e += 1) {
+            var rows = es[e]["sets"];
+            for (var r = 0; r < rows.size(); r += 1) {
+                if (rows[r]["done"] != null) {
+                    rows[r]["at"] = now;
+                }
+            }
+        }
+        see();
+        app().took(snap);
+        got += 1;
+    }
+
+    function see() as Void {
+        var u = System.getSystemStats().usedMemory;
+        if (u > most) {
+            most = u;
+        }
+    }
+
+    //! One thing at a time, every 250 ms, the screen drawn in between.
+    function turn() as Void {
+        see();
+        if (G.state["w"] == null) {
+            if (step >= 0) {
+                step = -1;
+                System.println("soak done: " + n + " sets, " + got + " snapshots, " + bad + " bad ones, most " + most + " of " + System.getSystemStats().totalMemory);
+            }
+            return;
+        }
+        var s = step % 6;
+        step += 1;
+        if (s == 0) {
+            // a set, with a heart rate as the sensor gives one
+            Workout.setSum = 1300; Workout.setN = 10; Workout.setMax = 141;
+            G.page = :set;
+            Ed.done();
+            n += 1;
+        } else if (s == 1 || s == 2) {
+            deliver(n < SimSoak.SNAPS.size() ? n : SimSoak.SNAPS.size() - 1);
+        } else if (s == 3) {
+            G.page = Ui.roomy() ? :over : :set;
+            Rest.add(15);
+            G.changed();
+            if (SimSoak.BAD > 0) {
+                var b = WatchUi.loadResource(Rez.JsonData.simBad);
+                app().took(b[bad % b.size()]);
+                bad += 1;
+            }
+        } else if (s == 4) {
+            G.page = Ui.big() ? :met : :set;
+            deliver(n < SimSoak.SNAPS.size() ? n : SimSoak.SNAPS.size() - 1);
+        } else {
+            G.page = :set;
+            Rest.skip();
+            if (n >= SimSoak.SNAPS.size() - 1) {
+                Actions.finish(false);
+            }
+        }
+        WatchUi.requestUpdate();
+    }
+}

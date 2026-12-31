@@ -65,7 +65,7 @@ describe('a hold across a reload', () => {
     useUI.getState().bindWork(wk => { expect(wk.owner).toEqual(owner); return handler })
     vi.advanceTimersByTime(10_000)
     useUI.getState().finishWorkEarly()
-    expect(handler).toHaveBeenCalledWith(15)
+    expect(handler).toHaveBeenCalledWith(15, { at: owner })
     expect(plankSet().done).toBeUndefined()   // the screen's handler ticks it, not the fallback
   })
 

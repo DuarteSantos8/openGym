@@ -1,4 +1,4 @@
-// Settings → Workout → New exercises start with (QOL Q10): the sets and reps (and the hold's
+// Settings → Workout → Set rows → New exercises start with (QOL Q10): the sets and reps (and the hold's
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'

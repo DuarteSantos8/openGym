@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
+import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ROWS_MAX, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { EXIDX } from './exercises.ts'
 import { exerciseNameText } from './format.ts'
 
@@ -276,3 +276,28 @@ describe('the Garmin snapshot', () => {
   })
 })
 
+
+describe('a small watch\'s memory (Forerunner 245, Instinct 2)', () => {
+  const block = (g, from, done) => Array.from({ length: 4 }, (_, k) => ({
+    id: String(1000 + from + k), name: 'Seated Dumbbell Shoulder Press ' + k, mode: 'reps', restSec: 120, group: g, last: '60×8, 60×8, 57.5×8', best: { w: 62.5, r: 8 },
+    sets: Array.from({ length: 5 }, (_, j) => ({ w: 57.5, r: 8, sid: 's1a2b3c' + k + j, ...(done && j < 2 ? { done: true, at: 1766500000000 + j * 1000 + k } : {}) })),
+  }))
+  const workout = cur => ({ unit: 'kg', restSec: 90, acked: Array.from({ length: 16 }, (_, k) => 'g1766500000000-' + (100000 + k)), active: { id: 'w1', name: 'Push', start: 1, unit: 'kg', cur, entries: [...block('a', 0, true), ...block('b', 4), ...block('c', 8)] } })
+
+  it('looking ahead from one long superset at another stays under the limits, the superset shown whole', () => {
+    for (const cur of [0, 4, 8]) {
+      const g = garminSnapshot(workout(cur))
+      expect(new TextEncoder().encode(JSON.stringify(g)).length).toBeLessThanOrEqual(GARMIN_MAX_BYTES)
+      const ids = g.active.entries.map(e => e.i)
+      expect(ids).toEqual(expect.arrayContaining([cur, cur + 1, cur + 2, cur + 3]))
+      expect(g.active.entries.reduce((n, e) => n + e.sets.length, 0)).toBeLessThanOrEqual(GARMIN_ROWS_MAX)
+    }
+  })
+
+  it('a shorter superset looked at leaves room for the exercise being done (#1692)', () => {
+    const snap = workout(4)
+    for (const e of snap.active.entries.slice(4)) e.sets = e.sets.slice(0, 4)
+    // 3: the newest tick
+    expect(garminSnapshot(snap).active.entries.map(e => e.i)).toEqual([3, 4, 5, 6, 7])
+  })
+})

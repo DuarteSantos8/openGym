@@ -1,3 +1,5 @@
+import { bestWeightForEntry } from './history.ts'
+import { sessionPrs } from './finish-workout.ts'
 import { describe, expect, it } from 'vitest'
 import { buildCompletedWorkout, sessionEnd, deviceZone, FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { cascadeWeight } from './history.ts'
@@ -488,5 +490,26 @@ describe('the zone a workout was finished in (#1594)', () => {
   })
   it('reads the device zone', () => {
     expect(deviceZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  })
+})
+
+// Ticked with 0 reps is a set that was tried or skipped: it was a weight PR and the next kept weight.
+describe('a set ticked with 0 reps', () => {
+  const row = (w, r, over = {}) => ({ w, r, done: true, ...over })
+  const past = { workouts: [{ id: 'w1', d: '2026-12-01', entries: [{ id: '0025', target: { reps: 8 }, sets: [row(40, 8)] }] }] }
+  const prsOf = (sets, target = { reps: 8 }) => sessionPrs(past, [{ id: '0025', target, sets }]).prs
+  it('is no record and no best weight', () => {
+    expect(prsOf([row(40, 8), row(60, 0)])).toEqual([])
+    expect(prsOf([row(60, 0)])).toEqual([])
+    expect(bestWeightForEntry({ id: '0025', target: { reps: 8 }, sets: [row(40, 8), row(60, 0)] })).toBe(40)
+    // Saved before this, the entry carries the 60 as its topW.
+    expect(bestWeightForEntry({ id: '0025', target: { reps: 8 }, topW: 60, sets: [row(60, 0)] })).toBe(0)
+  })
+  it('takes nothing from a real rep, a side that was done, a hold, or an old row without reps', () => {
+    expect(prsOf([row(60, 1)])).toEqual(['0025'])
+    expect(prsOf([row(60, 5, { sides: { L: row(60, 5), R: row(70, 0) } })])).toEqual(['0025'])
+    expect(bestWeightForEntry({ id: '0025', target: { reps: 8 }, sets: [row(60, 5, { sides: { L: row(60, 5), R: row(70, 0) } })] })).toBe(60)
+    expect(bestWeightForEntry({ id: '0025', target: { mode: 'time', sec: 30 }, sets: [{ w: 60, r: 0, sec: 30, done: true }] })).toBe(60)
+    expect(bestWeightForEntry({ id: '0025', target: { reps: 8 }, sets: [{ w: 60, done: true }] })).toBe(60)
   })
 })

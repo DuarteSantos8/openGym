@@ -7,9 +7,10 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout, { copyActiveSet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { swapActiveWorkoutToBackup } from '../sheets.jsx'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
@@ -144,6 +145,54 @@ describe('holds that start by themselves', () => {
     expect(doneOf()).toEqual([true, true, false, false])
   })
 
+  // #2073: the switch pause belongs to the set it splits. With the marker on the superset partner,
+  // the partner's hold was counted in between the two sides.
+  describe('in a superset, with the partner current', () => {
+    const pair = extra => [{ ...plank(2, extra), sg: 'a' }, { ...sideHold(), id: '1002', sg: 'a' }]
+    const startRight = () => {
+      act(() => useStore.getState().update(s => { s.active.entries[1].sets[1].done = true }, true))
+      act(() => useUI.getState().startRest(10, 1, { kind: 'switch', forSet: 1 }))
+    }
+    it('counts in the other side, and says so on the bar', () => {
+      renderWorkout(pair())
+      startRight()
+      expect(useUI.getState().timer.autoNext).toBeTruthy()
+      wait(10_000)
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+      wait(13_000)
+      expect(doneOf(1)).toEqual([true, true, false, false])
+      expect(doneOf(0)).toEqual([false, false])
+    })
+    it('Skip goes to the other side too', () => {
+      renderWorkout(pair())
+      startRight()
+      act(() => useUI.getState().skipRest())
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+    it('a side whose holds wait for a tap starts on its own, never the partner', () => {
+      const [a, b] = pair()
+      b.target.autoHold = false
+      renderWorkout([a, b])
+      startRight()
+      expect(useUI.getState().timer.autoNext).toBeUndefined()
+      wait(10_000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+    it('with the rest timer off, one side leads to the other before the partner', () => {
+      const [a, b] = pair({ restSec: undefined })
+      delete b.target.restSec
+      renderWorkout([b, a], { restSec: 0 })
+      tapStart()
+      wait(10_000)
+      expect(useStore.getState().S.active.cur).toBe(0)
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 0, i: 1 } })
+      wait(13_000)
+      expect(doneOf(0)).toEqual([true, true, false, false])
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+  })
+
   it('after Stop auto the other side waits for its play button again', () => {
     renderWorkout([sideHold()])
     tapStart()
@@ -202,5 +251,41 @@ describe('holds that start by themselves', () => {
     act(() => useUI.getState().closeAll())
     wait(3000)
     expect(useUI.getState().work).not.toBeNull()
+  })
+})
+
+// The 3-2-1 knows its hold by its place in the list, so it moves with it like a running hold (#2250).
+describe('the list changes during the count-in', () => {
+  const press = done => ({ id: '0025', target: { mode: 'reps', sets: 2, reps: 5 }, sets: [{ w: 60, r: 5, done }, { w: 60, r: 5, done: false }] })
+  const started = () => {
+    wait(4000)
+    return useUI.getState().work?.owner
+  }
+
+  it('a set copied above it: the hold starts on its own set', () => {
+    renderWorkout([plank(3)])
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 1, id: '1001', plan: 10 }))
+    act(() => { copyActiveSet(0, 0) })
+    expect(started()).toMatchObject({ idx: 0, i: 2 })
+  })
+
+  it('its exercise moved: the hold still starts', () => {
+    renderWorkout([plank(2), press(false)], { wc: { exerciseButtons: true } })
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: '1001', plan: 10 }))
+    act(() => container.querySelector('button[aria-label="Move down"]').click())
+    expect(entriesNow().map(e => e.id)).toEqual(['0025', '1001'])
+    expect(started()).toMatchObject({ idx: 1, i: 0, id: '1001' })
+  })
+
+  it('an exercise above swapped after a logged set, which adds one: the hold still starts', () => {
+    renderWorkout([press(true), plank(2)])
+    act(() => useUI.getState().startCountIn({ idx: 1, i: 0, id: '1001', plan: 10 }))
+    act(() => swapActiveWorkoutToBackup(0, '0047'))
+    const box = document.createElement('div'), sheet = createRoot(box)
+    act(() => sheet.render(useUI.getState().sheets.at(-1).render(() => useUI.setState({ sheets: [] }))))
+    act(() => [...box.querySelectorAll('button')].find(b => b.textContent === 'Continue').click())
+    act(() => { sheet.unmount(); useUI.setState({ sheets: [] }) })
+    expect(entriesNow().map(e => e.id)).toEqual(['0025', '0047', '1001'])
+    expect(started()).toMatchObject({ idx: 2, i: 0, id: '1001' })
   })
 })

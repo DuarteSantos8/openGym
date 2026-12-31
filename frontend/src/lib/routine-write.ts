@@ -11,7 +11,8 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
-import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
+import { labelledSupersets, SUPERSET_APART } from './history/supersets.ts'
+import { pickedExerciseConfig, cleanupSg, modeOf, restPauseWhole } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -156,8 +157,7 @@ export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday',
 export const RANGE_POLICIES = ['double', 'steady', 'triple', 'accumulation']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).
-export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']
-const SG_LABEL_MAX = 20
+export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'timeDouble', 'default']
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const clean = (v: unknown, n: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '')
@@ -224,7 +224,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   const reps = check('reps', ex?.reps, 1, ROUTINE_LIMITS.maxReps)
   if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin! >= slot.reps) delete slot.repsMin }
   const sec = check('seconds', ex?.seconds, 1, ROUTINE_LIMITS.maxSec)
-  if (sec != null) slot.sec = Math.round(sec)
+  if (sec != null) { slot.sec = Math.round(sec); if (Number(slot.secMin) >= slot.sec) delete slot.secMin }
   // Per side and bodyweight, the editor's two switches (#1614). Per side keeps `reps` the total of
   // both sides, as the app logs it, rounded up to even the way the switch rounds it: half of an
   // odd total is a rep one side does not get. On a hold it means the whole hold once per side.
@@ -270,14 +270,16 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     if (ex.policy === 'default') slot.prog = ''
     else if (!allowed.includes(ex.policy!)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
     else slot.prog = ex.policy!
+    if (slot.prog !== 'timeDouble') delete slot.secMin
   }
-  // A rep range, the editor's "Reps from" (reps is "Reps up to"): only where the rule climbs one.
+  // A rep range, the editor's "Reps from" (reps is "Reps up to"): where the rule climbs one, or with
+  // progression off, where it is simply what to aim for (#2125).
   if (ex?.reps_min != null) {
     const low = check('reps_min', ex.reps_min, 1, ROUTINE_LIMITS.maxReps)
     const policy = policyFor(slot, routine, mode, profileRule(S))
     if (low == null) { /* said above */ }
     else if (mode !== 'reps') problems.push({ field: `${at}.reps_min`, problem: 'a rep range is for an exercise done in reps' })
-    else if (!RANGE_POLICIES.includes(policy)) problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady, triple or accumulation progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
+    else if (!RANGE_POLICIES.includes(policy) && policy !== 'off') problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady, triple or accumulation progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
     else if (!(Math.round(low) < (slot.reps || 0))) problems.push({ field: `${at}.reps_min`, problem: 'must be below reps, which is the top of the range' })
     else {
       const range = normalizeRepRange(slot.reps, Math.round(low), slot.side ? 2 : 1)
@@ -449,7 +451,7 @@ function applyRuleFields(S: RoutineProfile, ex: RoutineExerciseInput | null | un
 // and rounded), else the slot's planned one. Problems go to `problems` and leave the slot as it was.
 function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: string, at: string, problems: RoutineProblem[], typedWork: number | null): void {
   if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for an exercise done in reps (not a hold or cardio)' }); return }
-  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (restPauseWhole(slot.intensifier)) { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
   if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
     slot.warmup = want === 'auto' ? 'auto' : 'none'
     // Emptied, not taken away: the server puts a missing key back for a writer without stamps
@@ -551,21 +553,15 @@ function keepCleared(before: PlanSlot[], ex: PlanSlot[]): void {
 }
 
 function groupSupersets(list: (RoutineExerciseInput | null | undefined)[], slots: (PlanSlot | null)[], field: string, problems: RoutineProblem[]): void {
-  const labels = list.map(ex => (ex?.superset == null ? null : clean(String(ex.superset), SG_LABEL_MAX).toLowerCase()))
+  const { labels, runs, misplaced } = labelledSupersets(list.map(ex => ex?.superset))
   if (labels.every(l => l == null)) return
-  const runs = new Map<string, number[]>()
-  labels.forEach((l, i) => {
-    if (!l) return
-    const run = runs.get(l)
-    if (run && run[run.length - 1] !== i - 1) { problems.push({ field: `${field}[${i}].superset`, input: list[i]!.superset, problem: 'the exercises of one superset go next to each other' }); return }
-    if (run) run.push(i); else runs.set(l, [i])
-  })
+  for (const i of misplaced) problems.push({ field: `${field}[${i}].superset`, input: list[i]!.superset, problem: SUPERSET_APART })
   if (problems.length) return
   const taken = new Set(slots.map(s => s?.sg).filter(Boolean))
   labels.forEach((l, i) => {
     if (l === '' && slots[i]) clearGroupMeta(slots[i])
   })
-  for (const run of runs.values()) {
+  for (const run of runs) {
     // (no problem said: every member's slot is there)
     const members = run.map(i => slots[i]!)
     const kept = members[0]!.sg

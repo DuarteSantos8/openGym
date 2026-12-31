@@ -8,9 +8,11 @@
  * still and clip, both figures, by exact name in exercise-media/. It also reads the built-in
  * clip size from the first WebP's header (bytes 24 to 29, the canvas, never the picture) against
  * VITE_BUILTIN_CLIP_PX: a build that claims 360 px but carries 180 px never offers the 360 pack.
+ * And it reads every WebP's frame times: 1.4.7 shipped 166 animations in Plus and HD (36 in Standard)
+ * with one frame held for up to 11 minutes, which looked frozen.
  *
- * LICENCE: the media are Gym visual's. This only lists file names and reads one header; it never
- * decodes a picture.
+ * LICENCE: the media are Gym visual's. This only lists file names and reads headers and frame times; it
+ * never decodes a picture.
  *
  * Usage: node scripts/check-app-media.mjs <public dir> [...]   exit code 1 on any problem.
  * Run by check-mobile-bundle.mjs (npm run build:mobile) and scripts/ios/finish-ipa.sh. */
@@ -59,6 +61,19 @@ export function webpWidth(head) {
   if (head.toString('latin1', 12, 16) !== 'VP8X') return null
   return head.readUIntLE(24, 3) + 1
 }
+
+/** The longest an animated WebP holds one frame, in ms, from its ANMF chunks; 0 when it has none. */
+export function webpLongestFrame(b) {
+  let max = 0
+  for (let i = 12; i + 8 <= b.length;) {
+    const size = b.readUInt32LE(i + 4)
+    if (b.toString('latin1', i, i + 4) === 'ANMF' && i + 23 <= b.length) max = Math.max(max, b.readUIntLE(i + 20, 3))
+    i += 8 + size + (size & 1)
+  }
+  return max
+}
+// The longest real hold in the catalogue is 5 seconds.
+const MAX_FRAME_MS = 5000
 
 const readHead = file => {
   const fd = openSync(file, 'r')
@@ -114,6 +129,11 @@ export function checkAppMedia(dir, exdb) {
     if (first && w == null) problems.push(`${dir}/${DEFAULT_CLIP_BASE}${first}: not an animated WebP`)
     else if (w != null && w !== cfg.builtinPx)
       problems.push(`${dir}/${DEFAULT_CLIP_BASE}: the animations are ${w} px but the bundle says ${cfg.builtinPx} px (VITE_BUILTIN_CLIP_PX), so the quality packs would be offered wrong`)
+    const stuck = [...clips].sort().filter(n => {
+      const f = join(dir, DEFAULT_CLIP_BASE, n)
+      return existsSync(f) && webpLongestFrame(readFileSync(f)) > MAX_FRAME_MS
+    })
+    if (stuck.length) problems.push(`${dir}/${DEFAULT_CLIP_BASE}: ${stuck.length} animations hold one frame for over ${MAX_FRAME_MS / 1000} s and look frozen: ${sample(stuck)}`)
   }
   return problems
 }

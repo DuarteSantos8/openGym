@@ -145,6 +145,9 @@ describe('rep range and progression rule (#1258)', () => {
     let r = createRoutine(S, { name: 'X', exercises: [{ exercise: 'squat', reps: 12, reps_min: 8 }] })
     expect(r.problems[0]).toMatchObject({ field: 'exercises[0].reps_min' })
     expect(r.problems[0].problem).toMatch(/follows linear/)
+    // With progression off a range is just what to aim for (#2125).
+    r = createRoutine(S, { name: 'Range off', exercises: [{ exercise: 'squat', reps: 12, reps_min: 8, policy: 'off' }] })
+    expect(r.problems || []).toEqual([])
     r = createRoutine(S, { name: 'X', exercises: [{ exercise: 'squat', reps: 8, reps_min: 8, policy: 'triple' }] })
     expect(r.problems[0].problem).toMatch(/below reps/)
     r = createRoutine(S, { name: 'X', exercises: [{ exercise: 'plank', seconds: 30, policy: 'double' }] })

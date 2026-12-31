@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // P1 (1.4.5 UX round): the first-run question waits for an idle app. It used to open 1.2 s after
-// the first screen whatever was going on, and a tap on "Load starter plan" in that moment put
+// the first screen whatever was going on, and a tap on "Pick a starter plan" in that moment put
 // the sheet underneath it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
@@ -128,15 +128,15 @@ describe('the first-run question waits for an idle app', () => {
   })
 
   it('a tour closed halfway is offered to finish the same way', async () => {
-    noteStep('lib-search')
-    expect(offerDue()).toEqual({ kind: 'resume', at: 'lib-search' })
+    noteStep('stats')
+    expect(offerDue()).toEqual({ kind: 'resume', at: 'stats' })
     stop = watchTourOffer()
     const sheet = useUI.getState().openSheet(() => null)
     await tick(4000)
     expect(tourState()).toBe(null)
     sheet.close()
     await tick(OFFER_QUIET_MS * 2 + 100)
-    expect(tourState()).toEqual({ kind: 'resume', at: 'lib-search' })
-    expect(readTour().at).toBe('lib-search')
+    expect(tourState()).toEqual({ kind: 'resume', at: 'stats' })
+    expect(readTour().at).toBe('stats')
   })
 })

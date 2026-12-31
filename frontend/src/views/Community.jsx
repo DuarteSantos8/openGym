@@ -20,6 +20,7 @@ import { exOr } from '../lib/exercises.ts'
 import { initialOf } from '../lib/avatar.js'
 import { Button, SearchField, Segmented, Check, TextField, TextArea } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import { confirmSheet } from '../sheets.jsx'
 import { useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { pathBefore } from '../lib/nav.js'
@@ -139,9 +140,11 @@ export default function Community() {
   // A beat after typing stops, not on every key.
   useEffect(() => { const tm = setTimeout(() => load(false), q ? 250 : 0); return () => clearTimeout(tm) }, [type, q, sort, mine, on]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const hasBack = (window.history.state?.idx || 0) > 0
+  const head = { title: t('Community'), ...(hasBack && { back: pathBefore() || '/library', onBack: () => nav(-1), label: t('Back') }) }
   if (!on) {
     return <div className="com">
-      <div className="hdr"><div><h1>{t('Community')}</h1></div></div>
+      <SubHead {...head} />
       <div className="empty com-empty"><div className="ico"><Icon name="globe" /></div>
         <p>{user && !user.guest ? t('This server has no community library.') : t('Sharing works once you are connected to a server.')}</p>
         <Button size="sm" variant="tinted" onClick={() => nav('/settings')}>{t('Settings')}</Button>
@@ -154,12 +157,8 @@ export default function Community() {
   const share = () => useUI.getState().openSheet(close => <ShareSheet type={type} close={close} onShared={() => { setMine(true); load(false) }} />)
 
   return <div className="com">
-    <div className="hdr com-hdr">
-      {(window.history.state?.idx || 0) > 0 && <button type="button" className="iconbtn com-back" data-back={pathBefore() || '/library'} onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
-      <div className="grow"><h1>{t('Community')}</h1>
-        <div className="sub">{t('Shared by people on {0}. Take a copy, it is yours.', serverName())}</div></div>
-      <Button size="sm" variant="tinted" icon="plus" onClick={share}>{t('Share yours')}</Button>
-    </div>
+    <SubHead {...head} sub={t('Shared by people on {0}. Take a copy, it is yours.', serverName())}
+      actions={<Button size="sm" variant="tinted" icon="plus" onClick={share}>{t('Share yours')}</Button>} />
     <AvatarShareRow lib={lib} />
     <div className="chips com-tabs" role="tablist" aria-label={t('Kinds')} ref={tabsRef}>
       {tabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={type === x.id} className={'chip nocap ichip' + (type === x.id ? ' on' : '')}
@@ -203,7 +202,7 @@ function Card({ item, onOpen, onChanged }) {
     <Preview item={item} />
     <button type="button" className="com-main tap-main" aria-haspopup="dialog" onClick={onOpen}>
       <span className="tt">{item.title}</span>
-      {line && <span className={'ss' + (item.type === 'exercise' || item.type === 'tip' ? ' capitalize' : '')}>{line}</span>}
+      {line && <span className={'ss' + (item.type === 'tip' ? ' capitalize' : '')}>{line}</span>}
       <Byline item={item} />
     </button>
     <div className="com-side">
@@ -322,8 +321,8 @@ function Detail({ item }) {
       return <>
         {p.media?.kind === 'video' && <SharedVideo m={p.media} />}
         <ul className="com-detail">
-          {ex.bp && <li><Icon name="figureStrength" /><span className="grow">{t('Body part')}</span><span className="capitalize">{t(ex.bp)}</span></li>}
-          {ex.eq && <li><Icon name="kettlebell" /><span className="grow">{t('Equipment')}</span><span className="capitalize">{t(ex.eq)}</span></li>}
+          {ex.bp && <li><Icon name="figureStrength" /><span className="grow">{t('Body part')}</span><span>{capFirst(t(ex.bp))}</span></li>}
+          {ex.eq && <li><Icon name="kettlebell" /><span className="grow">{t('Equipment')}</span><span>{capFirst(t(ex.eq))}</span></li>}
         </ul>
         {ex.desc && <p className="com-desc">{ex.desc}</p>}
       </>

@@ -9,7 +9,7 @@
 import { personalityOf, comparisonFor } from './wrapped.js'
 import { EXIDX } from './exercises.ts'
 import { MUSCLE_NAME, levelsOf } from './muscles.ts'
-import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.ts'
+import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, monthLong, MONTHS } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.ts'
 import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.js'
@@ -160,7 +160,7 @@ export function wrappedCards(st, S) {
 
   if (st.bestMonth && st.workouts >= 3) {
     cards.push({
-      id: 'month', kicker: t('Peak season'), big: t(MONTHS_LONG[st.bestMonth.month]), bigKind: 'text', title: t('Your best month'),
+      id: 'month', kicker: t('Peak season'), big: monthLong(st.bestMonth.month), bigKind: 'text', title: t('Your best month'),
       lines: [tnf('{0} workout', '{0} workouts', st.bestMonth.n, nf(st.bestMonth.n))], bars: st.months, barLabels: MONTHS.map(m => t(m)), barPeak: st.bestMonth.month,
     })
   }

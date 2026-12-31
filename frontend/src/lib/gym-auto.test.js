@@ -3,8 +3,9 @@
    a check-in sticker, a workout started there. Only with location allowed already, never asked. */
 import { describe, expect, it, vi } from 'vitest'
 import { equipAt, normGym } from './gym-reminder.js'
-import { applyAutoGym, autoGymHere } from './gym-auto.js'
+import { applyAutoGym, autoGymHere, gymChosen } from './gym-auto.js'
 import { syncGymInventory } from './gym-inventory.ts'
+import { buildCombinedEntries } from './session-merge.js'
 import { dumbbellsOf } from './dumbbells.ts'
 import { EXDB } from './exercises-data.js'
 
@@ -55,6 +56,17 @@ describe('switching on arrival', () => {
     permissions: async () => ({ location: 'granted' }), locate: async () => near(BIG), toast: vi.fn(), ...over,
   })
 
+  it('leaves the gym alone once you picked one while the position was on its way (#2014)', async () => {
+    let arrive
+    const d = deps(state(), { locate: () => new Promise(r => { arrive = r }) })
+    const going = autoGymHere(d)
+    await vi.waitFor(() => expect(arrive).toBeTruthy())
+    gymChosen()
+    arrive(near(BIG))
+    expect(await going).toBe(false)
+    expect(d.store.getState().S.activeEquipId).toBe('home')
+  })
+
   it('switches to the place’s gym with a toast', async () => {
     const d = deps(state())
     expect(await autoGymHere(d)).toBe(true)
@@ -92,6 +104,14 @@ describe('switching on arrival', () => {
     expect(await autoGymHere(d)).toBe(true)
     expect(d.store.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([8, 8])
     expect(d.store.getState().S.active.gym).toEqual({ id: 'big', name: 'Big gym' })
+
+    // One kept per gym opens at the new gym's own numbers, not at the old gym's rounded (#2014).
+    const apart = { ...state(), exGym: { [CURL]: { split: true } }, routines: [{ id: 'r', name: 'Arms', ex: [{ id: CURL, sets: 1, reps: 10, weight: 5 }] }],
+      workouts: [['big', 16], ['home', 5]].map(([id, w], i) => ({ id, d: '2026-10-0' + (i + 1), start: Date.parse('2026-10-0' + (i + 1)), gym: { id }, entries: [{ id: CURL, rid: 'r', target: { sets: 1, reps: 10, weight: w }, sets: [{ w, r: 5, done: true }] }] })) }
+    apart.active = { id: 'c', d: '2026-10-05', start: 1, gym: { id: 'home' }, entries: buildCombinedEntries(apart, ['r']).entries }
+    const e = deps(apart)
+    expect(await autoGymHere(e)).toBe(true)
+    expect(e.store.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([16])
 
     const busy = state()
     busy.active = { id: 'b', start: 1, entries: [{ id: CURL, target: {}, sets: [{ w: 10, r: 10, done: true }, { w: 10, r: 10 }] }] }

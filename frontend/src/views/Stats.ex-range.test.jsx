@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
+  weighInsSheet: vi.fn(),
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
   WorkoutRow: () => null, bwDeltaColor: () => 'inherit',
 }))
@@ -34,8 +35,8 @@ const session = (ago, w) => {
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = []; useStatsPick.getState().reset() })
 
-function mount(workouts) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts }
+function mount(workouts, bodyweight = []) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -59,6 +60,26 @@ describe('Stats: exercise progress date range', () => {
     press(card, '3M')
     expect(exChart().points.map(p => p.y)).toEqual([70, 75, 80])
     expect(card.textContent).toContain('Best: 100 kg')
+  })
+
+  const over = id => (ago, m, w) => ({ ...session(ago, 0), entries: [{ id, target: { id, mode: 'distance' }, sets: [{ m, w, done: true }] }] })
+  const sprint = over('5216'), carry = over('2133')
+  it('charts a sprint in metres', () => {
+    mount([sprint(20, 40, 0), sprint(10, 60, 0), sprint(3, 50, 0)])
+    expect(exChart().points.map(p => p.y)).toEqual([40, 60, 50])
+    expect(exChart().unit).toBe('m')
+    expect(exCard().textContent).toContain('Best: 60 m')
+  })
+  it('keeps charting the weight of a loaded carry', () => {
+    mount([carry(20, 40, 20), carry(10, 40, 30), carry(3, 40, 40)])
+    expect(exChart().points.map(p => p.y)).toEqual([20, 30, 40])
+    expect(exCard().textContent).toContain('Best: 40 kg')
+  })
+  it('sees the load of a carry in a workout that also logged the exercise in reps', () => {
+    const mixed = carry(20, 40, 30)
+    mixed.entries.push({ id: '2133', target: { id: '2133', mode: 'reps' }, sets: [{ w: 0, r: 10, done: true }] })
+    mount([mixed, carry(10, 40, 0), carry(3, 50, 0)])
+    expect(exCard().textContent).not.toContain('Best: 50 m')
   })
 
   it('applies to the other chart modes too', () => {
@@ -87,7 +108,7 @@ describe('Stats: exercise progress date range', () => {
   })
 
   it('leaves the body weight range alone', () => {
-    mount([session(400, 100), session(200, 90), session(5, 80)])
+    mount([session(400, 100), session(200, 90), session(5, 80)], [{ d: new Date().toISOString().slice(0, 10), w: 80 }])
     const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
     press(exCard(), '1M')
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])

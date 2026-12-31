@@ -247,7 +247,7 @@ export default function VoiceSettings() {
       <Row icon="personCircle" iconTint="var(--teal)" title={t('Voice')} value={curVoice ? voiceLabel(curVoice) : t('Default voice')} accessory="chevron"
         onClick={() => { if (voices) useUI.getState().openSheet(close => <VoiceSheet close={close} voices={voices} />) }} />
       <SliderRow icon="gauge" title={t('Speed')} value={speechRateNum(S)} set={setSpeechRate} low={t('Slower')} high={t('Faster')} />
-      <SliderRow icon="speaker" title={t('Pitch')} value={speechPitchNum(S)} set={setSpeechPitch} low={t('Lower')} high={t('Higher')} />
+      <SliderRow icon="speaker" title={t('Pitch')} value={speechPitchNum(S)} set={setSpeechPitch} low={t('Deeper')} high={t('Higher')} />
       <Row icon="play" iconTint="var(--green)" title={t('Try it')} onClick={() => { sayIt(sampleCue(S.unit)); speak(sampleLine(S), { ...voiceOpts(S) }) }} />
     </Section>
     <Section title={t('Style')} footer={t('Only the words change. The voice is always one of your device’s own.')}>

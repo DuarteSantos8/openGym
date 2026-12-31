@@ -9,6 +9,7 @@ import { EXIDX } from './exercises.ts'
 import { sessionVolume, workoutAt } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
+import { entryContext, gymStandingAll, samePlace } from './gym-split.js'
 import { weighInAt } from './bodyweight.js'
 import { exerciseNameFor } from './i18n.js'
 
@@ -58,8 +59,9 @@ export function insightsFor(S, win = {}, { topN = 3 } = {}) {
     goal: Number.isFinite(S.targetW) ? S.targetW : null
   }
 
+  // A lift kept per gym moves at each on its own: the one you are at, or the last (lib/gym-split.js).
   const series = new Map()
-  ws.forEach(w => (w.entries || []).forEach(en => {
+  windowWorkouts(gymStandingAll(S), win).forEach(w => (w.entries || []).forEach(en => {
     const best = bestSetOf(en)
     if (!best) return
     if (!series.has(en.id)) series.set(en.id, [])
@@ -100,7 +102,7 @@ export function sessionInsights(S, workout) {
   const then = prev ? stat(prev) : null
   const lifts = (workout.entries || []).map(en => {
     const best = bestSetOf(en)
-    const pe = prev?.entries?.find(x => x.id === en.id)
+    const pe = prev?.entries?.find(x => x.id === en.id && samePlace(S, en.id, entryContext(prev, x), entryContext(workout, en)))
     const pb = pe ? bestSetOf(pe) : null
     return best ? { id: en.id, name: nameOf(S, en.id), est: Math.round(best.est * 10) / 10, w: best.w, r: best.r, prev: pb ? Math.round(pb.est * 10) / 10 : null } : null
   }).filter(Boolean)

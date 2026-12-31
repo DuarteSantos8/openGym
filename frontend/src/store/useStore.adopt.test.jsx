@@ -70,6 +70,24 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(sync().rev).toBe(5)
   })
 
+  it('brings a day edited here along in the profile\'s unit (data-guest-lb-dayedit-becomes-kg)', async () => {
+    const day = '2999-01-01'
+    const edit = (weight, unit) => ({ ex: [{ id: '0025', sets: 3, reps: 8, weight }], at: 5, unit })
+    for (const [mine, theirs, w, want] of [['lb', 'kg', 100, 45.25], ['kg', 'lb', 45, 99]]) {
+      signedIn({ ...clone(guest), unit: mine, routines: [{ id: 'rg', name: 'G', ex: [{ id: '0025', sets: 3, reps: 8, weight: w }] }], dayEdits: { [day]: { rg: edit(w, mine) } } })
+      const srv = { ...clone(server), unit: theirs, dayEdits: { [day]: { r1: edit(60, theirs) } } }
+      api.mockResolvedValueOnce({ state: clone(srv), rev: 4 })
+      api.mockResolvedValueOnce({ state: clone(srv), rev: 4 })
+      api.mockResolvedValueOnce({ ok: true, rev: 5 })
+      await useStore.getState().adoptProfile(async () => true)
+      const S = useStore.getState().S
+      expect(S.dayEdits[day].rg).toMatchObject({ unit: theirs, ex: [{ weight: want }] })
+      expect(S.routines.find(r => r.id === 'rg').ex[0].weight).toBe(want)
+      expect(S.dayEdits[day].r1.ex[0].weight).toBe(60)
+      expect(puts().at(-1).state.dayEdits).toEqual(S.dayEdits)
+    }
+  })
+
   it('does not ask when the device has nothing the profile lacks', async () => {
     signedIn({ ...clone(DEF), _ts: 900, unit: 'kg' })
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
@@ -91,6 +109,55 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(puts()[0].baseRev).toBeUndefined()   // a deliberate replace of an empty profile
     expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w9'])
     expect(useStore.getState().S.unit).toBe('kg')
+  })
+
+  // Discussion 1336: a profile made in the browser, a language or a unit tapped there, then the phone
+  // paired to it. "Add them" kept the routines but dropped the rotation, the units, the birth year
+  // and the sex, because the new profile's settings counted as chosen.
+  describe('into a profile nobody has used yet', () => {
+    const phone = { ...clone(DEF), _ts: 900, unit: 'lb', unitSet: { unit: 'lb', at: 50, convert: true }, birthYear: 1980, body: 'female', restSec: 120,
+      workouts: [workout('w9', '2026-09-11')], routines: [routine('ra'), routine('rb')],
+      rotation: { id: 'rot', sequence: ['ra', 'rb'], label: 'A/B' }, scheduleMode: 'rotation',
+      queue: { ids: ['ra', 'rb'], since: 5, startsOn: '2026-09-11', label: 'A/B', rotationId: 'rot' },
+      deleted: { bodyweight: { '2026-09-01': 40 } }, resetAt: 30, edited: { unit: 50, restSec: 51 } }
+    const join = async (state, device, answer = true) => {
+      signedIn(clone(device))
+      api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: clone(state), rev: 2 }))
+      const ask = vi.fn(async () => answer)
+      await useStore.getState().adoptProfile(ask)
+      expect(ask).toHaveBeenCalledTimes(1)
+      return useStore.getState().S
+    }
+
+    it('the phone keeps its rotation, units and personal details; what only the profile set is added', async () => {
+      const S = await join({ ...clone(DEF), _ts: 5000, theme: 'light', lang: 'de', restSec: 60, calmHome: true, edited: { theme: 4000, restSec: 4001 } }, phone)
+      expect(S).toMatchObject({ unit: 'lb', birthYear: 1980, body: 'female', restSec: 120, scheduleMode: 'rotation', theme: 'light', lang: 'en' })
+      expect(S.rotation).toEqual(phone.rotation)
+      expect(S.queue).toEqual(phone.queue)
+      expect(S.calmHome).toBeUndefined()   // a new profile's own marks are no setting of the phone's
+      expect(S.routines.map(r => r.id)).toEqual(['ra', 'rb'])
+      // the phone's reset and removals were about its own copy
+      expect(S.resetAt).toBeUndefined(); expect(S.deleted).toBeUndefined()
+      const [put] = puts()
+      expect(put.baseRev).toBe(2)
+      expect(put.state).toMatchObject({ unit: 'lb', birthYear: 1980, rotation: { sequence: ['ra', 'rb'] } })
+    })
+
+    it('"Keep profile as is" still takes the profile, and the copy added later brings the same', async () => {
+      const S = await join({ ...clone(DEF), _ts: 5000 }, phone, false)
+      expect(S.routines).toEqual([]); expect(S.unit).toBe('kg')
+      const [kept] = await useStore.getState().keptChanges()
+      expect(await useStore.getState().addKept(kept.server, kept.uid)).toBe(true)
+      expect(useStore.getState().S).toMatchObject({ unit: 'lb', birthYear: 1980, rotation: { id: 'rot' }, queue: { rotationId: 'rot' } })
+    })
+
+    it('a profile with training keeps its settings, and takes the rotation only when it plans nothing', async () => {
+      const used = { ...clone(DEF), _ts: 5000, birthYear: 1970, workouts: [workout('w1')], routines: [routine('r1')] }
+      let S = await join(used, phone)
+      expect(S).toMatchObject({ unit: 'kg', birthYear: 1970, rotation: { id: 'rot' }, scheduleMode: 'rotation' })
+      S = await join({ ...used, week: { 1: ['r1'] } }, phone)
+      expect(S.rotation).toBe(null); expect(S.queue).toBe(null); expect(S.week).toEqual({ 1: ['r1'] })
+    })
   })
 
   // A profile joined with a code from somewhere else (#95): whoever sent the code chose it, so a

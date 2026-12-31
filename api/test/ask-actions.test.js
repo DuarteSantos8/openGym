@@ -40,6 +40,26 @@ test('a routine naming an exercise the library lacks, or off their equipment, go
   assert.equal(ask([{ type: 'schedule', day: 2, name: 'Nope' }, { type: 'routine', name: 'A', items: [{ id: '0662' }] }]).ok, false);
 });
 
+test('a schedule action without a name lands on the routine it means, or says what to send (#2077)', () => {
+  const A = [{ id: '0662', sets: 3, reps: 16 }], B = [{ id: '0043', sets: 5, reps: 5 }];
+  // the only routine, with its exercises repeated instead of its name, or with nothing at all
+  const one = ask([{ type: 'routine', name: 'Full body A', items: A }, { type: 'schedule', day: 1, items: A }, { type: 'schedule', day: 3 }]);
+  assert.equal(one.ok, true, JSON.stringify(one.errors));
+  assert.equal(one.kind, 'create');
+  const id = one.proposal.bundle.routines[0].id;
+  assert.deepEqual([one.proposal.bundle.week[1], one.proposal.bundle.week[3]].flat(), [id, id]);
+  // two routines: the one whose exercises match
+  const two = ask([{ type: 'routine', name: 'A', items: A }, { type: 'routine', name: 'B', items: B }, { type: 'schedule', day: 2, items: B }]);
+  assert.equal(two.ok, true, JSON.stringify(two.errors));
+  assert.deepEqual([two.proposal.bundle.week[2]].flat(), [two.proposal.bundle.routines[1].id]);
+  // two routines and no telling which: an error that says what to send, and a wrong name stays one
+  const which = ask([{ type: 'routine', name: 'A', items: A }, { type: 'routine', name: 'B', items: B }, { type: 'schedule', day: 2 }]);
+  assert.equal(which.ok, false);
+  assert.match(which.errors[0], /actions\[2\].*"day" and the routine's "name" \("A" or "B"\), not "items"/);
+  assert.equal(ask([{ type: 'routine', name: 'A', items: A }, { type: 'schedule', day: 2, name: 'Legs' }]).ok, false);
+  assert.equal(ask([{ type: 'routine', name: 'A', items: A }, { type: 'schedule', day: 2, routineId: 'r1' }]).ok, false);
+});
+
 test('swap, target and schedule on routines they have become a review change-set', () => {
   const r = ask([
     { type: 'swap', routineId: 'r1', exId: '0085', to: '0739', why: 'knee-friendlier' },

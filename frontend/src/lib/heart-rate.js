@@ -88,6 +88,23 @@ function tickedSets(w) {
   return out.sort((a, b) => a.tick - b.tick)
 }
 
+// Each ticked set with the time it took: from the tick before it at the earliest up to its own.
+// `restTo` is where the rest after it ends: the next set's start, or five minutes at most after
+// the last one.
+function setWindows(w, start, end) {
+  const items = tickedSets(w).filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
+  let prevTick = start
+  const windows = items.map(x => {
+    const from = Math.max(prevTick, x.tick - x.len)
+    prevTick = Math.max(prevTick, x.tick)
+    return { ...x, from }
+  })
+  return windows.map((x, i) => {
+    const next = windows[i + 1]
+    return { ...x, restTo: next ? next.from : Math.min(x.tick + LAST_REST_MS, Math.max(end, x.tick)) }
+  })
+}
+
 // The samples in [from, to], or (from, to] with `open`: a set's window and the rest after it
 // share their boundary, the tick, which belongs to the set.
 function stats(samples, from, to, open = false) {
@@ -131,26 +148,60 @@ export function hrFromSamples(w, samples) {
   for (let i = 1; i < all.length; i++) gaps.push(all[i][0] - all[i - 1][0])
   gaps.sort((a, b) => a - b)
   if (!gaps.length || gaps[gaps.length >> 1] > SPARSE_GAP_MS) return out
-  const items = tickedSets(w).filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
-  let prevTick = start
-  const windows = items.map(x => {
-    const from = Math.max(prevTick, x.tick - x.len)
-    prevTick = Math.max(prevTick, x.tick)
-    return { ...x, from }
-  })
-  windows.forEach((x, i) => {
+  for (const x of setWindows(w, start, end)) {
     const got = {}
     if (x.tick - x.from >= WINDOW_MIN_MS) {
       const s = stats(all, x.from, x.tick, true)
       if (s.hr) got.hr = s.hr
     }
-    const next = windows[i + 1]
-    const restTo = next ? next.from : Math.min(x.tick + LAST_REST_MS, Math.max(end, x.tick))
-    if (restTo - x.tick >= REST_MIN_MS) {
-      const r = stats(all, x.tick, restTo, true)
+    if (x.restTo - x.tick >= REST_MIN_MS) {
+      const r = stats(all, x.tick, x.restTo, true)
       if (r.hr) got.restHr = r.hr
     }
     if (got.hr || got.restHr) out.sets.set(x.key, got)
-  })
+  }
   return out
+}
+
+/* ------------------------------------------------------- written to Health Connect (#1370) -- */
+
+// With only the session's average to give, it is written at this many moments spread over the
+// workout: as few as Samsung Health was seen to take (4 over 86 minutes, @loaspra in #1370).
+const SPREAD = 4
+
+/** Whether a workout has any heart rate, its own or a set's. */
+export function hasHeartRate(w) {
+  return !!sanitizeHr(w?.hr) || (w?.entries || []).some(e => (e?.sets || []).some(s => sanitizeHr(s?.hr) || sanitizeHr(s?.restHr)))
+}
+
+/**
+ * A finished workout's heart rate as [ms, bpm] pairs, oldest first, all between its start and end:
+ * what Health Connect gets with the workout (#1370, asked for by @adamburgoyne). openGym keeps
+ * averages, not the watch's readings, so these are the averages: each set's in the middle of the
+ * set, each rest's in the middle of the rest. A workout with no more than its own average, or with
+ * ticks that place too few of the sets, gets that average a few times over. [] without any.
+ */
+export function workoutHrSamples(w) {
+  const start = Number(w?.start), end = Number(w?.end)
+  if (!(start > 0) || !(end > start)) return []
+  const out = []
+  const put = (from, to, hr) => {
+    const t = Math.round((from + to) / 2)
+    if (hr && t >= start && t <= end && t > (out.at(-1)?.[0] ?? 0)) out.push([t, hr.avg])
+  }
+  for (const x of setWindows(w, start, end)) {
+    const [ei, si] = x.key.split(':').map(Number)
+    const set = w.entries[ei].sets[si]
+    put(x.from, x.tick, sanitizeHr(set.hr))
+    put(x.tick, x.restTo, sanitizeHr(set.restHr))
+  }
+  const own = sanitizeHr(w.hr)
+  if (out.length >= SPREAD || (out.length && !own)) return out
+  let avg = own?.avg
+  if (!avg) {
+    const sets = w.entries?.flatMap(e => (e?.sets || []).map(s => sanitizeHr(s?.hr) || sanitizeHr(s?.restHr))).filter(Boolean) || []
+    if (!sets.length) return []
+    avg = Math.round(sets.reduce((sum, hr) => sum + hr.avg, 0) / sets.length)
+  }
+  return Array.from({ length: SPREAD }, (_, i) => [Math.round(start + (end - start) * (2 * i + 1) / (2 * SPREAD)), avg])
 }

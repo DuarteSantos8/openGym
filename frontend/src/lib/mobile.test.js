@@ -102,3 +102,35 @@ describe('buildReminderNotifications', () => {
     expect(n[1].body).toContain('Pull')
   })
 })
+
+// Discussions #201 (the evening before) and #2276 (a pause until a date).
+describe('reminder on the evening before, and a pause', () => {
+  const now = new Date(2026, 5, 1, 7, 0) // Monday
+  const eve = { on: true, time: '08:00', eve: true, eveTime: '19:30' }
+  const when = d => [iso(d), d.getHours(), d.getMinutes()]
+
+  it('fires on the day before the workout, at its own time, and says tomorrow', () => {
+    const [a, b] = buildReminderNotifications(state({ week: { 3: 'push', 1: 'pull' }, reminder: eve }), now)
+    expect(when(a.schedule.at)).toEqual(['2026-06-02', 19, 30])
+    expect(a).toMatchObject({ title: 'Workout day tomorrow', body: 'Push is on the plan tomorrow. Sleep well!', extra: { eve: true } })
+    expect(when(b.schedule.at)).toEqual(['2026-06-07', 19, 30])
+    expect(b.body).toContain('Pull')
+  })
+
+  it('goes by the calendar, over a month and a clock change', () => {
+    const list = buildReminderNotifications(state({ week: { 0: 'push' }, reminder: eve }), new Date(2026, 9, 20, 7, 0))
+    expect(when(list[0].schedule.at)).toEqual(['2026-10-24', 19, 30])
+    expect(when(list[1].schedule.at)).toEqual(['2026-10-31', 19, 30])
+  })
+
+  it('without a time of its own it is 20:00; only a real true moves it', () => {
+    expect(when(buildReminderNotifications(state({ week: { 3: 'push' }, reminder: { on: true, time: '08:00', eve: true } }), now)[0].schedule.at)).toEqual(['2026-06-02', 20, 0])
+    expect(when(buildReminderNotifications(state({ week: { 3: 'push' }, reminder: { on: true, time: '08:00', eve: 'yes' } }), now)[0].schedule.at)).toEqual(['2026-06-03', 8, 0])
+  })
+
+  it('a pause is quiet before its date and reminds on it', () => {
+    const paused = r => buildReminderNotifications(state({ week: { 1: 'push', 3: 'push', 5: 'push' }, reminder: { ...r, pausedUntil: '2026-06-10' } }), now)
+    expect(iso(paused({ on: true, time: '08:00' })[0].schedule.at)).toBe('2026-06-10')
+    expect(iso(paused(eve)[0].schedule.at)).toBe('2026-06-09')
+  })
+})

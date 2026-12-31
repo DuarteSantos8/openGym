@@ -79,8 +79,7 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
     readText: data => {
       const choice = (data.choices || [])[0];
       if (!choice) return { error: 'the answer had no choices' };
-      const content = choice.message && choice.message.content;
-      const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => p.text || '').join('') : '';
+      const text = contentText(choice.message && choice.message.content);
       const sources = citationsOf(choice.message && choice.message.annotations);
       return { text, truncated: choice.finish_reason === 'length', ...(sources.length ? { sources } : {}) };
     },
@@ -107,6 +106,12 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
   return spec;
 }
 
+/** The text of a message or delta: a string, or a list of content parts. A reasoning model may send
+ *  its thinking as parts of its own (Mistral, #2214); only the answer's text counts. */
+const contentText = c => typeof c === 'string' ? c
+  : Array.isArray(c) ? c.map(p => (p && typeof p.text === 'string' && (p.type == null || /^(output_)?text$/.test(p.type)) ? p.text : '')).join('')
+  : '';
+
 /** Chat Completions stream events (`data: {choices:[{delta}]}`) as one non-streamed answer. */
 export function foldChatStream(events) {
   let content = '', finish = null, any = false;
@@ -116,7 +121,7 @@ export function foldChatStream(events) {
     if (!choice) continue;
     any = true;
     const d = choice.delta || choice.message || {};
-    if (typeof d.content === 'string') content += d.content;
+    content += contentText(d.content);
     if (Array.isArray(d.annotations)) annotations.push(...d.annotations);
     if (choice.finish_reason) finish = choice.finish_reason;
   }

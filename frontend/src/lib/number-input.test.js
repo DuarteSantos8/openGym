@@ -58,6 +58,14 @@ describe('what a number field reads back', () => {
     expect(canonicalNumber('72.5,')).toBe('72.5')
   })
 
+  it('a colon separates in a field of minutes only', () => {
+    expect(canonicalNumber('31:20', { clock: true })).toBe('31.20')
+    expect(canonicalNumber('31:', { clock: true })).toBe('31.')
+    expect(canonicalNumber('31:20', { clock: true, bulk: true })).toBe('31.20')
+    expect(canonicalNumber('45', { clock: true })).toBe('45')
+    expect(canonicalNumber('31:20')).toBe('3120')
+  })
+
   it.each(LANGS)('%s: a pasted number with thousands separators keeps its size', lang => {
     _setLangState(lang, {}, null, null)
     const paste = s => Number(canonicalNumber(s, { bulk: true }))

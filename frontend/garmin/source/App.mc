@@ -55,7 +55,20 @@ module G {
     //! smaller parts keep that peak low on the watches with the least memory.
     const PARTS = ["w", "rd", "ob"];
 
+    //! Something to store: written once at the next second (flush), not at every change. Writing is
+    //! slow on a watch, and a Done with the phone's two or three answers to it used to write the
+    //! whole state four or five times over (#2167). An event for the phone is stored at once
+    //! (saveOb), so a set done is safe whatever happens within that second.
+    var unsaved = false;
     function save() {
+        unsaved = true;
+    }
+
+    function flush() {
+        if (!unsaved) {
+            return;
+        }
+        unsaved = false;
         var keep = [];
         for (var i = 0; i < PARTS.size(); i += 1) {
             keep.add(state[PARTS[i]]);
@@ -67,7 +80,7 @@ module G {
                 Storage.setValue(PARTS[j], keep[j]);
             }
         } catch (ex) {
-            // A full store: the state stays in memory, the next save tries again.
+            // A full store: the state stays in memory, the next change tries again.
         }
         for (var k = 0; k < PARTS.size(); k += 1) {
             state[PARTS[k]] = keep[k];
@@ -121,6 +134,8 @@ class OpenGymApp extends Application.AppBase {
         if (Link.wired() && (Communications has :registerForPhoneAppMessages)) {
             Communications.registerForPhoneAppMessages(method(:onPhone));
         }
+        // (as if tried a minute ago: 0 is weeks ahead once getTimer() has wrapped, #1928)
+        Link.lastTry = System.getTimer() - 60000;
         _timer = new Timer.Timer();
         _timer.start(method(:onTick), 1000, true);
         // A workout that was running when the app closed: measured and recorded again.
@@ -148,6 +163,7 @@ class OpenGymApp extends Application.AppBase {
         // The app closing mid-workout keeps what Garmin Connect recorded so far.
         Workout.end(true);
         G.save();
+        G.flush();
     }
 
     function getInitialView() {
@@ -195,22 +211,25 @@ class OpenGymApp extends Application.AppBase {
         Link.heard();
     }
 
-    //! Once a second: the rest, the heart rate, a retry of what the phone has not had yet. The
-    //! screen is drawn each second in a workout (the time, the rest, a hold) and, without one, only
-    //! when what it shows moved: the clock's minute, the heart rate.
+    //! Once a second: the rest, the heart rate, a retry of what the phone has not had yet, the
+    //! state stored. The screen is drawn each second while something on it counts (a rest, a hold,
+    //! the Metrics page's time), else only when what it shows moved: the clock's minute, the heart rate.
     function onTick() as Void {
+        var draw = G.state["w"] != null && (G.state["rest"] != null || G.hold != null || G.page == :met);
+        var ask = G.ask;
         Workout.sample();
         Rest.tick();
         Actions.holdTick();
         Actions.askTick();
         Link.retry();
         var min = System.getClockTime().min;
-        var draw = G.state["w"] != null || min != _min || G.bpm != _bpm;
+        draw = draw || min != _min || G.bpm != _bpm || G.ask != ask;
         _min = min;
         _bpm = G.bpm;
         if (draw) {
             WatchUi.requestUpdate();
         }
+        G.flush();
     }
 }
 
@@ -257,6 +276,9 @@ module Link {
         }
         // The Instinct 2 family: past 6 sets waiting, the set stays a pending tick (Core.refill).
         if (Core.full(G.state, ev)) {
+            // (the only copy: stored now, as an event is)
+            G.save();
+            G.flush();
             return;
         }
         Core.supersede(G.state, ev);
@@ -356,7 +378,7 @@ module Link {
         if (n > 0) {
             var next = Core.toI(G.state["obn"], 0) + n;
             G.state["obn"] = next > G.state["ob"].size() ? G.state["ob"].size() : next;
-            G.saveOb();
+            G.save();
         }
         flush();
         // The "waiting to sync" line counts what is still unsent: no longer left to the 1 s redraw.
@@ -432,8 +454,10 @@ module Workout {
             var sport = (Activity has :SPORT_TRAINING) ? Activity.SPORT_TRAINING : ActivityRecording.SPORT_TRAINING;
             var sub = (Activity has :SUB_SPORT_STRENGTH_TRAINING)
                 ? Activity.SUB_SPORT_STRENGTH_TRAINING : ActivityRecording.SUB_SPORT_STRENGTH_TRAINING;
+            // (15 characters is what Garmin's reference suggests at most: older watches take no more)
+            var name = Core.strOf(w["name"]);
             session = ActivityRecording.createSession({
-                :name => Core.strOf(w["name"]).length() > 0 ? Core.strOf(w["name"]) : "openGym",
+                :name => name.length() == 0 ? "openGym" : (name.length() > 15 ? name.substring(0, 15) : name),
                 :sport => sport,
                 :subSport => sub
             });

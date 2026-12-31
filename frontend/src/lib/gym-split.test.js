@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
-import { lastEntryFor } from './history.ts'
-import { nextPrescription } from './progression.ts'
+import { lastEntryFor, buildSets } from './history.ts'
+import { lastTimeBefore } from './set-trend.js'
+import { nextPrescription, sessionsFor } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
@@ -62,6 +63,32 @@ describe('gym split (#988)', () => {
     const atB = nextPrescription(base({ exGym: split(), activeEquipId: 'b' }), cfg, null)
     expect(atA.weight).toBeGreaterThan(atB.weight)
     expect(atB.weight).toBeLessThan(15)
+  })
+
+  // Read side of #2235: a saved workout is held against its own gym, whichever one is active now.
+  it('last time before a saved workout is its own gym, wherever you look from', () => {
+    const w3 = workout('w3', '2026-10-12', 'b', 12)
+    const S = base({ exGym: split(), workouts: [...base().workouts, w3] })
+    expect(lastTimeBefore(S, w3, w3.entries[0]).sets[0].w).toBe(10)
+    expect(lastTimeBefore({ ...S, activeEquipId: 'b' }, w3, w3.entries[0]).sets[0].w).toBe(10)
+    // a workout with no gym saved is held against those without one, not against the active gym
+    const none = workout('w4', '2026-10-13', null, 13)
+    expect(lastTimeBefore({ ...S, workouts: [...S.workouts, none] }, none, none.entries[0]).sets[0].w).toBe(12)
+    // not split: the newest, as ever
+    expect(lastTimeBefore({ ...S, exGym: {} }, w3, w3.entries[0]).sets[0].w).toBe(10)
+  })
+
+  it('the first visit to a gym opens at the plan, not at the weight another gym left', () => {
+    const cfg = { id: EX, sets: 3, reps: 10, weight: 20, mode: 'reps' }
+    const S = base({ exGym: split(), workouts: base().workouts.slice(1), activeEquipId: 'c', equipProfiles: [{ id: 'c', name: 'New' }], exWeights: { [EX]: { w: 55, d: '2026-10-07' } } })
+    expect(buildSets(S, cfg).map(s => s.w)).toEqual([20, 20, 20])
+    expect(buildSets({ ...S, exGym: {}, workouts: [] }, cfg)[0].w).toBe(55)
+  })
+
+  it('a routine reads the sessions of this gym only', () => {
+    const S = base({ exGym: split() })
+    expect(sessionsFor(S, EX).map(x => x.weight)).toEqual([15])
+    expect(sessionsFor(base(), EX)).toHaveLength(3)
   })
 
   it('withExGym sets the switch and a brand per gym, stamped, without mutating', () => {

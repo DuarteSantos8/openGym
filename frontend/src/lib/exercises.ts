@@ -1,8 +1,9 @@
 import { EXDB, EXALIAS } from './exercises-data.js'
 import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
-import { t, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
+import { t, getLang, getWordsVersion, exerciseNameSearchText, exerciseNamesSearched, bindOwnExercise } from './i18n-core.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.js'
+import { endingsOf, readLocalWords, readUnfinished } from './search-words.ts'
 import type { State, WeightUnit } from '../types/model.ts'
 import type { CatalogueExercise, ExOrId, Exercise } from '../types/library.ts'
 
@@ -13,7 +14,7 @@ declare global {
 }
 
 /** What the search keeps per exercise (corpusOf). */
-interface CorpusEntry { v: number; s: string; name: string; named: string; aliases: unknown; joined: string; starts: Set<number>; nameWords: string[] }
+interface CorpusEntry { v: number; s: string; name: string; named: string; aliases: unknown; joined: string; starts: Set<number>; nameWords: string[]; titles: { text: string; bracket: boolean }[] | null; words: number; body: Set<string> | null }
 /** Per search, per query word form: the vocabulary words it starts, is near, or is one typo further from. */
 type QueryContext = Map<string, { prefix: Set<string>; near: Set<string>; extra: Set<string> }>
 /** Anything isAssisted reads: an id, an exercise, a routine slot or an entry with its target. */
@@ -34,31 +35,19 @@ const catalogueExercise = (ex: CatalogueExercise): CatalogueExercise => {
   return out
 }
 
-export const CATALOGUE: CatalogueExercise[] = EXDB.map(catalogueExercise)
-
-// The generated dataset already supplies secondary muscles for most exercises. Keep the
-// handful of conservative catalogue additions that are useful to the muscle map here so a
-// dataset refresh does not erase them. Values follow the dataset's existing alias vocabulary.
-const SECONDARY_ADDITIONS: Record<string, string[]> = {
-  '0027': ['rear deltoids'], // barbell bent over row
-  '0293': ['rear deltoids'], // dumbbell bent over row
-  '0499': ['rear deltoids'], // inverted row
-  '0861': ['rear deltoids'], // cable seated row
-  '4133': ['lower back'], // kettlebell suitcase deadlift (#693)
-  '10189': ['lower back'], // weighted plate deadlift rear lunge with overhead press (#693)
-}
-
-// Secondary muscles for an exercise, with the small conservative additions applied as an
-// overlay. The raw dataset is never mutated - consumers that want the pristine catalogue
-// (export, print, import) keep reading EXDB untouched, while the muscle map sees the
-// enriched list. Values follow the dataset's existing alias vocabulary.
-export const smOf = (ex: { id?: string; sm?: string[] | string } | null | undefined): string[] => {
-  const base = Array.isArray(ex?.sm) ? ex.sm : (ex?.sm ? [ex.sm] : [])
-  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id!] || [])])]
-}
-
+export const CATALOGUE: CatalogueExercise[] = []
 export const EXIDX: Record<string, Exercise> = {}
-CATALOGUE.forEach(e => { EXIDX[e.id] = e })
+const bodypartSet = new Set<string>()
+const BUILTIN: Set<unknown> = new Set()
+const CATALOGUE_BY_ID: Map<string, Exercise> = new Map()
+for (let i = 0; i < EXDB.length; i++) {
+  const e = catalogueExercise(EXDB[i])
+  CATALOGUE.push(e)
+  EXIDX[e.id] = e
+  BUILTIN.add(e)
+  CATALOGUE_BY_ID.set(e.id, e)
+  if (e.bp) bodypartSet.add(e.bp)
+}
 // The id of a drawing that is no exercise of its own (the female figure of a male exercise) looks
 // up the exercise it draws. Never stored by the app, but a plan file or an import may carry one.
 // Not enumerable, so anything that walks the index still sees every exercise once.
@@ -69,7 +58,7 @@ for (const [id, to] of Object.entries<string>(EXALIAS)) {
 // file, an import, the Coach's output), so the app goes on storing only exercise ids. An id
 // already in state is left alone: rewriting it would move history behind the user's back.
 export const canonicalExId = <T>(id: T): T | string => (typeof id === 'string' && Object.hasOwn(EXALIAS, id) && EXIDX[EXALIAS[id]] ? EXALIAS[id] : id)
-export const BODYPARTS: string[] = [...new Set(CATALOGUE.map(e => e.bp))].sort()
+export const BODYPARTS: string[] = [...bodypartSet].sort()
 
 // Equipment options present in a given list of exercises, most common first (issue #6).
 // Deriving them from the *already filtered* list keeps the chip row short and means
@@ -114,12 +103,25 @@ export const togglePick = (picks: string[] | null | undefined, x: string): strin
 
 // Custom (user-created) exercises live in synced state S.customEx (issue #11) and are
 // merged into the id index here so every EXIDX[id] lookup keeps working unchanged.
+const SECONDARY_ADDITIONS: Record<string, string[]> = {
+  '0027': ['rear deltoids'], // barbell bent over row
+  '0293': ['rear deltoids'], // dumbbell bent over row
+  '0499': ['rear deltoids'], // inverted row
+  '0861': ['rear deltoids'], // cable seated row
+  '4133': ['lower back'], // kettlebell suitcase deadlift (#693)
+  '10189': ['lower back'], // weighted plate deadlift rear lunge with overhead press (#693)
+}
+
+export const smOf = (ex: { id?: string; sm?: string[] | string } | null | undefined): string[] => {
+  const base = Array.isArray(ex?.sm) ? ex.sm : (ex?.sm ? [ex.sm] : [])
+  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id!] || [])])]
+}
+
 let customIds: Set<string> = new Set()
-const BUILTIN: Set<unknown> = new Set(CATALOGUE)
 export function registerCustom(list: unknown): void {
   customIds.forEach(id => {
     delete EXIDX[id]
-    const builtIn = CATALOGUE.find(ex => ex.id === id)
+    const builtIn = CATALOGUE_BY_ID.get(id)
     if (builtIn) EXIDX[id] = builtIn
   })
   const xs = (Array.isArray(list) ? list : []).filter(e => e && e.id != null)
@@ -131,7 +133,6 @@ export function registerCustom(list: unknown): void {
 // change while the app runs, so what is derived from them alone can be remembered (muscles.js).
 export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
 // The catalogue's own entry for an id, never one of the profile's exercises that shadows it.
-const CATALOGUE_BY_ID: Map<string, Exercise> = new Map(CATALOGUE.map(e => [e.id, e]))
 export const builtinById = (id: unknown): Exercise | null => (typeof id === 'string' && CATALOGUE_BY_ID.get(id)) || null
 
 // Whether an exercise is one of the user's own (#378, #358). Where it lives decides, not the
@@ -295,12 +296,12 @@ const BODYWEIGHT_EQ: Set<string | undefined> = new Set(['body weight', 'band', '
 export const isBodyweightEq = (idOrEx: ExOrId): boolean =>
   BODYWEIGHT_EQ.has(exerciseOf(idOrEx)?.eq)
 
-// Equipment that is a load in its own right: a bar, a bell, a stack, a sled, a weight. A set on
-// one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
+// Equipment that is a load in its own right: a bar, a bell, a stack, a sled, a plate, a sandbag.
+// A set on one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
 // bodyweight — an ab wheel, a stability ball, a bosu, a rope, a roller, the "assisted" straps —
 // often has no load to enter at all, so 0 there is the honest number and progression moves the
 // reps instead (lib/progression.js).
-const LOADED_EQ: Set<string | undefined> = new Set(['barbell', 'ez barbell', 'olympic barbell', 'trap bar', 'dumbbell', 'kettlebell', 'clubbell', 'macebell', 'cable', 'leverage machine', 'smith machine', 'sled machine', 'weighted'])
+const LOADED_EQ: Set<string | undefined> = new Set(['barbell', 'ez barbell', 'olympic barbell', 'trap bar', 'dumbbell', 'kettlebell', 'clubbell', 'macebell', 'cable', 'leverage machine', 'smith machine', 'sled machine', 'weighted', 'weight plate', 'landmine', 'sandbag'])
 export const isLoadedEq = (idOrEx: ExOrId): boolean =>
   LOADED_EQ.has(exerciseOf(idOrEx)?.eq)
 
@@ -400,8 +401,39 @@ const corpusCache = new WeakMap<object, CorpusEntry>()
 // Every distinct word of every name the search has seen (a few thousand for the whole catalogue).
 const VOCAB = new Set<string>()
 
+const wordsOf = (name: string) => name.split(/[\s\-‐-―()/,]+/).filter(Boolean)
+
+// Without its plural s, "press" as it is. No lookbehind: iOS before 16.4 cannot read one.
+const singularOf = (word: string) => word.replace(/([^s])s$/, '$1')
+// A title or a search as one word in the singular: "pull-up", "pull ups" and "pullups" are one name.
+const titleKey = (name: string) => singularOf(joinWords(name))
+
+// Japanese, Chinese and Thai write without spaces: such a name says nothing about its word count.
+const UNSPACED = /[\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff]/
+
+// The names one by one, English and the reader's: each without its brackets ("squat (with band)" is
+// "squat", with a bracket), and how many words the shorter one has. Run together they would hide
+// that "Kniebeuge squat" is an exercise called exactly "Kniebeuge".
+// Worked out when a search first ranks the exercise, not for the whole catalogue ahead of it.
+function titlesOf(e: Exercise, entry: CorpusEntry): NonNullable<CorpusEntry['titles']> {
+  if (entry.titles) return entry.titles
+  const raw = exerciseNamesSearched(e)
+  if (raw.length < 2) {
+    const at = entry.joined.indexOf('(')
+    entry.words = entry.nameWords.length
+    return entry.titles = [{ text: singularOf(at < 0 ? entry.joined : entry.joined.slice(0, at)), bracket: at >= 0 }]
+  }
+  const names = raw.map(normalizeStr)
+  const spaced = names.filter((n, i) => i === names.length - 1 || !UNSPACED.test(n))
+  entry.words = Math.min(...spaced.map(n => wordsOf(n).length))
+  return entry.titles = names.map(n => {
+    const at = n.indexOf(' (')
+    return { text: titleKey(at < 0 ? n : n.slice(0, at)), bracket: at >= 0 }
+  })
+}
+
 function corpusOf(e: Exercise): CorpusEntry {
-  const v = getVersion()
+  const v = getWordsVersion()
   const hit = corpusCache.get(e)
   if (hit && hit.v === v && hit.aliases === aliasSnapshot()) return hit
   const sm = Array.isArray(e?.sm) ? e.sm : []
@@ -420,8 +452,9 @@ function corpusOf(e: Exercise): CorpusEntry {
   // The joined form only counts from the start of a name word, or "thigh" would find "sumo
   // deadlift high pull" through "deadlifthighpull".
   // The name and the aliases, without the description and the muscles: where a one-side word counts.
-  const named = normalizeStr([name, ...exerciseAliases(e)].join(' '))
-  const entry: CorpusEntry = { v, s, name, named, aliases: aliasSnapshot(), ...joinedOf(name), nameWords: name.split(/[\s\-‐-―()/,]+/).filter(Boolean) }
+  const others = exerciseAliases(e)
+  const named = others.length ? normalizeStr([name, ...others].join(' ')) : name
+  const entry: CorpusEntry = { v, s, name, named, aliases: aliasSnapshot(), ...joinedOf(name), nameWords: wordsOf(name), titles: null, words: 0, body: null }
   for (const w of entry.nameWords) VOCAB.add(w)
   corpusCache.set(e, entry)
   return entry
@@ -429,7 +462,7 @@ function corpusOf(e: Exercise): CorpusEntry {
 
 // How many single-character edits (insert, delete, substitute, swap two neighbours) apart two
 // words are, or `max + 1` as soon as it is clear they are further apart than `max`.
-function editDistance(a: string, b: string, max: number): number {
+export function editDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1
   let prev2: number[] | null = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j)
   for (let i = 1; i <= a.length; i++) {
@@ -497,11 +530,37 @@ const SYNONYMS: Record<string, string[]> = {
   // One side at a time: the catalogue says "single arm" and "one arm", "single leg" and "one leg"
   // about evenly, so each finds the other, and "unilateral" finds both (a mail, 1.4.7).
   single: ['single', 'one'], one: ['one', 'single'], unilateral: ['single', 'one'],
+  // Short forms from training logs, and gym words the catalogue has under another name (1.4.8).
+  bss: ['bulgarian split squat'], cgbp: ['close-grip bench press', 'close grip bench press'],
+  bor: ['bent over row', 'bent-over row'], ghr: ['glute-ham raise', 'glute ham raise'], ghd: ['glute ham', 'glute-ham'],
+  rower: ['rowing'], running: ['run'], stairmaster: ['stepmill'], stairclimber: ['stepmill'],
+  core: ['abs'], forearm: ['forearms'],
 }
+// Names of several words that the catalogue spells differently. The search looks for both, what was
+// typed and what it stands for, so an exercise of your own with the typed name is still found.
+const PHRASES: [RegExp, string][] = [
+  [/\s*&\s*/g, ' and '],
+  [/(^|\s)1[\s-]*(arm|leg|hand)(ed)?(?=\s|$)/g, '$1one $2'],
+  [/\bpress[\s-]?ups?\b/g, 'push up'],
+  [/\bhex[\s-]?bar\b/g, 'trap bar'],
+  [/^((barbell|bb) )?back squat/g, 'barbell full squat'],
+  [/\bscott curl/g, 'preacher curl'],
+  [/\bconventional deadlift/g, 'deadlift'],
+  [/\breverse pec[\s-]?de(ck|c|k)\b/g, 'lever reverse fly'],
+  [/\bside raise/g, 'lateral raise'],
+  [/\bstair[\s-](master|climber)\b/g, 'stepmill'],
+  [/\bhammer strength\b/g, 'lever'],
+  [/\biso[\s-]?lateral\b/g, 'lever'],
+  [/\bcopenhagen (side )?plank/g, 'side plank hip adduction'],
+  [/\bbayesian (cable )?curl/g, 'cable one arm curl'],
+  [/\bmeadows row/g, 'landmine one arm row'],
+  [/\bhelms row/g, 'dumbbell chest supported row'],
+]
 // The one-side words find their forms only as words of their own (at the start of a word), in the
 // name or an alias: "one" inside "prone", "peroneal" or the Spanish "elevaciones" is not one arm,
 // and neither is "one" in a description's "hold one dumbbell" (QA 1.4.7).
-const WORD_ONLY = new Set(['single', 'one', 'unilateral'])
+// "rower" and "running" likewise: "run" is inside "crunch".
+const WORD_ONLY = new Set(['single', 'one', 'unilateral', 'rower', 'running'])
 // A hyphenated one-side query ("single-arm", "one-leg") is read as its words, so it expands too.
 const SPLIT_HYPHEN = /^(single|one)[-‐-―](.+)$/
 
@@ -525,9 +584,46 @@ function formsOfUncached(tok: string): string[] {
   else if (tok.length >= 3 && tok.endsWith('s') && !tok.endsWith('ss') && tok !== 'abs') out.push(tok.slice(0, -1))
   return [...new Set(out)]
 }
+// The plural of the reader's language: "kniebeugen" is "Kniebeuge", "приседания" is "приседание".
+// Unlike the forms above it only counts as a whole word of a name (lib/search-words.ts endingsOf).
+let endings = new Map<string, string[]>(), endingsLang = ''
+function numbersOf(tok: string): string[] {
+  if (endingsLang !== getLang() || endings.size > 500) { endings = new Map(); endingsLang = getLang() }
+  let hit = endings.get(tok)
+  if (!hit) endings.set(tok, hit = endingsOf(tok, endingsLang))
+  return hit
+}
 
-const queryTokens = (query: string | null | undefined) => normalizeStr(query || '').split(/\s+/).filter(Boolean)
+const tokensOf = (query: string) => query.split(/\s+/).filter(Boolean)
   .flatMap(tok => { const m = SPLIT_HYPHEN.exec(tok); return m ? [m[1]!, ...m[2]!.split(/[-‐-―]+/).filter(Boolean)] : [tok] })
+const readPhrases = (q: string) => PHRASES.reduce((out, [from, to]) => out.replace(from, to), q)
+// A search as its words: as typed first, then with the names of PHRASES read as the catalogue's,
+// then with the words of the reader's language (lib/search-words.ts); `local` says which one that is.
+// The last search is kept: matchExercise asks it again for every exercise of a list.
+interface Readings { variants: string[][]; local: number }
+let lastQuery: string | null | undefined, lastLang = '', lastRead: Readings = { variants: [], local: -1 }
+function readQuery(query: string | null | undefined): Readings {
+  if (query === lastQuery && lastLang === getLang()) return lastRead
+  lastQuery = query
+  lastLang = getLang()
+  return lastRead = readingsFor(query)
+}
+/** The ways a search is read, each as its words: as typed, then by the catalogue's names. Also for lists of routines. */
+export const queryVariants = (query: string | null | undefined): string[][] => readQuery(query).variants
+function readingsFor(query: string | null | undefined): Readings {
+  const typed = normalizeStr(query || '')
+  const variants: string[][] = []
+  const add = (q: string): boolean => {
+    const tokens = tokensOf(q)
+    if (!tokens.length || variants.some(v => v.join(' ') === tokens.join(' '))) return false
+    variants.push(tokens)
+    return true
+  }
+  if (!add(typed)) return { variants, local: -1 }
+  add(readPhrases(typed))
+  const own = readLocalWords(typed, getLang(), normalizeStr)
+  return { variants, local: own && add(readPhrases(own)) ? variants.length - 1 : -1 }
+}
 const SEPARATOR = /[\s\-‐-―]/
 const WORD_CHAR = /[\p{L}\p{N}]/u
 // `needle` in `str` where a word starts, not inside one.
@@ -564,7 +660,12 @@ function joinedHit(entry: CorpusEntry, tok: string): boolean {
 const literalHit = (entry: CorpusEntry, tok: string) => entry.s.includes(tok) || (tok.length >= 4 && joinedHit(entry, tok))
 const hits = (entry: CorpusEntry, tok: string) => (WORD_ONLY.has(tok)
   ? formsOf(tok).some(form => atWordStart(entry.named, form))
-  : formsOf(tok).some(form => literalHit(entry, form)))
+  : formsOf(tok).some(form => literalHit(entry, form)) || numbersOf(tok).some(form => entry.nameWords.includes(form)))
+
+/** Whether `text` (normalised) has a word of a search, its other number, or the short form it stands for ("rdl", "db"). */
+export const textHasWord = (text: string, tok: string): boolean => (WORD_ONLY.has(tok)
+  ? formsOf(tok).some(form => atWordStart(text, form))
+  : formsOf(tok).some(form => text.includes(form)) || numbersOf(tok).some(form => wordsOf(text).includes(form)))
 
 // Every token has to appear in the corpus; a token listed in `fuzzy` may instead be one edit
 // away from a name word.
@@ -577,10 +678,10 @@ const matchTokens = (e: Exercise, tokens: string[], fuzzy: Set<string>) => {
 // progress picker). Every token may fall back to the typo tolerance; lists go through
 // searchExercises below, which knows whether a token needs it at all.
 export function matchExercise(e: Exercise | null | undefined, query: string | null | undefined): boolean {
-  const tokens = queryTokens(query)
-  if (!tokens.length) return true
+  const variants = queryVariants(query)
+  if (!variants.length) return true
   if (!e || typeof e !== 'object') return false
-  return matchTokens(e, tokens, new Set(tokens))
+  return variants.some(tokens => matchTokens(e, tokens, new Set(tokens)))
 }
 
 /**
@@ -592,6 +693,7 @@ export function matchExercise(e: Exercise | null | undefined, query: string | nu
  */
 export function warmSearch(list: unknown, { chunk = 300 }: { chunk?: number } = {}): void {
   const items = Array.isArray(list) ? list : []
+  readLocalWords('', getLang(), normalizeStr)
   let at = 0
   const idle = globalThis.requestIdleCallback || ((fn: (deadline: { timeRemaining: () => number }) => void) => setTimeout(() => fn({ timeRemaining: () => 8 }), 50))
   const step = () => {
@@ -602,34 +704,82 @@ export function warmSearch(list: unknown, { chunk = 300 }: { chunk?: number } = 
   idle(step)
 }
 
+// Whether a name you gave an exercise (your own one's, or another name for one) has every word typed.
+function namedByYou(e: Exercise, typed: string[]): boolean {
+  const names = [...(isBuiltinEx(e) ? [] : exerciseNamesSearched(e)), ...exerciseAliases(e)]
+  return names.some(n => { const name = normalizeStr(n); return typed.every(tok => atWordStart(name, tok)) })
+}
+
 // Search a list, exact hits first: a token that appears literally in at least one exercise is
 // taken at its word for the whole list, and only a token with no exact hit anywhere ("bnech",
 // "dumbell", "wirst") is allowed the typo tolerance. Otherwise a correctly spelled query such
 // as "squat" or "clean" would also drag in "squad" and "lean", and since the callers keep
 // catalogue order those strays would land ahead of the real matches (QA C26).
 export function searchExercises<E extends Exercise>(list: E[], query: string | null | undefined): E[] {
-  const tokens = queryTokens(query)
-  if (!tokens.length) return list
+  const { variants, local } = readQuery(query)
+  if (!variants.length) return list
   resetNearCache()
-  const fuzzy = new Set(tokens.filter(tok => !list.some(e => hits(corpusOf(e), tok))))
-  return rankByRelevance(list.filter(e => matchTokens(e, tokens, fuzzy)), tokens)
+  const best = new Map<E, Ranked<E>>()
+  const rank = (tokens: string[], fuzzy: Set<string>): Ranked<E>[] => {
+    const found: { e: E; i: number }[] = []
+    list.forEach((e, i) => { if (matchTokens(e, tokens, fuzzy)) found.push({ e, i }) })
+    return scoreMatches(found, tokens, fuzzy)
+  }
+  const keep = (ranked: Ranked<E>[]) => {
+    for (const r of ranked) {
+      const was = best.get(r.e)
+      if (!was || r.score > was.score) best.set(r.e, r)
+    }
+  }
+  // What the words stand for, behind `before`: those are called just what was typed, or have it in
+  // their name. Three words that stand for two ("presse à cuisses") count as three. `yours` have it
+  // in a name you gave them ("KH Rudern im Stehen"): between the two, in the order they were.
+  const keepLocal = (tokens: string[], fuzzy: Set<string>, before: Ranked<E>[], yours: Ranked<E>[] = []) => {
+    const first = new Set([...before, ...yours].map(r => r.e))
+    const ranked = rank(tokens, fuzzy).filter(r => !first.has(r.e))
+    if (!ranked.length) return
+    const low = before.reduce((min, r) => Math.min(min, r.score), Infinity), high = ranked.reduce((max, r) => Math.max(max, r.score), -Infinity)
+    const add = Math.min(100 * Math.max(0, variants[0]!.length - tokens.length), low - high - 1)
+    keep(add ? ranked.map(r => ({ ...r, score: r.score + add })) : ranked)
+    yours.sort((a, b) => b.score - a.score || a.len - b.len || a.i - b.i)
+      .forEach((r, k) => { if (r.score <= high + add) best.set(r.e, { ...r, score: high + add + 1 - (k + 1) / (yours.length + 1) }) })
+  }
+  variants.forEach((tokens, n) => {
+    // A name the search knows by another word is not a typo, so what was typed is taken literally.
+    const guess = n === variants.length - 1
+    const fuzzy = new Set(guess ? tokens.filter(tok => !list.some(e => hits(corpusOf(e), tok))) : [])
+    if (n === local) {
+      const found = [...best.values()]
+      return keepLocal(tokens, fuzzy, found.filter(r => r.exact), found.filter(r => !r.exact && namedByYou(r.e, variants[0]!)))
+    }
+    keep(rank(tokens, fuzzy))
+    if (!guess || (!fuzzy.size && best.size > 9)) return
+    // Hardly anything has that word: it may be one still being typed, which is likelier than a typo.
+    const next = readUnfinished(variants[0]!.join(' '), getLang(), normalizeStr)
+    if (next) keepLocal(tokensOf(readPhrases(next)), new Set(), fuzzy.size ? [] : [...best.values()])
+  })
+  return [...best.values()].sort((a, b) => b.score - a.score || a.len - b.len || a.i - b.i).map(x => x.e)
 }
 
 // Per search, for each form of each query word: the vocabulary words it starts, the ones within
 // the allowed typos, and the ones one typo further (for the similar list). Worked out once over
 // the vocabulary, so scoring an exercise is a handful of set lookups instead of string distance
 // against each of its words: 5,600 exercises took a quarter of a second the other way.
-function queryContext(tokens: string[]): QueryContext {
+// `fuzzy` names the words that may be typos at all: comparing the others would only cost time, and a
+// word that is in the catalogue as typed never means its neighbour ("hack squat" is no "back squat").
+function queryContext(tokens: string[], fuzzy: Set<string>): QueryContext {
   const ctx: QueryContext = new Map()
   for (const tok of tokens) {
+    const guess = fuzzy.has(tok)
     for (const form of formsOf(tok)) {
-      if (ctx.has(form) || form.includes(' ')) continue
+      if (form.includes(' ') || (ctx.has(form) && !guess)) continue
       // One typo more than the exact search allows, but only for words of six letters and up:
       // "pull" is two letters from "curl", and that is a different exercise, not a typo.
       const extraMax = tok.length >= 6 ? typosFor(tok) + 1 : typosFor(tok)
       const prefix = new Set<string>(), near = new Set<string>(), extra = new Set<string>()
       for (const w of VOCAB) {
         if (w.startsWith(form)) prefix.add(w)
+        if (!guess) continue
         if (nearWordUncached(form, w)) near.add(w)
         else if (tok.length >= 4 && editDistance(form, w, extraMax) <= extraMax) extra.add(w)
       }
@@ -656,6 +806,8 @@ function tokenScore(entry: CorpusEntry, tok: string, ctx: QueryContext | null | 
       continue
     }
     if (entry.nameWords.includes(form)) best = Math.max(best, 100 - exact)
+    // The word with an ending of one or two letters ("Kurzhantel" in "mit Kurzhanteln") is nearly it.
+    else if (form.length >= 5 && entry.nameWords.some(w => w.length <= form.length + 2 && w.startsWith(form))) best = Math.max(best, 95 - exact)
     else if (c ? entry.nameWords.some(w => c.prefix.has(w)) : entry.nameWords.some(w => w.startsWith(form))) best = Math.max(best, 80 - exact)
     else if (WORD_ONLY.has(tok)) { if (atWordStart(entry.named, form)) best = Math.max(best, 60 - exact) }
     else if (entry.name.includes(form)) best = Math.max(best, 60 - exact)
@@ -663,6 +815,7 @@ function tokenScore(entry: CorpusEntry, tok: string, ctx: QueryContext | null | 
     else if (c ? entry.nameWords.some(w => c.near.has(w)) : entry.nameWords.some(w => nearWord(form, w))) best = Math.max(best, 40 - exact)
     else if (entry.s.includes(form)) best = Math.max(best, 20 - exact)
   }
+  if (best < 95 && numbersOf(tok).some(form => entry.nameWords.includes(form))) best = 95
   return best
 }
 
@@ -675,11 +828,26 @@ const CAT_PRIOR: Record<string, number> = { strength: 3, calisthenics: 3, olympi
 // The one version every gym has, where the catalogue's name hides it: "leg press" means the 45°
 // sled, not the Smith machine or a one-leg variant (Discord, 2026-10-09).
 const EVERYDAY: Record<string, number> = { '0739': 6 }
-// A bare word that means one exercise in every gym, though no catalogue name is just that word:
-// "plank" is the front plank, not the jack plank (Discord, 2026-11-04). It counts as typing the
-// whole name, so the everyday one leads and the variations follow.
-const MEANT: Record<string, string> = { plank: '0463', crunch: '0274', row: '0027' }
-const meantScore = (e: Exercise, typedForms: string[]) => (typedForms.some(q => MEANT[q] === e.id) ? 50 : 0)
+// A search that means one exercise in every gym, though no catalogue name is just those words:
+// "plank" is the front plank, not the jack plank (Discord, 2026-11-04), "squat" the barbell squat.
+// It counts more than any other match, so the everyday one leads and the variations
+// follow. Written in the singular: a plural finds its singular (formsOf).
+const MEANT: Record<string, string> = {
+  plank: '0463', crunch: '0274', row: '0027', 'bent over row': '0027', bor: '0027', 'barbell row': '0027', 'bb row': '0027',
+  squat: '0043', 'back squat': '0043', 'bodyweight squat': '1197', bss: '2290', 'bulgarian split squat': '2290',
+  curl: '0031', 'bicep curl': '0294', 'biceps curl': '0294', 'db curl': '0294', 'dumbbell curl': '0294',
+  ohp: '1162', 'overhead press': '1162', 'military press': '1162', deadlift: '0032', rdl: '0085', shrug: '0095',
+  'one arm row': '0292', 'single arm row': '0292', 'one arm dumbbell row': '0292', 'single arm dumbbell row': '0292',
+  pulldown: '0198', 'pull down': '0198', 'lat pulldown': '0198', 'lat pull down': '0198',
+  'leg curl': '0586', 'hamstring curl': '0586', 'leg extension': '0585', 'quad extension': '0585', 'lateral raise': '0334',
+  'incline press': '0047', 'incline dumbbell press': '0314', 'dumbbell incline press': '0314', 'hip thrust': '1060', snatch: '1533',
+  cgbp: '0030', ghr: '3193', 'box jump': '3650', running: '0685', rower: '1161', 'farmers walk': '2133', "farmer's walk": '2133', 'farmer walk': '2133',
+  forearm: '0126', wrist: '0126',
+}
+// In Polish "rower" is the bike, and the catalogue's own names answer it.
+const meantScore = (e: Exercise, typedForms: string[]) => (typedForms.some(q => MEANT[q] === e.id && !(q === 'rower' && getLang() === 'pl')) ? 200 : 0)
+// An exercise of your own that is called just what was typed is the one meant, before any of those.
+const OWN_NAME = 300
 const priorOf = (e: Exercise) => (CLASSIC.has(e.id) ? 3 : 0) + (EQ_PRIOR[e.eq!] || 0) + (CAT_PRIOR[e.cat!] || 0) + (EVERYDAY[e.id] || 0)
 
 // The lifts most people mean when they search a muscle ("chest", "back", "Beine"): the staples of
@@ -693,6 +861,9 @@ const STAPLES = new Set([
   '0031', '0294', '0313', '2249', '0060', '0061',                                         // arms
   '0274', '0463', '0472', '0175',                                                         // core
 ])
+// The cardio machines and runs people look for first, for the order of an unsearched list only: they
+// are no strength staples, so the session builder must not lean on them.
+const CARDIO_FIRST = ['2197', '0798', '1161', '2141', '2311', '0685', '2612', '2259', '2138', '5214']
 const STRETCHY: Set<string | undefined> = new Set(['stretching', 'mobility', 'rehab', 'yoga', 'pilates'])
 /**
  * How everyday an exercise is: a gym staple, the classic core of the catalogue, the common kit
@@ -700,50 +871,87 @@ const STRETCHY: Set<string | undefined> = new Set(['stretching', 'mobility', 're
  * familiar; the session builder (lib/session-builder.js) leans on it.
  */
 export const everydayScore = (e: Exercise | null | undefined): number => (e ? (STAPLES.has(e.id) ? 6 : 0) + priorOf(e) : 0)
+/**
+ * The same for a list nobody searched (lib/favourites.js): the everyday cardio counts
+ * too and no single lift stands above the other staples. From 8 up it is an everyday one.
+ */
+export const browseScore = (e: Exercise): number => {
+  const at = CARDIO_FIRST.indexOf(e.id)
+  return at < 0 ? Math.min(16, everydayScore(e)) : 15 - at / 100
+}
 export const isClassicEx = (e: Exercise | null | undefined): boolean => !!e && CLASSIC.has(e.id)
 // Body part and target muscle words of an exercise, in English and in the reader's language.
-const bodyWordsOf = (e: Exercise) => new Set(normalizeStr([e?.bp || '', t(e?.bp || ''), e?.tg || '', t(e?.tg || '')].join(' ')).split(' ').filter(Boolean))
+// The whole catalogue shares a few dozen pairs of them, so each is worked out once per language and
+// kept with the exercise's other search words (doing it per search was most of the first letter).
+let bodyWords = new Map<string, Set<string>>(), bodyWordsVersion = -1
+function bodyWordsOf(e: Exercise): Set<string> {
+  const entry = corpusOf(e)
+  if (entry.body) return entry.body
+  if (bodyWordsVersion !== getWordsVersion()) { bodyWords = new Map(); bodyWordsVersion = getWordsVersion() }
+  const key = (e?.bp || '') + '\u0000' + (e?.tg || '')
+  let words = bodyWords.get(key)
+  if (!words) {
+    words = new Set(normalizeStr([e?.bp || '', t(e?.bp || ''), e?.tg || '', t(e?.tg || '')].join(' ')).split(' ').filter(Boolean))
+    bodyWords.set(key, words)
+  }
+  return entry.body = words
+}
 
 // A name that is the query itself wins outright: as typed or in the singular 50, with the typos
 // the search allows for its length 40 ("sqat" is the exercise called "squat", not "dumbbell squat").
-function wholeNameScore(plain: string, typedForms: string[]): number {
-  if (typedForms.includes(plain)) return 50
-  return typedForms.some(q => { const max = typosFor(q); return max && editDistance(q, plain, max) <= max }) ? 40 : 0
+// With something more in brackets it is a variation, behind the plain one.
+function wholeNameScore(titles: NonNullable<CorpusEntry['titles']>, typed: string[], guess: boolean): number {
+  let best = 0
+  for (const { text, bracket } of titles) {
+    const score = typed.includes(text) ? 50
+      : guess && typed.some(q => { const max = typosFor(q); return max && editDistance(q, text, max) <= max }) ? 40 : 0
+    best = Math.max(best, bracket ? score / 5 : score)
+  }
+  return best
 }
 
-// The matches in order of how well they match, shorter names first among equals (the plain
-// "barbell squat" before its six variations), and the list's own order after that: custom
+/** `exact`: called just what was typed, nothing guessed. */
+interface Ranked<E> { e: E; i: number; score: number; len: number; exact: boolean }
+
+// How well each match fits. searchExercises sorts by it, shorter names first among equals (the
+// plain "barbell squat" before its six variations), and the list's own order after that: custom
 // exercises, which callers put first, stay first among equal matches.
-function rankByRelevance<E extends Exercise>(found: E[], tokens: string[]): E[] {
-  const ctx = queryContext(tokens)
+function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: string[], fuzzy: Set<string>): Ranked<E>[] {
+  const ctx = queryContext(tokens, fuzzy)
   // The query as typed, and with each word in its singular: "pull ups" is the name "pull-up".
-  const typedForms = [...new Set([tokens, tokens.map(tok => formsOf(tok).find(f => f !== tok && !f.includes(' ')) || tok)]
+  const singular = (cut: (tok: string) => string) => tokens.map(tok => (tok.length > 3 || tok === 'ups' ? cut(tok) : tok))
+  const typedForms = [...new Set([tokens, tokens.map(tok => formsOf(tok).find(f => f !== tok && !f.includes(' ')) || tok), singular(singularOf), singular(tok => tok.replace(/es$/, '')),
+    ...[0, 1, 2, 3].map(n => tokens.map(tok => numbersOf(tok)[n] || tok))]
     .map(list => list.join(' ').replace(/[-‐-―]/g, ' ')))]
+  const whole = tokens.join(' ')
+  const typedKeys = [...new Set(typedForms.map(titleKey))]
   // A search that is only muscle or body-part words ranks by what the exercise trains and how
   // common it is, not by which names happen to contain the word: otherwise "chest" opens on
   // "above head chest stretch". A stretch only leads when the search asks for one.
-  const bodyTok = (tok: string) => formsOf(tok).some(f => found.some(e => bodyWordsOf(e).has(f)))
-  const bodyMode = tokens.length > 0 && tokens.every(bodyTok)
+  const trained = new Set(found.map(({ e }) => bodyWordsOf(e)))
+  const bodyMode = tokens.length > 0 && tokens.every(tok => formsOf(tok).some(f => [...trained].some(words => words.has(f))))
   const wantsStretch = tokens.some(tok => /^(stretch|mobil|yoga|dehn|étir|estir|allung)/.test(tok))
-  const scored = found.map((e, i) => {
-    const entry = corpusOf(e)
+  return found.map(({ e, i }) => {
+    const entry = corpusOf(e), titles = titlesOf(e, entry)
+    const named = titles.some(({ text, bracket }) => !bracket && typedKeys.includes(text))
+    const exact = !fuzzy.size && (named || (whole.includes('(') && exerciseNamesSearched(e).some(n => tokensOf(normalizeStr(n)).join(' ') === whole))), own = named && !isBuiltinEx(e)
+    const meant = own ? OWN_NAME : meantScore(e, typedForms)
     if (bodyMode) {
       const bw = bodyWordsOf(e)
       const trains = tokens.every(tok => formsOf(tok).some(f => bw.has(f)))
       const named = Math.min(60, tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0))
-      const score = (trains ? 70 : named) + (STAPLES.has(e.id) ? 30 : 0) + priorOf(e)
+      const score = (trains ? 70 : named) + (STAPLES.has(e.id) ? 30 : 0) + priorOf(e) + meant
         + (STRETCHY.has(e.cat) && !wantsStretch ? -25 : 0)
-      return { e, i, score, len: entry.nameWords.length }
+      return { e, i, score, len: entry.words, exact }
     }
     // The name exactly as typed wins outright ("burpee" before "dumbbell burpee"), and every
-    // word the name has beyond the query costs a little, more than the equipment preference.
-    const plain = entry.name.split(' (')[0]!.replace(/[-‐-―]/g, ' ')
-    const whole = Math.max(wholeNameScore(plain, typedForms), meantScore(e, typedForms))
-    const extra = Math.max(0, entry.nameWords.length - tokens.length) * 3
-    return { e, i, score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0) + priorOf(e) + whole - extra, len: entry.nameWords.length }
+    // word the name has beyond the query costs a little, more than the equipment preference. A gym
+    // staple makes up for one such word, in every language.
+    const wholeName = Math.max(wholeNameScore(titles, typedKeys, fuzzy.size > 0), meant)
+    const extra = Math.max(0, entry.words - tokens.length) * 3
+    const staple = STAPLES.has(e.id) ? 4 : 0
+    return { e, i, score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0) + priorOf(e) + staple + wholeName - extra, len: entry.words, exact }
   })
-  scored.sort((a, b) => b.score - a.score || a.len - b.len || a.i - b.i)
-  return scored.map(x => x.e)
 }
 
 // Exercises that come close to a query without matching all of it: most of the words found, or
@@ -751,8 +959,8 @@ function rankByRelevance<E extends Exercise>(found: E[], tokens: string[]): E[] 
 // similar. For the "Similar exercises" section under the results, so a search almost never ends
 // on "No match". `exclude` holds what the exact search already listed. Best first, at most `limit`.
 export function similarExercises<E extends Exercise>(list: E[], query: string | null | undefined, exclude: E[] = [], limit: number = 30): E[] {
-  const tokens = queryTokens(query)
-  if (!tokens.length) return []
+  const tokens = queryVariants(query).slice(-1)[0]
+  if (!tokens) return []
   resetNearCache()
   const skip = new Set(exclude)
   // What the exact hits train most: "similar" leans towards the same muscle, so a curl search
@@ -761,7 +969,7 @@ export function similarExercises<E extends Exercise>(list: E[], query: string | 
   for (const e of exclude.slice(0, 8)) if (e?.tg) tgCount[e.tg] = (tgCount[e.tg] || 0) + 1
   const mainTg = Object.keys(tgCount).sort((a, b) => tgCount[b]! - tgCount[a]!)[0]
   for (const e of list) corpusOf(e)   // fills the vocabulary before it is searched
-  const ctx = queryContext(tokens)
+  const ctx = queryContext(tokens, new Set(tokens))
   const out: { e: E; i: number; score: number; len: number }[] = []
   for (let i = 0; i < list.length; i++) {
     const e = list[i]!

@@ -142,7 +142,7 @@ const SantaTeam = () => (
       <g className="xm-far" transform={`translate(${x + 8} 6) scale(.9)`}><Deer stride={(i + 1) % 2} /></g>
       <g transform={`translate(${x} 10)`}><Deer stride={i % 2} /></g>
     </g>)}
-    <g className="xm-pair" style={{ animationDelay: '.5s' }} transform="translate(264 8)"><Deer rudolph /></g>
+    <g className="xm-pair" style={{ animationDelay: '.5s' }}><g transform="translate(264 8)"><Deer rudolph /></g></g>
     {/* the sleigh, its sack and Santa */}
     <g className="xm-sleighg">
       <path className="xm-sack" d="M6 26c-2.6-6.8-.6-14 5-17.4 4.6-2.8 10.4-1.6 13.4 2.4l1.6 15Z" />
@@ -248,6 +248,12 @@ export function Layer({ hidden, fresh, workout }) {
     onReturn.add(fall)
     return () => { onReturn.delete(fall) }
   }, [fresh])
+  // Back from the workout screen the snow is over, as it was when it fell there.
+  const wasHidden = useRef(hidden)
+  useEffect(() => {
+    if (wasHidden.current && !hidden) setSnow(0)
+    wasHidden.current = hidden
+  }, [hidden])
   useEffect(() => {
     if (hidden) return
     let tm = null
@@ -299,7 +305,7 @@ export function Layer({ hidden, fresh, workout }) {
   }, [show, shakeOn])
   return <>
     {spark && <SetSparkle key={spark.n} at={spark} />}
-    {snow > 0 && show && !reducedMotion() && <Snow key={snow} few={hidden} onGone={() => setSnow(0)} />}
+    {snow > 0 && show && !reducedMotion() && <Snow key={snow + (hidden ? 's' : 'f')} still={hidden} onGone={() => setSnow(0)} />}
     {globe > 0 && show && shakeOn && <SnowGlobe key={globe} first={firstShake} stirRef={stirRef} onGone={() => setGlobe(0)} />}
     {flight > 0 && !hidden && <div key={flight} className={'xm-flight' + (leaving ? ' xm-leave' : '')} aria-hidden="true"
       onAnimationEnd={e => { if (e.target === e.currentTarget) setFlight(0) }}
@@ -344,20 +350,24 @@ const SetSparkle = ({ at }) => (
   </div>
 )
 
-/* A few flakes, each falling a few times at its own pace, then gone: about a minute in all. The
+/* A few flakes, each falling a few times at its own pace, then gone: about a minute in all. In a
+   workout they hang where they are (`still`), so nothing moves behind the sets. The
    places and speeds come from a small fixed table, so the snow looks the same on every start. */
 const FLAKES = [
   [6, 7, 13, 0, 18], [17, 5, 16, 4.5, -14], [29, 9, 12, 1.5, 22], [41, 6, 15, 7, -10], [52, 8, 14, 2.5, 16],
   [63, 5, 17, 5.5, -20], [74, 10, 13, 0.8, 12], [85, 6, 16, 3.4, -16], [94, 7, 14, 6.2, 10], [35, 4, 18, 9, 14],
   [70, 4, 19, 10.5, -12], [12, 5, 17, 11.5, 20],
 ]
-function Snow({ few, onGone }) {
-  const flakes = few ? FLAKES.filter((_, i) => i % 2 === 0) : FLAKES
+// Where the six of a workout hang (left and top, in %): along the two edges, beside the cards. One
+// that stays put behind a number would only look like dirt.
+const STILL = [[1.2, 24], [97, 33], [1, 47], [96.8, 58], [1.4, 72], [97.4, 81]]
+function Snow({ still, onGone }) {
+  const flakes = still ? FLAKES.filter((_, i) => i % 2 === 0) : FLAKES
   const left = useRef(flakes.length)
-  return <div className="xm-snowfall" aria-hidden="true">
+  return <div className={'xm-snowfall' + (still ? ' xm-still' : '')} aria-hidden="true">
     {flakes.map(([x, size, dur, delay, drift], i) => (
       <span key={i} className={'xm-flake' + (i % 3 === 0 ? ' xm-star' : '')}
-        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px' }}
+        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px', ...(still ? { left: STILL[i][0] + '%', top: STILL[i][1] + '%' } : null) }}
         onAnimationEnd={e => { if (e.target === e.currentTarget && --left.current === 0) onGone() }}>
         {i % 3 === 0 ? <Flake /> : null}
       </span>
@@ -543,7 +553,7 @@ const HangingBauble = ({ len = 20, gold = false, className = '' }) => (
 )
 
 /* The rest bar: a gold star riding the end of its progress (RestTimer sets --rest-p, 0 to 1),
-   and, with motion, two flakes drifting along its top edge, under the clock and the buttons. */
+   and, with motion, two flakes resting on its top edge, under the clock and the buttons. */
 function RestFlakes() {
   return <>
     <span className="xm-reststar" aria-hidden="true"><span className="xm-reststar-i"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m6 .6 1.5 3.2 3.4.4-2.5 2.4.6 3.4L6 8.4 3 10l.6-3.4L1.1 4.2l3.4-.4Z" /></svg></span></span>
@@ -766,6 +776,9 @@ function AdventCalendar({ close, initial }) {
    reduced motion there is no swing: a tap opens it and the surprise fades in. */
 const DOOR_SPRING = { response: 0.5, damping: 0.72 }
 const TAP_PUSH = 520   // deg/s: a tap gives the door a shove of this much
+/* A tap is rarely still (#1653): a finger that drifts up or down a little, or slips sideways for a
+   moment, still meant the door. A long way up or down was no tap; a slow pull sideways is a drag. */
+const tapped = (d, now) => (!d.moved ? Math.abs(d.y - d.y0) <= 40 : now - d.t0 < 300 && Math.hypot(d.x - d.x0, d.y - d.y0) <= 16)
 
 function BigDoor({ day, kind, onOpen, onDone }) {
   const flap = useRef(null)
@@ -812,12 +825,14 @@ function BigDoor({ day, kind, onOpen, onDone }) {
     if (drag.current || committed.current || reducedMotion()) return
     cancelAnimationFrame(raf.current)
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    drag.current = { id: e.pointerId, x0: e.clientX, a0: st.current.x, w: box.current?.offsetWidth || 220, moved: false, hist: [[performance.now(), st.current.x]] }
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), a0: st.current.x, w: box.current?.offsetWidth || 220, moved: false, hist: [[performance.now(), st.current.x]] }
   }
   const move = e => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
-    const dx = e.clientX - d.x0
+    d.x = e.clientX
+    d.y = e.clientY
+    const dx = d.x - d.x0
     if (!d.moved && Math.abs(dx) < 6) return
     if (!d.moved) { d.moved = true; setHint(false) }
     const a = Math.max(-12, d.a0 + dragAngle(dx, d.w, rtl))
@@ -830,12 +845,20 @@ function BigDoor({ day, kind, onOpen, onDone }) {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     drag.current = null
-    if (!d.moved) { openNow(); return }
+    if (tapped(d, performance.now())) { openNow(); return }
     const [t0, a0] = d.hist[0], [t1, a1] = d.hist[d.hist.length - 1]
     const v = t1 > t0 ? ((a1 - a0) / (t1 - t0)) * 1000 : 0
     springTo(releaseOpens(st.current.x, v) ? OPEN_DEG : 0, v)
   }
-  const cancel = e => { if (drag.current?.id === e.pointerId) { drag.current = null; springTo(0, 0) } }
+  // The system took the finger away (a scroll, an edge gesture). Where it was last seen decides:
+  // a pointercancel carries no position of its own.
+  const cancel = e => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (tapped(d, performance.now())) openNow()
+    else springTo(0, 0)
+  }
   return <div className="xm-stage">
     <div className={'xm-bigdoor xm-paper' + (day % 3)} ref={box}>
       <div className="xm-bigdoor-in" aria-hidden="true">{kindGlyph(KIND[kind]?.[0] || KIND.stat[0])}</div>
@@ -1123,7 +1146,7 @@ function PresentDoor({ present, did }) {
       <span className="xm-gift-i" aria-hidden="true"><Icon name={FESTIVE_FLAME.v} /></span>
       <div className="xm-gift-t">
         <div className="ttl">{t('Your present: a festive flame')}</div>
-        <div className="muted small">{t('Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Icons.')}</div>
+        <div className="muted small">{t('Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Streak.')}</div>
       </div>
     </div>
     <div className="xm-actions">

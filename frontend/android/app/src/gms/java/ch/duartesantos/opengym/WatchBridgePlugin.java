@@ -12,7 +12,6 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.gms.wearable.Asset;
 import com.google.android.gms.wearable.CapabilityClient;
-import com.google.android.gms.wearable.CapabilityInfo;
 import com.google.android.gms.wearable.DataClient;
 import com.google.android.gms.wearable.DataItem;
 import com.google.android.gms.wearable.DataItemBuffer;
@@ -117,6 +116,7 @@ public class WatchBridgePlugin extends Plugin {
         try { if (capListener != null) Wearable.getCapabilityClient(getContext()).removeListener(capListener); } catch (Exception ignored) {}
         io.shutdown();
         pinger.shutdown();
+        prober.shutdown();
     }
 
     /* ---------- the page's calls ---------- */
@@ -126,20 +126,27 @@ public class WatchBridgePlugin extends Plugin {
         io.execute(() -> {
             JSObject out = new JSObject();
             boolean paired = false, installed = false, reachable = false, supported = false;
-            JSArray watches = new JSArray();
-            try {
-                Context ctx = getContext();
-                List<Node> connected = Tasks.await(Wearable.getNodeClient(ctx).getConnectedNodes(), 5, TimeUnit.SECONDS);
-                CapabilityInfo all = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_ALL), 5, TimeUnit.SECONDS);
-                CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                installed = !all.getNodes().isEmpty();
-                supported = true;
-                paired = installed || !connected.isEmpty();
-                reachable = !near.getNodes().isEmpty();
-                watches = WatchNodes.list(nodes(connected), nodes(all.getNodes()), nodes(near.getNodes()));
-            } catch (Exception e) {
-                // No Play services (or no answer): no Wear OS watch. A Garmin may still be there.
-            }
+            // Each question on its own: one that fails (or is slow) does not hide what the others know.
+            Context ctx = getContext();
+            List<String[]> connected = connectedNodes(ctx);
+            List<String[]> all = capable(ctx, CapabilityClient.FILTER_ALL);
+            List<String[]> near = capable(ctx, CapabilityClient.FILTER_REACHABLE);
+            supported = connected != null || all != null;
+            if (connected == null) connected = new ArrayList<>();
+            if (near == null) near = new ArrayList<>();
+            // Only an answer says who is listed: a question that failed must not make a listed watch news.
+            if (all != null) { Set<String> ids = new HashSet<>(); for (String[] n : all) ids.add(n[0]); listed = ids; }
+            else all = near;
+            long now = System.currentTimeMillis();
+            forgetProofs(ctx, all);
+            Map<String, Long> seen = proofs(ctx);
+            probe(ctx, WatchNodes.toProbe(all, connected, seen, asked, now));
+            List<String[]> withApp = WatchNodes.withProven(all, connected, seen, now);
+            List<String[]> inReach = WatchNodes.withProven(near, connected, seen, now);
+            installed = WatchNodes.anyInstalled(withApp, seen, now);
+            paired = installed || !connected.isEmpty();
+            reachable = !inReach.isEmpty();
+            JSArray watches = WatchNodes.list(connected, withApp, inReach);
             // The Wear OS link by itself, for Settings → Wear OS watch (a Garmin has its own page).
             JSObject wear = new JSObject();
             wear.put("supported", supported);
@@ -147,10 +154,15 @@ public class WatchBridgePlugin extends Plugin {
             wear.put("installed", installed);
             wear.put("reachable", reachable);
             wear.put("watches", watches);
+            // For "Check the connection": ms since 1970, 0 for never.
+            wear.put("sentAt", noted(getContext(), "sentAt"));
+            wear.put("heardAt", noted(getContext(), "heardAt"));
             out.put("wear", wear);
             // A Garmin with the openGym app counts as a watch for the page: it then sends snapshots.
             GarminLink g = GarminLink.get(getContext());
             boolean garmin = g.anyInstalled();
+            // One Garmin Connect says is without it, maybe wrongly: the page makes its snapshot, to try (#2144).
+            out.put("garminTry", g.anyToTry());
             out.put("supported", supported || garmin);
             out.put("activated", true);
             out.put("paired", paired || garmin);
@@ -166,6 +178,81 @@ public class WatchBridgePlugin extends Plugin {
         List<String[]> out = new ArrayList<>();
         for (Node n : in) out.add(new String[] { n.getId(), n.getDisplayName() });
         return out;
+    }
+
+    /** The nodes connected now; null without an answer (no Play services, or not in time). */
+    private static List<String[]> connectedNodes(Context ctx) {
+        try { return nodes(Tasks.await(Wearable.getNodeClient(ctx).getConnectedNodes(), 5, TimeUnit.SECONDS)); } catch (Exception e) { return null; }
+    }
+
+    /** The nodes the Data Layer lists with the watch app; null without an answer. */
+    private static List<String[]> capable(Context ctx, int filter) {
+        try { return nodes(Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, filter), 5, TimeUnit.SECONDS).getNodes()); } catch (Exception e) { return null; }
+    }
+
+    /** The watches a message can go to: the listed ones in reach, and the connected ones that proved they have the app. */
+    private static List<String> reach(Context ctx) {
+        List<String[]> near = capable(ctx, CapabilityClient.FILTER_REACHABLE);
+        if (near == null) near = new ArrayList<>();
+        Map<String, Long> seen = proofs(ctx);
+        // Nothing proven (nearly every phone): the list alone, without a second question.
+        List<String[]> connected = seen.isEmpty() ? null : connectedNodes(ctx);
+        if (connected != null) near = WatchNodes.withProven(near, connected, seen, System.currentTimeMillis());
+        List<String> ids = new ArrayList<>();
+        for (String[] n : near) ids.add(n[0]);
+        return ids;
+    }
+
+    /* ---------- a connected watch the Data Layer does not list (#1870, WatchNodes) ---------- */
+
+    private static final String PROOF = "wear-seen:";
+    /** The watches the Data Layer listed when last asked: their events prove nothing new. */
+    private static volatile Set<String> listed = new HashSet<>();
+    /** When each unlisted watch was last asked (this launch). */
+    private final Map<String, Long> asked = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The asking waits up to 5 s for a watch without the app: a thread of its own. */
+    private final ExecutorService prober = Executors.newSingleThreadExecutor();
+
+    private static android.content.SharedPreferences prefs(Context ctx) { return ctx.getSharedPreferences("opengym-watch", Context.MODE_PRIVATE); }
+
+    private static Map<String, Long> proofs(Context ctx) {
+        Map<String, Long> out = new HashMap<>();
+        for (Map.Entry<String, ?> e : prefs(ctx).getAll().entrySet())
+            if (e.getKey().startsWith(PROOF) && e.getValue() instanceof Long) out.put(e.getKey().substring(PROOF.length()), (Long) e.getValue());
+        return out;
+    }
+
+    /** This watch has the app: it answered, or sent an event. The page asks status again when that is news. */
+    private static void prove(Context ctx, String node) {
+        if (node == null || node.isEmpty() || listed.contains(node)) return;
+        long now = System.currentTimeMillis();
+        Long was = proofs(ctx).get(node);
+        prefs(ctx).edit().putLong(PROOF + node, now).apply();
+        if (!WatchNodes.isNews(node, listed, was, now)) return;
+        WatchBridgePlugin p = live;
+        if (p != null) p.wearNodesAt = 0;   // messages go to it from now on
+        notifyState();
+    }
+
+    /** Listed after all: the list says it from now on (and says so too when the app leaves the watch). */
+    private static void forgetProofs(Context ctx, List<String[]> listed) {
+        android.content.SharedPreferences p = prefs(ctx);
+        for (String[] n : listed) if (p.contains(PROOF + n[0])) p.edit().remove(PROOF + n[0]).apply();
+    }
+
+    private void probe(Context ctx, List<String> ids) {
+        for (String id : ids) {
+            if (prober.isShutdown()) return;
+            asked.put(id, System.currentTimeMillis());
+            prober.execute(() -> {
+                try {
+                    Tasks.await(Wearable.getMessageClient(ctx).sendRequest(id, PING, new byte[0]), 5, TimeUnit.SECONDS);
+                    prove(ctx, id);
+                } catch (Exception ignored) {
+                    // No app there, or one from before the ping (1.4.5): its next event says it.
+                }
+            });
+        }
     }
 
     @PluginMethod
@@ -184,7 +271,7 @@ public class WatchBridgePlugin extends Plugin {
             req.getDataMap().putLong("at", at);
             PutDataRequest put = req.asPutDataRequest().setUrgent();
             Wearable.getDataClient(getContext()).putDataItem(put)
-                .addOnSuccessListener(item -> call.resolve(new JSObject().put("sent", true)))
+                .addOnSuccessListener(item -> { note(getContext(), "sentAt"); call.resolve(new JSObject().put("sent", true)); })
                 .addOnFailureListener(e -> call.resolve(new JSObject().put("sent", garminSent).put("error", String.valueOf(e.getMessage()))));
             // And as a message to the watches in reach (protocol 2): on time, for the watch's clock offset.
             byte[] msg = WatchEventQueue.snapshotMessage(at, json);
@@ -232,10 +319,7 @@ public class WatchBridgePlugin extends Plugin {
         try {
             long now = System.currentTimeMillis();
             if (now - wearNodesAt > 30_000 || now < wearNodesAt) {
-                CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                List<String> ids = new ArrayList<>();
-                for (Node n : near.getNodes()) ids.add(n.getId());
-                wearNodes = ids;
+                wearNodes = reach(ctx);
                 wearNodesAt = now;
             }
             for (String id : wearNodes) {
@@ -247,7 +331,7 @@ public class WatchBridgePlugin extends Plugin {
     }
 
     private static synchronized long stamp(Context ctx) {
-        android.content.SharedPreferences p = ctx.getSharedPreferences("opengym-watch", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = prefs(ctx);
         long at = WatchEventQueue.nextStamp(p.getLong("snapshotAt", 0), System.currentTimeMillis());
         p.edit().putLong("snapshotAt", at).apply();
         return at;
@@ -261,9 +345,8 @@ public class WatchBridgePlugin extends Plugin {
             boolean ok = false;
             try {
                 Context ctx = getContext();
-                CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                for (Node n : near.getNodes()) {
-                    Tasks.await(Wearable.getMessageClient(ctx).sendMessage(n.getId(), OPEN, type.getBytes(StandardCharsets.UTF_8)), 5, TimeUnit.SECONDS);
+                for (String id : reach(ctx)) {
+                    Tasks.await(Wearable.getMessageClient(ctx).sendMessage(id, OPEN, type.getBytes(StandardCharsets.UTF_8)), 5, TimeUnit.SECONDS);
                     ok = true;
                 }
             } catch (Exception ignored) {}
@@ -280,11 +363,10 @@ public class WatchBridgePlugin extends Plugin {
             JSObject out = new JSObject().put("ok", false);
             try {
                 Context ctx = getContext();
-                CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                for (Node n : near.getNodes()) {
+                for (String id : reach(ctx)) {
                     try {
                         long start = SystemClock.elapsedRealtime();
-                        Tasks.await(Wearable.getMessageClient(ctx).sendRequest(n.getId(), PING, new byte[0]), 5, TimeUnit.SECONDS);
+                        Tasks.await(Wearable.getMessageClient(ctx).sendRequest(id, PING, new byte[0]), 5, TimeUnit.SECONDS);
                         out = new JSObject().put("ok", true).put("ms", SystemClock.elapsedRealtime() - start);
                         break;
                     } catch (Exception ignored) {}
@@ -427,11 +509,21 @@ public class WatchBridgePlugin extends Plugin {
 
     /* ---------- the watch's events ---------- */
 
+    /** When something last happened on the Wear OS link, for "Check the connection". */
+    private static void note(Context ctx, String key) {
+        try { ctx.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).edit().putLong(key, System.currentTimeMillis()).apply(); } catch (Exception ignored) {}
+    }
+    private static long noted(Context ctx, String key) {
+        try { return ctx.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).getLong(key, 0); } catch (Exception e) { return 0; }
+    }
+
     /** One data item from the watch into the queue file, then out of the Data Layer. */
     static boolean store(Context ctx, DataItem item) {
         Uri uri = item.getUri();
         String path = uri.getPath();
         if (path == null || !path.startsWith(EVENT_PREFIX)) return false;
+        // An event of ours: that watch has the app, whatever the Data Layer's list says.
+        prove(ctx, uri.getHost());
         DataMap map = DataMapItem.fromDataItem(item).getDataMap();
         String json = map.getString("event");
         long seq = map.getLong("seq", 0);
@@ -440,8 +532,10 @@ public class WatchBridgePlugin extends Plugin {
             JSONArray next = json == null ? null : WatchEventQueue.add(readQueue(ctx), json, seq);
             if (next != null) added = writeQueue(ctx, next);
         }
-        // On disk first: only then is the watch's copy let go of. A bad item is let go of too.
-        if (added || json == null) {
+        if (added) note(ctx, "heardAt");
+        // On disk first: only then is the watch's copy let go of. An item that is no event at all is let go of
+        // too, or it would come back for ever; a queue file that could not be written is no reason to.
+        if (added || !WatchEventQueue.isEvent(json)) {
             try { Wearable.getDataClient(ctx).deleteDataItems(uri); } catch (Exception ignored) {}
         }
         return added;

@@ -8,6 +8,7 @@ import Tools from './Tools.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { estimate1RM, estimate1RMRange } from '../lib/onerm.ts'
 import { dots } from '../lib/calculators.js'
+import { _setLangState } from '../lib/i18n-core.ts'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -58,6 +59,16 @@ describe('Tools page', () => {
     expect(range.low).toBeLessThan(range.mid)
     expect(range.high).toBeGreaterThan(range.mid)
     expect(pct.textContent).toContain(`The formulas say ${range.low}–${range.high} kg.`)
+  })
+  it('a chip has the translated name alone, unless two lifts share it', () => {
+    _setLangState('es', {}, null, { '0025': 'press de banca con barra', '0043': 'sentadilla', '0032': 'sentadilla' })
+    try {
+      mount()
+      const chips = [...container.querySelector('[aria-labelledby="tools-pct"]').querySelectorAll('.tools-chips .chip:not(.add)')].map(c => c.textContent)
+      expect(chips).toContain('press de banca con barra')
+      expect(chips.filter(c => /^sentadilla \(.+\)$/.test(c))).toHaveLength(2)
+      expect(new Set(chips).size).toBe(3)
+    } finally { _setLangState('en') }
   })
   it('works out a pace', () => {
     mount()

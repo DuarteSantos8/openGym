@@ -320,6 +320,12 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
+                  raw_body:
+                    type: boolean
+                    description: >-
+                      True when `PUT /api/data` takes its JSON sent as
+                      `application/octet-stream`. Sent to a signed-in caller only. Since
+                      v1.4.8; absent on an older server, which answers 415 to it.
                   coach:
                     description: >-
                       Present for a signed-in caller and absent otherwise; `null` when this
@@ -1287,6 +1293,9 @@ paths:
                         name: { type: string }
                         created: { type: integer }
                         seen: { type: integer }
+                  snapAt:
+                    type: integer
+                    description: When a device last left a snapshot for the watches (ms, 0 for never). Since v1.4.8.
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/watch/unlink:
     post:
@@ -1312,7 +1321,9 @@ paths:
       summary: The page's snapshot for the profile's watches
       description: |
         The JSON text the page sends any watch (`frontend/src/lib/watch-sync.js` buildSnapshot),
-        64 KB at most. 409 `no-watch` while no watch is paired.
+        64 KB at most. 409 `no-watch` while no watch is paired. `from` is the page's device id: while
+        one device runs a workout, another device's snapshot without one is not stored (`kept`), so
+        it does not end the workout on the watch.
       requestBody:
         required: true
         content:
@@ -1322,9 +1333,17 @@ paths:
               required: [json]
               properties:
                 json: { type: string }
+                from: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' }
       responses:
         '200':
-          description: Stored.
+          description: Stored, or `kept` when the snapshot already there stays.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  kept: { type: boolean }
         '400':
           description: Not a snapshot.
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1338,7 +1357,10 @@ paths:
       description: |
         The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged
         (`POST /api/watch/ack`), for two weeks at most. `paired` counts the watches, `seen` is
-        when one last checked in.
+        when one last checked in. With `from`, the page's device id, the events of a workout that
+        runs on another device are left for that device; without it they are left out as well.
+      parameters:
+        - { name: from, in: query, schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' } }
       responses:
         '200':
           description: The queue.
@@ -2335,6 +2357,11 @@ paths:
         says so with `gzip_body`; since v1.4.6). The 5 MiB limit then applies to the
         unzipped body as well. A plain body works as it always did. Only this route
         unzips: anywhere else a gzipped body is `invalid json`.
+
+        The same JSON may also be sent as `application/octet-stream` (`raw_body` in
+        `GET /api/config`; since v1.4.8), for a web application firewall that counts every
+        value of a JSON body as an argument and refuses a long training log. The session
+        and the origin check are the same.
       parameters:
         - name: Content-Encoding
           in: header
@@ -2344,6 +2371,8 @@ paths:
       requestBody:
         required: true
         content:
+          application/octet-stream:
+            schema: { type: string, description: 'The same JSON document as text (see above).' }
           application/json:
             schema:
               type: object
@@ -2463,7 +2492,7 @@ paths:
         Asked by the phone app in the background before a missed-day nudge or a workout-day
         reminder it scheduled on itself fires, so a day trained on another device is not
         nudged. A few bytes instead of the whole document: `done` is true when a workout is
-        dated that day or the day carries a note; `nudge` is whether the server's copy of the
+        dated that day, the day carries a note or the reminders are paused for it; `nudge` is whether the server's copy of the
         nudge rule would still nudge that day (false once it is done, or when the plan has no
         session for it); `rev` is the profile's revision. Nothing of the workouts themselves.
       parameters:
@@ -6589,6 +6618,17 @@ components:
             tz:
               oneOf: [{ type: string }, { type: 'null' }]
               description: IANA zone ("Europe/Zurich"); the user's own clock.
+            eve:
+              type: boolean
+              description: >-
+                Remind on the evening before, at `eveTime` on the day before a planned one,
+                instead of at `time` on the day itself.
+            eveTime: { type: string, example: "20:00" }
+            pausedUntil:
+              oneOf: [{ type: string, format: date }, { type: 'null' }]
+              description: >-
+                The first day that counts again (YYYY-MM-DD, the user's own calendar): no reminder
+                and no missed-day nudge about any day before it.
         restSec: { type: number, description: Default rest-timer seconds. }
         effort:
           oneOf: [{ type: string, enum: [none, rir, rpe] }, { type: 'null' }]

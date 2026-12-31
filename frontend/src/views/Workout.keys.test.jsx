@@ -136,6 +136,48 @@ describe('workout keys (issue #133)', () => {
     expect(container.querySelector('.wchip[aria-current]').dataset.unitKey).toBe('0')
   })
 
+  it('a tapped chip stays lit while the list glides to it, then scrolling leads again (#2253)', () => {
+    renderWorkout([entry('1001', [false]), entry('1002', [false]), entry('1003', [false])], 0, { workoutView: 'list' })
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 100)
+    const scrollTo = (tops, ms) => {
+      rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(tops[i], tops[i] + 300) })
+      act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(ms) })
+    }
+    const lit = () => container.querySelector('.wchip[aria-current]').dataset.unitKey
+    act(() => container.querySelectorAll('.wchip')[2].click())
+    scrollTo([-200, 110, 450], 100)   // passing the second
+    expect(lit()).toBe('2')
+    scrollTo([-550, -240, 110], 300)  // there, and still
+    expect(lit()).toBe('2')
+    scrollTo([-200, 110, 450], 50)
+    expect(lit()).toBe('1')
+    // A finger on the page ends the hold at once.
+    act(() => container.querySelectorAll('.wchip')[2].click())
+    act(() => { window.dispatchEvent(new Event('pointerdown')) })
+    scrollTo([110, 450, 790], 50)
+    expect(lit()).toBe('0')
+  })
+
+  it('the chip of an exercise that cannot reach the top stays lit after the jump (#2253)', () => {
+    renderWorkout([entry('1001', [false]), entry('1002', [false]), entry('1003', [false])], 0, { workoutView: 'list' })
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 100)
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(110 + i * 150, 250 + i * 150) })
+    const lit = () => container.querySelector('.wchip[aria-current]').dataset.unitKey
+    const scroll = () => act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    act(() => container.querySelectorAll('.wchip')[2].click())
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(lit()).toBe('2')
+    // The mouse wheel takes over in the middle of a jump.
+    act(() => container.querySelectorAll('.wchip')[2].click())
+    act(() => { window.dispatchEvent(new Event('wheel')) })
+    scroll()
+    expect(lit()).toBe('0')
+  })
+
   it('in the list, an arrow that moves the current exercise brings it into view', () => {
     const scrolled = []
     const original = Element.prototype.scrollIntoView

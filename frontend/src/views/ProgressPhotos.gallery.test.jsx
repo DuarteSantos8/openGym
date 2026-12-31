@@ -38,7 +38,7 @@ describe('progress-photo gallery', () => {
     expect(btn('Add photos')).toBeTruthy()
   })
   it('keeps the header to the title, and puts Add photos and Take photo, then Compare, under the chart', () => {
-    expect(host.querySelector('.hdr').textContent).not.toContain('Compare')
+    expect(host.querySelector('.sp-nav').textContent).not.toContain('Compare')
     const labels = [...host.querySelectorAll('.pp-actions button')].map(b => b.textContent)
     expect(labels).toEqual(['Add photos', 'Take photo', 'Compare'])
     const kids = [...host.children].map(c => c.className)

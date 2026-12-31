@@ -8,10 +8,11 @@
  * runtime, and it only decides which few entries the model gets to see. */
 import { LIB_BY_ID } from './library.js';
 import { STARTER_PLANS } from './starter-plans.js';
+import { DEFAULT_INDEX_URL } from './routine-library-url.js';
 
 export const FORMAT = 'opengym-routines';
 export const FORMAT_VERSION = 1;
-export const DEFAULT_INDEX_URL = 'https://opengym.ch/routines/index.json';
+export { DEFAULT_INDEX_URL };
 export const MAX_ENTRIES = 500;
 export const MAX_SESSIONS = 7;
 export const MAX_EXERCISES = 20;

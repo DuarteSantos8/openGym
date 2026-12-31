@@ -48,10 +48,14 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The estimated active energy of a workout logged on the phone (#724), lib/active-energy.js.
     private var activeEnergy: HKQuantityType? { HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) }
+    /// What the body burned at rest meanwhile (#2109): Apple Health's "Total Energy" is active plus
+    /// resting, and it adds nothing by itself, so without this the two numbers were the same.
+    private var basalEnergy: HKQuantityType? { HKQuantityType.quantityType(forIdentifier: .basalEnergyBurned) }
 
     private var shareTypes: Set<HKSampleType> {
         var types: Set<HKSampleType> = [HKObjectType.workoutType(), bodyMass]
         if let kcal = activeEnergy { types.insert(kcal) }
+        if let basal = basalEnergy { types.insert(basal) }
         return types
     }
     private var readTypes: Set<HKObjectType> {
@@ -59,6 +63,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { types.insert(hr) }
         // What a watch measured during a workout logged on the phone wins over the estimate.
         if let kcal = activeEnergy { types.insert(kcal) }
+        if let basal = basalEnergy { types.insert(basal) }
         return types
     }
 
@@ -69,13 +74,18 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let kcal = activeEnergy else { return false }
         return store.authorizationStatus(for: kcal) == .sharingAuthorized
     }
+    /// Optional too: refused, the total stays at the active calories.
+    private var basalGranted: Bool {
+        guard let basal = basalEnergy else { return false }
+        return store.authorizationStatus(for: basal) == .sharingAuthorized
+    }
 
     @objc func status(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else {
             call.resolve(["status": "unsupported", "granted": false])
             return
         }
-        call.resolve(["status": "available", "granted": granted, "calories": caloriesGranted])
+        call.resolve(["status": "available", "granted": granted, "calories": caloriesGranted, "basalCalories": basalGranted])
     }
 
     @objc override public func requestPermissions(_ call: CAPPluginCall) {
@@ -83,7 +93,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         // { read: ['heartRate' | 'weight'], write: [...] } asks for just those reads (the switches
         // added in v1.4.3); without them, everything, as before.
         // write: ['calories'] asks for the active energy alone (someone who turned Health on
-        // before v1.4.5 never saw it).
+        // before v1.4.5 never saw it), 'basalCalories' the resting energy (the same before v1.4.8).
         if let read = call.getArray("read") as? [String] {
             var types: Set<HKObjectType> = []
             if read.contains("heartRate"), let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { types.insert(hr) }
@@ -99,14 +109,16 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             // Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts, as activities.
             if read.contains("exercise") { types.insert(HKObjectType.workoutType()) }
             var share: Set<HKSampleType> = []
-            if let write = call.getArray("write") as? [String], write.contains("calories"), let kcal = activeEnergy { share.insert(kcal); types.insert(kcal) }
+            let write = (call.getArray("write") as? [String]) ?? []
+            if write.contains("calories"), let kcal = activeEnergy { share.insert(kcal); types.insert(kcal) }
+            if write.contains("basalCalories"), let basal = basalEnergy { share.insert(basal); types.insert(basal) }
             store.requestAuthorization(toShare: share, read: types) { _, _ in
-                call.resolve(["granted": self.granted, "calories": self.caloriesGranted])
+                call.resolve(["granted": self.granted, "calories": self.caloriesGranted, "basalCalories": self.basalGranted])
             }
             return
         }
         store.requestAuthorization(toShare: shareTypes, read: readTypes) { _, _ in
-            call.resolve(["granted": self.granted, "calories": self.caloriesGranted])
+            call.resolve(["granted": self.granted, "calories": self.caloriesGranted, "basalCalories": self.basalGranted])
         }
     }
 
@@ -197,6 +209,9 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Their estimated calories (#724): only ever ours, so nothing is reported left.
                 if !sessions.isEmpty, self.caloriesGranted, let kcal = self.activeEnergy {
                     _ = try? await self.delete(kcal, ids: sessions.map { $0 + "-kcal" })
+                }
+                if !sessions.isEmpty, self.basalGranted, let basal = self.basalEnergy {
+                    _ = try? await self.delete(basal, ids: sessions.map { $0 + "-basal" })
                 }
                 // Gone from Apple Health, so the phone session's "saved" mark goes too: left standing, the next
                 // write of this workout (Health turned on again) is skipped as already saved (PhoneWorkoutLedger).
@@ -447,6 +462,11 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 let sample = HKQuantitySample(type: type, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: estimate),
                                               start: start, end: end, device: .local(), metadata: kmeta)
                 try? await store.save(sample)
+                // The resting energy with it, unless the watch (or any other source) has that already.
+                if let basal = basalEnergy, await measuredEnergy(basal, from: start, to: end) == nil,
+                   let rest = basalSample(s, id: id, from: start, to: end, measured: nil) {
+                    try? await store.save(rest)
+                }
             }
             return true
         }
@@ -481,6 +501,15 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                         if let error = error { cont.resume(throwing: error) } else { cont.resume() }
                     }
                 }
+                // The resting energy beside it (#2109). One Apple Health won't take costs the workout nothing.
+                if let basal = basalEnergy {
+                    let worn = await measuredEnergy(basal, from: start, to: end)
+                    if let rest = basalSample(s, id: id, from: start, to: end, measured: worn) {
+                        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                            builder.add([rest]) { _, _ in cont.resume() }
+                        }
+                    }
+                }
             }
         }
         try await builder.endCollection(at: end)
@@ -488,7 +517,18 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         return true
     }
 
-    /// Active energy other sources saved inside this stretch of time (kcal), or nil without any,
+    /// The workout's resting energy as a sample with a sync identifier of its own, so a rewrite replaces
+    /// it and removing finds it; nil when not allowed, or nothing HealthKit would take.
+    private func basalSample(_ s: [String: Any], id: String, from start: Date, to end: Date, measured: Double?) -> HKQuantitySample? {
+        guard basalGranted, let type = basalEnergy, AppleHealthPlugin.fits(type, from: start, to: end),
+              let pick = HealthWriteCore.basal(estimate: (s["basalKcal"] as? NSNumber)?.doubleValue, measured: measured) else { return nil }
+        var meta = syncMetadata(id + "-basal")
+        meta["OpenGymEstimate"] = !pick.measured
+        return HKQuantitySample(type: type, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: pick.kcal),
+                                start: start, end: end, device: .local(), metadata: meta)
+    }
+
+    /// Energy of this type (active or resting) other sources saved inside this stretch of time (kcal), or nil without any,
     /// or when reading it is not allowed (Apple Health then simply answers nothing).
     private func measuredEnergy(_ type: HKQuantityType, from start: Date, to end: Date) async -> Double? {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate, .strictEndDate])

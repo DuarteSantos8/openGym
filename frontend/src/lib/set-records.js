@@ -17,10 +17,12 @@
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
-import { isAssisted, beatsWeight } from './exercises.ts'
-import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
-import { historyAs } from './dumbbells.ts'
+import { metricRowsForEntry, workoutAt, bestWeightFor, bestWeightForEntry, entryExcluded } from './history.ts'
+import { isAssisted, beatsWeight, betterWeight } from './exercises.ts'
+import { estimate1RM, oneRmRepsOf, best1RM, formulaOf, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
+import { historyAs, entryAs, entryDbLoad } from './dumbbells.ts'
+import { gymSplitView, isGymSplit, entryContext, matchesContext } from './gym-split.js'
+import { countedPrs } from './counted-log.js'
 import { t, tn } from './i18n.js'
 
 export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']
@@ -29,7 +31,7 @@ const EPS = 1e-9
 const num = v => Number(v) || 0
 const sidesOf = s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s])
 
-/** Whether the trophies are on (Settings → Workout → Record trophies). On unless switched off. */
+/** Whether the trophies are on (Settings → Workout → Set rows → Record trophies). On unless switched off. */
 export const liveRecordsOn = S => S?.liveRecords !== false
 /** Whether a record also sounds (when the app's sounds are on). On unless switched off. */
 export const recordSoundOn = S => S?.recordSound !== false
@@ -42,14 +44,14 @@ export const recordHintsOn = S => S?.recordHints !== false
 const recordReps = (set, r) => Math.round(oneRmRepsOf(set, r))
 
 // Every done work set (side) of one entry, as { w, r, rr, rir }: `r` every rep (volume), `rr` the
-// reps the reps record reads (recordReps).
-function doneSets(entry) {
+// reps the reps record reads (recordReps). `raw` adds `est`, the reps the estimate reads, unrounded.
+function doneSets(entry, raw = false) {
   const out = []
   for (const row of metricRowsForEntry(entry, 'reps')) {
     for (const s of sidesOf(row)) {
       if (s?.done !== true || !(num(s.r) > 0)) continue
       const r = Math.round(num(s.r))
-      out.push({ w: num(s.w), r, rr: recordReps(s, r), rir: s.rir ?? null })
+      out.push({ w: num(s.w), r, rr: recordReps(s, r), rir: s.rir ?? null, ...(raw ? { est: oneRmRepsOf(s) } : {}) })
     }
   }
   return out
@@ -64,7 +66,8 @@ const cache = new WeakMap()
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+export function recordBaseline(S, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+  const H = gymSplitView(S, exId)
   const ws = H?.workouts
   if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
@@ -152,7 +155,8 @@ function fold(base, set, formula) {
 export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
   const rows = entry?.sets || []
   const out = rows.map(() => [])
-  if (!base?.any) return out
+  // Kept out of progression (#2138): no trophies, the same rule as the saved `prs`.
+  if (!base?.any || entry?.noProg === true) return out
   let running = base
   rows.forEach((row, i) => {
     if (!row || isWarmupRow(row)) return
@@ -174,9 +178,13 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
  * workouts before it, never a later one, so an old record keeps its trophy after it was beaten.
  */
 export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+  // A workout kept out as a whole before entries carried their own flag (history.js entryExcluded).
+  if (entryExcluded(w, entry)) return (entry?.sets || []).map(() => [])
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula }), formula)
+  // One kept per gym is held against the sessions of the place this one was done at.
+  const H = gymSplitView(beforeView(S, before), entry.id, entryContext(w, entry))
+  return entryRecords(entry, recordBaseline(H, entry.id, { as, formula }), formula)
 }
 
 // One state object per "before" list would defeat the cache, so it is keyed on the workout list's
@@ -191,6 +199,118 @@ function beforeView(S, before) {
   const view = { ...S, workouts: before }
   byLen.set(key, { S, view })
   return view
+}
+
+// A baseline with one whole past entry added, in place. Only sets no other one beats are kept (at
+// least as heavy for at least as many reps answers repsRecordAt just as well), so a long history
+// stays a handful of points.
+function addEntry(base, entry, formula) {
+  const sets = doneSets(entry, true)
+  const best = bestWeightForEntry(entry)
+  if (best > 0) base.weight = base.weight > 0 ? betterWeight(base.exId, base.weight, best) : best
+  const estimates = !base.assisted && entry?.target?.assisted !== true
+  for (const p of sets) {
+    base.any = true
+    if (estimates) base.e1rm = Math.max(base.e1rm, estimate1RM(p.w, p.est, formula, p.rir) || 0)
+    if (!base.assisted) base.volume = Math.max(base.volume, p.w * p.r)
+    const covers = (a, b) => (a.w > 0) === (b.w > 0) && atOrHarder(base.assisted, a.w, b.w) && a.rr >= b.rr
+    if (base.points.some(q => covers(q, p))) continue
+    base.points = [...base.points.filter(q => !covers(p, q)), p]
+  }
+}
+
+const keyOf = w => w?.id ?? w
+
+// The baselines of an exercise kept per gym (lib/gym-split.js), one for each place it was done at,
+// read as gymSplitView reads the history: the places that match, else those with no gym at all.
+function placeBases(exId, meanings) {
+  const places = new Map()
+  return {
+    add(ctx, entry, formula) {
+      const key = ctx.gym + '|' + ctx.brand.toLocaleLowerCase()
+      if (!places.has(key)) places.set(key, { ctx, by: new Map(meanings.map(as => [as, emptyBaseline(exId)])) })
+      for (const [as, base] of places.get(key).by) addEntry(base, entryAs(entry, as), formula)
+    },
+    get(ctx, as) {
+      const all = [...places.values()]
+      const here = all.filter(p => matchesContext(p.ctx, ctx))
+      return (here.length ? here : all.filter(p => p.ctx.gym == null && !p.ctx.brand)).map(p => p.by.get(as)).reduce((a, b) => ({
+        ...a, any: a.any || b.any,
+        weight: a.weight > 0 && b.weight > 0 ? betterWeight(exId, a.weight, b.weight) : a.weight || b.weight,
+        e1rm: Math.max(a.e1rm, b.e1rm), volume: Math.max(a.volume, b.volume), points: [...a.points, ...b.points],
+      }), emptyBaseline(exId))
+    },
+  }
+}
+
+// The log sorted once per list of workouts: every entry of an exercise in time order, and which
+// exercises each workout holds. `won` keeps the answers of trophyWorkouts.
+function trophyLog(workouts) {
+  const byEx = new Map(), idsOf = new Map()
+  const dated = workouts.map(w => ({ w, at: workoutAt(w) })).filter(x => Number.isFinite(x.at)).sort((a, b) => a.at - b.at)
+  for (const { w, at } of dated) {
+    const ids = new Set()
+    for (const e of w.entries || []) {
+      if (!e || e.id == null) continue
+      ids.add(e.id)
+      if (!byEx.has(e.id)) byEx.set(e.id, [])
+      byEx.get(e.id).push({ w, at, e })
+    }
+    idsOf.set(keyOf(w), ids)
+  }
+  return { byEx, idsOf, won: new Map() }
+}
+
+/**
+ * The workouts (by keyOf) in which exercise `id` has a trophy on a set: the answer savedEntryRecords
+ * gives, read in one pass over the exercise's own entries. A list of workouts asks for all it shows,
+ * and one scan of the history per row and exercise took over a second on a long one. One exercise at
+ * a time, since Stats shows three workouts and a long log holds far more exercises than those.
+ */
+function trophyWorkouts(list, formula, split) {
+  const out = new Set()
+  // The meanings a weight of the exercise is read in (lib/dumbbells.ts), one baseline each.
+  const bases = new Map(list.map(x => [entryDbLoad(x.e), null]))
+  for (const as of bases.keys()) bases.set(as, emptyBaseline(list[0].e.id))
+  const places = split && placeBases(list[0].e.id, [...bases.keys()])
+  const baseOf = (w, e) => (places ? places.get(entryContext(w, e), entryDbLoad(e)) : bases.get(entryDbLoad(e)))
+  for (let i = 0; i < list.length;) {
+    // Two workouts with the same start do not count as before one another.
+    let end = i + 1
+    while (end < list.length && list[end].at === list[i].at) end++
+    const group = list.slice(i, end)
+    for (const { w, e } of group) if (!entryExcluded(w, e) && entryRecords(e, baseOf(w, e), formula).some(k => k.length)) out.add(keyOf(w))
+    for (const { w, e } of group) {
+      if (places) places.add(entryContext(w, e), e, formula)
+      else for (const [as, base] of bases) addEntry(base, entryAs(e, as), formula)
+    }
+    i = end
+  }
+  return out
+}
+
+const trophyCache = new WeakMap()
+
+/**
+ * The exercises of a saved workout `w` that show a record, for the badge in a list of workouts and
+ * the one beside the exercise's name (#2259): those saved with it (countedPrs, the heaviest load)
+ * and those with a trophy on a set. A set with more reps or volume than ever wore its trophy in
+ * the workout while the list said nothing. Nothing is written: `w.prs` stays as it was saved.
+ */
+export function recordExercises(S, w) {
+  const saved = countedPrs(w)
+  if (!liveRecordsOn(S) || !Array.isArray(S?.workouts)) return [...new Set(saved)]
+  const formula = formulaOf(S)
+  let log = trophyCache.get(S.workouts)
+  if (!log) trophyCache.set(S.workouts, log = trophyLog(S.workouts))
+  const won = id => {
+    // Whether it is kept per gym decides what a session is held against.
+    const split = isGymSplit(S, id)
+    const key = formula + '|' + split + '|' + id
+    if (!log.won.has(key)) log.won.set(key, trophyWorkouts(log.byEx.get(id), formula, split))
+    return log.won.get(key).has(keyOf(w))
+  }
+  return [...new Set([...saved, ...[...(log.idsOf.get(keyOf(w)) || [])].filter(won)])]
 }
 
 /**
@@ -235,7 +355,7 @@ export function repFactor(r, formula = DEFAULT_FORMULA) {
  * nothing is "possible" (it has no 1RM).
  */
 export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, max = REP_CAP } = {}) {
-  const view = historyAs(S, exId, as)
+  const view = historyAs(gymSplitView(S, exId), exId, as)
   const assisted = isAssisted(exId)
   const sets = []
   for (const w of view?.workouts || []) {

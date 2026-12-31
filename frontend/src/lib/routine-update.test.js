@@ -53,6 +53,40 @@ describe('routineOffers: what changed', () => {
     expect(offersMoreThanAdditions(beside)).toBe(true)
   })
 
+  describe('the rest (#2057)', () => {
+    const rest = (slotExtra, targetExtra, { sets = three(), plan = prog, ctx = { restSec: 90 } } = {}) => {
+      const offer = offerFor(routine([slot('0025', slotExtra)]), [entry('0025', sets, { target: { sets: 3, reps: 8, ...targetExtra }, plan })], ctx)
+      return offer?.changes
+    }
+    const change = (from, to) => [{ key: 'rest:0', kind: 'rest', at: 0, id: '0025', from, to }]
+    it('reads what the exercise was given: a time, no timer, or the default again', () => {
+      expect(rest({}, { restSec: 150 })).toEqual(change(null, 150))
+      expect(rest({ restSec: 150 }, { restOff: true })).toEqual(change(150, 0))
+      expect(rest({ restSec: 150 }, {})).toEqual(change(150, null))
+    })
+    it('or what its sets were given, when they agree', () => {
+      const one = [row(60, 8, { restSec: 180 }), row(60, 8), row(60, 8)]
+      expect(rest({}, {}, { sets: one })).toEqual(change(null, 180))
+      expect(rest({}, {}, { sets: [row(60, 8, { restSec: 180 }), row(60, 8, { restSec: 60 }), row(60, 8)] })).toBeUndefined()
+      expect(rest({}, {}, { sets: [row(20, 8, { restSec: 30, phase: 'warmup' }), ...three()] })).toBeUndefined()
+    })
+    it('is quiet when nothing really changed: the same, the default by hand, or the progression’s own rest', () => {
+      expect(rest({ restSec: 150 }, { restSec: 150 })).toBeUndefined()
+      expect(rest({}, { restSec: 90 })).toBeUndefined()
+      expect(rest({ restSec: 120 }, { restSec: 105 }, { plan: { policy: 'density', kind: 'hold', rest: 105 } })).toBeUndefined()
+    })
+    it('writes it the way the settings sheet does, and only the rest', () => {
+      const write = (slotExtra, targetExtra) => {
+        const r = routine([slot('0025', slotExtra)])
+        const offer = offerFor(r, [entry('0025', three(), { target: { sets: 3, reps: 8, ...targetExtra } })], { restSec: 90 })
+        return updatedRoutineEx(r, offer, ['rest:0'], { swapSlot })[0]
+      }
+      expect(write({ restOff: true }, { restSec: 150 })).toEqual(slot('0025', { restSec: 150 }))
+      expect(write({ restSec: 150 }, { restOff: true })).toEqual(slot('0025', { restOff: true }))
+      expect(write({ restSec: 150 }, {})).toEqual(slot('0025'))
+    })
+  })
+
   it('a custom exercise is added like any other', () => {
     const r = routine([slot('0025')])
     expect(offerFor(r, [entry('0025', three()), entry('cx-sled-1', three())]).changes).toMatchObject([{ kind: 'add', id: 'cx-sled-1' }])
@@ -157,7 +191,7 @@ describe('updatedRoutineEx: writing what was kept', () => {
   ])
   const entries = () => [
     entry('0043', three()),
-    entry('0025', [...three(), row(60, 8)], { target: { sets: 3, reps: 8 } }),
+    entry('0025', [...three(), row(60, 8)], { target: { sets: 3, reps: 8, restSec: 120 } }),
     entry('0334', three()),
     entry('0700', three()),
   ]

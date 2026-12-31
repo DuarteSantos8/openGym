@@ -65,6 +65,20 @@ describe('cardio speed in the set row', () => {
     expect(shown()).toBe('6.5')
   })
 
+  it('reads 31:20 typed into the minutes as 31, not 3120', () => {
+    mount({ unit: 'kg' })
+    const input = container.querySelector('.setrow .stp input')
+    const put = v => act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, v)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    put('')
+    for (const key of '31:20') put(input.value + key)
+    expect(useStore.getState().S.active.entries[0].sets[0].min).toBe(31)
+    act(() => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+    expect(input.value).toBe('31')
+  })
+
   it('follows a chosen speed unit over the weight unit', () => {
     mount({ unit: 'kg', speedUnit: 'mph' })
     expect(header()).toBe('Speed (mph)')

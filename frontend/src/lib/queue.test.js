@@ -301,7 +301,7 @@ describe('weekTally — the streak card fraction', () => {
   // Monday-start weeks (no S.weekStart); TODAY is Wednesday 2026-09-09, the queue applied Monday.
   const own = (d, over = {}) => w({ id: 'own-' + d, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['own'], name: 'Core', ...over })
 
-  it('without a queue: this calendar week\'s workouts over the weekdays with a plan, as before', () => {
+  it('without a queue: the days of this week\'s plan done, over the days it holds', () => {
     const s = S({ queue: null, week: { 1: ['own'], 3: ['own', 'd1'], 5: [] }, workouts: [own('2026-09-07'), own('2026-09-05')] })
     expect(weekTally(s, TODAY)).toEqual({ done: 1, planned: 2 })
     expect(weekTally(S({ queue: null }), TODAY)).toEqual({ done: 0, planned: 0 })
@@ -386,8 +386,10 @@ describe('weekTally — the streak card fraction', () => {
     const w1 = ['2026-09-07', '2026-09-08', '2026-09-10'].map((d, i) => w({ id: 'w' + i, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['d' + (i + 1)], name: 'US W1 D' + (i + 1) }))
     const w2 = { ids: ['d1', 'd2', 'd3', 'own'], since: Date.parse('2026-09-10T21:00:00'), startsOn: '2026-09-14', label: 'US W2' }
     expect(weekTally(S({ queue: w2, workouts: w1 }), '2026-09-11')).toEqual({ done: 3, planned: 0 })
-    // Your own weekday is still this week's, and the waiting queue does not hide it.
-    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-11')).toEqual({ done: 3, planned: 1 })
+    // Your own weekday is still this week's, and the waiting queue does not hide it. It is today's
+    // and still open, so none of the plan is done yet (#2205); done, all four days trained count.
+    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-11')).toEqual({ done: 0, planned: 1 })
+    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: [...w1, own('2026-09-11')] }), '2026-09-11')).toEqual({ done: 4, planned: 1 })
     // Monday it is active: four sessions, and 'own' is now the queue's, so the weekday adds nothing.
     expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-14')).toEqual({ done: 0, planned: 4 })
   })
