@@ -6367,4 +6367,8 @@ export default {
   "Remind me again from": "फिर से याद दिलाएँ, इस दिन से",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "छुट्टियाँ, परीक्षा या ज़िद्दी ज़ुकाम: आपके चुने हुए दिन तक न कोई रिमाइंडर, न कोई टोका-टाकी।",
   "Sent at this time on the evening before a day with a routine planned.": "जिस दिन रूटीन प्लान है, उससे एक शाम पहले इस समय भेजा जाता है।",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "न्यूनतम ({0})",
+  "High ({0})": "अधिकतम ({0})",
+  "Changed on another device: check the range": "दूसरे डिवाइस पर बदला गया: रेंज जाँचें",
 }

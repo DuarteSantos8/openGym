@@ -6274,4 +6274,8 @@ export default {
   "Remind me again from": "להזכיר לי שוב החל מ־",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "חופשה, מבחנים, הצטננות עקשנית: בלי תזכורות ובלי דחיפות עד היום שבחרת.",
   "Sent at this time on the evening before a day with a routine planned.": "נשלחת בשעה הזו, בערב שלפני יום שמתוכננת בו שגרה.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "מינימום ({0})",
+  "High ({0})": "מקסימום ({0})",
+  "Changed on another device: check the range": "השתנה במכשיר אחר: כדאי לבדוק את הטווח",
 }

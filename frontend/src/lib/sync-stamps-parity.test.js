@@ -141,6 +141,66 @@ describe('what the server stamps holds in the merge', () => {
   })
 })
 
+// S.bandRanges (lib/bands.js band ranges) is a plain setting, stamped whole on both sides like
+// S.bands, which a range edit writes in the same change.
+describe('band ranges edited on two devices', () => {
+  const T = 1_800_000_000_000
+  const change = (prev, wall, mut) => { const n = clone(prev); mut(n); n._ts = stampChange(prev, n, wall); return n }
+  const doc0 = () => ({ _ts: T, unit: 'kg', bands: [{ id: 'w', name: 'White', color: '#ffffff', kg: 13.61 }], bandRanges: { w: { lo: 9.072, hi: 18.144, mid: 13.608 } }, workouts: [], routines: [] })
+
+  it('the device and the server both stamp it whole', () => {
+    const prev = doc0()
+    const next = clone(prev)
+    next.bandRanges = { w: { lo: 10, hi: 20, mid: 15 } }
+    next.bands[0].kg = 15
+    stampEdits(prev, next, T + 10)
+    expect(next.edited).toEqual({ bands: T + 10, bandRanges: T + 10 })
+    const sent = clone(prev)
+    sent.bandRanges = { w: { lo: 10, hi: 20, mid: 15 } }
+    S.stampPut(clone(prev), sent, { overRead: true, now: T + 10 })
+    expect(Object.keys(sent.edited).filter(k => k.startsWith('bandRanges'))).toEqual(['bandRanges'])
+  })
+
+  it('the later edit wins the range and the band\'s kg together, in either merge order', () => {
+    const base = doc0()
+    const phone = change(base, T + 1000, D => { D.bandRanges = { w: { lo: 8, hi: 18, mid: 13 } }; D.bands[0].kg = 13 })
+    const laptop = change(base, T + 2000, D => { D.bandRanges = { w: { lo: 10, hi: 20, mid: 15 } }; D.bands[0].kg = 15 })
+    for (const m of [mergeStates(phone, laptop), mergeStates(laptop, phone)]) {
+      expect(m.bandRanges).toEqual({ w: { lo: 10, hi: 20, mid: 15 } })
+      expect(m.bands[0].kg).toBe(15)
+    }
+  })
+
+  it('a later range with the same midpoint still wins the band\'s kg with it', () => {
+    const base = change(doc0(), T + 500, D => { D.bandRanges = { w: { lo: 10, hi: 20, mid: 15 } }; D.bands[0].kg = 15 })
+    const phone = change(base, T + 1000, D => { D.bandRanges = { w: { lo: 10, hi: 30, mid: 20 } }; D.bands[0].kg = 20 })
+    const laptop = change(base, T + 2000, D => { D.bandRanges = { w: { lo: 5, hi: 25, mid: 15 } } })
+    expect(laptop.edited.bands).toBe(laptop.edited.bandRanges)
+    for (const m of [mergeStates(phone, laptop), mergeStates(laptop, phone)]) {
+      expect(m.bandRanges).toEqual({ w: { lo: 5, hi: 25, mid: 15 } })
+      expect(m.bands[0].kg).toBe(15)
+    }
+  })
+
+  it('a later change to the bands alone takes the ranges of that copy with them', () => {
+    const base = doc0()
+    const phone = change(base, T + 1000, D => { D.bandRanges = { w: { lo: 10, hi: 20, mid: 15 } }; D.bands[0].kg = 15 })
+    const laptop = change(base, T + 2000, D => { D.bands[0].name = 'Light' })
+    for (const m of [mergeStates(phone, laptop), mergeStates(laptop, phone)]) {
+      expect(m.bands[0]).toMatchObject({ name: 'Light', kg: 13.61 })
+      expect(m.bandRanges).toEqual(base.bandRanges)
+    }
+  })
+
+  it('a profile without ranges gets no stamp for them', () => {
+    const prev = { _ts: T, unit: 'kg', bands: [{ id: 'w', name: 'White', color: '#ffffff', kg: 10 }] }
+    const next = clone(prev)
+    next.bands[0].kg = 12
+    stampEdits(prev, next, T + 10)
+    expect(next.edited).toEqual({ bands: T + 10 })
+  })
+})
+
 describe('the write ids are no setting', () => {
   it('neither a change nor a restored backup stamps them', () => {
     const prev = { _ts: 1, _wid: 'a', _wids: ['x'], restSec: 90 }

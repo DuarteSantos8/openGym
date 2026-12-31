@@ -6414,4 +6414,8 @@ export default {
   "Remind me again from": "Påminn mig igen från",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Semester, tentor, en envis förkylning: inga påminnelser och ingen knuff förrän dagen du väljer.",
   "Sent at this time on the evening before a day with a routine planned.": "Skickas vid den här tiden kvällen före en dag som har en rutin planerad.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Från ({0})",
+  "High ({0})": "Till ({0})",
+  "Changed on another device: check the range": "Ändrat på en annan enhet: kontrollera intervallet",
 }

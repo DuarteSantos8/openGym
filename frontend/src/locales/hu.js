@@ -6370,4 +6370,8 @@ export default {
   "Remind me again from": "Emlékeztess újra ettől a naptól",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Nyaralás, vizsgák, makacs nátha: se emlékeztető, se bökdösés a kiválasztott napig.",
   "Sent at this time on the evening before a day with a routine planned.": "Ekkor küldi el azelőtti este, hogy rutin van tervezve.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Min. ({0})",
+  "High ({0})": "Max. ({0})",
+  "Changed on another device: check the range": "Másik eszközön módosult: ellenőrizd a tartományt",
 }

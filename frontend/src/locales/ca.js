@@ -6396,4 +6396,8 @@ export default {
   "Remind me again from": "Torna-m'ho a recordar a partir del",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Vacances, exàmens, un refredat tossut: cap recordatori ni cap avís fins al dia que triïs.",
   "Sent at this time on the evening before a day with a routine planned.": "S'envia a aquesta hora el vespre abans d'un dia amb una rutina planificada.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Mín. ({0})",
+  "High ({0})": "Màx. ({0})",
+  "Changed on another device: check the range": "Canviat en un altre dispositiu: revisa l’interval",
 }

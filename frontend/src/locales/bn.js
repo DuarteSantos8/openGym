@@ -6446,4 +6446,8 @@ export default {
   "Remind me again from": "আবার মনে করিয়ে দিন এই দিন থেকে",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "ছুটি, পরীক্ষা বা নাছোড় সর্দি: আপনার বেছে নেওয়া দিন পর্যন্ত কোনো রিমাইন্ডার বা খোঁচা নেই।",
   "Sent at this time on the evening before a day with a routine planned.": "যেদিন রুটিন প্ল্যান করা আছে, তার আগের সন্ধ্যায় এই সময়ে পাঠানো হয়।",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "সর্বনিম্ন ({0})",
+  "High ({0})": "সর্বোচ্চ ({0})",
+  "Changed on another device: check the range": "অন্য ডিভাইসে বদলানো হয়েছে: পরিসর দেখে নিন",
 }

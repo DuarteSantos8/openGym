@@ -6377,4 +6377,8 @@ export default {
   "Remind me again from": "Avvisami di nuovo dal",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Vacanze, esami, un raffreddore testardo: nessun promemoria e nessun avviso fino al giorno che scegli.",
   "Sent at this time on the evening before a day with a routine planned.": "Inviato a quest’ora la sera prima di un giorno con una routine pianificata.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Min ({0})",
+  "High ({0})": "Max ({0})",
+  "Changed on another device: check the range": "Modificato su un altro dispositivo: controlla l’intervallo",
 }

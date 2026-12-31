@@ -6371,4 +6371,8 @@ export default {
   "Remind me again from": "Снова напоминать с",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Отпуск, экзамены, упрямая простуда: никаких напоминаний и подталкиваний до выбранного дня.",
   "Sent at this time on the evening before a day with a routine planned.": "Приходит в это время вечером накануне дня с запланированной программой.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "От ({0})",
+  "High ({0})": "До ({0})",
+  "Changed on another device: check the range": "Изменено на другом устройстве: проверьте диапазон",
 }

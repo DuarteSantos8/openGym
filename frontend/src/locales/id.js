@@ -6332,4 +6332,8 @@ export default {
   "Remind me again from": "Ingatkan lagi mulai",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Liburan, ujian, flu yang bandel: tidak ada pengingat atau colekan sampai hari yang kamu pilih.",
   "Sent at this time on the evening before a day with a routine planned.": "Dikirim pada jam ini, malam sebelum hari yang memiliki jadwal latihan.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Rendah ({0})",
+  "High ({0})": "Tinggi ({0})",
+  "Changed on another device: check the range": "Diubah di perangkat lain: periksa rentangnya",
 };

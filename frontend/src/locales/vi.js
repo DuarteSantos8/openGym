@@ -6333,4 +6333,8 @@ export default {
   "Remind me again from": "Nhắc lại tôi từ ngày",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Kỳ nghỉ, thi cử, cơn cảm dai dẳng: không nhắc nhở, không thúc giục cho đến ngày bạn chọn.",
   "Sent at this time on the evening before a day with a routine planned.": "Gửi vào giờ này, tối hôm trước ngày có lịch tập.",
+  // --- Band ranges: a rated range, low to high ---
+  "Low ({0})": "Thấp ({0})",
+  "High ({0})": "Cao ({0})",
+  "Changed on another device: check the range": "Đã đổi trên thiết bị khác: hãy kiểm tra khoảng",
 };

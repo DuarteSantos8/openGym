@@ -18,16 +18,18 @@ import { EXIDX } from './exercises.ts'
 import { capWords } from './format.ts'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
 import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
-import { bandsCell, bandsOf } from './bands.js'
+import { bandsCell, bandsOf, bandRangesOf, bandRangeKg, setBandsOf } from './bands.js'
 import { workoutDay } from './history.ts'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
+import { convertExact } from './units.js'
 
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
   'seconds', 'incline', 'resistance_level', 'note', 'set_note', 'tempo', 'bands', 'set_color', 'rep_hold_sec',
+  'range_low', 'range_high',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -92,6 +94,13 @@ function exerciseFor(S, id) {
  */
 export function workoutRows(S, { from = null, to = null } = {}) {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const bandList = bandsOf(S), ranges = bandRangesOf(S)
+  // The set's bands' rated range together (lib/bands.js bandRangeKg) in the row's unit, blank
+  // when a band has no resistance. Derived from the bands, so the importer does not read it back.
+  const rangeCells = x => {
+    const r = bandRangeKg(setBandsOf(x), bandList, ranges)
+    return r ? r.map(kg => n(convertExact(kg, 'kg', unit, 2))) : ['', '']
+  }
   const rows = []
   for (const w of workoutsIn(S, from, to)) {
     const day = workoutDay(w)
@@ -109,8 +118,9 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       // Hold each rep (lib/rep-hold.ts): the seconds every rep of a rep set was held; blank without.
+      // Then the bands' range, low and high (rangeCells).
       let tagNow = ''
-      const push = (cells, setNote = '', tempo = '', bands = '', hold = '') => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow, hold]); noteLeft = '' }
+      const push = (cells, setNote = '', tempo = '', bands = '', hold = '', range = ['', '']) => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow, hold, ...range]); noteLeft = '' }
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
@@ -131,7 +141,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
             setNote = ''
             return
           }
-          push([no, type, side, n(x.w || 0), unit, x.sec > 0 && !(x.r > 0) ? '' : n(x.r || 0), ...effort(x), '', x.sec > 0 && !(x.r > 0) ? n(x.sec) : '', '', ''], setNote, x.sec > 0 && !(x.r > 0) ? '' : tempoOf(e.target, s) || '', bandsCell(x.bands ? x : s, bandsOf(S)), x.sec > 0 && !(x.r > 0) || isWarmupRow(s) ? '' : repHoldOf(e.target, s) || '')
+          push([no, type, side, n(x.w || 0), unit, x.sec > 0 && !(x.r > 0) ? '' : n(x.r || 0), ...effort(x), '', x.sec > 0 && !(x.r > 0) ? n(x.sec) : '', '', ''], setNote, x.sec > 0 && !(x.r > 0) ? '' : tempoOf(e.target, s) || '', bandsCell(x.bands ? x : s, bandList), x.sec > 0 && !(x.r > 0) || isWarmupRow(s) ? '' : repHoldOf(e.target, s) || '', rangeCells(x.bands ? x : s))
           setNote = ''
           // A drop-set's drops follow as rows of their own under the same set number.
           for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
