@@ -4,14 +4,16 @@
 // app's settings page in the Zepp app, with the server's address.
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { Section, Row, Button } from '../components/ui.jsx'
+import { Section, Row, Button, Switch } from '../components/ui.jsx'
 import { relayLinks, relayPairCode, relayUnlink, relayChanged } from '../lib/watch-relay.js'
+import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
 import { remoteAuth } from '../lib/api.js'
 import { appBase } from '../lib/app-base.js'
 import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { isOn } from '../lib/modules.js'
 import { connectServer } from '../components/ServerSync.jsx'
 
 // How to put the watch app on the watch while it is not in the Zepp App Store (docs/ZEPP_OS.md).
@@ -41,15 +43,20 @@ function StoreNote () {
  */
 export default function ZeppSettingsPage ({ api = { relayLinks, relayPairCode, relayUnlink }, signedIn }) {
   const user = useStore(s => s.user)
+  const watchMod = useStore(s => isOn(s.S, 'watch'))
   const online = signedIn ?? !!user
   const [links, setLinks] = useState(null)   // null while asking
   const [pair, setPair] = useState(null)     // { code, exp } on screen
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [prefs, setPrefs] = useState(() => readWatchPrefs('zepp'))
+  const enabled = watchMod && prefs.enabled
+  const set = patch => setPrefs(writeWatchPrefs(patch, 'zepp'))
   const fail = () => setErr(t('Couldn’t reach your server. Try again in a moment.'))
 
   const reload = () => api.relayLinks().then(l => { setLinks(l); setErr('') }).catch(() => { setLinks([]); fail() })
   useEffect(() => { if (online) reload() }, [online])
+  useEffect(() => onWatchPrefs(() => setPrefs(readWatchPrefs('zepp'))), [])
   // While a code is on screen, the list is asked again now and then: the watch shows up in it
   // once the Zepp app redeems the code, and the code goes away then.
   useEffect(() => {
@@ -107,6 +114,25 @@ export default function ZeppSettingsPage ({ api = { relayLinks, relayPairCode, r
         </Row>
       ))}
     </Section>}
+    <Section>
+      <Row icon="watch" iconTint="var(--grey)" title={t('Send workouts to the watch')}>
+        <Switch checked={enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
+      </Row>
+    </Section>
+    {enabled && <>
+      <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>
+        {[['hr', 'Heart rate', 'heart'], ['last', 'Last time', 'history'], ['next', 'Next exercise during the rest', 'list']].map(([k, title, icon]) => (
+          <Row key={k} icon={icon} iconTint="var(--grey)" title={t(title)}>
+            <Switch checked={!!prefs.show[k]} onChange={v => set({ show: { [k]: v } })} aria-label={t(title)} />
+          </Row>
+        ))}
+      </Section>
+      <Section>
+        <Row icon="vibrate" iconTint="var(--indigo)" title={t('Tap the wrist when a rest is over')}>
+          <Switch checked={prefs.restHaptics} onChange={v => set({ restHaptics: v })} aria-label={t('Tap the wrist when a rest is over')} />
+        </Row>
+      </Section>
+    </>}
     <StoreNote />
   </>
 }

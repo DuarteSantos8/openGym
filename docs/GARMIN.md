@@ -275,8 +275,9 @@ phone apps (module Watch): the Garmins the phone knows (connected or not, openGy
 on Android (Garmin Connect's pairing is the list), "Get openGym for Garmin" while a watch lacks the
 app (Garmin Connect opens the Connect IQ Store page; when it cannot, the page on the web,
 `GARMIN_STORE`), and
-its own two switches: send workouts, open on the watch (each watch page keeps its own copy). In a
-build without the link
+its own switches: send workouts, open on the watch, display options and rest haptics. Each watch
+page edits its own copy; Zepp has the delivery, display and rest-haptic choices but no "Open on
+the watch". In a build without the link
 (F-Droid, or an iPhone build without the package) it says why. It asks the native side through
 `garminCall` in lib/watch-sync.js: `garminStatus`, `garminPick`, `garminStore`.
 

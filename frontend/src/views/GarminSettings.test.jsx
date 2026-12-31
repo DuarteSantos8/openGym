@@ -130,4 +130,15 @@ describe('Settings → Garmin', () => {
     expect(readWatchPrefs('wear').enabled).toBe(true)
     expect(readWatchPrefs('zepp').enabled).toBe(true)
   })
+
+  it('lets Garmin edit its own display and rest-haptic choices', async () => {
+    await mount(fake({ supported: true, state: 'ready', installed: true, devices: [] }))
+    const sw = title => host.querySelector(`[aria-label="${title}"]`)
+    await act(async () => { sw('Heart rate').click() })
+    expect(readWatchPrefs('garmin').show.hr).toBe(false)
+    expect(readWatchPrefs('apple').show.hr).toBe(true)
+    await act(async () => { sw('Tap the wrist when a rest is over').click() })
+    expect(readWatchPrefs('garmin').restHaptics).toBe(false)
+    expect(readWatchPrefs('wear').restHaptics).toBe(true)
+  })
 })

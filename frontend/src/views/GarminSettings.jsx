@@ -77,5 +77,19 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />
       </Row>
     </Section>}
+    {enabled && view.key !== 'build' && <>
+      <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>
+        {[['hr', 'Heart rate', 'heart'], ['last', 'Last time', 'history'], ['next', 'Next exercise during the rest', 'list']].map(([k, title, icon]) => (
+          <Row key={k} icon={icon} iconTint="var(--grey)" title={t(title)}>
+            <Switch checked={!!prefs.show[k]} onChange={v => set({ show: { [k]: v } })} aria-label={t(title)} />
+          </Row>
+        ))}
+      </Section>
+      <Section>
+        <Row icon="vibrate" iconTint="var(--indigo)" title={t('Tap the wrist when a rest is over')}>
+          <Switch checked={prefs.restHaptics} onChange={v => set({ restHaptics: v })} aria-label={t('Tap the wrist when a rest is over')} />
+        </Row>
+      </Section>
+    </>}
   </>
 }

@@ -8,7 +8,7 @@ vi.mock('./mobile.js', async orig => ({ ...(await orig()), MOBILE: true, nativeP
 vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
 
 import { startWatchSync, startLinkSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
-import { writeWatchPrefs } from './watch-settings.js'
+import { noteRoutinesSent, readRoutinesSent, writeWatchPrefs } from './watch-settings.js'
 
 function store(initial) {
   let st = initial
@@ -56,7 +56,7 @@ async function runRelay(b, S) {
   return stop
 }
 
-beforeEach(() => { localStorage.clear(); _resetWatchSync(); mobile.platform = 'android'; vi.useFakeTimers() })
+beforeEach(() => { localStorage.clear(); _resetWatchSync(); noteRoutinesSent(null); mobile.platform = 'android'; vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
 
 describe('per-watch send switches', () => {
@@ -92,6 +92,30 @@ describe('per-watch send switches', () => {
     const second = await runNative(b2, { ...S0, active })
     expect(JSON.parse(lastCall(b2).garmin).active.id).toBe('w-1')
     second()
+  })
+
+  it('a disabled Zepp relay does not clear the native watch\'s routine status', async () => {
+    const S = {
+      ...S0,
+      week: {},
+      dayPlan: {},
+      routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', target: { sets: 1, reps: 5 } }] }],
+    }
+    writeWatchPrefs({ enabled: false }, 'zepp')
+    const native = bridge({ paired: true, installed: true, garmin: false })
+    _setWatchPluginForTest(native)
+    const st = store({ S, ready: true })
+    _setWatchPluginForTest(native, () => st.getState())
+    const nativeStop = await startWatchSync({ useStore: st, useUI: ui })
+    const relay = bridge()
+    const relayStop = await startLinkSync(relay, { useStore: st, useUI: ui }, { health: false, clips: false, watch: 'zepp' })
+    st.setState({ S: { ...S, restSec: 120 } })
+    await vi.runAllTimersAsync()
+    const sent = readRoutinesSent()
+    expect(sent).not.toBeNull()
+    expect(sent.hash).toBe(JSON.parse(lastCall(native).json).routinesHash)
+    nativeStop()
+    relayStop()
   })
 })
 

@@ -358,6 +358,11 @@ export const SEARCH = [
   { page: 'account', title: 'Cloudflare Access', net: true, icon: 'key', tint: 'var(--orange)', kw: 'cloudflare access zero trust service token header proxy', when: c => c.mobile && !!c.user && !c.demo && c.synced },
   { page: 'account', title: 'Passkeys', icon: 'fingerprint', tint: 'var(--acc)', kw: 'passkey security login', when: signedInWeb },
   { page: 'zepp', title: 'Pair a watch', net: true, icon: 'watch', tint: 'var(--orange)', kw: 'zepp amazfit watch pair balance gtr gts active t-rex bip cheetah falcon', when: c => !!c.user && !c.demo },
+  { page: 'zepp', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'zepp amazfit send workouts watch', when: c => !!c.user && !c.demo },
+  { page: 'zepp', title: 'Heart rate', icon: 'heart', tint: 'var(--red)', kw: 'zepp amazfit heart rate watch', when: c => !!c.user && !c.demo },
+  { page: 'zepp', title: 'Last time', icon: 'history', tint: 'var(--grey)', kw: 'zepp amazfit last time watch', when: c => !!c.user && !c.demo },
+  { page: 'zepp', title: 'Next exercise during the rest', icon: 'list', tint: 'var(--grey)', kw: 'zepp amazfit next exercise rest watch', when: c => !!c.user && !c.demo },
+  { page: 'zepp', title: 'Tap the wrist when a rest is over', icon: 'vibrate', tint: 'var(--indigo)', kw: 'zepp amazfit rest haptics vibrate wrist', when: c => !!c.user && !c.demo },
   { page: 'zepp', title: 'Connect to my server', net: true, icon: 'cloud', tint: 'var(--indigo)', kw: 'zepp server connect', when: c => !c.user },
   // Garmin
   { page: 'garmin', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'garmin send workouts watch' },

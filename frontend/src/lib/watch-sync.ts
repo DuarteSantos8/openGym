@@ -1281,6 +1281,9 @@ interface LinkOpts { health?: boolean; clips?: boolean; garmin?: boolean; ascii?
 async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }: { useStore: WatchStore; useUI: RestUI }, { health = true, clips: withClips = true, garmin: withGarmin = false, ascii = false, watch = 'apple' }: LinkOpts = {}): Promise<() => void> {
   getStateRef = () => useStore.getState()
   uiRef = useUI
+  // The routines status pill belongs to the Apple Watch / Wear OS link; a Zepp relay send must
+  // not clear what the native watch reported.
+  const ownsRoutinesStatus = watch === 'apple' || watch === 'wear'
   // `sentAt`: when the last snapshot went, for the next change to go at once (sendSoon).
   let lastSent: string | null = null, lastClips: string | null = null, tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
   // The routines file: made once per ready list, sent once per change (lastRoutines).
@@ -1382,7 +1385,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       // What Settings → Apple Watch compares with the watch's report: today's routines and the others.
       // a file is made only from a ready list with routines in it
       const count = file ? (snap.ready!.today?.routineIds?.length || 0) + snap.ready!.others.length : 0
-      noteRoutinesSent(file ? { hash: file.hash, count } : null)
+      if (ownsRoutinesStatus) noteRoutinesSent(file ? { hash: file.hash, count } : null)
       const fit = JSON.stringify(fitSnapshot(snap, SNAPSHOT_MAX_BYTES, ascii ? iosBytes : undefined))
       const json = ascii ? asciiJson(fit) : fit
       // The Garmin gets its own copy, with its own settings and enabled switch.
