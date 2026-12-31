@@ -31,6 +31,7 @@ import { BandChips } from '../components/Bands.jsx'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import Glyph from '../components/Glyph.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
+import Media from '../components/Media.jsx'
 import './FocusView.css'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
@@ -138,6 +139,17 @@ export default function FocusView({
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
+  // Avoid loading an invisible clip on phones. Keep this slot mounted across
+  // folds so the set editor never changes position in React's child list.
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia?.('(min-width: 550px)')
+    if (!query) return
+    const sync = () => setWide(query.matches)
+    sync()
+    query.addEventListener?.('change', sync)
+    return () => query.removeEventListener?.('change', sync)
+  }, [])
   const live = useStore(state => state.S)
   const S = exView(sessionGymView(live), live.active.entries[entryIdx]?.id)
   const speedUnit = speedUnitOf(S)
@@ -319,6 +331,7 @@ export default function FocusView({
   }
 
   return <div className="focus-view" data-testid="focus-view">
+    <div className="workout-demo">{wide && <Media key={entry.id} ex={ex} notes={entry.target?.notes} minimizable />}</div>
     <div className="focus-card">
       {unit.length > 1 && <div className="focus-superset-inline">
         <Icon name="reset" />

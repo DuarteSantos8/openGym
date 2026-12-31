@@ -235,13 +235,13 @@ export function commitPlan(id) {
 
 /* ---------------- the frame ---------------- */
 
-// The insets the phone keeps for itself (index.css --sat/--sab), read once through a probe.
+// The insets the phone keeps for itself (index.css --sat/--sab), read through a probe.
 function safeInsets() {
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)'
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:var(--sat,0px) var(--sar,0px) var(--sab,0px) var(--sal,0px)'
   document.body.appendChild(probe)
   const cs = getComputedStyle(probe)
-  const out = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }
+  const out = { left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0, top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }
   probe.remove()
   return out
 }
@@ -254,7 +254,7 @@ function viewBand(insets) {
   const vTop = vv ? vv.offsetTop || 0 : 0
   const vH = vv ? vv.height : ih
   const keyboard = vv && ih - vH > 120
-  return { vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom }
+  return { ...insets, vw, vh: Math.min(ih, vTop + vH), top: Math.max(insets.top, vTop), bottom: keyboard ? 0 : insets.bottom }
 }
 
 // The band as visiblePart reads it: its top and bottom edges.
@@ -349,7 +349,12 @@ function Run({ at, flow = 'tour' }) {
   const shownAt = useRef(0)
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
-  const insets = useMemo(() => safeInsets(), [])
+  const [insets, setInsets] = useState(safeInsets)
+  useEffect(() => {
+    const refresh = () => setInsets(safeInsets())
+    window.addEventListener('resize', refresh)
+    return () => window.removeEventListener('resize', refresh)
+  }, [])
   const reduced = useMemo(reducedMotion, [])
   const step = steps[i]
   const [title, body] = (COPY[step.id] || (() => [step.id, '']))()
@@ -453,7 +458,7 @@ function Run({ at, flow = 'tour' }) {
     // The card waits unseen while its element scrolls in (settling below); then it shows anyway.
     const late = setTimeout(() => setTick(n => n + 1), 750)
     return () => { cancelAnimationFrame(raf); clearTimeout(late); document.removeEventListener('scroll', onScroll, true) }
-  }, [ready, i])
+  }, [ready, i, insets])
 
   // The dimmed screen does not scroll: a drag or a wheel on it would carry the element away.
   useEffect(() => {
@@ -551,7 +556,7 @@ function Run({ at, flow = 'tour' }) {
     const bottom = Math.min(view.vh - view.bottom + 2, rect.top + rect.height + pad), right = Math.min(view.vw, rect.left + rect.width + pad)
     return { top, left, width: right - left, height: bottom - top }
   })()
-  const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.top, bottom: view.bottom })
+  const pos = placeCard(hole, card, view)
   const motion = reduced ? 'none' : undefined
   const open = step.tap || step.open || step.go || step.intercept
   const last = i === steps.length - 1

@@ -1,7 +1,7 @@
 /* Your year in openGym (components/Wrapped.jsx): full screen, the app's own colours, big type.
    Over the page and the tab bar, under the sheets (#modal-root, z-index 100) so Share opens on top. */
 .wrapped{
-  position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;overflow:hidden;
+  position:fixed;inset:0 var(--sar) 0 var(--sal);z-index:90;display:flex;flex-direction:column;overflow:hidden;
   background:var(--bg);color:var(--label);
   padding:calc(var(--sat, env(safe-area-inset-top)) + 10px) 0 calc(var(--sab, env(safe-area-inset-bottom)) + 12px);
   touch-action:pan-y;user-select:none;-webkit-user-select:none;

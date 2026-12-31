@@ -25,10 +25,10 @@ describe('the toast', () => {
     expect(radius).toBeLessThanOrEqual(oneLine / 2 + 4)  // four lines: a box with round corners
   })
 
-  // left:50% leaves a box without a width half the screen to wrap in: the same message stood as
-  // a column about 206 CSS px wide and as tall.
+  // left:var(--safe-center) leaves a box without a width half the screen to wrap in: the same
+  // message stood as a column about 206 CSS px wide and as tall.
   it('wraps a long message across the screen, not in half of it', () => {
-    expect(rule).toMatch(/left:50%/)
-    expect(rule).toMatch(/width:max-content;max-width:88vw/)
+    expect(rule).toMatch(/left:var\(--safe-center\)/)
+    expect(rule).toMatch(/width:max-content;max-width:calc\(var\(--safe-width\) \* \.88\)/)
   })
 })

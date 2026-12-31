@@ -200,6 +200,13 @@ describe('visiblePart', () => {
 })
 
 describe('placeCard', () => {
+  it('keeps the card inside either status column', () => {
+    const screen = { vw: 466, vh: 678 }
+    const card = { w: 340, h: 180 }
+    const hole = { top: 80, left: 330, width: 40, height: 40 }
+    expect(placeCard(hole, card, { ...screen, right: 84 }).left).toBe(26)
+    expect(placeCard({ ...hole, left: 90 }, card, { ...screen, left: 84 }).left).toBe(100)
+  })
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {

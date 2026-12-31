@@ -107,6 +107,21 @@ export default function RestTimer() {
     document.body.classList.toggle('resting', !!on)
     return () => document.body.classList.remove('resting')
   }, [!!on])
+  // Count-ins and automatic holds can add a second row. Include the home
+  // indicator padding in the measured height, including after rotation.
+  useLayoutEffect(() => {
+    const dock = document.getElementById('timer')
+    if (!on || !dock || typeof ResizeObserver === 'undefined') return
+    const style = document.documentElement.style
+    const measure = () => style.setProperty('--workout-dock', dock.offsetHeight + 'px')
+    const observer = new ResizeObserver(measure)
+    observer.observe(dock, { box: 'border-box' })
+    measure()
+    return () => {
+      observer.disconnect()
+      style.removeProperty('--workout-dock')
+    }
+  }, [!!countIn, !!work, !!timer])
   // A rest that ran out counts on from its end (#1979): "+0:23" says how long you have been
   // standing around, Ready says it under the clock. Its own once-a-second tick, since the
   // rest's clock stops at Ready.
