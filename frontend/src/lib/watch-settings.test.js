@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Settings → Apple Watch: this phone's choices for its watch, per device, never in the profile.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readWatchPrefs, writeWatchPrefs, settingsForWatch, readWatchStatus, writeWatchStatus, onWatchPrefs, WATCH_DEFAULTS, SHOW_DEFAULTS, readWatchHeard, noteWatchHeard, lastHeardAt, routinesSync, noteRoutinesSent, readRoutinesSent, watchPill } from './watch-settings.js'
+import { readWatchPrefs, writeWatchPrefs, settingsForWatch, readWatchStatus, writeWatchStatus, onWatchPrefs, WATCH_DEFAULTS, SHOW_DEFAULTS, WATCH_PREFS_KEY, readWatchHeard, noteWatchHeard, lastHeardAt, routinesSync, noteRoutinesSent, readRoutinesSent, watchPill } from './watch-settings.js'
 import { applyEvents, bindWatchAppActions, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
@@ -26,6 +26,48 @@ describe('the choices', () => {
     expect(settingsForWatch().health).toBe(false)
     expect(settingsForWatch(readWatchPrefs(), true).health).toBe(true)
     expect(localStorage.getItem('gym_state_v1')).toBeNull()
+  })
+})
+
+describe('per-watch choices', () => {
+  it('fall back to the legacy shared fields when a watch has no entry of its own', () => {
+    localStorage.setItem(WATCH_PREFS_KEY, JSON.stringify({
+      enabled: false,
+      autoShow: false,
+      restHaptics: false,
+      crown: 'weight',
+      show: { hr: false, kcal: false, rest: 'plain' },
+    }))
+    const legacy = readWatchPrefs()
+    expect(legacy).toMatchObject({ enabled: false, autoShow: false, restHaptics: false, crown: 'weight' })
+    expect(legacy.show).toMatchObject({ hr: false, kcal: false, rest: 'plain', last: true })
+    expect(readWatchPrefs('apple')).toEqual(legacy)
+    expect(readWatchPrefs('wear')).toEqual(legacy)
+    expect(readWatchPrefs('garmin')).toEqual(legacy)
+    expect(readWatchPrefs('zepp')).toEqual(legacy)
+  })
+
+  it('write only their own watch and leave the legacy fields and other watches alone', () => {
+    localStorage.setItem(WATCH_PREFS_KEY, JSON.stringify({ enabled: false, show: { hr: false } }))
+    writeWatchPrefs({ enabled: true, show: { hr: true, kcal: false } }, 'garmin')
+    expect(readWatchPrefs('garmin')).toMatchObject({ enabled: true, show: { hr: true, kcal: false } })
+    expect(readWatchPrefs('apple')).toMatchObject({ enabled: false, show: { hr: false, kcal: true } })
+    expect(readWatchPrefs('wear')).toMatchObject({ enabled: false, show: { hr: false, kcal: true } })
+    expect(readWatchPrefs('zepp')).toMatchObject({ enabled: false, show: { hr: false, kcal: true } })
+    // The legacy copy is untouched, so an older build still reads what it wrote.
+    const raw = JSON.parse(localStorage.getItem(WATCH_PREFS_KEY))
+    expect(raw.enabled).toBe(false)
+    expect(raw.show.hr).toBe(false)
+    expect(raw.byWatch.garmin.enabled).toBe(true)
+  })
+
+  it('a new user can switch one watch off without changing the others', () => {
+    writeWatchPrefs({ enabled: false }, 'wear')
+    expect(readWatchPrefs('wear').enabled).toBe(false)
+    expect(readWatchPrefs('apple').enabled).toBe(true)
+    expect(readWatchPrefs('garmin').enabled).toBe(true)
+    expect(readWatchPrefs('zepp').enabled).toBe(true)
+    expect(readWatchPrefs().enabled).toBe(true)
   })
 })
 

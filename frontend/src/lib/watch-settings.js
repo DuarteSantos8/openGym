@@ -1,7 +1,9 @@
-// Settings → Apple Watch (iPhone app only): this phone's choices for its watch, and what the watch
-// last said about itself. Per device, in localStorage, never in the profile: a profile signed in on
-// two phones may have one watch, or none. The watch gets the choices with every snapshot
-// (lib/watch-sync.js, `settings`); it reports back with a watchStatus event.
+// Settings → Apple Watch / Wear OS / Garmin / Zepp: this phone's choices for each watch, and what
+// the watch last said about itself. Per device, in localStorage, never in the profile: a profile
+// signed in on two phones may have one watch, or none. Each watch has its own copy under
+// `byWatch`; the top-level fields are the older shared copy, still read when a watch has no entry
+// of its own, and never changed by a per-watch write. The watch gets the choices with every
+// snapshot (lib/watch-sync.js, `settings`); it reports back with a watchStatus event.
 //
 //   enabled      send workouts to the watch at all (off: the watch shows nothing to do)
 //   autoShow     a workout started on the phone opens the watch app too (HealthKit's startWatchApp)
@@ -39,23 +41,54 @@ const emit = () => { for (const fn of listeners) { try { fn() } catch { /* a lis
 
 const read = (key, storage) => { try { return JSON.parse(storage?.getItem(key) || 'null') } catch { return null } }
 
-export function readWatchPrefs(storage = globalThis.localStorage) {
-  const v = read(WATCH_PREFS_KEY, storage) || {}
+const prefsOf = v => {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {}
   return {
-    enabled: v.enabled !== false,
-    autoShow: v.autoShow !== false,
-    restHaptics: v.restHaptics !== false,
-    crown: v.crown === 'weight' ? 'weight' : 'reps',
-    show: showOf(v.show),
+    enabled: o.enabled !== false,
+    autoShow: o.autoShow !== false,
+    restHaptics: o.restHaptics !== false,
+    crown: o.crown === 'weight' ? 'weight' : 'reps',
+    show: showOf(o.show),
   }
 }
 
-export function writeWatchPrefs(patch, storage = globalThis.localStorage) {
-  const cur = readWatchPrefs(storage)
+/**
+ * `watch`: 'apple' | 'wear' | 'garmin' | 'zepp'. Without one, the legacy shared copy is read (and
+ * written); code that knows which watch it serves should pass its id.
+ * @param {string | null} [watch]
+ * @param {any} [storage]
+ */
+export function readWatchPrefs(watch = null, storage = globalThis.localStorage) {
+  // Keep the old readWatchPrefs(storage) shape working for callers that have no watch context.
+  if (watch && typeof watch === 'object') { storage = watch; watch = null }
+  const raw = read(WATCH_PREFS_KEY, storage) || {}
+  const own = watch && raw && typeof raw === 'object' && !Array.isArray(raw) && raw.byWatch && typeof raw.byWatch === 'object' && !Array.isArray(raw.byWatch)
+    ? raw.byWatch[watch]
+    : null
+  return prefsOf(own && typeof own === 'object' && !Array.isArray(own) ? own : raw)
+}
+
+const mergePrefs = (cur, patch) => {
+  const p = patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {}
   // `show` is merged one choice at a time: a patch of one switch keeps the others.
-  const merged = { ...cur, ...patch, ...(patch && patch.show ? { show: { ...cur.show, ...patch.show } } : {}) }
-  const next = readWatchPrefs({ getItem: () => JSON.stringify(merged) })
-  try { storage?.setItem(WATCH_PREFS_KEY, JSON.stringify(next)) } catch { /* private mode: for this run */ }
+  return prefsOf({ ...cur, ...p, ...(p.show && typeof p.show === 'object' ? { show: { ...cur.show, ...p.show } } : {}) })
+}
+
+/**
+ * @param {object} patch
+ * @param {string | null} [watch]
+ * @param {any} [storage]
+ */
+export function writeWatchPrefs(patch, watch = null, storage = globalThis.localStorage) {
+  // Keep the old writeWatchPrefs(patch, storage) shape working for callers that have no watch context.
+  if (watch && typeof watch === 'object') { storage = watch; watch = null }
+  const raw = read(WATCH_PREFS_KEY, storage)
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const next = mergePrefs(readWatchPrefs(watch, storage), patch)
+  const out = watch
+    ? { ...root, byWatch: { ...(root.byWatch && typeof root.byWatch === 'object' && !Array.isArray(root.byWatch) ? root.byWatch : {}), [watch]: next } }
+    : { ...root, ...next }
+  try { storage?.setItem(WATCH_PREFS_KEY, JSON.stringify(out)) } catch { /* private mode: for this run */ }
   emit()
   return next
 }

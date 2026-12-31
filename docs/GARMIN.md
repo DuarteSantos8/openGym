@@ -168,9 +168,9 @@ settings, streak and discarded) down to what a Connect IQ message carries:
   `progress: [done, total]` and `volume` over the whole workout, for the end page and the summary;
 - **today's routine** with its exercises (so the watch can start it with the phone away), the
   **other routines by name** only (up to 8; the watch asks the phone to start those);
-- settings (`restHaptics`, `lang`, `show`, and since v1.4.5 `accent` / `onAccent`, `crown`,
-  `effort`, `autoHolds`, each only when the phone has it: `garminLook`), the streak, the last few
-  discarded ids;
+- Garmin's own settings (`restHaptics`, `lang`, `show`, and since v1.4.5 `accent` / `onAccent`,
+  `crown`, `effort`, `autoHolds`, each only when the phone has it: `garminLook`), the streak, the
+  last few discarded ids;
 - at most **3 KB as JSON** (`GARMIN_MAX_BYTES`; 4 KB until the 1.4.5 watch round: in the
   simulator an Instinct 2 runs out of memory parsing 3.5 KB), cutting the least useful parts first.
   Today's rows and, since 1.4.6, the workout's go without their nulls and noes (a missing key reads
@@ -264,7 +264,7 @@ already have, so `startWatchSync` keeps calling `status`, `sendSnapshot`, `drain
 `status()` answers `garmin: true` (with `paired` and `installed`), every `sendSnapshot` also
 carries `garmin: JSON.stringify(garminSnapshot(snap))`, so the cut is made (and tested) in
 JavaScript, not twice in Java and Swift (`watch-sync.garmin.test.js`). With the **Watch module**
-off (Settings → Modules) or the watch's own switch off, that is the empty snapshot, as for every
+off (Settings → Modules) or Garmin's own switch off, that is the empty snapshot, as for every
 other watch: no workout, nothing ready, no streak. The Garmin stays paired, and the Modules page
 asks once before Watch goes off while one is there (it remembers the last `status()` in
 `localStorage` `gym_garmin_link_v1`, `readGarminLink` in lib/watch-settings.js).
@@ -275,7 +275,8 @@ phone apps (module Watch): the Garmins the phone knows (connected or not, openGy
 on Android (Garmin Connect's pairing is the list), "Get openGym for Garmin" while a watch lacks the
 app (Garmin Connect opens the Connect IQ Store page; when it cannot, the page on the web,
 `GARMIN_STORE`), and
-the two switches every watch shares: send workouts, open on the watch. In a build without the link
+its own two switches: send workouts, open on the watch (each watch page keeps its own copy). In a
+build without the link
 (F-Droid, or an iPhone build without the package) it says why. It asks the native side through
 `garminCall` in lib/watch-sync.js: `garminStatus`, `garminPick`, `garminStore`.
 

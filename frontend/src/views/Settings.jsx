@@ -2232,7 +2232,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
   const [busy, setBusy] = useState(false)
   // iOS 26+: AirPods that measure the heart rate fill each set's when no Apple Watch does (#818).
   const [airpods, setAirpods] = useState(false)
-  const [zones, setZones] = useState(() => readWatchPrefs().show.zones)
+  const [zones, setZones] = useState(() => readWatchPrefs('apple').show.zones)
   useEffect(() => {
     let gone = false
     Promise.all([healthStatus(), loadHealth()]).then(([s, f]) => { if (!gone) { setSt(s); setH(f) } }).catch(() => {})
@@ -2348,7 +2348,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {ios && isOn(S, 'watch') && <Row icon="heart" iconTint="var(--orange)" title={t('Birth date, for heart-rate zones')}
         subtitle={t('Your Apple Watch works out your heart-rate zones from your age. Allow Date of Birth, or change it later in Apple Health.')}>
         <Switch aria-label={t('Birth date, for heart-rate zones')} checked={zones} disabled={busy} onChange={v => {
-          setZones(writeWatchPrefs({ show: { zones: v } }).show.zones)
+          setZones(writeWatchPrefs({ show: { zones: v } }, 'apple').show.zones)
           if (v) allowBirthDate().catch(() => {})
         }} />
       </Row>}

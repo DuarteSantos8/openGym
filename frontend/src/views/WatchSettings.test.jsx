@@ -82,7 +82,10 @@ describe('Settings → Apple Watch', () => {
     const sw = row(el, 'Open on the watch').querySelector('[role="switch"]')
     expect(sw.getAttribute('aria-checked')).toBe('true')
     await act(async () => { sw.click() })
-    expect(readWatchPrefs().autoShow).toBe(false)
+    expect(readWatchPrefs('apple').autoShow).toBe(false)
+    expect(readWatchPrefs('wear').autoShow).toBe(true)
+    expect(readWatchPrefs('garmin').autoShow).toBe(true)
+    expect(readWatchPrefs('zepp').autoShow).toBe(true)
   })
 
   it('lets you pick what the watch shows, one switch at a time, clean to begin with', async () => {
@@ -93,7 +96,8 @@ describe('Settings → Apple Watch', () => {
     expect(row(el, 'Time so far')).toBeUndefined()
     await act(async () => { sw('Calories').click() })
     await act(async () => { sw('Exercise animation').click() })
-    expect(readWatchPrefs().show).toMatchObject({ kcal: false, clip: false, hr: true, rest: 'ring' })
+    expect(readWatchPrefs('apple').show).toMatchObject({ kcal: false, clip: false, hr: true, rest: 'ring' })
+    expect(readWatchPrefs('wear').show).toMatchObject({ kcal: true, clip: true, hr: true, rest: 'ring' })
     expect(row(el, 'The Digital Crown turns first')).toBeUndefined()
   })
 
@@ -105,10 +109,10 @@ describe('Settings → Apple Watch', () => {
     expect(radios().every(r => r.querySelector('img').alt)).toBe(true)
     expect(radios().map(r => r.getAttribute('aria-checked'))).toEqual(['true', 'false'])
     await act(async () => { radios()[1].click() })
-    expect(readWatchPrefs().show.rest).toBe('plain')
+    expect(readWatchPrefs('apple').show.rest).toBe('plain')
     expect(radios().map(r => r.getAttribute('aria-checked'))).toEqual(['false', 'true'])
     await act(async () => { radios()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })) })
-    expect(readWatchPrefs().show.rest).toBe('ring')
+    expect(readWatchPrefs('apple').show.rest).toBe('ring')
     expect(radios().map(r => r.tabIndex)).toEqual([0, -1])
   })
 

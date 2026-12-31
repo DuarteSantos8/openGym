@@ -42,7 +42,7 @@ import WatchConnectivity
  *   await WatchBridge.ack({ ids })
  *   WatchBridge.addListener('watchEvent', e => ...)
  *   await WatchBridge.sendClips({ wid, clips: [{ exId, path }] })   // the workout's animations
- *   await WatchBridge.openOnWatch()       // { ok }: a workout started here opens the watch app
+ *   await WatchBridge.openOnWatch({ watch })   // { ok }: opens the named watch (apple or garmin)
  *   await WatchBridge.dropClips()         // the workout is over: clips still on their way are cancelled
  *   WatchBridge.addListener('watchState', ...)   // activated, paired, installed changed: ask status again
  *
@@ -118,11 +118,15 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     /// the watch"). HealthKit wakes the watch app with the workout's planned type (the page's
     /// `type`, else strength training), and the watch starts its workout session (OpenGymWatchApp's
     /// delegate). Only with a paired watch that has the app; anything else resolves { ok: false }
-    /// and nothing happens.
+    /// and nothing happens. `watch` names the one to open (`apple` or `garmin`); absent keeps the
+    /// older page's behaviour, opening either that is there.
     @objc func openOnWatch(_ call: CAPPluginCall) {
+        let target = call.getString("watch")
+        let wantApple = target == nil || target == "apple"
+        let wantGarmin = target == nil || target == "garmin"
         // A Garmin with the app shows its own "open openGym?" prompt.
-        let garmin = GarminLink.onMain { GarminLink.shared.open() }
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+        let garmin = wantGarmin ? GarminLink.onMain { GarminLink.shared.open() } : false
+        guard wantApple, WCSession.isSupported(), WCSession.default.activationState == .activated,
               WCSession.default.isPaired, WCSession.default.isWatchAppInstalled,
               HKHealthStore.isHealthDataAvailable() else {
             call.resolve(["ok": garmin])

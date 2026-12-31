@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteHeard, checkLinks, linkSnapshot, onLinkChange, _resetDeviceLink } from './device-link-live.js'
 import { drainWatchEvents, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
-import { readWatchSeen } from './watch-settings.js'
+import { readWatchSeen, writeWatchPrefs } from './watch-settings.js'
 
 const T = 1_000_000_000
 const S = { modules: {}, active: { id: 'w1', start: T - 120_000 } }
@@ -71,6 +71,16 @@ describe('the live link signals', () => {
     _setWatchPluginForTest(plugin({ status: vi.fn(async () => ({ paired: true, installed: true, activated: true, reachable: false, garmin: true, wear })) }), () => state)
     await checkLinks()
     expect(watchRow()).toBeUndefined()
+  })
+
+  it('the watch row follows the phone platform\'s own send switch', async () => {
+    _setWatchPluginForTest(plugin(), () => state)
+    await checkLinks()
+    writeWatchPrefs({ enabled: false }, 'apple')
+    writeWatchPrefs({ enabled: true }, 'wear')
+    expect(watchRow(T)).toBeUndefined()
+    writeWatchPrefs({ enabled: true }, 'apple')
+    expect(watchRow(T)).toBeDefined()
   })
 
   it('never pings a watch that is not reachable', async () => {

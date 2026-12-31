@@ -90,7 +90,7 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
 
 /** Started once by the app: the sync of lib/watch-sync.js over the relay. Returns the stop. */
 export async function startWatchRelay ({ useStore, useUI }) {
-  const stop = await startLinkSync(relayBridge({ signedIn: () => !!useStore.getState().user }), { useStore, useUI }, { health: false, clips: false })
+  const stop = await startLinkSync(relayBridge({ signedIn: () => !!useStore.getState().user }), { useStore, useUI }, { health: false, clips: false, watch: 'zepp' })
   // Signed in or out since: asked again.
   const offUser = useStore.subscribe((s, prev) => { if ((s.user?.id || null) !== (prev.user?.id || null)) relayChanged() })
   return () => { offUser(); stop() }

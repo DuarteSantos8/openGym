@@ -346,7 +346,7 @@ describe('the birth year for the watch zones', () => {
     expect(watchExtras({ birthYear: y - 38 }, { zones: false })).not.toHaveProperty('birthYear')
     expect(watchExtras({ birthYear: y - 38 }, { zones: true }).birthYear).toBe(y - 38)
     // the stored prefs keep the switch, so the off reaches watchExtras
-    const off = readWatchPrefs({ getItem: () => JSON.stringify({ show: { zones: false } }) }).show
+    const off = readWatchPrefs('apple', { getItem: () => JSON.stringify({ show: { zones: false } }) }).show
     expect(watchExtras({ birthYear: y - 38 }, off)).not.toHaveProperty('birthYear')
   })
 })

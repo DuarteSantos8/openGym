@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-vi.mock('../lib/mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
+vi.mock('../lib/mobile.js', async orig => ({ ...(await orig()), MOBILE: true, nativePlatform: async () => 'android' }))
 
 import GarminSettingsPage from './GarminSettings.jsx'
 import { readWatchPrefs } from '../lib/watch-settings.js'
@@ -121,10 +121,13 @@ describe('Settings → Garmin', () => {
     expect(host.textContent).not.toContain('Look again')
   })
 
-  it('the switch is the one every watch shares', async () => {
+  it('the switch is Garmin\'s own, not another watch\'s', async () => {
     await mount(fake({ supported: true, state: 'ready', installed: true, devices: [] }))
     const sw = host.querySelector('[aria-label="Send workouts to the watch"]')
     await act(async () => { sw.click() })
-    expect(readWatchPrefs().enabled).toBe(false)
+    expect(readWatchPrefs('garmin').enabled).toBe(false)
+    expect(readWatchPrefs('apple').enabled).toBe(true)
+    expect(readWatchPrefs('wear').enabled).toBe(true)
+    expect(readWatchPrefs('zepp').enabled).toBe(true)
   })
 })

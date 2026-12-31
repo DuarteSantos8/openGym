@@ -83,7 +83,7 @@ describe('startWatchSync', () => {
     st.setState({ S: { ...S0, active: live({ start: Date.now(), cur: 1 }) } })
     await new Promise(r => setTimeout(r, 0))
     expect(b.openOnWatch).toHaveBeenCalledTimes(1)
-    expect(b.openOnWatch).toHaveBeenCalledWith({ type: undefined })   // nothing in it yet: strength training
+    expect(b.openOnWatch).toHaveBeenCalledWith({ type: undefined, watch: 'apple' })   // nothing in it yet: strength training
     stop()
   })
 
@@ -95,7 +95,7 @@ describe('startWatchSync', () => {
     const entries = [{ id: '0685', target: { mode: 'cardio', min: 30 }, sets: [{ min: 30, speed: 10 }] }]
     st.setState({ S: { ...S0, active: live({ start: Date.now(), entries }) } })
     await new Promise(r => setTimeout(r, 0))
-    expect(b.openOnWatch).toHaveBeenCalledWith({ type: 'running' })
+    expect(b.openOnWatch).toHaveBeenCalledWith({ type: 'running', watch: 'apple' })
     stop()
   })
 
@@ -108,7 +108,7 @@ describe('startWatchSync', () => {
     stop()
     const b2 = bridge()
     _setWatchPluginForTest(b2)
-    writeWatchPrefs({ autoShow: false })
+    writeWatchPrefs({ autoShow: false }, 'apple')
     const st2 = store({ S: S0 })
     const stop2 = await startWatchSync({ useStore: st2, useUI: ui })
     st2.setState({ S: { ...S0, active: live({ id: 'w-10', start: Date.now() }) } })

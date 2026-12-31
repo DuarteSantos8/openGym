@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
+import { readWatchPrefs } from '../lib/watch-settings.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -179,10 +180,11 @@ describe('Settings — Apple Health', () => {
     const zones = () => row('Birth date, for heart-rate zones').querySelector('[role="switch"]')
     expect(zones().getAttribute('aria-checked')).toBe('true')
     await act(async () => { zones().click() })
-    expect(JSON.parse(localStorage.getItem('gym_watch_v1')).show.zones).toBe(false)
+    expect(readWatchPrefs('apple').show.zones).toBe(false)
+    expect(readWatchPrefs('wear').show.zones).toBe(true)
     expect(mocks.allowBirthDate).not.toHaveBeenCalled()
     await act(async () => { zones().click() })
-    expect(JSON.parse(localStorage.getItem('gym_watch_v1')).show.zones).toBe(true)
+    expect(readWatchPrefs('apple').show.zones).toBe(true)
     expect(mocks.allowBirthDate).toHaveBeenCalledTimes(1)
     mocks.android = true
     mocks.status = { status: 'available', granted: false }

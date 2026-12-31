@@ -48,11 +48,11 @@ function RestPicker({ value, onChange }) {
 
 export default function WatchSettingsPage() {
   const nav = useNavigate()
-  const [prefs, setPrefs] = useState(readWatchPrefs)
+  const [prefs, setPrefs] = useState(() => readWatchPrefs('apple'))
   const [status, setStatus] = useState(readWatchStatus)
   const [link, setLink] = useState(null)   // { paired, installed } from the phone, or null while asking
   const [healthOn, setHealthOn] = useState(null)   // the phone's Apple Health switch, null while reading
-  useEffect(() => onWatchPrefs(() => { setPrefs(readWatchPrefs()); setStatus(readWatchStatus()) }), [])
+  useEffect(() => onWatchPrefs(() => { setPrefs(readWatchPrefs('apple')); setStatus(readWatchStatus()) }), [])
   // Asked again while the phone's link to the watch is still starting (right after launch it knows
   // nothing yet, and "no watch" would be wrong), for up to a few seconds; then every few seconds
   // while the page is open, so the line follows what you do (the app installed on the watch, the
@@ -77,7 +77,7 @@ export default function WatchSettingsPage() {
     const off = onHealthChange(h => setHealthOn(!!h?.on))
     return () => { gone = true; off() }
   }, [])
-  const set = patch => setPrefs(writeWatchPrefs(patch))
+  const set = patch => setPrefs(writeWatchPrefs(patch, 'apple'))
 
   // The pill on top says where the watch stands (lib/watch-settings.js watchLinkState); on trouble
   // the line under it says what to do next. What the watch said last (it checks in each time its
@@ -85,7 +85,9 @@ export default function WatchSettingsPage() {
   const state = watchLinkState(link, status)
   // Whether the watch has every routine (it reports what it shows, each time it takes in a new file).
   const sent = readRoutinesSent()
-  const rs = routinesSync({ link, phone: sent, status, enabled: prefs.enabled })
+  const watchMod = useStore(s => isOn(s.S, 'watch'))
+  const enabled = watchMod && prefs.enabled
+  const rs = routinesSync({ link, phone: sent, status, enabled })
   const todo = state === 'live'
     ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs]
     : {
@@ -108,13 +110,13 @@ export default function WatchSettingsPage() {
 
   return <>
     {/* With the switch off the watch gets nothing, so there is nothing to report. */}
-    {prefs.enabled && <WatchPill link={state} routines={rs} count={sent?.count} heardAt={lastHeardAt(status)} todo={todo} />}
+    {enabled && <WatchPill link={state} routines={rs} count={sent?.count} heardAt={lastHeardAt(status)} todo={todo} />}
     <Section>
       <Row icon="watch" iconTint="var(--grey)" title={t('Send workouts to the watch')}>
-        <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
+        <Switch checked={enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
-    {prefs.enabled && <>
+    {enabled && <>
       <Section footer={t('Start a workout on the phone and openGym pops up on your wrist.')}>
         <Row icon="bolt" iconTint="var(--green)" title={t('Open on the watch')}>
           <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />
