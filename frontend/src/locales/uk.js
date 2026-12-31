@@ -1,5 +1,16 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Запустити секундомір",
+  "Stop the stopwatch": "Зупинити секундомір",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Записувати за",
+  "Sprint": "Спринт",
+  "Distance (m)": "Дистанція (м)",
+  "{0} /500 m": "{0} /500 м",
+  "Minutes and speed": "Хвилини й швидкість",
+  "Minutes and the distance on the monitor": "Хвилини й дистанція з дисплея",
+  "One sprint per set: metres and your time": "Один спринт на підхід: метри й твій час",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Тиждень закрито. Диван твій.",
   // --- Stats before the first workout ---

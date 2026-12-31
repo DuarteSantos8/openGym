@@ -1,6 +1,17 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Start stopuret",
+  "Stop the stopwatch": "Stop stopuret",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Log efter",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distance (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutter og fart",
+  "Minutes and the distance on the monitor": "Minutter og distancen på displayet",
+  "One sprint per set: metres and your time": "Én sprint pr. sæt: meter og din tid",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Ugen er klaret. Sofaen er din.",
   // --- Stats before the first workout ---

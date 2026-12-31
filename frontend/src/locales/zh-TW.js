@@ -1,4 +1,15 @@
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "開始碼錶",
+  "Stop the stopwatch": "停止碼錶",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "記錄方式",
+  "Sprint": "衝刺",
+  "Distance (m)": "距離 (公尺)",
+  "{0} /500 m": "{0} /500 公尺",
+  "Minutes and speed": "分鐘和速度",
+  "Minutes and the distance on the monitor": "分鐘和螢幕上的距離",
+  "One sprint per set: metres and your time": "每組一次衝刺:公尺數和用時",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "本週完成。沙發歸你了。",
   // --- Stats before the first workout ---

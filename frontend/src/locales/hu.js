@@ -1,5 +1,16 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Stopper indítása",
+  "Stop the stopwatch": "Stopper leállítása",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Rögzítés",
+  "Sprint": "Sprint",
+  "Distance (m)": "Táv (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Perc és sebesség",
+  "Minutes and the distance on the monitor": "Perc és a kijelzőn látható táv",
+  "One sprint per set: metres and your time": "Sorozatonként egy sprint: méter és az időd",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Kész a hét. Tiéd a kanapé.",
   // --- Stats before the first workout ---

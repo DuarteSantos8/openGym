@@ -1,5 +1,16 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Engega el cronòmetre",
+  "Stop the stopwatch": "Atura el cronòmetre",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Registra per",
+  "Sprint": "Esprint",
+  "Distance (m)": "Distància (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minuts i velocitat",
+  "Minutes and the distance on the monitor": "Minuts i la distància del monitor",
+  "One sprint per set: metres and your time": "Un esprint per sèrie: metres i el teu temps",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Setmana feta. El sofà és teu.",
   // --- Stats before the first workout ---

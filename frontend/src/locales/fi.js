@@ -1,5 +1,16 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Käynnistä sekuntikello",
+  "Stop the stopwatch": "Pysäytä sekuntikello",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Kirjaa",
+  "Sprint": "Spurtti",
+  "Distance (m)": "Matka (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minuutit ja nopeus",
+  "Minutes and the distance on the monitor": "Minuutit ja näytön matka",
+  "One sprint per set: metres and your time": "Yksi spurtti sarjaa kohden: metrit ja aikasi",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Viikko valmis. Sohva on sinun.",
   // --- Stats before the first workout ---

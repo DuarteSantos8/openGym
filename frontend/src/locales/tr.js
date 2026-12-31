@@ -1,5 +1,16 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Kronometreyi başlat",
+  "Stop the stopwatch": "Kronometreyi durdur",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Kayıt türü",
+  "Sprint": "Sprint",
+  "Distance (m)": "Mesafe (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Dakika ve hız",
+  "Minutes and the distance on the monitor": "Dakika ve ekrandaki mesafe",
+  "One sprint per set: metres and your time": "Set başına bir sprint: metre ve süren",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Hafta tamam. Kanepe senin.",
   // --- Stats before the first workout ---

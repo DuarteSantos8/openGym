@@ -1,5 +1,16 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Démarrer le chronomètre",
+  "Stop the stopwatch": "Arrêter le chronomètre",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Noter par",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distance (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutes et vitesse",
+  "Minutes and the distance on the monitor": "Minutes et la distance de l’écran",
+  "One sprint per set: metres and your time": "Un sprint par série : les mètres et ton temps",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Semaine bouclée. Le canapé est à toi.",
   // --- Stats before the first workout ---

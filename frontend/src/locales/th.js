@@ -1,5 +1,16 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "เริ่มนาฬิกาจับเวลา",
+  "Stop the stopwatch": "หยุดนาฬิกาจับเวลา",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "บันทึกตาม",
+  "Sprint": "สปรินต์",
+  "Distance (m)": "ระยะทาง (ม.)",
+  "{0} /500 m": "{0} /500 ม.",
+  "Minutes and speed": "นาทีและความเร็ว",
+  "Minutes and the distance on the monitor": "นาทีและระยะทางบนหน้าจอ",
+  "One sprint per set: metres and your time": "หนึ่งสปรินต์ต่อเซต: เมตรและเวลาของคุณ",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "จบสัปดาห์แล้ว โซฟาเป็นของคุณ",
   // --- Stats before the first workout ---

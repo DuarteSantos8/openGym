@@ -1,5 +1,16 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "ストップウォッチを開始",
+  "Stop the stopwatch": "ストップウォッチを停止",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "記録方法",
+  "Sprint": "スプリント",
+  "Distance (m)": "距離 (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "分と速度",
+  "Minutes and the distance on the monitor": "分とモニターの距離",
+  "One sprint per set: metres and your time": "1セットに1スプリント:メートルとタイム",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "今週は完了。ソファはあなたのものです。",
   // --- Stats before the first workout ---

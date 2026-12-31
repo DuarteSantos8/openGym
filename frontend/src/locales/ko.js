@@ -1,5 +1,16 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "스톱워치 시작",
+  "Stop the stopwatch": "스톱워치 정지",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "기록 방식",
+  "Sprint": "스프린트",
+  "Distance (m)": "거리 (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "분과 속도",
+  "Minutes and the distance on the monitor": "분과 모니터의 거리",
+  "One sprint per set: metres and your time": "세트마다 스프린트 1회: 미터와 기록",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "이번 주 끝. 소파는 당신 거예요.",
   // --- Stats before the first workout ---

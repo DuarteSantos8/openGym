@@ -2,6 +2,17 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Avvia il cronometro",
+  "Stop the stopwatch": "Ferma il cronometro",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Registra per",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distanza (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minuti e velocità",
+  "Minutes and the distance on the monitor": "Minuti e la distanza sul display",
+  "One sprint per set: metres and your time": "Uno sprint per serie: metri e il tuo tempo",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Settimana finita. Il divano è tuo.",
   // --- Stats before the first workout ---

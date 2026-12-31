@@ -1,5 +1,16 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Bắt đầu bấm giờ",
+  "Stop the stopwatch": "Dừng bấm giờ",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Ghi theo",
+  "Sprint": "Nước rút",
+  "Distance (m)": "Quãng đường (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Phút và tốc độ",
+  "Minutes and the distance on the monitor": "Phút và quãng đường trên màn hình",
+  "One sprint per set: metres and your time": "Mỗi hiệp một lần nước rút: số mét và thời gian của bạn",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Xong tuần này. Ghế sofa là của bạn.",
   // --- Stats before the first workout ---

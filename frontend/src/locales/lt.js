@@ -1,5 +1,16 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Paleisti chronometrą",
+  "Stop the stopwatch": "Sustabdyti chronometrą",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Fiksuoti pagal",
+  "Sprint": "Sprintas",
+  "Distance (m)": "Atstumas (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutės ir greitis",
+  "Minutes and the distance on the monitor": "Minutės ir ekrano atstumas",
+  "One sprint per set: metres and your time": "Vienas sprintas per seriją: metrai ir tavo laikas",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Savaitė baigta. Sofa tavo.",
   // --- Stats before the first workout ---
