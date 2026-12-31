@@ -593,14 +593,14 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
                 options: categoryOptions(type)
             ))
         }
-        updateNotificationCategories { existing in
+        updateNotificationCategories({ existing in
             for category in categories {
                 if let previous = existing.first(where: { $0.identifier == category.identifier }) {
                     existing.remove(previous)
                 }
                 existing.insert(category)
             }
-        } done: done
+        }, done: done)
     }
 
     private func post(gymId: String, gyms: [[String: Any]], now: Date, done: @escaping () -> Void) {
@@ -620,14 +620,14 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
             let action = UNNotificationAction(identifier: "checkin", title: label, options: [.foreground])
             let category = UNNotificationCategory(identifier: "og-gym-checkin", actions: [action], intentIdentifiers: [])
             content.categoryIdentifier = category.identifier
-            updateNotificationCategories { categories in
+            updateNotificationCategories({ categories in
                 if let previous = categories.first(where: { $0.identifier == category.identifier }) {
                     categories.remove(previous)
                 }
                 categories.insert(category)
-            } done: {
+            }, done: {
                 self.addRequest(content: content, now: now, done: done)
-            }
+            })
         } else {
             addRequest(content: content, now: now, done: done)
         }
