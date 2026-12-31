@@ -1,5 +1,10 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Extra headers (valfritt)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "En Name: value per rad, skickas med varje förfrågan till den här endpointen. Aldrig Authorization eller Content-Type.",
+  "Not a Name: value line: {0}": "Inte en Name: value-rad: {0}",
+  "Extra headers: {0}": "Extra headers: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Veckan är klar. Soffan är din.",
   // --- Stats before the first workout ---

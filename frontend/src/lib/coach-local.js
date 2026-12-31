@@ -22,6 +22,7 @@ import { runPipeline } from '../../../api/coach/core/pipeline.js'
 import { waitingProposal } from '../../../api/coach/core/pending.js'
 import { isDue, FINAL_FAILURES, RETRY_AFTER_MS } from '../../../api/coach/core/due.js'
 import { HTTP_PROVIDERS, baseUrlFor, phoneMayCall } from '../../../api/coach/core/providers.js'
+import { headersOf } from './coach-headers.js'
 import anthropic from '../../../api/coach/core/adapters/anthropic.js'
 import openai from '../../../api/coach/core/adapters/openai.js'
 import gemini from '../../../api/coach/core/adapters/gemini.js'
@@ -67,7 +68,13 @@ export const guardedFetch = (url, init) => (phoneMayCall(url)
   ? nativeFetch(url, init)
   : Promise.reject(new Error(t('Plain http:// only works for an address on your home network, like 192.168.x.x, a .local name or a Tailscale 100.x address. Anything on the internet needs https://.'))))
 
-const cfgOf = d => ({ provider: d.provider, providerOptions: d.baseUrl ? { [d.provider]: { baseUrl: d.baseUrl } } : {} })
+// The endpoint's extra headers (#1292) ride along as on the server: the shared adapter sends them on
+// the model listing and on every job (api/coach/core/adapters/http.js extraHeadersFor).
+const cfgOf = d => {
+  const headers = headersOf(d)
+  const opts = { ...(d.baseUrl ? { baseUrl: d.baseUrl } : {}), ...(headers ? { headers } : {}) }
+  return { provider: d.provider, providerOptions: Object.keys(opts).length ? { [d.provider]: opts } : {} }
+}
 const envOf = (d, key) => (key ? { [HTTP_PROVIDERS[d.provider].apiKeyEnv]: key } : {})
 
 function mintHandle() {

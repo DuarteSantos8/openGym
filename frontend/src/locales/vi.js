@@ -1,5 +1,10 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Header bổ sung (không bắt buộc)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Mỗi dòng một Name: value, gửi kèm mọi yêu cầu tới endpoint này. Không bao giờ dùng Authorization hay Content-Type.",
+  "Not a Name: value line: {0}": "Không phải dòng Name: value: {0}",
+  "Extra headers: {0}": "Header bổ sung: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Xong tuần này. Ghế sofa là của bạn.",
   // --- Stats before the first workout ---

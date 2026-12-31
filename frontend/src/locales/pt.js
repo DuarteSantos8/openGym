@@ -1,5 +1,10 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Cabeçalhos extra (opcional)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Uma linha Name: value por cabeçalho, enviada com cada pedido para este endpoint. Nunca Authorization nem Content-Type.",
+  "Not a Name: value line: {0}": "Não é uma linha Name: value: {0}",
+  "Extra headers: {0}": "Cabeçalhos extra: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Semana feita. O sofá é teu.",
   // --- Stats before the first workout ---

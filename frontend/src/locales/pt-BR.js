@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Cabeçalhos extras (opcional)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Uma linha Name: value por cabeçalho, enviada com cada requisição para este endpoint. Nunca Authorization nem Content-Type.",
+  "Not a Name: value line: {0}": "Não é uma linha Name: value: {0}",
+  "Extra headers: {0}": "Cabeçalhos extras: {0}",
   // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
   "{0} is on the plan tomorrow. Sleep well!": "Amanhã tem {0} no plano. Durma bem!",
   "Remind me again from": "Voltar a me lembrar a partir de",

@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Header aggiuntivi (facoltativo)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Una riga Name: value per header, inviata con ogni richiesta a questo endpoint. Mai Authorization o Content-Type.",
+  "Not a Name: value line: {0}": "Non è una riga Name: value: {0}",
+  "Extra headers: {0}": "Header aggiuntivi: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Settimana finita. Il divano è tuo.",
   // --- Stats before the first workout ---

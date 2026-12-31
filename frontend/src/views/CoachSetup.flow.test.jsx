@@ -218,7 +218,7 @@ describe('CoachSetup — bringing your own key', () => {
     await mount(); await settle(); await openByok()
     expect(field('password').getAttribute('placeholder')).toContain('(saved)')
     await click(btn('Test it')); await settle()
-    expect(localModels).toHaveBeenCalledWith({ provider: 'anthropic', baseUrl: null }, 'sk-saved')
+    expect(localModels).toHaveBeenCalledWith({ provider: 'anthropic', baseUrl: null, headers: null }, 'sk-saved')
   })
 
   it('a typed key wins over the saved one and is never read back out of storage', async () => {
@@ -226,7 +226,7 @@ describe('CoachSetup — bringing your own key', () => {
     await mount(); await settle(); await openByok()
     typeIn(field('password'), '  sk-typed  ')
     await click(btn('Test it')); await settle()
-    expect(localModels).toHaveBeenCalledWith({ provider: 'anthropic', baseUrl: null }, 'sk-typed')
+    expect(localModels).toHaveBeenCalledWith({ provider: 'anthropic', baseUrl: null, headers: null }, 'sk-typed')
   })
 
   it('the OpenAI-compatible endpoint needs no key at all', async () => {
@@ -235,7 +235,27 @@ describe('CoachSetup — bringing your own key', () => {
     typeIn(field('text'), 'https://ollama.lan:11434/')
     await click(btn('Test it')); await settle()
     expect(mocks.toast).not.toHaveBeenCalled()
-    expect(localModels).toHaveBeenCalledWith({ provider: 'compatible', baseUrl: 'https://ollama.lan:11434' }, null)
+    expect(localModels).toHaveBeenCalledWith({ provider: 'compatible', baseUrl: 'https://ollama.lan:11434', headers: null }, null)
+  })
+
+  // #1292: a gateway that wants its routing header on every request, the phone's own endpoint too.
+  it('an endpoint’s extra headers go with the listing and are saved with it', async () => {
+    await mount(); await openByok()
+    await click(chip('OpenAI-compatible endpoint'))
+    typeIn(field('text'), 'https://gw.example.com/v1')
+    typeIn(host.querySelector('textarea'), 'X-OpenCode-Session: 550e8400\n')
+    await click(btn('Test it')); await settle()
+    expect(localModels).toHaveBeenCalledWith({ provider: 'compatible', baseUrl: 'https://gw.example.com/v1', headers: { 'x-opencode-session': '550e8400' } }, null)
+  })
+
+  it('a header line that does not read stops before anything is sent', async () => {
+    await mount(); await openByok()
+    await click(chip('OpenAI-compatible endpoint'))
+    typeIn(field('text'), 'https://gw.example.com/v1')
+    typeIn(host.querySelector('textarea'), 'Authorization: Bearer nope')
+    await click(btn('Test it')); await settle()
+    expect(localModels).not.toHaveBeenCalled()
+    expect(mocks.toast).toHaveBeenCalledWith(expect.stringMatching(/^Extra headers: .*reserved/))
   })
 
   it('turns down a base URL that is not one, before anything is loaded', async () => {
@@ -337,7 +357,7 @@ describe('CoachSetup — listing the models', () => {
 
     vi.mocked(localModels).mockResolvedValue({ ok: true, models: [HTTP_PROVIDERS.gemini.defaultModel] })
     await click(btn('Test it')); await settle()
-    expect(localModels).toHaveBeenLastCalledWith({ provider: 'gemini', baseUrl: null }, 'sk-1')
+    expect(localModels).toHaveBeenLastCalledWith({ provider: 'gemini', baseUrl: null, headers: null }, 'sk-1')
     expect(host.querySelector('select').value).toBe(HTTP_PROVIDERS.gemini.defaultModel)
   })
 })
@@ -355,7 +375,7 @@ describe('CoachSetup — saving', () => {
   it('writes the mode, the provider and the chosen model, then stores the key and leaves', async () => {
     await listed(null, ['claude-opus-5'])
     await click(btn('Save and use the Coach')); await settle()
-    expect(mocks.setCoachLocal).toHaveBeenCalledWith({ mode: 'byok', provider: 'anthropic', model: 'claude-opus-5', baseUrl: null })
+    expect(mocks.setCoachLocal).toHaveBeenCalledWith({ mode: 'byok', provider: 'anthropic', model: 'claude-opus-5', baseUrl: null, headers: null })
     expect(setApiKey).toHaveBeenCalledWith('sk-1')
     expect(mocks.toast).toHaveBeenCalledWith('The Coach is on')
     expect(mocks.nav).toHaveBeenCalledWith('/coach')
@@ -366,7 +386,7 @@ describe('CoachSetup — saving', () => {
     pickModel('llama-3.3')
     await click(btn('Save and use the Coach')); await settle()
     expect(mocks.setCoachLocal).toHaveBeenCalledWith({
-      mode: 'byok', provider: 'compatible', model: 'llama-3.3', baseUrl: 'https://ollama.lan:11434'
+      mode: 'byok', provider: 'compatible', model: 'llama-3.3', baseUrl: 'https://ollama.lan:11434', headers: null
     })
     expect(setApiKey).not.toHaveBeenCalled()
   })
@@ -379,10 +399,10 @@ describe('CoachSetup — saving', () => {
     const key = 'sk-' + 'a'.repeat(32)
     typeIn(field('password'), key)
     await click(btn('Test it')); await settle()
-    expect(localModels).toHaveBeenCalledWith({ provider: 'minimax', baseUrl: 'https://api.minimaxi.com/v1' }, key)
+    expect(localModels).toHaveBeenCalledWith({ provider: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', headers: null }, key)
     await click(btn('Save and use the Coach')); await settle()
     expect(mocks.setCoachLocal).toHaveBeenCalledWith({
-      mode: 'byok', provider: 'minimax', model: HTTP_PROVIDERS.minimax.defaultModel, baseUrl: 'https://api.minimaxi.com/v1'
+      mode: 'byok', provider: 'minimax', model: HTTP_PROVIDERS.minimax.defaultModel, baseUrl: 'https://api.minimaxi.com/v1', headers: null
     })
   })
 

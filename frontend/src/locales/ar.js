@@ -1,5 +1,10 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "ترويسات إضافية (اختياري)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "سطر واحد بصيغة Name: value لكل ترويسة، تُرسل مع كل طلب إلى نقطة النهاية هذه. لا يُسمح أبدًا بـ Authorization أو Content-Type.",
+  "Not a Name: value line: {0}": "ليس سطرًا بصيغة Name: value: {0}",
+  "Extra headers: {0}": "الترويسات الإضافية: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "انتهى الأسبوع. الأريكة لك.",
   // --- Stats before the first workout ---

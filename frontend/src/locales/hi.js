@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "अतिरिक्त हेडर (वैकल्पिक)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "हर पंक्ति में एक Name: value, इस एंडपॉइंट पर हर अनुरोध के साथ भेजा जाता है। Authorization या Content-Type कभी नहीं।",
+  "Not a Name: value line: {0}": "Name: value पंक्ति नहीं है: {0}",
+  "Extra headers: {0}": "अतिरिक्त हेडर: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "हफ़्ता पूरा। सोफ़ा आपका है।",
   // --- Stats before the first workout ---

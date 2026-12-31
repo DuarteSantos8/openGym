@@ -1,5 +1,10 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Header tambahan (opsional)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Satu Name: value per baris, dikirim bersama setiap permintaan ke endpoint ini. Jangan pernah Authorization atau Content-Type.",
+  "Not a Name: value line: {0}": "Bukan baris Name: value: {0}",
+  "Extra headers: {0}": "Header tambahan: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Minggu ini beres. Sofanya milikmu.",
   // --- Stats before the first workout ---

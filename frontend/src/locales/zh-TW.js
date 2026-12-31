@@ -1,4 +1,9 @@
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "額外標頭（選填）",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "每行一個 Name: value，隨送往此端點的每個請求一起送出。不能用 Authorization 或 Content-Type。",
+  "Not a Name: value line: {0}": "不是 Name: value 格式的行：{0}",
+  "Extra headers: {0}": "額外標頭：{0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "本週完成。沙發歸你了。",
   // --- Stats before the first workout ---

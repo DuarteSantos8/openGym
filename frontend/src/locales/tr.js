@@ -1,5 +1,10 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Ek başlıklar (isteğe bağlı)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Her satıra bir Name: value, bu uç noktaya giden her istekle gönderilir. Asla Authorization veya Content-Type değil.",
+  "Not a Name: value line: {0}": "Name: value satırı değil: {0}",
+  "Extra headers: {0}": "Ek başlıklar: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Hafta tamam. Kanepe senin.",
   // --- Stats before the first workout ---

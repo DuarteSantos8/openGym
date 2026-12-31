@@ -260,6 +260,26 @@ describe('the Coach on a phone with its own key', () => {
     expect(wire.calls[0].body.max_completion_tokens).toBe(48000)
   })
 
+  // #1292: a gateway that wants a routing header gets it on every job, as from the server.
+  it('sends the endpoint’s extra headers on every job and on the model listing, never a reserved one', async () => {
+    device.data = { mode: 'byok', provider: 'compatible', model: 'm', baseUrl: 'https://gw.test/v1', headers: { 'x-opencode-session': 's1' } }
+    _resetCoachDevice()
+    await local.localReview(state())
+    await settle()
+    expect(wire.calls[0].url).toMatch(/^https:\/\/gw\.test\/v1\//)
+    expect(wire.calls[0].init.headers['x-opencode-session']).toBe('s1')
+
+    wire.calls = []; wire.answer = { status: 200, body: { data: [{ id: 'm' }] } }
+    await local.localModels({ provider: 'compatible', baseUrl: 'https://gw.test/v1', headers: { 'x-opencode-session': 's2' } }, null)
+    expect(wire.calls[0].init.headers['x-opencode-session']).toBe('s2')
+
+    // a hand-edited file with a reserved name sends no extra headers at all
+    wire.calls = []; wire.answer = { status: 200, body: { data: [{ id: 'm' }] } }
+    await local.localModels({ provider: 'compatible', baseUrl: 'https://gw.test/v1', headers: { authorization: 'Bearer x', 'x-a': '1' } }, null)
+    expect(wire.calls[0].init.headers.authorization).toBeUndefined()
+    expect(wire.calls[0].init.headers['x-a']).toBeUndefined()
+  })
+
   it('clips free text to the device message dial, clamped to the floor', async () => {
     // Below the floor is raised to it and reported as such, both to the composer and to the clip.
     await saveCoachDevice({ limits: { maxMessageLen: 50 } })

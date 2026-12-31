@@ -1,5 +1,10 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "En-têtes supplémentaires (facultatif)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Une ligne Name: value par en-tête, envoyée avec chaque requête vers ce point d’accès. Jamais Authorization ni Content-Type.",
+  "Not a Name: value line: {0}": "Ce n’est pas une ligne Name: value : {0}",
+  "Extra headers: {0}": "En-têtes supplémentaires : {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Semaine bouclée. Le canapé est à toi.",
   // --- Stats before the first workout ---

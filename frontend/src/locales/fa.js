@@ -1,5 +1,10 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "هدرهای اضافه (اختیاری)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "هر خط یک Name: value، همراه هر درخواست به این نقطه پایانی فرستاده می‌شود. هرگز Authorization یا Content-Type.",
+  "Not a Name: value line: {0}": "خط Name: value نیست: {0}",
+  "Extra headers: {0}": "هدرهای اضافه: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "هفته تمام شد. کاناپه مال شماست.",
   // --- Stats before the first workout ---

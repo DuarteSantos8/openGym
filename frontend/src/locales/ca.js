@@ -1,5 +1,10 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Capçaleres addicionals (opcional)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Una línia Name: value per capçalera, enviada amb cada petició a aquest endpoint. Mai Authorization ni Content-Type.",
+  "Not a Name: value line: {0}": "No és una línia Name: value: {0}",
+  "Extra headers: {0}": "Capçaleres addicionals: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Setmana feta. El sofà és teu.",
   // --- Stats before the first workout ---

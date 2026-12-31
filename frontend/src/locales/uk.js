@@ -1,5 +1,10 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Додаткові заголовки (необов’язково)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "По одному рядку Name: value, надсилаються з кожним запитом до цього ендпоінту. Ніколи не Authorization і не Content-Type.",
+  "Not a Name: value line: {0}": "Це не рядок Name: value: {0}",
+  "Extra headers: {0}": "Додаткові заголовки: {0}",
   // --- Finish screen: the week is done ---
   "Week done. The couch is yours.": "Тиждень закрито. Диван твій.",
   // --- Stats before the first workout ---
