@@ -1,8 +1,9 @@
 import { EXDB, EXALIAS } from './exercises-data.js'
 import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
-import { t, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
+import { t, getLang, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.js'
+import { zhReadings, splitZh } from './search-zh.ts'
 import type { State, WeightUnit } from '../types/model.ts'
 import type { CatalogueExercise, ExOrId, Exercise } from '../types/library.ts'
 
@@ -481,6 +482,7 @@ const nearWord = (a: string, b: string) => cached('n', a, b, () => nearWordUncac
 
 // Gym shorthand and spellings people type, each read as the words the catalogue uses. A query
 // token matches when it or any of its expansions does; the expansions are phrases (all words).
+// The Chinese gym-speak and the cutting of a Chinese query into words live in search-zh.ts.
 const SYNONYMS: Record<string, string[]> = {
   db: ['dumbbell'], dbs: ['dumbbell'], bb: ['barbell'], kb: ['kettlebell'], kbs: ['kettlebell'],
   ez: ['ez barbell'], sm: ['smith'], bw: ['body weight'], bodyweight: ['body weight'],
@@ -506,19 +508,22 @@ const WORD_ONLY = new Set(['single', 'one', 'unilateral'])
 const SPLIT_HYPHEN = /^(single|one)[-‐-―](.+)$/
 
 // The forms a token may take: as typed, the shorthand it stands for, and the singular of a plural
-// ("curls" finds "curl", "raises" finds "raise", "presses" finds "press").
+// ("curls" finds "curl", "raises" finds "raise", "presses" finds "press"). Kept per language: the
+// Chinese gym-speak reads differently in zh and zh-TW.
 const formsCache = new Map<string, string[]>()
 function formsOf(tok: string): string[] {
-  const hit = formsCache.get(tok)
+  const key = getLang() + '\u0000' + tok
+  const hit = formsCache.get(key)
   if (hit) return hit
   const forms = formsOfUncached(tok)
   if (formsCache.size > 500) formsCache.clear()
-  formsCache.set(tok, forms)
+  formsCache.set(key, forms)
   return forms
 }
 function formsOfUncached(tok: string): string[] {
   const out = [tok]
   for (const s of SYNONYMS[tok] || []) out.push(s)
+  for (const s of zhReadings(tok, getLang())) out.push(s)
   if (tok.length >= 4 && tok.endsWith('es') && !tok.endsWith('ses')) out.push(tok.slice(0, -2), tok.slice(0, -1))
   else if (tok.length >= 4 && tok.endsWith('ses')) out.push(tok.slice(0, -2))
   // Three letters is enough for "ups" ("pull ups" is "pull-up"); "abs" is a word of its own.
@@ -528,6 +533,7 @@ function formsOfUncached(tok: string): string[] {
 
 const queryTokens = (query: string | null | undefined) => normalizeStr(query || '').split(/\s+/).filter(Boolean)
   .flatMap(tok => { const m = SPLIT_HYPHEN.exec(tok); return m ? [m[1]!, ...m[2]!.split(/[-‐-―]+/).filter(Boolean)] : [tok] })
+  .flatMap(tok => splitZh(tok, getLang()))
 const SEPARATOR = /[\s\-‐-―]/
 const WORD_CHAR = /[\p{L}\p{N}]/u
 // `needle` in `str` where a word starts, not inside one.
