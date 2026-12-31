@@ -111,4 +111,29 @@ describe('the stories', () => {
     expect(S().wrappedBody).toBe(false)
     expect(host.querySelector('.wr-hide')).toBeNull()
   })
+
+  it('re-includes body weight from the year settings', () => {
+    seed({ wrappedBody: false })
+    act(() => openWrapped(2026))
+    render(<Wrapped />)
+    expect(button('Settings')).toBeTruthy()
+    act(() => button('Settings').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet).toBeTruthy()
+    const sheetHost = document.createElement('div')
+    document.body.appendChild(sheetHost)
+    const sheetRoot = createRoot(sheetHost)
+    try {
+      act(() => { sheetRoot.render(sheet.render(() => {})) })
+      const toggle = sheetHost.querySelector('[role="switch"][aria-label="Body weight"]')
+      expect(toggle).toBeTruthy()
+      expect(toggle.getAttribute('aria-checked')).toBe('false')
+      act(() => toggle.click())
+      expect(S().wrappedBody).toBe(true)
+      expect(toggle.getAttribute('aria-checked')).toBe('true')
+    } finally {
+      act(() => sheetRoot.unmount())
+      sheetHost.remove()
+    }
+  })
 })

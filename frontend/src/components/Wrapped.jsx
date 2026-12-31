@@ -25,6 +25,7 @@ import { t, useLang, dateLocale } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import BodyMap from './BodyMap.jsx'
 import ShareCardSheet from './ShareCard.jsx'
+import WrappedSettingsSheet from './WrappedSettingsSheet.jsx'
 import './Wrapped.css'
 
 /** A card's picture: the card laid out on a 9:16 or 1:1 canvas, PNG. */
@@ -201,6 +202,7 @@ export default function Wrapped() {
       </div>
       <div className="wr-bar-row">
         <span className="wr-year">{label}</span>
+        <button type="button" className="wr-btn" onClick={() => useUI.getState().openSheet(closeSheet => <WrappedSettingsSheet close={closeSheet} />)} aria-label={t('Settings')}><Icon name="gear" /></button>
         <button type="button" className="wr-btn" onClick={() => share(card)} aria-label={t('Share this card')}><Icon name="share" /></button>
         <button type="button" className="wr-btn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
       </div>
