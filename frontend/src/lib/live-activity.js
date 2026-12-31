@@ -54,6 +54,7 @@ import { setValues, sessionValues, heartSource, clip, effortText } from './live-
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.js'
 import { liveHeartRate, onLiveHeartRate } from './phone-workout.js'
+import { workLayout } from './loading-points.ts'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 
 export const LIVE_VERSION = 4
@@ -466,7 +467,7 @@ export function applyWarmToggle (s, idx, setIdx) {
   let mode = 'reps'
   try { mode = modeOf({ ...(e.target || {}), id: e.id }) } catch { mode = 'reps' }
   if (mode !== 'reps') return false
-  if (isWarmupRow(row)) { e.sets = makeWorkAt(e.sets, setIdx); return true }
+  if (isWarmupRow(row)) { e.sets = makeWorkAt(e.sets, setIdx, workLayout(s, e)); return true }
   if (!canBeWarmup(row) || !e.sets.some((x, j) => j !== setIdx && !isWarmupRow(x))) return false
   e.sets = makeWarmupAt(e.sets, setIdx)
   return true

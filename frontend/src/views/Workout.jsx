@@ -1,5 +1,5 @@
 import { PointInputs } from '../components/LoadingPoints.tsx'
-import { changePoint, layoutOf, seedPointRow, withPointTotal } from '../lib/loading-points.ts'
+import { changePoint, workLayout, seedPointRow, withPointTotal } from '../lib/loading-points.ts'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
@@ -249,7 +249,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Warm-up or work is the row's phase; switching it moves the row to the edge of the warm-ups.
   const setPhaseAt = (i, warm) => update(s => {
     const e = s.active.entries[entryIdx]
-    e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
+    e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i, workLayout(s, e))
   }, true)
   const toggleFailureAt = i => update(s => {
     const e = s.active.entries[entryIdx]
@@ -1715,7 +1715,7 @@ function ActiveWorkout() {
       const row = { w: l ? l.w : 0, r: l ? l.r : e.target.reps, done: false, ...(l && l.max ? { max: true } : {}) }
       // The layout can change after the last row was ticked. Respect today's
       // choice, leaving the completed row's labels and weights untouched.
-      const layout = m === 'reps' && !isBw({ ...e.target, id: e.id }) ? layoutOf(useStore.getState().S, e.id) : []
+      const layout = workLayout(useStore.getState().S, e)
       // A unilateral exercise keeps adding per-side rows (issue #60): seed each side from the
       // previous set's own side when it had one, else split the row's total evenly.
       e.sets.push(isPerSide({ ...(e.target || {}), id: e.id })

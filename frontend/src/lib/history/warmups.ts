@@ -7,7 +7,8 @@ import { ownedFloor } from '../dumbbells.ts'
 import { isRungRow, rungWeight } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
 import { isPerSide } from './modes.ts'
-import type { SetRow } from '../../types/model.ts'
+import { seedPointRow } from '../loading-points.ts'
+import type { LoadingPoint, SetRow } from '../../types/model.ts'
 import type { ExerciseCfg, MaybeRow } from '../../types/training.ts'
 import type { WarmupStep } from '../../types/history.ts'
 
@@ -186,11 +187,11 @@ export function makeWarmupAt(rows: SetRow[], i: number): SetRow[] {
   return placeRow(rows, i, warm)
 }
 // And back: "Count it as a working set" makes it the first work set.
-export function makeWorkAt(rows: SetRow[], i: number): SetRow[] {
+export function makeWorkAt(rows: SetRow[], i: number, layout: LoadingPoint[] = []): SetRow[] {
   const src = rows[i]
   if (!src || !isWarmupRow(src)) return rows
   const { phase, warmup, edited: _edited, ...work } = src
-  return placeRow(rows, i, work)
+  return placeRow(rows, i, work.points?.length || isSideSet(work) ? work : seedPointRow(work, layout))
 }
 // Takes row i out and puts `row` where the work sets begin.
 const placeRow = (rows: SetRow[], i: number, row: SetRow): SetRow[] => {

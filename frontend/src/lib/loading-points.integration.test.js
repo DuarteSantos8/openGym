@@ -3,9 +3,9 @@ import { expect, it } from 'vitest'
 import { applyAdapt, markAdaptStale } from './coach-adapt.js'
 import { lighterChanges } from './daily-form.js'
 import { reRoundOpenSets } from './gym-inventory.ts'
-import { applyAdjust, buildLiveActivity } from './live-activity.js'
+import { applyAdjust, applyWarmToggle, buildLiveActivity } from './live-activity.js'
 import { adjustFor, withNumbers } from './live-adjust.js'
-import { patchSetIn } from './watch-sync.ts'
+import { addWatchSet, ensureWatchSet, patchSetIn } from './watch-sync.ts'
 import { loggerSet } from './widget-logger.js'
 
 const exId = '0576'
@@ -52,4 +52,31 @@ it('applies delayed watch totals in order, never making a point negative', () =>
     expect(patchSetIn(s, where, { w, r: 7, done: true })).toBe(true)
     expect(active.entries[0].sets[0]).toMatchObject({ w, r: 7, points: [{ w: a }, { w: b }] })
   }
+})
+
+const renamed = [{ id: 'b', label: 'Middle' }, { id: 'c', label: 'New' }]
+
+it('seeds new watch rows from the current layout without changing completed snapshots', () => {
+  const s = session()
+  const rows = s.active.entries[0].sets
+  rows[0].done = true
+  s.loadKind[exId].points = renamed
+  expect(addWatchSet(s, { ...where, sid: 'from-watch', w: 25 })).toBe(true)
+  expect(rows[1]).toMatchObject({ w: 25, points: [{ ...renamed[0], w: 25 }, { ...renamed[1], w: 0 }] })
+  s.loadKind[exId].points = renamed.slice().reverse()
+  expect(ensureWatchSet(s, { ...where, setIdx: 2 }, null)).toBe(true)
+  expect(rows[2].points.map(p => p.id)).toEqual(['c', 'b'])
+  expect(rows[0].points.map(p => p.label)).toEqual(['Start', 'End'])
+})
+
+it('promotes a scalar warm-up with its total and keeps an existing point snapshot', () => {
+  const s = session()
+  s.loadKind[exId].points = renamed
+  const e = s.active.entries[0]
+  e.sets.unshift({ phase: 'warmup', warmup: true, w: 15, r: 5, done: false })
+  expect(applyWarmToggle(s, 0, 0)).toBe(true)
+  expect(e.sets[0]).toMatchObject({ w: 15, points: [{ ...renamed[0], w: 15 }, { ...renamed[1], w: 0 }] })
+  expect(applyWarmToggle(s, 0, 1)).toBe(true)
+  expect(applyWarmToggle(s, 0, 0)).toBe(true)
+  expect(e.sets[0].points.map(p => p.label)).toEqual(['Start', 'End'])
 })

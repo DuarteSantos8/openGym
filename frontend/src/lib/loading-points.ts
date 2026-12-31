@@ -1,12 +1,18 @@
 // The exercise owns the layout. Each logged set keeps a snapshot, including the names at
 // the time. A rename keeps the id; removing and later recreating a point starts a new series.
-import type { State, SetRow, LoadingPoint, PointWeight } from '../types/model.ts'
+import { isBw, isPerSide, modeOf } from './history/modes.ts'
+import type { Entry, State, SetRow, LoadingPoint, PointWeight } from '../types/model.ts'
 import { isWarmupRow, isSideSet, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 
 export function layoutOf(state: Pick<State, 'loadKind'>, id: string): LoadingPoint[] {
   const config = state.loadKind?.[id]
   const points = config && typeof config === 'object' ? config.points : undefined
   return Array.isArray(points) && points.length >= 2 ? points : []
+}
+
+export function workLayout(state: Pick<State, 'loadKind'>, entry: Pick<Entry, 'id' | 'target'>): LoadingPoint[] {
+  const cfg = { ...entry.target, id: entry.id }
+  return modeOf(cfg) === 'reps' && !isBw(cfg) && !isPerSide(cfg) ? layoutOf(state, entry.id) : []
 }
 
 export function validLayout(points: LoadingPoint[]): boolean {
