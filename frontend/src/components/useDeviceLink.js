@@ -1,6 +1,8 @@
 import { useEffect, useReducer } from 'react'
 import { useStore } from '../store/useStore.js'
 import { checkLinks, linkSnapshot, onLinkChange } from '../lib/device-link-live.js'
+import { onLiveHeartRate } from '../lib/live-hr.js'
+import { onBleStateChange } from '../lib/ble-hr.js'
 import { WATCH_GRACE_MS } from '../lib/phone-workout.js'
 import { usePendingWaited } from './SyncBanner.jsx'
 import { connectionView, useOnline } from './ServerSync.jsx'
@@ -20,7 +22,12 @@ export function useDeviceLink({ live }) {
   // No server ('local'): no server row, so its words (and the sign-in check behind them) aren't needed.
   const view = sync && sync.status !== 'local' ? connectionView(sync, { online }) : null
   const [, redraw] = useReducer(n => n + 1, 0)
-  useEffect(() => onLinkChange(redraw), [])
+  useEffect(() => {
+    const a = onLinkChange(redraw)
+    const b = onLiveHeartRate(redraw)
+    const c = onBleStateChange(redraw)
+    return () => { a(); b(); c() }
+  }, [])
   useEffect(() => {
     if (!live) return
     const look = ping => { if (document.visibilityState === 'visible') checkLinks({ ping }) }

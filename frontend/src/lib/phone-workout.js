@@ -28,6 +28,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { sanitizeHr, cleanSamples } from './heart-rate.js'
 import { isSideSet } from './workout-model.ts'
 import { plannedType } from './health-connect.js'
+import { publishLiveHr, clearLiveHr, liveHeartRate, onLiveHeartRate } from './live-hr.js'
 
 /** A workout older than this when the page first sees it gets no fresh session (only a recovered one). */
 export const FRESH_START_MS = 10 * 60e3
@@ -57,13 +58,14 @@ export function isLiveWorkout(A, { tourSandbox = false } = {}) {
  *                Watch on, what the watch said about its Apple Health, the watch app there right now
  *   watchClaimed the watch said it has this workout   running  the phone's session runs for it
  */
-export function phoneSessionPlan({ supported = false, healthOn = false, S = null, tourSandbox = false, now = Date.now(), watch = {}, watchClaimed = false, running = false } = {}) {
+export function phoneSessionPlan({ supported = false, healthOn = false, S = null, tourSandbox = false, now = Date.now(), watch = {}, watchClaimed = false, bleActive = false, running = false } = {}) {
   const off = reason => ({ run: false, wait: 0, reason })
   if (!supported) return off('unsupported')
   if (!healthOn) return off('health')
   const A = S && S.active
   if (!isLiveWorkout(A, { tourSandbox })) return off('none')
   if (watchClaimed) return off('watch')
+  if (bleActive) return off('ble')
   const watchMay = !!(watch.linked && watch.enabled !== false && watch.health === 'on')
   if (watchMay && watch.reachable) return off('watch')
   if (running) return { run: true, wait: 0, reason: 'run' }
@@ -200,13 +202,9 @@ export async function phoneSessionSupported () {
   try { const p = await phonePlugin(); return !!(p && (await p.PW.status())?.supported) } catch { return false }
 }
 
-// The last reading, for the workout screen's small live readout: { bpm, at, device? } or null.
-let latest = null
-const liveListeners = new Set()
-const tellLive = () => { for (const fn of liveListeners) { try { fn(latest) } catch { /* a closed screen */ } } }
-/** The phone session's last reading (shown while it is under a minute old), or null. */
-export const liveHeartRate = (now = Date.now()) => (latest && now - latest.at < 60e3 ? latest : null)
-export function onLiveHeartRate (fn) { liveListeners.add(fn); return () => liveListeners.delete(fn) }
+// Re-exported from lib/live-hr.js so existing callers and tests stay compatible while sharing
+// one live heart-rate bus across BLE sensors and the iPhone's own workout session.
+export { liveHeartRate, onLiveHeartRate }
 
 const readRests = () => { try { const v = JSON.parse(localStorage.getItem(RESTS_KEY) || 'null'); return v && typeof v === 'object' ? v : null } catch { return null } }
 const writeRests = v => { try { localStorage.setItem(RESTS_KEY, JSON.stringify(v)) } catch { /* for this run */ } }
@@ -216,7 +214,7 @@ const writeRests = v => { try { localStorage.setItem(RESTS_KEY, JSON.stringify(v
  * same patchSetIn the watch's setHr goes through). `watch` gives the watch's side:
  * { status(), claimed(wid), onClaim(fn), prefs(), reported() }.
  */
-export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
+export async function startPhoneWorkout ({ useStore, useUI, apply, watch, ble = null }) {
   const p = await phonePlugin()
   if (!p) return () => {}
   let supported = false
@@ -263,8 +261,7 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     const r = running
     if (!r) return
     running = null
-    latest = null
-    tellLive()
+    clearLiveHr('phone')
     clearTimeout(settleTm)
     const w = save ? (getS()?.workouts || []).find(x => x && x.id === r.wid) : null
     if (w) await measure(r, w, Number(w.end) || Date.now())
@@ -298,7 +295,8 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     const info = await watchInfo()
     const plan = phoneSessionPlan({
       supported, healthOn, S, now: Date.now(),
-      watch: info, watchClaimed: !!(A?.id && watch?.claimed?.(A.id)), running: !!running,
+      watch: info, watchClaimed: !!(A?.id && watch?.claimed?.(A.id)),
+      bleActive: !!ble?.active?.(), running: !!running,
     })
     if (!plan.run) {
       // The watch took it, or Apple Health went off: the phone's session goes, unsaved.
@@ -345,19 +343,19 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     settle()
   })
   const offClaim = watch?.onClaim?.(() => evaluate()) || (() => {})
+  const offBle = ble?.onChange?.(() => evaluate()) || (() => {})
   const sub = await Promise.resolve(p.PW.addListener('heartRate', e => {
     const bpm = Math.round(Number(e?.bpm)), at = Number(e?.at) || Date.now()
     if (!running || !(bpm >= 25 && bpm <= 250)) return
     // the device that measured it, when iOS names one ("AirPods Pro"): the device button draws earbuds
     const device = typeof e?.device === 'string' ? e.device.trim().slice(0, 60) : ''
-    latest = device ? { bpm, at, device } : { bpm, at }
-    tellLive()
+    publishLiveHr('phone', device ? { bpm, at, device } : { bpm, at })
   })).catch(() => null)
   const onVisible = () => { if (document.visibilityState === 'visible') { evaluate(); settle() } }
   document.addEventListener('visibilitychange', onVisible)
   evaluate()
-  return () => { offStore(); offUI(); offHealth(); offClaim(); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(waitTm); clearTimeout(settleTm) }
+  return () => { offStore(); offUI(); offHealth(); offClaim(); offBle(); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(waitTm); clearTimeout(settleTm) }
 }
 
 // Test seams.
-export function _setPhonePluginForTest (plugin) { pluginP = Promise.resolve(plugin ? { PW: plugin } : null); latest = null }
+export function _setPhonePluginForTest (plugin) { pluginP = Promise.resolve(plugin ? { PW: plugin } : null); clearLiveHr('phone') }

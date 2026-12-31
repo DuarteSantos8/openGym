@@ -4,7 +4,8 @@
 import { deviceRows } from './device-link-status.js'
 import { watchStatus, pingWatch, relayStatus, watchState } from './watch-sync.ts'
 import { readWatchPrefs, readWatchSeen, markWatchSeen } from './watch-settings.js'
-import { liveHeartRate } from './phone-workout.js'
+import { liveHeartRate } from './live-hr.js'
+import { isBleHrConfigured, bleConfiguredDevice, bleConnectionState } from './ble-hr.js'
 import { nativePlatform } from './mobile.js'
 import { isOn } from './modules.js'
 
@@ -55,6 +56,8 @@ export function checkLinks ({ ping: withPing = false } = {}) {
 export function linkSnapshot (now = Date.now(), server = null) {
   const S = watchState()?.S
   const a = S?.active
+  const bleConn = bleConnectionState()
+  const bleOn = isBleHrConfigured()
   return deviceRows({
     platform, watch, ping, heard, server, looking: !!flight && !watch,
     watchOn: isOn(S, 'watch') && readWatchPrefs().enabled,
@@ -63,6 +66,7 @@ export function linkSnapshot (now = Date.now(), server = null) {
     startedAt: a ? Number(a.start) || null : null,
     relay: relay && { ...relay, seen: relaySeen },
     hr: liveHeartRate(now),
+    ble: bleOn ? { enabled: true, state: bleConn.state, deviceName: bleConn.device?.name || bleConfiguredDevice()?.name || null, lastHeard: bleConn.lastHeard || null } : null,
   }, now)
 }
 

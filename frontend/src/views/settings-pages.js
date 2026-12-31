@@ -35,6 +35,7 @@ export const PAGES = {
   // The Android app: the Wear OS watch app is its own package next to it (views/WearSettings.jsx).
   wear: { title: 'Wear OS watch', icon: 'watch', tint: 'var(--grey)', mod: 'watch', parent: 'watches', kw: 'wear os wearos galaxy watch pixel watch samsung oneplus ticwatch fossil pair pairing connect sync wrist' },
   garmin: { title: 'Garmin', icon: 'watch', tint: 'var(--blue)', mod: 'watch', parent: 'watches', kw: 'garmin connect iq forerunner fenix epix venu vivoactive instinct enduro marq watch pair' },
+  'ble-hr': { title: 'Heart rate sensor', icon: 'heart', tint: 'var(--red)', mod: 'watch', parent: 'watches', kw: 'heart rate sensor strap band bluetooth ble hrm fitbit polar garmin wahoo bpm live broadcast' },
   zepp: { title: 'Zepp OS watch', icon: 'watch', tint: 'var(--orange)', mod: 'watch' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
@@ -73,7 +74,7 @@ export const ROOT_GROUPS = [
   { ids: ['data', 'about'] },
 ]
 
-export const WATCH_PAGES = ['watch', 'wear', 'garmin', 'zepp']
+export const WATCH_PAGES = ['watch', 'wear', 'garmin', 'zepp', 'ble-hr']
 
 /** Whether a page has its own row on the root: Zepp sits inside Watches wherever Watches is. */
 export const onRoot = (page, ctx) => pageVisible(page, ctx) && !(page === 'zepp' && pageVisible('watches', ctx))
@@ -97,9 +98,11 @@ export function pageVisible(page, ctx) {
   // Signed in to a server that offers scoped tokens (API_TOKENS, on unless switched off).
   if (page === 'api-tokens') return !!ctx.apiTokens && !!ctx.user && !ctx.demo
   // The phone apps' watch pages, together: there whenever one of them is.
-  if (page === 'watches') return !!ctx.mobile && WATCH_PAGES.some(p => pageVisible(p, ctx))
+  if (page === 'watches') return (!!ctx.mobile || !!ctx.bleMock) && WATCH_PAGES.some(p => pageVisible(p, ctx))
   // The iPhone app only: the watch app ships inside it.
   if (page === 'watch') return !!ctx.ios
+  // Bluetooth Low Energy heart-rate sensors (0x180D / 0x2A37): iPhone app (or dev mock mode).
+  if (page === 'ble-hr') return (!!ctx.ios && !ctx.demo) || !!ctx.bleMock
   // The Android app only. Every build has the page: the F-Droid one says why it has no watch link.
   if (page === 'wear') return !!ctx.mobile && !!ctx.android && !ctx.demo
   // The Garmin link lives in the phone apps (Connect IQ Mobile SDK); the page says when a build has none.
@@ -361,6 +364,8 @@ export const SEARCH = [
   { page: 'zepp', title: 'Connect to my server', net: true, icon: 'cloud', tint: 'var(--indigo)', kw: 'zepp server connect', when: c => !c.user },
   // Garmin
   { page: 'garmin', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'garmin send workouts watch' },
+  // Bluetooth heart-rate sensor
+  { page: 'ble-hr', title: 'Bluetooth heart-rate sensor', icon: 'heart', tint: 'var(--red)', mod: 'watch', kw: 'bluetooth ble heart rate sensor strap fitbit polar garmin wahoo broadcast bpm' },
   // Gym reminder: the page's own rule (pageVisible), since the search only asks about the parent.
   { page: 'gym', title: 'Only between certain hours', icon: 'clock', tint: 'var(--purple)', kw: 'gym reminder hours window quiet', when: c => c.mobile && c.gymReminder !== false },
   // Live widget (Lock Screen, Dynamic Island, Android notification, the strip in the workout)

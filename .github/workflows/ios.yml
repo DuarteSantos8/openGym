@@ -53,6 +53,8 @@ jobs:
               - 'frontend/src/lib/rest-alert.js'
               - 'frontend/src/lib/watch-sync.js'
               - 'frontend/src/lib/phone-workout.js'
+              - 'frontend/src/lib/ble-hr*.js'
+              - 'frontend/src/lib/live-hr.js'
               - 'frontend/src/lib/health-sync.js'
               - 'frontend/src/lib/widgets.js'
               - 'frontend/src/lib/widget-links.js'
@@ -119,6 +121,12 @@ jobs:
       # When the rest alerts hold the audio session and let the music back up, tested on the Mac.
       - name: CueAudioCore tests
         working-directory: frontend/ios/App/CueAudioCore
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tail -60
+      # Standard BLE heart-rate (0x180D / 0x2A37) parsing, buffering and reconnect rules, tested on the Mac.
+      - name: BleHrCore tests
+        working-directory: frontend/ios/App/BleHrCore
         run: |
           set -o pipefail
           swift test 2>&1 | tail -60

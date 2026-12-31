@@ -13,9 +13,9 @@ const row = (id, kind, state, over = {}) => ({
 const down = (id, kind, over) => row(id, kind, 'offline', { warn: true, ...over })
 
 // server: connectionView plus `waited` (a wait past its grace turns amber) and `pending` (changes not yet synced)
-// input: { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr }
+// input: { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr, ble }
 export function deviceRows(input, now) {
-  const { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr } = input
+  const { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr, ble } = input
   const rows = []
   let checking = false
 
@@ -48,7 +48,19 @@ export function deviceRows(input, now) {
     rows.push(relay.reachable ? row('zepp', 'zepp', 'live') : down('zepp', 'zepp', { lastHeard: relay.seen, fix: 'watchSettings' }))
   }
 
-  if (hr && now - hr.at < HR_FRESH_MS) rows.push(row('hr', 'hr', 'live', { bpm: hr.bpm, device: hr.device || null }))
+  if (hr && now - hr.at < HR_FRESH_MS) {
+    rows.push(row('hr', 'hr', 'live', {
+      bpm: hr.bpm,
+      device: hr.device || null,
+      ...(hr.source ? { source: hr.source } : {}),
+    }))
+  } else if (ble?.enabled && ble?.deviceName && activeId != null) {
+    const warming = ble.state === 'connected' && startedAt != null && now - startedAt < GRACE_MS
+    const busy = ble.state === 'connecting' || ble.state === 'reconnecting' || warming
+    rows.push(busy
+      ? row('hr', 'hr', 'delayed', { device: ble.deviceName, source: 'ble', fix: 'bleHrSettings' })
+      : down('hr', 'hr', { device: ble.deviceName, source: 'ble', lastHeard: ble.lastHeard || null, fix: 'bleHrSettings' }))
+  }
 
   if (server?.tone === 'ok') rows.push(row('server', 'server', 'ok'))
   else if (server?.tone === 'wait') rows.push(row('server', 'server', 'wait', server.waited ? { warn: true, fix: 'server', action: server.action } : {}))
@@ -74,7 +86,7 @@ export function signFace({ rows, checking }) {
   const watch = watches.find(r => !r.warn) || watches[0]
   if (watch && !watch.warn) return face(watch, watch.state === 'delayed' ? 'delayed' : 'live')
   const bt = rows.find(r => r.kind === 'hr')
-  if (bt) return face(bt, 'live')
+  if (bt && !bt.warn) return face(bt, bt.state === 'delayed' ? 'delayed' : 'live')
   if (watch) return face(watch, 'trouble')
   // still looking for the watch: the watch is the symbol
   if (checking) return face(null, 'checking')

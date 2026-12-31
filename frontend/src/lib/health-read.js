@@ -54,7 +54,7 @@ export function mergeHeartRate(S, wid, samples, src, now = Date.now()) {
   if (res.session) {
     const cur = w.hr && typeof w.hr === 'object' ? w.hr : null
     const fuller = !cur || (cur.src === src && res.n > (Number(cur.n) || 0))
-    if (fuller && cur?.src !== 'watch') {
+    if (fuller && cur?.src !== 'watch' && cur?.src !== 'ble') {
       w.hr = { ...res.session, src, n: res.n }
       changed = true
     }
