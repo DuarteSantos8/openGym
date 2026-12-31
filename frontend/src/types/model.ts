@@ -22,8 +22,19 @@ export interface Drop { w?: number | null; r?: number | null }
 /** A rest-pause burst: a breakdown of the row's own `r`, never extra on top of it. */
 export interface Cluster { r?: number | null; restSec?: number | null }
 
+export interface LoadingPoint {
+  id: string
+  label: string
+}
+
+export interface PointWeight extends LoadingPoint {
+  w: number
+}
+
 /** One set row in a workout entry. */
 export interface SetRow {
+  /** Named machine posts, in the same unit as their sum w. */
+  points?: PointWeight[]
   /** Weight in the profile's unit; null for bodyweight or not entered. */
   w?: number | null
   /** Reps. For a rest-pause row the total across every burst. */
@@ -178,7 +189,7 @@ export interface State {
   /** The plates you own per unit: { [size]: pairs, _ts } (lib/plates.ts inventoryFor). */
   plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
   /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
-  loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
+  loadKind?: Record<string, { points?: LoadingPoint[]; kind?: string | null; _ts?: number } | string | null>
   /** What a dumbbell exercise's weight means by default, stamped: { mode, _ts } (lib/dumbbells.ts dbLoadOf). */
   dbLoad?: Record<string, { mode?: string | null; _ts?: number } | string | null>
   /** The dumbbells you own per unit, and the "none at all" switch (lib/dumbbells.ts dumbbellsOf). */

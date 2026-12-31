@@ -1,5 +1,9 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "履歴と自己ベストを個別に記録する別の種目を使います。",
+  "Loading points": "プレートの取り付け位置",
+  "Loading point {0}": "取り付け位置 {0}",
+  "Give each point a unique name. The weights add up to the set total.": "各位置に別々の名前を付けてください。重量の合計がセットの総重量になります。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,3 +1,4 @@
+import { PointInputs } from '../components/LoadingPoints.tsx'
 import { TempoTag, tempoGuideSheet, RepHoldTag, repHoldGuideSheet } from '../components/Tempo.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, guideReps } from '../lib/tempo.js'
@@ -122,7 +123,7 @@ function PlanBadge({ entry, mode, unit }) {
 }
 
 function PlateBadge({ S, entry, set }) {
-  if (!set || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
+  if (!set || set.points || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
   const base = baseWeightFor(S, entry.id)
   const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))
@@ -135,7 +136,7 @@ function PlateBadge({ S, entry, set }) {
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
-  onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
+  onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch, onBeforeSwap,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
   const live = useStore(state => state.S)
@@ -277,7 +278,7 @@ export default function FocusView({
       { more: [
         { title: t('Exercise'), items: [
           onProgressionSettings && { icon: 'slider', label: t('Exercise settings'), sub: t('Sets, reps, rest, progression'), onClick: onProgressionSettings },
-          mode === 'reps' && { icon: 'plate', label: t('Plate loading'), onClick: () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }) },
+          mode === 'reps' && { icon: 'plate', label: t('Plate loading'), onClick: () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }, entryIdx, onBeforeSwap) },
           youtubeSearchUrl(exOr(entry.id)) && { icon: 'play', label: t('Watch on YouTube'), sub: t('Opens a search for good form'), onClick: () => openExternal(youtubeSearchUrl(exOr(entry.id))) },
         ] },
         { title: t('Order and supersets'), items: [
@@ -377,8 +378,10 @@ export default function FocusView({
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
           </> : <>
-            <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
-              onChange={value => onField(setIdx, 'w', value)} />
+            {set.points ? <PointInputs row={set} unit={S.unit} step={loadStep} disabled={readOnly}
+              onChange={(field, v) => onField(setIdx, field, v)} /> :
+              <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
+                onChange={value => onField(setIdx, 'w', value)} />}
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
             <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}

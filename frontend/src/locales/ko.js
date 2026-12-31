@@ -1,5 +1,9 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "기록과 개인 최고 기록을 따로 관리하는 별도 운동을 사용합니다.",
+  "Loading points": "원판 장착 위치",
+  "Loading point {0}": "장착 위치 {0}",
+  "Give each point a unique name. The weights add up to the set total.": "각 위치에 서로 다른 이름을 지정하세요. 각 무게의 합이 세트의 총 무게입니다.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

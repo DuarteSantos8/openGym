@@ -1,5 +1,9 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Använder en separat övning med egen historik och egna rekord.",
+  "Loading points": "Belastningspunkter",
+  "Loading point {0}": "Belastningspunkt {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Ge varje punkt ett eget namn. Vikterna summeras till setets totalvikt.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

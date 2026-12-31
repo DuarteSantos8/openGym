@@ -110,6 +110,28 @@ device is updated, nobody has to guess.
 FitNotes, Strong and Hevy work out of the box, Apple Health for body weight, and any CSV with a date,
 an exercise and something measured. See [DATA_IMPORTS.md](DATA_IMPORTS.md).
 
+### How do I log a machine with several loading points?
+
+Open **Plate loading** in the exercise details or from the **⋯** menu during a workout.
+Turn on **Loading points**, name each point (for example Start, Middle and End), then tap
+**Done**. This works for weighted machine and custom exercises logged in reps with both sides together.
+
+The switch creates a separate exercise with its own history and records. Switching it off
+returns to the original. Switching it back on reuses the same variant. In a workout, sets
+you already logged stay with the exercise you logged them on. To use the variant every
+time, select it in your routine.
+
+Enter the weight on each point for each work set. For example, 20 kg, 10 kg and 5 kg
+count as a 35 kg set. The next session with the variant starts with each set’s saved
+split. Choose a point in **Exercise history** to see its highest weight each session.
+Renaming a point keeps its history.
+
+On a watch you can edit only the total. An increase goes on the first point. A decrease
+unloads the first point down to zero before moving to the next. Use the phone to choose
+which points to change.
+
+<img src="images/machine-loading-points.png" width="300" alt="Chest press with Start, Middle and End weights and a total for each of two sets">
+
 ### Can I reuse the exercise images in my own project?
 
 No. They are © Aliaksandr Makatserchyk, Gym visual, licensed for use in openGym only and not covered

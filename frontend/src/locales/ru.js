@@ -1,5 +1,9 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Используется отдельное упражнение со своей историей и рекордами.",
+  "Loading points": "Точки нагрузки",
+  "Loading point {0}": "Точка нагрузки {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Дайте каждой точке своё название. Сумма весов даёт общий вес подхода.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

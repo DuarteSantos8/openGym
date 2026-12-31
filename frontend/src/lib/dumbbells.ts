@@ -30,8 +30,8 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
-// this file without a cycle.
+// Keep dependencies below history, progression and plates to avoid a cycle.
+import { withPoints } from './loading-points.ts'
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
@@ -124,7 +124,9 @@ export function meaningFactor(from: string | null | undefined, to: string | null
 const scaleRow = <R extends SetRow | null | undefined>(row: R, f: number): R => {
   if (!isMap(row)) return row
   const out = { ...row }
-  if (Number.isFinite(Number(row.w)) && row.w != null) out.w = tidy(Number(row.w) * f)
+  if (row.points?.length) {
+    Object.assign(out, withPoints(out, row.points.map(p => ({ ...p, w: tidy(p.w * f) }))))
+  } else if (Number.isFinite(Number(row.w)) && row.w != null) out.w = tidy(Number(row.w) * f)
   if (Array.isArray(row.drops)) out.drops = row.drops.map(d => (isMap(d) ? { ...d, w: tidy((Number(d.w) || 0) * f) } : d))
   if (isMap(row.sides)) out.sides = Object.fromEntries(Object.entries(row.sides).map(([k, s]) => [k, scaleRow(s, f)]))
   return out

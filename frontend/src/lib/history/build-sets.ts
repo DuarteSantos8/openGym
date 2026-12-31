@@ -326,7 +326,9 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
       R: rowOf(sideW('R'), Math.floor(activation / 2), Math.floor(burstReps / 2)),
     } })]
   }
-  return [...warm, rowOf(w, activation, burstReps)]
+  const work = rowOf(w, activation, burstReps)
+  if (source?.points) work.points = source.points
+  return [...warm, work]
 }
 
 /**

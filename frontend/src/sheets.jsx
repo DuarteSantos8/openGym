@@ -1,3 +1,5 @@
+import { PointEditor } from './components/LoadingPoints.tsx'
+import { layoutOf, saveLayout, validLayout } from './lib/loading-points.ts'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -1278,18 +1280,62 @@ function StackEditor({ ex }) {
   </>
 }
 
-// Mid-workout sheet behind the ⋯ menu's "Plate loading" — same values, same editor.
-function BarWeightSheet({ exId, cfg, close }) {
+// A machine with individually loaded posts is a separate exercise. Its link to the
+// original survives renaming either one and lets the switch find it again next time.
+function BarWeightSheet({ exId, cfg, entryIdx, beforeSwap, close }) {
   const ex = exOr(exId)
+  const machine = canHaveStack(ex) && !isBw(cfg) && !isPerSide(cfg)
+  const source = ex.loadingPointSource
+  const variant = source ? ex : S().customEx?.find(c => c.loadingPointSource === exId)
+  const [enabled, setEnabled] = useState(machine && !!source)
+  const [points, setPoints] = useState(() => {
+    const saved = variant && layoutOf(S(), variant.id)
+    return saved?.length ? saved : Array.from({ length: 2 }, () => ({ id: uid(), label: '' }))
+  })
+  const [changed, setChanged] = useState(false)
+  const done = () => {
+    if (!machine || (enabled === !!source && !changed)) return close()
+    let next = ex
+    if (enabled) {
+      next = variant || { ...exerciseCopy(S(), ex, exerciseNameText(ex), t('Loading points')), loadingPointSource: exId }
+      if (!variant || changed) update(s => {
+        if (!variant) {
+          (s.customEx = s.customEx || []).push(next)
+          const pin = exUnitPin(s, exId)
+          if (pin) s.exUnit = withExUnit(s.exUnit, next.id, pin)
+        }
+        saveLayout(s, next.id, points)
+      })
+    } else if (source) next = EXIDX[source]
+    close()
+    if (!next || next.id === exId) return
+    if (entryIdx == null) return exerciseDetailSheet(next)
+    const current = S().active?.entries?.[entryIdx]
+    if (current?.id === exId) {
+      beforeSwap?.()
+      commitActiveSwap(entryIdx, next, { ...current.target, id: next.id })
+    }
+  }
   return <>
     <h3>{t('Plate loading')}</h3>
     <div className={`muted small ${exerciseNameClass(ex)}`} style={{ marginBottom: 12 }}>{exerciseNameFor(ex)}</div>
-    <BarWeightEditor ex={ex} cfg={cfg} extra={t('Applies to this exercise everywhere, not just this plan.')} />
-    {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+    {machine && <>
+      <div className="sect-b" style={{ marginBottom: 12 }}>
+        <Row icon="plate" title={t('Loading points')} subtitle={t('Uses a separate exercise with its own history and records.')}>
+          <Switch checked={enabled} disabled={!!source && !EXIDX[source]} aria-label={t('Loading points')} onChange={setEnabled} />
+        </Row>
+      </div>
+      {enabled && <PointEditor points={points} onChange={next => { setChanged(true); setPoints(next) }} />}
+    </>}
+    {(!machine || (!enabled && !source)) && <>
+      <BarWeightEditor ex={ex} cfg={cfg} extra={t('Applies to this exercise everywhere, not just this plan.')} />
+      {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+    </>}
+    <Button variant="primary" disabled={enabled && !validLayout(points)} onClick={done}>{t('Done')}</Button>
   </>
 }
-export const barWeightSheet = (exId, cfg) => ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
+export const barWeightSheet = (exId, cfg, entryIdx, beforeSwap) => ui().openSheet(close =>
+  <BarWeightSheet exId={exId} cfg={cfg} entryIdx={entryIdx} beforeSwap={beforeSwap} close={close} />)
 
 // Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.js)
 // that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,
@@ -1642,8 +1688,12 @@ function ExerciseDetail({ ex, close }) {
       <ExUnitRow ex={ex} /></div>
       <GymSplitRow ex={ex} />
       <h4 className="sec">{t('Plate loading')}</h4>
-      <BarWeightEditor ex={ex} extra={t('You still log the total weight. This only feeds the plate line under each set.')} />
-      {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+      {canHaveStack(ex) && !isBw({ id: ex.id }) && !isPerSide({ id: ex.id }) &&
+        <Button icon="plate" onClick={() => barWeightSheet(ex.id, { id: ex.id })}>{t('Loading points')}</Button>}
+      {!ex.loadingPointSource && <>
+        <BarWeightEditor ex={ex} extra={t('You still log the total weight. This only feeds the plate line under each set.')} />
+        {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+      </>}
     </>}
     {/* The exercise's own default meaning of its weight (S.dbLoad), stamped like the loading
         above. A routine can still pick its own on the exercise's settings. */}
@@ -1733,6 +1783,7 @@ function ExerciseHistory({ exId }) {
     return varies ? { pts: top.map(toPct), top: true } : { pts: [], top: false }
   }, [st.workouts, st.bodyweight, st.dbLoad, exId, h.metric, formula])
   const canRel = rel.length >= 2
+  const point = h.pointSeries?.find(p => curve === 'point-' + p.id)
   const onRel = curve === 'bodyweight' && canRel
   const onE1 = !onRel && curve === 'e1rm' && h.e1rmPoints.length > 0
   const unit = h.metric === 'weight' ? st.unit : h.metric === 'reps' ? t('reps') : h.metric === 'sec' ? 's' : h.metric === 'm' ? 'm' : t('min')
@@ -1770,16 +1821,21 @@ function ExerciseHistory({ exId }) {
       {places.map(p => <button key={p.key} type="button" className={'chip nocap' + (placeOn === p.key ? ' on' : '')} aria-pressed={placeOn === p.key} onClick={() => setPlace(p.key)}>
         <Icon name="mapPin" />{p.label || t('My gym')}</button>)}
     </div>}
-    {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
+    {h.pointSeries && <div className="chips" role="group" aria-label={t('Loading points')}>
+      <button type="button" className={'chip nocap' + (!point ? ' on' : '')} aria-pressed={!point} onClick={() => setCurve('top')}>{t('Top set')}</button>
+      {h.pointSeries.map(p => <button key={p.id} type="button" className={'chip nocap' + (p === point ? ' on' : '')}
+        aria-pressed={p === point} onClick={() => setCurve('point-' + p.id)}>{p.label}</button>)}
+    </div>}
+    {!point && curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
     <div className="chart" style={{ marginTop: 8 }}>
-      <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
+      <LineChart points={point ? point.points : onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 || point ? st.unit : unit} color="var(--blue)" ariaLabel={point?.label || exerciseNameFor(ex)} />
     </div>
     <div className="small row" style={{ margin: '6px 0 4px', gap: 5 }}>
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />
-      {t('Best:')} <b className="accent">{onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
+      {t('Best:')} <b className="accent">{point ? fmtWeight(Math.max(...point.points.map(p => p.y)), st.unit) : onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
     </div>
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
-    {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
+    {!point && repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
     <FormVideosSection exId={exId} />
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
     <div className="list">

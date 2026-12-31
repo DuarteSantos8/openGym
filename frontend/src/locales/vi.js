@@ -1,5 +1,9 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Uses a separate exercise with its own history and records.": "Dùng một bài tập riêng có lịch sử và kỷ lục riêng.",
+  "Loading points": "Điểm gắn tạ",
+  "Loading point {0}": "Điểm gắn tạ {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Đặt tên riêng cho từng điểm. Tổng các mức tạ là khối lượng tạ của hiệp.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

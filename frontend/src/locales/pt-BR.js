@@ -4,6 +4,10 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Uses a separate exercise with its own history and records.": "Usa um exercício separado com histórico e recordes próprios.",
+  "Loading points": "Pontos de carga",
+  "Loading point {0}": "Ponto de carga {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Dê um nome diferente a cada ponto. A soma dos pesos é a carga total da série.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

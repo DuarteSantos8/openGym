@@ -1,5 +1,9 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Käyttää erillistä liikettä, jolla on oma historia ja omat ennätykset.",
+  "Loading points": "Kuormituspisteet",
+  "Loading point {0}": "Kuormituspiste {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Anna jokaiselle pisteelle oma nimi. Painojen summa on sarjan kokonaispaino.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,3 +1,4 @@
+import { pointHistory } from './loading-points.ts'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
@@ -47,7 +48,9 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     // Its done warm-ups, only ever added to the session's volume and only when the profile
     // counts them (#719): the sets, the best and the curve stay work sets.
     const warm = countsWarmups(S) ? sameMode.flatMap(item => (item.entry.sets || []).filter(isWarmupRow)) : []
-    if (rows.length) logged.push({ w, en, mode, rows, warm })
+    // Point charts include every completed occurrence, even before a switch to timed sets.
+    const pointRows = entries.flatMap(item => item.rows.filter(row => row.points?.length))
+    if (rows.length) logged.push({ w, en, mode, rows, warm, pointRows })
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
@@ -86,7 +89,9 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   // no weight logged is not a PR of anything.
   if (best <= 0) prId = null
 
+  const pointSeries = pointHistory(logged.map(({ w, pointRows }) => ({ sets: pointRows, t: workoutAt(w), d: w.d })))
   return {
+    ...(pointSeries.length && { pointSeries }),
     mode, metric, best, prId, total: sessions.length,
     sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: s.id === prId })),
     points, e1rmPoints,

@@ -415,7 +415,7 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
         touched = true; moved++
         return { ...s, w, sides: { ...s.sides, L: { ...s.sides.L, w: L }, R: { ...s.sides.R, w: R } } }
       }
-      if (s.done === true) return s
+      if (s.done === true || s.points) return s
       const w = snap(s.w)
       if (w === s.w) return s
       touched = true; moved++

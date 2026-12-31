@@ -1,3 +1,4 @@
+import { seedPointRow, withPointTotal, workLayout } from './loading-points.ts'
 // The watch link, the page's side. Two transports, one protocol:
 //   iPhone + Apple Watch   native ios/App/App/WatchBridgePlugin.swift (WatchConnectivity), the
 //                          watch app ios/App/Watch
@@ -713,8 +714,11 @@ export function addWatchSet (s: WatchProfile | null | undefined, ev: WatchEvent 
   if (!Array.isArray(e.sets)) e.sets = []
   const at = after ? after[1] + 1 : e.sets.length
   if (e.sets.length >= 100) return false
-  const row: LiveSetRow = { ...rowLike(e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev!.sid as string }
-  if (num(ev!.w) != null) row.w = storedWeight(s, e.id, num(ev!.w), row.w)
+  const row: LiveSetRow = { ...rowLike(s!, e, e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev!.sid as string }
+  if (num(ev!.w) != null) {
+    const w = storedWeight(s, e.id, num(ev!.w), row.w)
+    if (w != null) Object.assign(row, withPointTotal(row, w))
+  }
   if (num(ev!.r) != null) row.r = num(ev!.r)
   if (num(ev!.sec) != null) row.sec = num(ev!.sec)
   e.sets.splice(at, 0, row)
@@ -1548,6 +1552,8 @@ export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side
       const agg = syncSideAggregate(set)
       for (const k of Object.keys(set)) if (!(k in agg)) delete set[k]
       Object.assign(set, agg, rest)
+    } else if (f.w != null && set.points) {
+      Object.assign(set, withPointTotal({ ...set, ...f }, f.w))
     } else Object.assign(set, f)
   }
   const find = (w: LiveWorkout | null | undefined): LiveSetRow | null => {
@@ -1614,10 +1620,10 @@ export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWh
   if (sidOk(where!.sid)) {
     if (!rowBySid(A, where!.sid)) {
       if (e.sets.length >= 100) return false
-      while (e.sets.length < setIdx!) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
-      e.sets.push({ ...rowLike(e.sets[e.sets.length - 1]), sid: where!.sid! })
+      while (e.sets.length < setIdx!) e.sets.push(rowLike(s!, e, e.sets[e.sets.length - 1]))
+      e.sets.push({ ...rowLike(s!, e, e.sets[e.sets.length - 1]), sid: where!.sid! })
     }
-  } else while (e.sets.length <= setIdx!) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
+  } else while (e.sets.length <= setIdx!) e.sets.push(rowLike(s!, e, e.sets[e.sets.length - 1]))
   // The set itself, when given: written as a set from the watch is anywhere else (patchSetIn).
   if (fields) patchSetIn(s!, { ...where, wid: A.id }, fields, stamp, opts)
   return true
@@ -1625,14 +1631,16 @@ export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWh
 
 // One more row after `l`, as the workout screen's "add set" makes one: the same plan, not done,
 // nothing of what was logged on `l` (its time, heart rate, effort, note).
-function rowLike (l: LiveSetRow | null | undefined): LiveSetRow {
-  if (!l) return { w: null, r: null, done: false }
-  if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
-  if (isSideSet(l)) {
+function rowLike (s: WatchProfile, e: LiveEntry, l: LiveSetRow | null | undefined): LiveSetRow {
+  if (l?.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
+  if (l && isSideSet(l)) {
     const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
     return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
   }
-  return { w: l.w ?? null, r: l.r ?? null, ...(l.sec != null ? { sec: l.sec } : {}), done: false }
+  const row = { w: l?.w ?? null, r: l?.r ?? null, done: false }
+  if (l?.sec != null) return { ...row, sec: l.sec }
+  const { w, points } = seedPointRow(row, workLayout(s, e), l ?? undefined)
+  return points ? { ...row, w, points } : row
 }
 
 /** The row for set `setIdx` of `exId` in saved workout `w`, made with its entry when missing. */

@@ -4,6 +4,7 @@
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
 import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
+import { layoutOf, seedPoints } from './loading-points.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
 import { dropGrid } from './plates.ts'
@@ -102,6 +103,12 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
+function machineRows(st, cfg, sets, rid, policy = 'ceiling') {
+  const layout = layoutOf(st, cfg.id)
+  if (!layout.length || modeOf(cfg) !== 'reps' || isBw(cfg) || isPerSide(cfg)) return sets
+  return seedPoints(sets, layout, lastEntryFor(st, cfg.id, rid), policy)
+}
+
 function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
@@ -171,7 +178,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
   const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
-  const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
+  const shaped = applyIntensifierPlan(machineRows(st, cfg, rows, routine?.id), cfg, dropGrid(st, cfg))
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
     : block ? withWarmupBlock(st, cfg, shaped, { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit: st.unit })
       : shaped
@@ -348,7 +355,9 @@ function freestyleEntry(st, id, cfg) {
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
+  const converted = historyAs(past, id, dbLoadFor(st, full))
+  const built = rowsOnOwned(buildSets(converted, block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned)
+  const rows = applyIntensifierPlan(machineRows(converted, full, built), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
   return { target: withMeaning(st, cfg, id), plan: null, sets }
 }
@@ -369,6 +378,15 @@ export function buildSessionEntries(st, r) {
   })
   // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
   // in place of the prescription's; the routine and its targets stay what they built.
-  return withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
+  const targeted = withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
+  if (targeted === entries) return entries
+  // Targets replace the whole row list in profile units. Restore each split
+  // from that exercise's history in the same units, after the replacement.
+  return targeted.map((entry, i) => {
+    if (entry === entries[i] || !layoutOf(st, entry.id).length) return entry
+    const cfg = r.ex[i]
+    const converted = historyAs(st, entry.id, dbLoadFor(st, cfg))
+    return { ...entry, sets: machineRows(converted, cfg, entry.sets, r.id, 'exact') }
+  })
 }
 const TARGET_HELPERS = { modeOf, isPerSide }

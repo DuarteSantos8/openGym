@@ -52,6 +52,20 @@ describe('a set ticked on the watch', () => {
     expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(true)   // not toggled back off
   })
 
+  it('applies a watch total to the first point and leaves later sets alone', () => {
+    act(() => useStore.getState().update(s => {
+      for (const row of s.active.entries[0].sets) {
+        row.points = [{ id: 'a', label: 'Upper', w: 40 }, { id: 'b', label: 'Lower', w: 20 }]
+      }
+    }))
+    const ev = { id: 'points', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 65, r: 7, at: Date.now() }
+    act(() => { applyEvents([ev], () => useStore.getState()) })
+    expect(useStore.getState().S.active.entries[0].sets).toMatchObject([
+      { w: 65, r: 7, done: true, points: [{ w: 45 }, { w: 20 }] },
+      { w: 60, done: false, points: [{ w: 40 }, { w: 20 }] },
+    ])
+  })
+
   it('a row already ticked on the phone only takes the numbers', () => {
     act(() => { useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }) })
     act(() => { applyEvents([{ id: 'e2', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 65, r: 6 }], () => useStore.getState()) })

@@ -60,7 +60,7 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
       let out: SetRow = row
       for (const key of sides) out = setSideWeight(out, key)
       next[j] = out
-    } else if (!isSideSet(row) && !row.done && row.weightOrigin !== WEIGHT_ORIGIN_MANUAL && inherits(row.w)) {
+    } else if (!row.points && !isSideSet(row) && !row.done && row.weightOrigin !== WEIGHT_ORIGIN_MANUAL && inherits(row.w)) {
       next[j] = setWeight(row)
     }
   }

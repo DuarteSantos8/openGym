@@ -139,8 +139,11 @@ export function loadKindOf(value: unknown): LoadKind | null {
 }
 
 /** S.loadKind with the exercise's loading set to `kind`, or back on its equipment's for null. */
-export const withLoadKind = (map: State['loadKind'] | null, exId: string, kind: unknown, now: Millis = Date.now()): NonNullable<State['loadKind']> =>
-  ({ ...(map || {}), [exId]: { kind: loadKindOf(kind), _ts: now } })
+export const withLoadKind = (map: State['loadKind'] | null, exId: string, kind: unknown, now: Millis = Date.now()): NonNullable<State['loadKind']> => {
+  const prior = map?.[exId]
+  const points = prior && typeof prior === 'object' && prior.points
+  return { ...map, [exId]: { kind: loadKindOf(kind), ...(points && { points }), _ts: now } }
+}
 
 /** The count of one size in this profile's inventory (0 when it has none). */
 export const pairsOf = (S: PlateState, w: number): number => inventoryFor(S).find(p => p.w === w)?.n || 0

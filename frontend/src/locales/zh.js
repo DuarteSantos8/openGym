@@ -1,5 +1,9 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "使用单独的动作，独立记录历史和个人最佳成绩。",
+  "Loading points": "挂片位置",
+  "Loading point {0}": "挂片位置 {0}",
+  "Give each point a unique name. The weights add up to the set total.": "请为每个位置设置不同的名称。各处重量相加即为该组总重量。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

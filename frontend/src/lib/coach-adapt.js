@@ -59,7 +59,7 @@ export function markAdaptStale(S, p) {
     const at = resolveEntry(S.active, c)
     if (at < 0) return { ...c, stale: true }
     const entry = S.active.entries[at]
-    if (!openWorkIdx(entry).length) return { ...c, stale: true }
+    if (!openWorkIdx(entry).some(i => c.type !== 'weight' || !entry.sets[i].points)) return { ...c, stale: true }
     if (c.type === 'move' && (hasLogged(entry) || entry.sg)) return { ...c, stale: true }
     if (c.type === 'swap' && !EXIDX[c.to]) return { ...c, stale: true }
     return { ...c, stale: false }
@@ -181,6 +181,7 @@ const HANDLERS = {
       const move = w => (w > 0 ? Math.max(floor, snapDown(w * factor, grid)) : w)
       for (const i of openWorkIdx(e)) {
         const row = e.sets[i]
+        if (row.points) continue // Only the lifter knows which post to unload.
         e.sets[i] = isSideSet(row)
           ? syncSideAggregate({ ...row, sides: { L: { ...row.sides.L, w: move(row.sides.L.w) }, R: { ...row.sides.R, w: move(row.sides.R.w) } } })
           : { ...row, w: move(row.w) }

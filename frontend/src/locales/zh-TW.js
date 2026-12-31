@@ -1,4 +1,8 @@
 export default {
+  "Uses a separate exercise with its own history and records.": "使用獨立的動作，分開記錄歷史和個人最佳成績。",
+  "Loading points": "掛片位置",
+  "Loading point {0}": "掛片位置 {0}",
+  "Give each point a unique name. The weights add up to the set total.": "請為每個位置取不同的名稱。各處重量相加即為該組總重量。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

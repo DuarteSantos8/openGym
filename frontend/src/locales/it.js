@@ -2,6 +2,10 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Uses a separate exercise with its own history and records.": "Usa un esercizio separato con cronologia e record propri.",
+  "Loading points": "Punti di carico",
+  "Loading point {0}": "Punto di carico {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Dai un nome diverso a ogni punto. La somma dei pesi è il carico totale della serie.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

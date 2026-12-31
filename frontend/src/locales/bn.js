@@ -1,5 +1,9 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "নিজস্ব ইতিহাস ও রেকর্ডসহ আলাদা ব্যায়াম ব্যবহার করে।",
+  "Loading points": "ওজন রাখার স্থান",
+  "Loading point {0}": "ওজন রাখার স্থান {0}",
+  "Give each point a unique name. The weights add up to the set total.": "প্রতিটি স্থানের আলাদা নাম দিন। সব ওজনের যোগফলই সেটের মোট ওজন।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

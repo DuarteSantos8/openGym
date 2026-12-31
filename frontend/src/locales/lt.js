@@ -1,5 +1,9 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Uses a separate exercise with its own history and records.": "Naudojamas atskiras pratimas su savo istorija ir rekordais.",
+  "Loading points": "Apkrovos taškai",
+  "Loading point {0}": "Apkrovos taškas {0}",
+  "Give each point a unique name. The weights add up to the set total.": "Kiekvienam taškui suteik skirtingą pavadinimą. Svorių suma yra bendras serijos svoris.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---
