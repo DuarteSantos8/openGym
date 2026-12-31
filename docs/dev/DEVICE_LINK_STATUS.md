@@ -68,7 +68,7 @@ per link that applies on this device:
 | Sync server | signed in | `S.sync` (`statusOf`, `lastSynced`); reuse `connectionView()` from `components/ServerSync.jsx` |
 | Apple Watch | iPhone app, watch paired | `watchStatus()` in `lib/watch-sync.js` (paired, installed, reachable), `readWatchStatus().at` |
 | Wear OS watch | Android app with the watch app installed | same `watchStatus()` (Android plugin) |
-| Garmin | only once the phone half exists | `status().garmin` (not returned by any plugin yet) |
+| Garmin | a Garmin with openGym has been set up | `garminStatus()` (Settings → Garmin): `installed`, `reachable`; no ping, no speed |
 | Zepp watch | relay set up | `lib/watch-relay.js` `status()` |
 | Heart rate | a live source exists | `lib/phone-workout.js` `liveHeartRate()` (AirPods, and paired straps if step 5 confirms) |
 

@@ -5888,6 +5888,7 @@ export default {
   "Pair your watch": "Yhdistä kello",
   "Install openGym on your watch": "Asenna openGym kelloosi",
   "Open Watch settings": "Avaa kellon asetukset",
+  "Open Garmin settings": "Avaa Garmin-asetukset",
   "Your changes wait on this phone": "Muutoksesi odottavat tässä puhelimessa",
   "No devices connected": "Ei yhdistettyjä laitteita",
   "Add a watch or connect a server in Settings": "Lisää kello tai yhdistä palvelin Asetuksissa",

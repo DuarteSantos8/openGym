@@ -67,6 +67,11 @@ describe('deviceRows: watch', () => {
   it('has no row when the watch is switched off', () => {
     expect(watchOf({ watchOn: false })).toBeUndefined()
   })
+  it('ignores the Apple Watch slot when only a Garmin is there: no renamed Apple Watch row', () => {
+    // On the iPhone a Garmin alone still makes the merged `paired/installed` true; the Apple Watch
+    // fields come from the `apple` object and are all false, so the watch row must not show.
+    expect(watchOf({ watch: { supported: true, paired: false, installed: false, reachable: false }, seen: false })).toBeUndefined()
+  })
   it('ignores what was heard for another workout', () => {
     expect(watchOf({ watch: away, heard: { at: NOW - 30_000, wid: 'old' } }).state).toBe('notAnswering')
   })
@@ -100,6 +105,42 @@ describe('deviceRows: other rows', () => {
   it('orders watch, zepp, heart rate, server', () => {
     const r = run({ server: { tone: 'ok' }, relay: { linked: true, reachable: true }, hr: { bpm: 90, at: NOW } })
     expect(r.rows.map(x => x.id)).toEqual(['watch', 'zepp', 'hr', 'server'])
+  })
+})
+
+describe('deviceRows: Garmin', () => {
+  const noWatch = { watchOn: true, platform: 'ios', watch: { supported: true, paired: false, installed: false, reachable: false }, seen: false }
+  const garmin = (over = {}) => ({ installed: true, reachable: true, state: 'ready', ...over })
+  const garminOf = over => run({ ...noWatch, ...over }).rows.find(r => r.id === 'garmin')
+
+  it('is its own row, never a renamed Apple Watch', () => {
+    const r = run({ ...noWatch, garmin: garmin() })
+    expect(r.rows.map(x => x.kind)).toEqual(['garmin'])
+    expect(r.rows[0]).toMatchObject({ id: 'garmin', kind: 'garmin', state: 'live', warn: false })
+  })
+  it('is not shown in a build with no Garmin link, or when no Garmin has the app', () => {
+    expect(garminOf({ garmin: garmin({ state: 'build', installed: false }) })).toBeUndefined()
+    expect(garminOf({ garmin: garmin({ installed: false, reachable: false }) })).toBeUndefined()
+    expect(garminOf({ garmin: null })).toBeUndefined()
+  })
+  it('has no speed word: the Garmin link has no ping round trip', () => {
+    expect(garminOf({ garmin: garmin(), ping: { ok: true, ms: 120, at: NOW } }).speed).toBeNull()
+  })
+  it('warns when it has the app but is not reachable, naming Garmin in its own settings', () => {
+    expect(garminOf({ garmin: garmin({ reachable: false }) })).toMatchObject({ state: 'notAnswering', warn: true, fix: 'garminSettings' })
+  })
+  it('a Garmin in trouble does not hide a live Apple Watch, and the other way round', () => {
+    const rows = run({ ...noWatch, watch: { supported: true, paired: true, installed: true, reachable: true }, seen: true, garmin: garmin({ reachable: false }) })
+    expect(signFace(rows)).toMatchObject({ kind: 'apple', state: 'live' })
+    const rows2 = run({ ...noWatch, watch: { supported: true, paired: true, installed: true, reachable: false }, seen: true, garmin: garmin({ reachable: true }) })
+    expect(signFace(rows2)).toMatchObject({ kind: 'garmin', state: 'live' })
+  })
+  it('is hidden when the watch module or watch switch is off (the phone sends it an empty snapshot)', () => {
+    expect(garminOf({ watchOn: false, garmin: garmin() })).toBeUndefined()
+  })
+  it('a Garmin alone is the watch symbol in the top bar', () => {
+    expect(signFace(run({ ...noWatch, garmin: garmin() }))).toMatchObject({ device: 'watch', state: 'live', kind: 'garmin' })
+    expect(signFace(run({ ...noWatch, garmin: garmin({ reachable: false }) }))).toMatchObject({ device: 'watch', state: 'trouble', kind: 'garmin' })
   })
 })
 

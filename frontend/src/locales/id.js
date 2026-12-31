@@ -5929,6 +5929,7 @@ export default {
   "Pair your watch": "Sambungkan jam tanganmu",
   "Install openGym on your watch": "Pasang openGym di jam tanganmu",
   "Open Watch settings": "Buka pengaturan jam tangan",
+  "Open Garmin settings": "Buka pengaturan Garmin",
   "Your changes wait on this phone": "Perubahanmu menunggu di ponsel ini",
   "No devices connected": "Tidak ada perangkat terhubung",
   "Add a watch or connect a server in Settings": "Tambahkan jam tangan atau hubungkan server di Pengaturan",

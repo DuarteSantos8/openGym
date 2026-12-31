@@ -1655,7 +1655,7 @@ function lateRow (w: LiveWorkout, exId: string, setIdx: number, sid: string | nu
  * null.
  */
 export async function garminCall (name: string, args: Record<string, unknown> = {}): Promise<unknown> {
-  if (!['garminStatus', 'garminPick', 'garminStore'].includes(name)) return null
+  if (!['garminStatus', 'garminPick', 'garminStore', 'garminState'].includes(name)) return null
   const p = await watchPlugin()
   if (!p) return null
   try { return (await (p.WatchBridge[name] as (a: Record<string, unknown>) => Promise<unknown>)(args)) || null } catch { return null }
@@ -1678,14 +1678,16 @@ export async function wearStatus (): Promise<{ supported: boolean; paired: boole
   } catch { return none }
 }
 
-export async function watchStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; activated?: boolean; reachable?: boolean; wear?: WatchLinkStatus['wear'] }> {
+export async function watchStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; activated?: boolean; reachable?: boolean; wear?: WatchLinkStatus['wear']; apple?: WatchLinkStatus['apple'] }> {
   const p = await watchPlugin()
   if (!p) return { supported: false, paired: false, installed: false }
   try {
     const st = await p.WatchBridge.status()
     // `activated` false: the link is still starting (right after launch), paired/installed not known yet.
     // `reachable`: the watch app is there right now (open, or running its workout session).
-    return { supported: true, paired: !!st?.paired, installed: !!st?.installed, activated: st?.activated !== false, reachable: !!st?.reachable, ...(st?.wear && { wear: st.wear }) }
+    // `wear` / `apple`: that watch link alone, since the top-level fields may count a Garmin too.
+    return { supported: true, paired: !!st?.paired, installed: !!st?.installed, activated: st?.activated !== false, reachable: !!st?.reachable,
+      ...(st?.wear && { wear: st.wear }), ...(st?.apple && { apple: st.apple }) }
   } catch { return { supported: true, paired: false, installed: false } }
 }
 

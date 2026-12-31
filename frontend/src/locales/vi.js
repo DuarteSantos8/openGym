@@ -5930,6 +5930,7 @@ export default {
   "Pair your watch": "Ghép đôi đồng hồ của bạn",
   "Install openGym on your watch": "Cài openGym trên đồng hồ của bạn",
   "Open Watch settings": "Mở cài đặt đồng hồ",
+  "Open Garmin settings": "Mở cài đặt Garmin",
   "Your changes wait on this phone": "Thay đổi của bạn đang chờ trên điện thoại này",
   "No devices connected": "Chưa kết nối thiết bị nào",
   "Add a watch or connect a server in Settings": "Thêm đồng hồ hoặc kết nối máy chủ trong Cài đặt",

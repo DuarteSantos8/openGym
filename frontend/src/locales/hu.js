@@ -5966,6 +5966,7 @@ export default {
   "Pair your watch": "Párosítsd az órádat",
   "Install openGym on your watch": "Telepítsd az openGymet az órádra",
   "Open Watch settings": "Óra beállításainak megnyitása",
+  "Open Garmin settings": "Garmin beállítások megnyitása",
   "Your changes wait on this phone": "A változtatásaid ezen a telefonon várnak",
   "No devices connected": "Nincs csatlakoztatott eszköz",
   "Add a watch or connect a server in Settings": "Adj hozzá órát vagy csatlakoztass szervert a Beállításokban",

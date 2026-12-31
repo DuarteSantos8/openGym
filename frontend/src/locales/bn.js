@@ -6042,6 +6042,7 @@ export default {
   "Pair your watch": "আপনার ঘড়ি পেয়ার করুন",
   "Install openGym on your watch": "আপনার ঘড়িতে openGym ইনস্টল করুন",
   "Open Watch settings": "ঘড়ির সেটিংস খুলুন",
+  "Open Garmin settings": "Garmin সেটিংস খুলুন",
   "Your changes wait on this phone": "আপনার পরিবর্তনগুলো এই ফোনে অপেক্ষা করছে",
   "No devices connected": "কোনো ডিভাইস সংযুক্ত নেই",
   "Add a watch or connect a server in Settings": "সেটিংসে একটি ঘড়ি যোগ করুন বা সার্ভার সংযুক্ত করুন",

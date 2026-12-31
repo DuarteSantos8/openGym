@@ -20,10 +20,10 @@ const STATE = {
   notAnswering: ['warning', () => t('Not answering')], notFound: ['help', () => t('Not found')],
   offline: ['linkSlash', () => t('Offline')],
 }
-const NAME = { apple: () => t('Apple Watch'), wear: () => t('Wear OS watch'), zepp: () => t('Zepp OS watch'), server: () => t('Sync server'), hr: () => t('Heart rate') }
-const TILE = { apple: 'watch', wear: 'watch', zepp: 'watch', server: 'cloud', hr: 'heart' }
+const NAME = { apple: () => t('Apple Watch'), wear: () => t('Wear OS watch'), zepp: () => t('Zepp OS watch'), garmin: () => t('Garmin'), server: () => t('Sync server'), hr: () => t('Heart rate') }
+const TILE = { apple: 'watch', wear: 'watch', zepp: 'watch', garmin: 'watch', server: 'cloud', hr: 'heart' }
 const WATCH_SYNCS = () => t('Sets, rest timer, heart rate per set')
-const SYNCS = { apple: WATCH_SYNCS, wear: WATCH_SYNCS, zepp: WATCH_SYNCS, server: () => t('Workouts, plans and history'), hr: () => t('From Apple Health') }
+const SYNCS = { apple: WATCH_SYNCS, wear: WATCH_SYNCS, zepp: WATCH_SYNCS, garmin: WATCH_SYNCS, server: () => t('Workouts, plans and history'), hr: () => t('From Apple Health') }
 
 function detail(r) {
   if (r.state === 'offline') return r.lastHeard ? t('Last heard {0}', fmtAgo(r.lastHeard)) : null
@@ -69,6 +69,7 @@ export function DevicesSheet({ close }) {
           </Row>
           {down && r.pending && <div className="small dim dev-note">{t('Your changes wait on this phone')}</div>}
           {r.fix === 'watchSettings' && <Button className="dev-fix" onClick={() => closeThenNav(close, '/settings/watch')}>{t('Open Watch settings')}</Button>}
+          {r.fix === 'garminSettings' && <Button className="dev-fix" onClick={() => closeThenNav(close, '/settings/garmin')}>{t('Open Garmin settings')}</Button>}
           {r.fix === 'server' && fixes[r.action] && <Button className="dev-fix" onClick={() => fixes[r.action]()}>{actionLabel({ action: r.action })}</Button>}
         </div>
       })}

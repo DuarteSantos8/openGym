@@ -4419,6 +4419,7 @@ export const PT_BR_OVERRIDES = {
   "Pair your watch": "Pareie seu relógio",
   "Install openGym on your watch": "Instale o openGym no seu relógio",
   "Open Watch settings": "Abrir configurações do relógio",
+  "Open Garmin settings": "Abrir configurações do Garmin",
   "Your changes wait on this phone": "Suas alterações aguardam neste celular",
   "No devices connected": "Nenhum dispositivo conectado",
   "Add a watch or connect a server in Settings": "Adicione um relógio ou conecte um servidor em Configurações",

@@ -5930,6 +5930,7 @@ export default {
   "Pair your watch": "Spáruj hodinky",
   "Install openGym on your watch": "Nainstaluj openGym na hodinky",
   "Open Watch settings": "Otevřít nastavení hodinek",
+  "Open Garmin settings": "Otevřít nastavení Garmin",
   "Your changes wait on this phone": "Tvé změny čekají v tomto telefonu",
   "No devices connected": "Žádná připojená zařízení",
   "Add a watch or connect a server in Settings": "V nastavení přidej hodinky nebo připoj server",

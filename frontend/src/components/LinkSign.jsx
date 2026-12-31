@@ -11,7 +11,7 @@ import { useDeviceLink } from './useDeviceLink.js'
 // Nothing live to sync in the editor of a saved workout or a backfill, or in the tour's sandbox.
 export const showLinkSign = (A, editing, tour) => !(A.backfill || editing) && !tour
 
-const NAME = { apple: () => t('Apple Watch'), wear: () => t('Wear OS watch'), zepp: () => t('Zepp OS watch'), server: () => t('Sync server'), hr: () => t('Heart rate') }
+const NAME = { apple: () => t('Apple Watch'), wear: () => t('Wear OS watch'), zepp: () => t('Zepp OS watch'), garmin: () => t('Garmin'), server: () => t('Sync server'), hr: () => t('Heart rate') }
 const WORD = {
   live: () => t('Live'), ok: () => t('All synced'), delayed: () => t('Delayed'), wait: () => t('Waiting to sync'),
   notAnswering: () => t('Not answering'), notFound: () => t('Not found'), offline: () => t('Offline'),

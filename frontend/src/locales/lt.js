@@ -5960,6 +5960,7 @@ export default {
   "Pair your watch": "Susiek savo laikrodį",
   "Install openGym on your watch": "Įdiegk openGym savo laikrodyje",
   "Open Watch settings": "Atidaryti laikrodžio nustatymus",
+  "Open Garmin settings": "Atidaryti „Garmin“ nustatymus",
   "Your changes wait on this phone": "Tavo pakeitimai laukia šiame telefone",
   "No devices connected": "Nėra prijungtų įrenginių",
   "Add a watch or connect a server in Settings": "Nustatymuose pridėk laikrodį arba prijunk serverį",

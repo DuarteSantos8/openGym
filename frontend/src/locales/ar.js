@@ -6018,6 +6018,7 @@ export default {
   "Pair your watch": "اقترن بساعتك",
   "Install openGym on your watch": "ثبّت openGym على ساعتك",
   "Open Watch settings": "فتح إعدادات الساعة",
+  "Open Garmin settings": "فتح إعدادات Garmin",
   "Your changes wait on this phone": "تغييراتك تنتظر على هذا الهاتف",
   "No devices connected": "لا توجد أجهزة متصلة",
   "Add a watch or connect a server in Settings": "أضف ساعة أو اربط خادمًا من الإعدادات",

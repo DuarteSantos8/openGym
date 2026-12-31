@@ -5888,6 +5888,7 @@ export default {
   "Pair your watch": "צימוד השעון",
   "Install openGym on your watch": "התקנת openGym בשעון",
   "Open Watch settings": "פתיחת הגדרות השעון",
+  "Open Garmin settings": "פתיחת הגדרות Garmin",
   "Your changes wait on this phone": "השינויים שלך ממתינים בטלפון הזה",
   "No devices connected": "אין מכשירים מחוברים",
   "Add a watch or connect a server in Settings": "הוספת שעון או חיבור שרת בהגדרות",

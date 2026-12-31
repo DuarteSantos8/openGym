@@ -6010,6 +6010,7 @@ export default {
   "Pair your watch": "Para ihop klockan",
   "Install openGym on your watch": "Installera openGym på klockan",
   "Open Watch settings": "Öppna klockinställningar",
+  "Open Garmin settings": "Öppna Garmin-inställningar",
   "Your changes wait on this phone": "Dina ändringar väntar på den här telefonen",
   "No devices connected": "Inga enheter anslutna",
   "Add a watch or connect a server in Settings": "Lägg till en klocka eller anslut en server i Inställningar",

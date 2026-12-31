@@ -5930,6 +5930,7 @@ export default {
   "Pair your watch": "ساعتت را جفت کن",
   "Install openGym on your watch": "openGym را روی ساعتت نصب کن",
   "Open Watch settings": "باز کردن تنظیمات ساعت",
+  "Open Garmin settings": "باز کردن تنظیمات Garmin",
   "Your changes wait on this phone": "تغییرات تو روی این تلفن منتظر می‌مانند",
   "No devices connected": "دستگاهی وصل نیست",
   "Add a watch or connect a server in Settings": "در تنظیمات یک ساعت اضافه کن یا یک سرور وصل کن",

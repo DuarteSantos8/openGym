@@ -12,10 +12,12 @@ const row = (id, kind, state, over = {}) => ({
 })
 const down = (id, kind, over) => row(id, kind, 'offline', { warn: true, ...over })
 
+// garmin: { installed, reachable, state } from GarminLink's own status (lib/watch-sync.ts garminCall),
+// not the merged WatchConnectivity answer. No speed: the Garmin link has no ping round trip.
 // server: connectionView plus `waited` (a wait past its grace turns amber) and `pending` (changes not yet synced)
-// input: { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr }
+// input: { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, garmin, hr }
 export function deviceRows(input, now) {
-  const { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, hr } = input
+  const { platform, watchOn, watch, looking, seen, heard, ping, activeId, startedAt, server, relay, garmin, hr } = input
   const rows = []
   let checking = false
 
@@ -48,6 +50,18 @@ export function deviceRows(input, now) {
     rows.push(relay.reachable ? row('zepp', 'zepp', 'live') : down('zepp', 'zepp', { lastHeard: relay.seen, fix: 'watchSettings' }))
   }
 
+  // Garmin's own row: it is not an Apple Watch / Wear OS link (docs/GARMIN.md, Settings → Garmin),
+  // and its state comes from GarminLink's own status, never from the merged WatchConnectivity one.
+  // A build without the Garmin link (state 'build') or one with no Garmin that has openGym on it
+  // says nothing, as the watch row does on a phone that never had one.
+  // With the Watch module or the watch switch off the phone sends Garmin an empty snapshot, so
+  // there is nothing to call live: the row is left out, as the Apple Watch row is.
+  if (watchOn && garmin && garmin.state !== 'build' && garmin.installed) {
+    rows.push(garmin.reachable
+      ? row('garmin', 'garmin', 'live')
+      : row('garmin', 'garmin', 'notAnswering', { warn: true, fix: 'garminSettings' }))
+  }
+
   if (hr && now - hr.at < HR_FRESH_MS) rows.push(row('hr', 'hr', 'live', { bpm: hr.bpm, device: hr.device || null }))
 
   if (server?.tone === 'ok') rows.push(row('server', 'server', 'ok'))
@@ -64,7 +78,7 @@ export function deviceRows(input, now) {
 // Every watch (Apple, Wear OS, Zepp, any later one) has the one watch symbol; a heart rate shows
 // earbuds only when iOS names the device that measured it as earbuds, else (a strap, or no name)
 // the Bluetooth rune.
-const WATCHES = ['apple', 'wear', 'zepp']
+const WATCHES = ['apple', 'wear', 'zepp', 'garmin']
 const EARBUDS = /airpods|beats/i
 const DEVICE = { server: 'cloud' }
 const deviceOf = row => row?.kind === 'hr' ? (EARBUDS.test(row.device || '') ? 'earbuds' : 'bluetooth') : DEVICE[row?.kind] || 'watch'

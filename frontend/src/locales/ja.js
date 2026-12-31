@@ -5939,6 +5939,7 @@ export default {
   "Pair your watch": "ウォッチをペアリングしてください",
   "Install openGym on your watch": "ウォッチにopenGymをインストールしてください",
   "Open Watch settings": "ウォッチの設定を開く",
+  "Open Garmin settings": "Garminの設定を開く",
   "Your changes wait on this phone": "変更はこのスマホで待機しています",
   "No devices connected": "接続されたデバイスはありません",
   "Add a watch or connect a server in Settings": "設定でウォッチを追加するか、サーバーに接続してください",

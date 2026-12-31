@@ -5983,6 +5983,7 @@ export default {
   "Pair your watch": "Koppel deine Uhr",
   "Install openGym on your watch": "Installiere openGym auf deiner Uhr",
   "Open Watch settings": "Uhr-Einstellungen öffnen",
+  "Open Garmin settings": "Garmin-Einstellungen öffnen",
   "Your changes wait on this phone": "Deine Änderungen warten auf diesem Handy",
   "No devices connected": "Keine Geräte verbunden",
   "Add a watch or connect a server in Settings": "Füge in den Einstellungen eine Uhr hinzu oder verbinde einen Server",
