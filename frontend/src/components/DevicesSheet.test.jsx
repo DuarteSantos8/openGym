@@ -54,6 +54,15 @@ describe('DevicesSheet', () => {
     await render([row('zepp', 'zepp', 'live')])
     expect(host.textContent).toContain('Sets, rest timer, heart rate per set')
   })
+  it('gives Garmin its own row and its own settings button', async () => {
+    await render([row('garmin', 'garmin', 'notAnswering', { warn: true, fix: 'garminSettings' })])
+    expect(host.textContent).toContain('Garmin')
+    expect(host.textContent).not.toContain('Apple Watch')
+    expect(host.textContent).toContain('Open Garmin settings')
+    const b = host.querySelector('button.dev-fix')
+    await act(async () => { b.click() })
+    expect(m.go).toHaveBeenCalledWith('/settings/garmin')
+  })
   it('names the device that measures the heart rate when iOS gives one', async () => {
     await render([row('hr', 'hr', 'live', { bpm: 120, device: 'AirPods Pro' })])
     expect(host.textContent).toContain('AirPods Pro')

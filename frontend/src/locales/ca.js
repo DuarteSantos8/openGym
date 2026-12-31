@@ -6010,6 +6010,7 @@ export default {
   "Pair your watch": "Vincula el rellotge",
   "Install openGym on your watch": "Instal·la openGym al rellotge",
   "Open Watch settings": "Obre la configuració del rellotge",
+  "Open Garmin settings": "Obre els ajustos de Garmin",
   "Your changes wait on this phone": "Els canvis esperen en aquest telèfon",
   "No devices connected": "Cap dispositiu connectat",
   "Add a watch or connect a server in Settings": "Afegeix un rellotge o connecta un servidor a Configuració",

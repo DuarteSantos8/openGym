@@ -393,6 +393,7 @@ export interface WatchLinkStatus {
   supported?: boolean
   garmin?: boolean
   wear?: { supported?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean; watches?: unknown[]; [key: string]: unknown } | null
+  apple?: { paired?: boolean; installed?: boolean; reachable?: boolean; activated?: boolean } | null
   watches?: unknown[]
   [key: string]: unknown
 }

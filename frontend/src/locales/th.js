@@ -5974,6 +5974,7 @@ export default {
   "Pair your watch": "จับคู่นาฬิกาของคุณ",
   "Install openGym on your watch": "ติดตั้ง openGym บนนาฬิกาของคุณ",
   "Open Watch settings": "เปิดการตั้งค่านาฬิกา",
+  "Open Garmin settings": "เปิดการตั้งค่า Garmin",
   "Your changes wait on this phone": "การเปลี่ยนแปลงของคุณรออยู่บนโทรศัพท์เครื่องนี้",
   "No devices connected": "ไม่มีอุปกรณ์ที่เชื่อมต่อ",
   "Add a watch or connect a server in Settings": "เพิ่มนาฬิกาหรือเชื่อมต่อเซิร์ฟเวอร์ในการตั้งค่า",

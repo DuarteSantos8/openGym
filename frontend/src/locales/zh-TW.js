@@ -5956,6 +5956,7 @@ export default {
   "Pair your watch": "請配對你的手錶",
   "Install openGym on your watch": "請在手錶上安裝 openGym",
   "Open Watch settings": "開啟手錶設定",
+  "Open Garmin settings": "開啟 Garmin 設定",
   "Your changes wait on this phone": "你的變更在這支手機上等待",
   "No devices connected": "沒有已連接的裝置",
   "Add a watch or connect a server in Settings": "在設定中新增手錶或連接伺服器",

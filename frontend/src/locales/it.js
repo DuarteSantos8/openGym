@@ -5973,6 +5973,7 @@ export default {
   "Pair your watch": "Abbina il tuo orologio",
   "Install openGym on your watch": "Installa openGym sull’orologio",
   "Open Watch settings": "Apri impostazioni orologio",
+  "Open Garmin settings": "Apri impostazioni Garmin",
   "Your changes wait on this phone": "Le tue modifiche aspettano su questo telefono",
   "No devices connected": "Nessun dispositivo collegato",
   "Add a watch or connect a server in Settings": "Aggiungi un orologio o collega un server nelle Impostazioni",

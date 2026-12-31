@@ -5963,6 +5963,7 @@ export default {
   "Pair your watch": "请配对你的手表",
   "Install openGym on your watch": "请在手表上安装 openGym",
   "Open Watch settings": "打开手表设置",
+  "Open Garmin settings": "打开 Garmin 设置",
   "Your changes wait on this phone": "你的更改在这部手机上等待",
   "No devices connected": "没有已连接的设备",
   "Add a watch or connect a server in Settings": "在设置中添加手表或连接服务器",

@@ -73,6 +73,26 @@ describe('the live link signals', () => {
     expect(watchRow()).toBeUndefined()
   })
 
+  it('on iOS a Garmin alone is no Apple Watch: the apple flags decide, the Garmin gets its own row', async () => {
+    const apple = { paired: false, installed: false, reachable: false, activated: true }
+    _setWatchPluginForTest(plugin({
+      status: vi.fn(async () => ({ paired: true, installed: true, activated: true, reachable: true, garmin: true, apple })),
+      garminStatus: vi.fn(async () => ({ supported: true, state: 'ready', installed: true, reachable: true, devices: [] })),
+    }), () => state)
+    await checkLinks()
+    expect(watchRow()).toBeUndefined()
+    expect(linkSnapshot(T).rows.find(r => r.id === 'garmin')).toMatchObject({ kind: 'garmin', state: 'live' })
+  })
+
+  it('a Garmin row comes from garminStatus, not from the merged watch fields', async () => {
+    _setWatchPluginForTest(plugin({
+      status: vi.fn(async () => ({ paired: false, installed: false, activated: true, reachable: false })),
+      garminStatus: vi.fn(async () => ({ supported: true, state: 'ready', installed: true, reachable: false, devices: [] })),
+    }), () => state)
+    await checkLinks()
+    expect(linkSnapshot(T).rows.find(r => r.id === 'garmin')).toMatchObject({ state: 'notAnswering', warn: true, fix: 'garminSettings' })
+  })
+
   it('never pings a watch that is not reachable', async () => {
     const p = plugin()
     _setWatchPluginForTest(p, () => state)

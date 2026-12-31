@@ -5963,6 +5963,7 @@ export default {
   "Pair your watch": "अपनी घड़ी पेयर करें",
   "Install openGym on your watch": "अपनी घड़ी पर openGym इंस्टॉल करें",
   "Open Watch settings": "घड़ी की सेटिंग खोलें",
+  "Open Garmin settings": "Garmin सेटिंग्स खोलें",
   "Your changes wait on this phone": "आपके बदलाव इस फ़ोन पर इंतज़ार कर रहे हैं",
   "No devices connected": "कोई डिवाइस कनेक्ट नहीं है",
   "Add a watch or connect a server in Settings": "सेटिंग में घड़ी जोड़ें या सर्वर कनेक्ट करें",

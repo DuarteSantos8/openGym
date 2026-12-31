@@ -5960,6 +5960,7 @@ export default {
   "Pair your watch": "Підключіть годинник",
   "Install openGym on your watch": "Установіть openGym на годинник",
   "Open Watch settings": "Відкрити налаштування годинника",
+  "Open Garmin settings": "Відкрити налаштування Garmin",
   "Your changes wait on this phone": "Ваші зміни чекають на цьому телефоні",
   "No devices connected": "Немає підключених пристроїв",
   "Add a watch or connect a server in Settings": "Додайте годинник або підключіть сервер у Налаштуваннях",

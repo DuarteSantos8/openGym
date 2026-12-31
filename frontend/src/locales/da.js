@@ -5904,6 +5904,7 @@ export default {
   "Pair your watch": "Par dit ur",
   "Install openGym on your watch": "Installer openGym på dit ur",
   "Open Watch settings": "Åbn urindstillinger",
+  "Open Garmin settings": "Åbn Garmin-indstillinger",
   "Your changes wait on this phone": "Dine ændringer venter på denne telefon",
   "No devices connected": "Ingen enheder forbundet",
   "Add a watch or connect a server in Settings": "Tilføj et ur eller forbind en server i Indstillinger",

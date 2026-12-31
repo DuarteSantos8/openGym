@@ -5963,6 +5963,7 @@ export default {
   "Pair your watch": "워치를 페어링하세요",
   "Install openGym on your watch": "워치에 openGym을 설치하세요",
   "Open Watch settings": "워치 설정 열기",
+  "Open Garmin settings": "Garmin 설정 열기",
   "Your changes wait on this phone": "변경 내용이 이 휴대폰에 대기 중입니다",
   "No devices connected": "연결된 기기 없음",
   "Add a watch or connect a server in Settings": "설정에서 워치를 추가하거나 서버를 연결하세요",

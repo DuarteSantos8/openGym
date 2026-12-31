@@ -5963,6 +5963,7 @@ export default {
   "Pair your watch": "Saatini eşle",
   "Install openGym on your watch": "Saatine openGym’i yükle",
   "Open Watch settings": "Saat ayarlarını aç",
+  "Open Garmin settings": "Garmin ayarlarını aç",
   "Your changes wait on this phone": "Değişikliklerin bu telefonda bekliyor",
   "No devices connected": "Bağlı cihaz yok",
   "Add a watch or connect a server in Settings": "Ayarlar’dan bir saat ekle veya bir sunucuya bağlan",
