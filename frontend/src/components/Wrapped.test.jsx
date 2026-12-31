@@ -106,7 +106,7 @@ describe('the stories', () => {
     seed()
     act(() => openWrapped(2026))
     render(<Wrapped />)
-    for (let i = 0; i < 20 && !host.querySelector('.wr-body .wr-hide'); i++) act(() => button('Next card').click())
+    for (let i = 0; i < 20 && !host.querySelector('.wr-card-content .wr-hide'); i++) act(() => button('Next card').click())
     act(() => host.querySelector('.wr-hide').click())
     expect(S().wrappedBody).toBe(false)
     expect(host.querySelector('.wr-hide')).toBeNull()

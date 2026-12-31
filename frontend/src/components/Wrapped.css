@@ -40,10 +40,10 @@
 :root[dir="rtl"] .wr-slide.from-start{animation-name:wr-slide}
 
 .wr-card{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 24px 8px;max-width:560px;margin:0 auto;width:100%;overflow-y:auto;overscroll-behavior:contain}
-.wr-card > *, .wr-body > *{animation:wr-up .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d, 0) * 90ms + 80ms)}
+.wr-card > *, .wr-card-content > *{animation:wr-up .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d, 0) * 90ms + 80ms)}
 @keyframes wr-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .wr-kicker{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-ink)}
-.wr-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 0 24px;min-height:0}
+.wr-card-content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 0 24px;min-height:0}
 .wr-big{font-size:clamp(72px,26vw,156px);line-height:.95;font-weight:800;letter-spacing:-.045em;color:var(--acc-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .wr-unit{font-size:.38em;letter-spacing:-.01em;color:var(--label-2);font-weight:700}
 .wr-bigtext{font-size:clamp(40px,12.5vw,76px);line-height:1.02;font-weight:800;letter-spacing:-.035em;color:var(--acc-ink);overflow-wrap:anywhere;hyphens:auto}
