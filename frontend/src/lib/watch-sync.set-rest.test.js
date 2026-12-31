@@ -11,6 +11,12 @@ const S = (entry, over = {}) => ({
   ...over,
 })
 const rests = s => buildSnapshot(s).active.entries[0].sets.map(r => r.rest ?? null)
+const S2 = (a, b, over = {}) => ({
+  unit: 'kg', restSec: 90, workouts: [], routines: [],
+  active: { id: 'w-1', name: 'Push day', cur: 0, d: '2026-12-07', entries: [a, b] },
+  ...over,
+})
+const restsOf = (s, i) => buildSnapshot(s).active.entries[i].sets.map(r => r.rest ?? null)
 
 beforeEach(() => _resetWatchSync())
 
@@ -35,5 +41,37 @@ describe('the rest after each set on the watch', () => {
   it('says nothing for a superset, whose rests are the round’s', () => {
     const e = { id: '0025', sg: 'a', target: { sets: 2, reps: 8, warmupRestSec: 45 }, sets: [warm(), warm(), work()] }
     expect(rests(S(e))).toEqual([null, null, null])
+  })
+
+  it('rests the transition into the next exercise on the last set, not the work rest', () => {
+    const a = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    const b = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    const s = S2(a, b, { restSec: 60, nextRestSec: 300 })
+    expect(restsOf(s, 0)).toEqual([null, 300])
+    expect(restsOf(s, 1)).toEqual([null, 300])
+  })
+
+  it('takes the exercise’s own next rest before the profile’s', () => {
+    const a = { id: '0025', target: { sets: 2, reps: 8, restSec: 60, nextRestSec: 240 }, sets: [work(), work()] }
+    const b = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    expect(restsOf(S2(a, b, { restSec: 60, nextRestSec: 300 }), 0)).toEqual([null, 240])
+  })
+
+  it('carries "no timer" for the transition', () => {
+    const a = { id: '0025', target: { sets: 2, reps: 8, restSec: 60, nextRestOff: true }, sets: [work(), work()] }
+    const b = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    expect(restsOf(S2(a, b, { restSec: 60, nextRestSec: 300 }), 0)).toEqual([null, 0])
+  })
+
+  it('keeps a set’s own rest on the last set instead of the transition', () => {
+    const a = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work({ restSec: 180 })] }
+    const b = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    expect(restsOf(S2(a, b, { restSec: 60, nextRestSec: 300 }), 0)).toEqual([null, 180])
+  })
+
+  it('leaves the workout’s last set to the exercise’s rest once nothing follows', () => {
+    const a = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work({ done: true }), work({ done: true })] }
+    const b = { id: '0025', target: { sets: 2, reps: 8, restSec: 60 }, sets: [work(), work()] }
+    expect(restsOf(S2(a, b, { restSec: 60, nextRestSec: 300 }), 1)).toEqual([null, null])
   })
 })
