@@ -4,7 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ln = vi.hoisted(() => ({ scheduled: [], pending: [], cancelled: 0, listeners: {}, granted: true, types: null, categories: [] }))
-vi.mock('./mobile.js', () => ({ MOBILE: true }))
+const mobile = vi.hoisted(() => ({ platform: 'android' }))
+const gym = vi.hoisted(() => ({ registerActionTypes: vi.fn(async () => {}) }))
+vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => mobile.platform }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => mobile.platform },
+  registerPlugin: name => name === 'GymReminder' ? { registerActionTypes: gym.registerActionTypes } : {},
+}))
 const fakeNotifications = {
     checkPermissions: async () => ({ display: ln.granted ? 'granted' : 'denied' }),
     schedule: async ({ notifications }) => { ln.scheduled.push(...notifications); ln.pending = [...notifications] },
@@ -47,7 +53,7 @@ const workout = () => ({ id: 'w1', start: T0, entries: [{ id: 'bench', target: {
 ] }] })
 
 let stop = () => {}
-beforeEach(() => { localStorage.clear(); ln.scheduled = []; ln.pending = []; ln.cancelled = 0; ln.listeners = {}; ln.granted = true; ln.types = null; ln.categories = []; vi.useFakeTimers({ toFake: ['Date'] }) })
+beforeEach(() => { mobile.platform = 'android'; gym.registerActionTypes.mockClear(); localStorage.clear(); ln.scheduled = []; ln.pending = []; ln.cancelled = 0; ln.listeners = {}; ln.granted = true; ln.types = null; ln.categories = []; vi.useFakeTimers({ toFake: ['Date'] }) })
 afterEach(() => { stop(); _resetForgottenPhone(); vi.useRealTimers() })
 
 function start (A = workout()) {
@@ -90,6 +96,17 @@ describe('forgotten workouts on the phone', () => {
     expect(ln.types.find(x => x.id === 'og-gym-checkin')?.actions).toEqual([
       { id: 'checkin', title: 'Check in', foreground: true },
     ])
+  })
+
+  it('uses the serialized native category writer on iOS', async () => {
+    mobile.platform = 'ios'
+    vi.setSystemTime(last + MIN)
+    start()
+    await vi.waitFor(() => expect(ln.scheduled).toHaveLength(1))
+    expect(gym.registerActionTypes).toHaveBeenCalledTimes(1)
+    const { types } = gym.registerActionTypes.mock.calls[0][0]
+    expect(types.map(x => x.id)).toEqual(['og-forgotten', 'og-left', 'og-gym-checkin'])
+    expect(ln.types).toBeNull()
   })
 
   it('hands the phone session a deadline: the grace after the planned question, ending at the last set plus its rest', async () => {

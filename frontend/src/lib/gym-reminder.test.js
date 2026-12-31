@@ -28,9 +28,12 @@ vi.mock('@capacitor/core', () => ({
     })
   },
 }))
-const ln = vi.hoisted(() => ({ listeners: {} }))
+const ln = vi.hoisted(() => ({ listeners: {}, removeDelivered: vi.fn(async () => {}) }))
 vi.mock('@capacitor/local-notifications', () => ({
-  LocalNotifications: { addListener: async (ev, fn) => { ln.listeners[ev] = fn; return { remove: () => { delete ln.listeners[ev] } } } },
+  LocalNotifications: {
+    addListener: async (ev, fn) => { ln.listeners[ev] = fn; return { remove: () => { delete ln.listeners[ev] } } },
+    removeDeliveredNotifications: ln.removeDelivered,
+  },
 }))
 
 import {
@@ -48,6 +51,7 @@ beforeEach(() => {
   mocks.MOBILE = true; mocks.platform = 'android'; mocks.registered = 0; mocks.calls = []; mocks.listeners = {}; mocks.auth = null
   mocks.get = null; mocks.configure = { watching: 1, permission: { location: 'granted', background: 'granted' } }; mocks.status = undefined
   ln.listeners = {}
+  ln.removeDelivered.mockClear()
   localStorage.clear()
   _resetGymReminder()
 })
@@ -234,8 +238,11 @@ describe('a tap on the notification', () => {
     await flush(); await flush()
     mocks.listeners.open({})
     expect(cb).toHaveBeenLastCalledWith('workout')
+    expect(ln.removeDelivered).not.toHaveBeenCalled()
     mocks.listeners.open({ actionId: 'checkin' })
     expect(cb).toHaveBeenLastCalledWith('checkin')
+    await flush()
+    expect(ln.removeDelivered).toHaveBeenCalledWith({ notifications: [{ id: NOTIFICATION_ID }] })
     expect(cb).toHaveBeenCalledTimes(2)
     stop()
     expect(mocks.listeners.open).toBeUndefined()
@@ -254,6 +261,8 @@ describe('a tap on the notification', () => {
     expect(cb).toHaveBeenLastCalledWith('workout')
     fire({ actionId: 'checkin', notification: { id: NOTIFICATION_ID } })
     expect(cb).toHaveBeenLastCalledWith('checkin')
+    await flush()
+    expect(ln.removeDelivered).toHaveBeenCalledWith({ notifications: [{ id: NOTIFICATION_ID }] })
     expect(cb).toHaveBeenCalledTimes(2)
   })
 })
