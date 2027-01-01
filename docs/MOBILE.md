@@ -720,6 +720,35 @@ it after every web-code change before building natively.
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.
 > Run a plain `npm run build` again before deploying `dist` to a server.
 
+### Testing iOS client certificates across hosts and ports
+
+Run the following from the repository root with Node 22+ and OpenSSL 3 on your path.
+
+```sh
+node --test scripts/ios/mtls.test.mjs
+```
+
+The loopback proxy checks which client certificate reached each HTTPS origin. Two names
+share a port and one name also listens on a second port. All three identities have the
+same issuer, so trusting the CA alone would accept a mix-up.
+
+On macOS 15+ with Swift installed, the second test compiles the app's `ServerIdentity.swift`
+when available. Set `IOS_SERVER_IDENTITY` to the file's path to test another checkout.
+The test keeps identities and bindings in memory and trusts the test CA only for its own
+requests. It exercises the app's URLSession delegate. To also test Files and the iOS Keychain,
+use a disposable iOS Simulator with a build that supports client certificates.
+
+1. Run `node scripts/ios/mtls.mjs`. It prints three URLs and a temporary directory.
+   The first two use port 8443. Only `GET /api/health` is served. No account is needed.
+2. Trust the temporary CA **only in that simulator** with
+   `xcrun simctl keychain <simulator-UDID> add-root-cert /path/to/ca.cer`.
+   Make the three .p12 files available in Files.
+3. In **Connection settings**, enter each URL in turn. Check that it starts without a
+   selection, import the matching file with password `fixture`, then tap **Test connection**.
+   The terminal should show `gym`, `other`, then `second`, each followed by `OK`.
+4. Return to the first URL and test again. Remove the selection for the second URL.
+   Only that URL should now fail. Stop the proxy with Ctrl+C and discard the simulator.
+
 ## App icons & splash screens
 
 `frontend/resources/icon.svg` is the 1024×1024 source (the app's dumbbell glyph on the
