@@ -341,3 +341,27 @@ test('project workout pagination parses long (>160 chars), special-character, an
   assert.deepEqual(p4.workouts.list.map(w => w.id), ['w_old']);
   assert.equal(p4.workouts.next, null);
 });
+
+test('project workout pagination excludes invalid calendar dates and normalizes unsafe-integer start times', () => {
+  const S = {
+    unit: 'kg',
+    workouts: [
+      { id: 'w_bad_date', d: '2026-11-31', start: 5000, entries: [{ id: '0025', sets: [{ w: 90, r: 5, done: true }] }] },
+      { id: 'w_huge_start', d: '2026-11-05', start: 9007199254740992, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] },
+      { id: 'w_neg_huge', d: '2026-11-05', start: -9007199254740992, entries: [{ id: '0025', sets: [{ w: 70, r: 5, done: true }] }] },
+      { id: 'w_older', d: '2026-11-04', start: 1000, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] },
+    ],
+  };
+  const lv = { workouts: 'view' };
+  const p1 = project(S, lv, { today: '2026-11-06', limit: 1 });
+  assert.deepEqual(p1.workouts.list.map(w => w.id), ['w_huge_start']);
+  assert.ok(p1.workouts.next);
+
+  const p2 = project(S, lv, { today: '2026-11-06', limit: 1, before: p1.workouts.next });
+  assert.deepEqual(p2.workouts.list.map(w => w.id), ['w_neg_huge']);
+  assert.ok(p2.workouts.next);
+
+  const p3 = project(S, lv, { today: '2026-11-06', limit: 1, before: p2.workouts.next });
+  assert.deepEqual(p3.workouts.list.map(w => w.id), ['w_older']);
+  assert.equal(p3.workouts.next, null);
+});

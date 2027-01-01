@@ -14,7 +14,11 @@ import { streakWalk, weekStartOf } from '../coach/core/streak.js';
 
 const DAY = 86400000;
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const isISO = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+};
 const num = v => (Number.isFinite(+v) ? +v : 0);
 const on = (levels, cat) => !!levels && levels[cat] && levels[cat] !== 'off';
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -44,19 +48,20 @@ const minutes = w => (num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round
 const e1rm = (w, r) => (r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
 
 const workoutKey = w => String(w?.id ?? `${w?.d}|${w?.start ?? ''}`);
-const workoutCursorOf = w => `${w.d}|${Math.floor(num(w.start))}|${encodeURIComponent(JSON.stringify(workoutKey(w)))}`;
+const workoutStartOf = w => {
+  const n = Math.floor(num(w?.start));
+  if (n > Number.MAX_SAFE_INTEGER) return Number.MAX_SAFE_INTEGER;
+  if (n < Number.MIN_SAFE_INTEGER) return Number.MIN_SAFE_INTEGER;
+  return n === 0 ? 0 : n;
+};
+const workoutCursorOf = w => `${w.d}|${workoutStartOf(w)}|${encodeURIComponent(JSON.stringify(workoutKey(w)))}`;
 /** Parses either a legacy ISO date cursor (`YYYY-MM-DD`) or a composite cursor (`YYYY-MM-DD|<start>|<encoded-id>`). */
 export function parseWorkoutCursor(raw) {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
-  if (isISO(s)) {
-    const msVal = Date.parse(s + 'T00:00:00Z');
-    return !Number.isNaN(msVal) && new Date(msVal).toISOString().slice(0, 10) === s ? { d: s, composite: false } : null;
-  }
+  if (isISO(s)) return { d: s, composite: false };
   const m = /^(\d{4}-\d{2}-\d{2})\|(-?\d{1,16})\|([^\s]+)$/.exec(s);
-  if (!m) return null;
-  const msVal = Date.parse(m[1] + 'T00:00:00Z');
-  if (Number.isNaN(msVal) || new Date(msVal).toISOString().slice(0, 10) !== m[1]) return null;
+  if (!m || !isISO(m[1])) return null;
   const start = Number(m[2]);
   if (!Number.isSafeInteger(start)) return null;
   let id;
@@ -68,18 +73,20 @@ const isBeforeCursor = (w, cur) => {
   if (!cur) return true;
   if (!cur.composite) return w.d < cur.d;
   if (w.d !== cur.d) return w.d < cur.d;
-  const ws = Math.floor(num(w.start));
+  const ws = workoutStartOf(w);
   if (ws !== cur.start) return ws < cur.start;
   return workoutKey(w) < cur.id;
 };
 
 const dated = S => records(S?.workouts)
   .filter(w => isISO(w.d))
-  .sort((a, b) => (
-    a.d < b.d ? 1 : a.d > b.d ? -1
-    : Math.floor(num(b.start)) - Math.floor(num(a.start))
-      || (workoutKey(b) < workoutKey(a) ? -1 : workoutKey(b) > workoutKey(a) ? 1 : 0)
-  ));
+  .sort((a, b) => {
+    if (a.d !== b.d) return a.d < b.d ? 1 : -1;
+    const sa = workoutStartOf(a), sb = workoutStartOf(b);
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    const ka = workoutKey(a), kb = workoutKey(b);
+    return ka < kb ? 1 : ka > kb ? -1 : 0;
+  });
 
 /* ---------- the streak ---------- */
 // The app's own walk (coach/core/streak.js, which lib/streak.js runs too): the freeze rule with its
