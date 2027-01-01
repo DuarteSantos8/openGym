@@ -5,7 +5,7 @@
 import { FriendError, normalizeFriendCode } from './store.js';
 import { FRIEND_CATEGORIES, FRIEND_DEFAULTS, cleanFriendScopes } from './scopes.js';
 import { currentConsent, consentCurrent } from '../consent.js';
-import { summarize, project, customNames } from '../trainers/projections.js';
+import { summarize, project, customNames, parseWorkoutCursor } from '../trainers/projections.js';
 import { compareFriends } from './compare.js';
 import { scoreChallenge, CHALLENGE_METRICS } from './challenges.js';
 
@@ -49,6 +49,19 @@ export function friendRoutes({
       if (!(e instanceof FriendError)) throw e;
       json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
     }
+  };
+
+  const readAuthedBody = async (req, res, user) => {
+    const body = await readBody(req);
+    if (!on()) {
+      json(res, 404, { error: 'friends are off on this server', code: 'friends-off' });
+      return null;
+    }
+    if (readSession(req) !== user) {
+      json(res, 401, { error: 'not signed in' });
+      return null;
+    }
+    return body;
   };
 
   const nameOf = uid => userById(uid)?.name || '';
@@ -125,7 +138,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/settings': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const patch = {};
       if (typeof body.enabled === 'boolean') patch.enabled = body.enabled;
       if (typeof body.discoverable === 'boolean') patch.discoverable = body.discoverable;
@@ -216,7 +230,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/codes': guard('friends.code', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const { code, row } = friends.createCode({
         ownerId: user.id,
         maxUses: body.maxUses,
@@ -228,7 +243,8 @@ export function friendRoutes({
     }),
 
     'DELETE /api/friends/codes': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const cid = idOf(body.id) || idOf(query(req).get('id'));
       if (!cid) return json(res, 400, { error: 'missing code id', code: 'missing' });
       friends.revokeCode(user.id, cid);
@@ -236,7 +252,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/code/lookup': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const found = lookupCode(req, res, user, body.code);
       if (!found) return;
       const myPrefs = friends.getPrefs(user.id);
@@ -249,7 +266,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/request': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       if (!consentOk(res, body.consent)) return;
       if (!friends.getPrefs(user.id).enabled) {
         return json(res, 400, { error: 'turn on Friends first', code: 'friends-disabled' });
@@ -282,7 +300,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/request/answer': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const fid = idOf(body.id);
       if (!fid) return json(res, 400, { error: 'missing request id', code: 'missing' });
       const accept = body.accept === true;
@@ -309,7 +328,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/scopes': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const fid = idOf(body.id);
       if (!fid) return json(res, 400, { error: 'missing friendship id', code: 'missing' });
       if (!consentOk(res, body.consent)) return;
@@ -319,7 +339,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/remove': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const fid = idOf(body.id);
       if (!fid) return json(res, 400, { error: 'missing friendship id', code: 'missing' });
       const row = friends.remove(user.id, fid);
@@ -329,7 +350,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/block': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const targetId = idOf(body.userId);
       if (!targetId) return json(res, 400, { error: 'missing user id', code: 'missing' });
       if (!friends.getPrefs(user.id).enabled) {
@@ -354,7 +376,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/unblock': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const targetId = idOf(body.userId);
       if (!targetId) return json(res, 400, { error: 'missing user id', code: 'missing' });
       friends.unblock(user.id, targetId);
@@ -372,7 +395,8 @@ export function friendRoutes({
       }
       const { levels } = friendLevels(user, peerId);
       const today = todayOf(req);
-      const before = isISO(q.get('before')) ? q.get('before') : null;
+      const rawBefore = q.get('before');
+      const before = parseWorkoutCursor(rawBefore) ? rawBefore.trim() : null;
       const limit = Math.max(1, Math.min(50, Math.floor(Number(q.get('limit')) || 20)));
       const S = state.read(peerId) || {};
       const detail = project(S, levels, { today, before, limit });
@@ -396,7 +420,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/kudos': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const friendId = idOf(body.friendId);
       if (!friendId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
       if (friendId === user.id || !friends.activeBetween(user.id, friendId)) {
@@ -481,7 +506,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/challenges': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const friendId = idOf(body.friendId);
       if (!friendId) return json(res, 400, { error: 'missing friend id', code: 'missing' });
       const peer = userById(friendId);
@@ -511,7 +537,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/challenges/answer': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const cid = idOf(body.id);
       if (!cid) return json(res, 400, { error: 'missing challenge id', code: 'missing' });
       const accept = body.accept === true;
@@ -536,7 +563,8 @@ export function friendRoutes({
     }),
 
     'POST /api/friends/challenges/cancel': guard('friends.write', async (req, res, user) => {
-      const body = await readBody(req);
+      const body = await readAuthedBody(req, res, user);
+      if (!body) return;
       const cid = idOf(body.id);
       if (!cid) return json(res, 400, { error: 'missing challenge id', code: 'missing' });
       const row = friends.cancelChallenge({ uid: user.id, id: cid, today: todayOf(req) });

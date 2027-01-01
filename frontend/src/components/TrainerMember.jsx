@@ -96,14 +96,19 @@ function bestSet(e) {
   let best = null
   for (const s of e.sets || []) {
     if (s.phase === 'warmup' || s.warmup) continue
-    const w = s.sides ? Math.max(+s.sides.L?.w || 0, +s.sides.R?.w || 0) : +s.w || 0
-    const r = s.sides ? Math.max(+s.sides.L?.r || 0, +s.sides.R?.r || 0) : +s.r || 0
-    if (!best || w * (1 + r / 30) > best.w * (1 + best.r / 30)) best = { w, r }
+    const rows = s.sides
+      ? ['L', 'R'].map(k => s.sides[k]).filter(x => x?.done)
+      : (s.done ? [s] : [])
+    for (const row of rows) {
+      const w = +row.w || 0
+      const r = +row.r || 0
+      if (!best || w * (1 + r / 30) > best.w * (1 + best.r / 30)) best = { w, r }
+    }
   }
   return best
 }
 
-function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
+function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos, kudosBusy = false }) {
   const [open, setOpen] = useState(false)
   const mine = comments.filter(c => c.workoutId === String(w.id))
   const reactions = d.kudos?.[String(w.id)] || []
@@ -134,7 +139,7 @@ function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
       {KUDOS_UI.map(([kind, icon, labelFn]) => {
         const count = reactions.filter(r => r.kind === kind).length
         const active = reactions.some(r => r.kind === kind && r.mine)
-        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={labelFn()} onClick={() => onKudos(w, kind)}>
+        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={labelFn()} disabled={kudosBusy} onClick={() => onKudos(w, kind)}>
           <Icon name={icon} />{count > 0 && <span className="fr-kudo-n">{count}</span>}
         </button>
       })}
@@ -150,13 +155,13 @@ function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos }) {
   </div>
 }
 
-function Workouts({ d, onComment, onEdit, onKudos, onLog, onMore, more, levels }) {
+function Workouts({ d, onComment, onEdit, onKudos, kudosPending, onLog, onMore, more, levels }) {
   const list = d.workouts?.list || []
   const log = onLog && <Button variant="tinted" icon="plus" onClick={onLog}>{levels?.workouts === 'apply' ? t('Log a workout') : t('Suggest a workout')}</Button>
   if (!list.length) return <><p className="tr-empty">{t('No workouts yet. Everyone starts somewhere.')}</p>{log}</>
   return <>
     {log}
-    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} onKudos={onKudos} />)}
+    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} onKudos={onKudos} kudosBusy={!!kudosPending?.[String(w.id)]} />)}
     {d.workouts.next && onMore && <Button onClick={onMore} disabled={more}>{t('Show older')}</Button>}
   </>
 }
@@ -170,10 +175,10 @@ function routineExerciseLine(e, unit) {
   return parts.join(' · ')
 }
 
-function RoutineCard({ r, d, onRemove, onCopy, levels }) {
+function RoutineCard({ r, d, onRemove, onCopy, expandable = false, levels }) {
   const [open, setOpen] = useState(false)
   const exList = Array.isArray(r.ex) ? r.ex : []
-  const interactive = !!onCopy
+  const interactive = !!(expandable || onCopy)
   const countText = exList.length === 1 ? t('{0} exercise', 1) : t('{0} exercises', exList.length)
   return <div className="tr-routine">
     <div className="tr-line">
@@ -200,7 +205,7 @@ function RoutineCard({ r, d, onRemove, onCopy, levels }) {
   </div>
 }
 
-function Plan({ d, onAssign, onRemove, onCopyRoutine, levels }) {
+function Plan({ d, onAssign, onRemove, onCopyRoutine, expandRoutines = false, levels }) {
   const p = d.plans
   const name = id => p.routines.find(r => r.id === id)?.name
   const order = weekOrder(weekStartOf(p))
@@ -221,7 +226,7 @@ function Plan({ d, onAssign, onRemove, onCopyRoutine, levels }) {
     <div className="tr-card">
       <div className="tr-card-t">{t('Routines')}</div>
       {!p.routines.length && <p className="tr-empty">{t('No routines yet.')}</p>}
-      {p.routines.map(r => <RoutineCard key={r.id} r={r} d={d} onRemove={onRemove} onCopy={onCopyRoutine} levels={levels} />)}
+      {p.routines.map(r => <RoutineCard key={r.id} r={r} d={d} onRemove={onRemove} onCopy={onCopyRoutine} expandable={expandRoutines} levels={levels} />)}
     </div>
     {onAssign && <Button variant="primary" icon="plus" onClick={onAssign}>{levels?.plans === 'apply' ? t('Assign a routine') : t('Suggest a routine')}</Button>}
   </>
@@ -277,7 +282,7 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
-export default function TrainerMember({ d, onBack, backTo = null, onComment, onEdit, onKudos, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
+export default function TrainerMember({ d, onBack, backTo = null, onComment, onEdit, onKudos, kudosPending = null, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, expandRoutines = false, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
   const shared = useMemo(() => new Set(d.shared || []), [d])
   const tabs = useMemo(() => [
     { value: 'overview', label: t('Overview') },
@@ -305,8 +310,8 @@ export default function TrainerMember({ d, onBack, backTo = null, onComment, onE
     {tabs.length > 1 && <Segmented className="tr-tabs" options={tabs} value={tab} onChange={setTab} />}
     <div className="tr-pane" key={tab}>
       {tab === 'overview' && <Overview d={d} />}
-      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onKudos={onKudos} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
-      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} onCopyRoutine={onCopyRoutine} levels={levels} />}
+      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onKudos={onKudos} kudosPending={kudosPending} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
+      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} onCopyRoutine={onCopyRoutine} expandRoutines={expandRoutines} levels={levels} />}
       {tab === 'body' && <Body d={d} onWeigh={onWeigh} onMeasure={onMeasure} levels={levels} />}
       {tab === 'notes' && <Notes d={d} />}
       {tab === 'activity' && <Activity d={d} />}

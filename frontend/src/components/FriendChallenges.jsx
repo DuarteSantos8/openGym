@@ -107,12 +107,20 @@ export default function FriendChallenges({ challenges = [], onChanged, title = n
   const [busyId, setBusyId] = useState(null)
   if (!challenges.length) return null
 
+  const staleChallengeError = e => {
+    const code = e?.data?.code
+    return code === 'challenge-expired' || code === 'no-challenge' || code === 'not-found' || code === 'scope-required' || e?.status === 404 || e?.status === 410
+  }
+
   const answer = (ch, accept) => {
     if (busyId) return
     setBusyId(ch.id)
     answerFriendChallenge(ch.id, accept)
       .then(() => { toast(accept ? t('Challenge accepted') : t('Challenge declined')); onChanged?.() })
-      .catch(e => toast(friendError(e)))
+      .catch(e => {
+        toast(friendError(e))
+        if (staleChallengeError(e)) onChanged?.()
+      })
       .finally(() => setBusyId(null))
   }
 
@@ -122,7 +130,10 @@ export default function FriendChallenges({ challenges = [], onChanged, title = n
     setBusyId(ch.id)
     cancelFriendChallenge(ch.id)
       .then(() => { toast(dismissing ? t('Challenge dismissed') : t('Challenge ended')); onChanged?.() })
-      .catch(e => toast(friendError(e)))
+      .catch(e => {
+        toast(friendError(e))
+        if (staleChallengeError(e)) onChanged?.()
+      })
       .finally(() => setBusyId(null))
   }
 

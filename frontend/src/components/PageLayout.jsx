@@ -15,6 +15,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
+import { friendsOn } from '../lib/friends-api.ts'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
@@ -142,7 +143,9 @@ function SectionOrder({ groups, update }) {
 
 /** The rows of Stats' More list, each with its own switch (owner 2026-11-24). */
 function LinkSwitches({ S, update }) {
-  const rows = STATS_LINKS.filter(l => !l.needs || isOn(S, l.needs))
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  const rows = STATS_LINKS.filter(l => (!l.needs || isOn(S, l.needs)) && (l.id !== 'friends' || friendsOn(config, user)))
   return <div className="lay-subs" data-lay-links>
     {rows.map(l => <label key={l.id} className="lay-sub" data-lay-link={l.id}>
       <span>{t(l.label)}</span>

@@ -67,6 +67,7 @@ export const STATS_LINKS = [
   { id: 'balance', label: 'Structural balance' },
   { id: 'journal', label: 'Journal' },
   { id: 'tools', label: 'Tools' },
+  { id: 'friends', label: 'Friends', needs: 'friends' },
   { id: 'month', label: 'Your month', needs: 'motivation' },
   { id: 'year', label: 'Your year', needs: 'motivation' },
 ]

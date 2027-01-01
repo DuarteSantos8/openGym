@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareFriends, convertLoad, KG_TO_LB } from '../friends/compare.js';
+import { compareFriends, convertLoad, safeWorkoutVolume, bestEntryE1rm, KG_TO_LB } from '../friends/compare.js';
 import { scoreChallenge } from '../friends/challenges.js';
 import { friendPushPayload, createFriendNotify } from '../friends/notify.js';
 
@@ -135,4 +135,57 @@ test('createFriendNotify respects opt-out and swallows sync/async send errors', 
   });
   n2.push('u_on', 'request', ['Bob']);
   await new Promise(r => setImmediate(r));
+});
+
+test('safeWorkoutVolume includes drop-sets and dumbbell volumeFactor; bestEntryE1rm enforces app rules', () => {
+  const workout = {
+    id: 'w_adv', d: TODAY,
+    entries: [
+      {
+        id: '0025', // barbell bench -> 1x volume
+        sets: [
+          { w: 100, r: 5, done: true, type: 'dropset', drops: [{ w: 80, r: 5 }, { w: 60, r: 8 }] },
+        ],
+      },
+      {
+        id: '0289', // dumbbell bench press -> 2x when dbLoad: 'each'
+        target: { dbLoad: 'each' },
+        sets: [{ w: 20, r: 10, done: true }],
+      },
+      {
+        id: '0289', // one-arm per-side -> 1x even with dbLoad: 'each'
+        target: { dbLoad: 'each', side: true },
+        sets: [{ sides: { L: { w: 15, r: 8, done: true, type: 'dropset', drops: [{ w: 10, r: 6 }] }, R: { w: 15, r: 8, done: false } } }],
+      },
+    ],
+  };
+  // 100*5 + 80*5 + 60*8 = 1380; 20*10*2 = 400; (15*8 + 10*6)*1 = 180 -> 1960
+  assert.equal(safeWorkoutVolume(workout), 1960);
+
+  // Assisted exercise returns 0 e1RM
+  assert.equal(bestEntryE1rm({ id: '0017', sets: [{ w: 30, r: 8, done: true }] }), 0);
+  // Reps > 12 (REP_CAP) are ignored
+  assert.equal(bestEntryE1rm({ id: '0025', sets: [{ w: 60, r: 20, done: true }] }), 0);
+  // Rest-pause uses activation set reps (16 - (4+2+2) = 8), not total 16
+  const rp = bestEntryE1rm({ id: '0025', sets: [{ w: 60, r: 16, done: true, type: 'restpause', clusters: [{ r: 4 }, { r: 2 }, { r: 2 }] }] });
+  assert.ok(Math.abs(rp - 60 * (1 + 8 / 30)) < 0.01);
+  // Cluster set uses biggest mini-set (3), not total 9
+  const cl = bestEntryE1rm({ id: '0025', sets: [{ w: 100, r: 9, done: true, type: 'restpause', cluster: true, clusters: [{ r: 3 }, { r: 3 }, { r: 3 }] }] });
+  assert.ok(Math.abs(cl - 100 * (1 + 3 / 30)) < 0.01);
+  // Dumbbell 'each' (20 kg) normalized to 'total' equals 'total' (40 kg)
+  const dbEach = bestEntryE1rm({ id: '0289', target: { dbLoad: 'each' }, sets: [{ w: 20, r: 5, done: true }] }, null, 'total');
+  const dbTotal = bestEntryE1rm({ id: '0289', target: { dbLoad: 'total' }, sets: [{ w: 40, r: 5, done: true }] }, null, 'total');
+  assert.ok(Math.abs(dbEach - dbTotal) < 0.001);
+});
+
+test('scoreChallenge determines leader from unrounded canonical scores regardless of viewer unit', () => {
+  const sA = { unit: 'kg', workouts: [{ id: 'a1', d: '2026-12-10', entries: [{ id: '0025', sets: [{ w: 100, r: 1, done: true }] }] }] };
+  const sB = { unit: 'kg', workouts: [{ id: 'b1', d: '2026-12-10', entries: [{ id: '0025', sets: [{ w: 100.2, r: 1, done: true }] }] }] };
+  const ch = { fromId: 'a', toId: 'b', metric: 'volume', startDate: '2026-12-01', endDate: '2026-12-31' };
+  const inKg = scoreChallenge(ch, sA, sB, { unit: 'kg', today: TODAY });
+  const inLb = scoreChallenge(ch, sA, sB, { unit: 'lb', today: TODAY });
+  assert.equal(inKg.scoreFrom, 100);
+  assert.equal(inKg.scoreTo, 100);
+  assert.equal(inKg.leader, 'b');
+  assert.equal(inLb.leader, 'b');
 });

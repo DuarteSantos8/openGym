@@ -269,3 +269,44 @@ test('nutrition: reads openNutrition\'s own summary.v1 names (energy, carbohydra
     { date: '2026-10-05', kcal: 2512, protein: 171, carbs: 280, fat: null, target: { kcal: 2600, protein: 170 }, logged: true, proteinMeals: 4 });
   assert.equal(cleanDay({ date: '2026-10-05', kcal: null }).kcal, null);
 });
+
+test('routine.put preserves hidden exercise and subCfg notes (including duplicate exercise IDs) when notes scope is off', () => {
+  const S = {
+    unit: 'kg',
+    routines: [{
+      id: 'r1',
+      name: 'Upper',
+      note: 'Routine secret',
+      ex: [
+        { id: '0025', sets: 3, reps: 8, weight: 80, note: 'First bench cue', subs: ['0030'], subCfg: { '0030': { sets: 3, note: 'Sub cue 1' } } },
+        { id: '0025', sets: 2, reps: 12, weight: 60, note: 'Second bench backoff cue', subs: ['0030'], subCfg: { '0030': { sets: 2, note: 'Sub cue 2' } } },
+      ],
+    }],
+    week: { 1: ['r1'] },
+    workouts: [],
+  };
+  // 1) Read projected routine with notes off -> notes are stripped
+  const proj = project(S, { plans: 'apply', notes: 'off' }, { today: '2026-11-05' });
+  const rProj = proj.plans.routines[0];
+  assert.equal(rProj.note, undefined);
+  assert.equal(rProj.ex[0].note, undefined);
+  assert.equal(rProj.ex[0].subCfg['0030'].note, undefined);
+  assert.equal(rProj.ex[1].note, undefined);
+  assert.equal(rProj.ex[1].subCfg['0030'].note, undefined);
+
+  // 2) Trainer edits weights on projected routine and writes back via routine.put with preserveHiddenNotes
+  const edited = structuredClone(rProj);
+  edited.ex[0].weight = 85;
+  edited.ex[1].weight = 65;
+  const ops = cleanOps([{ op: 'routine.put', id: 'r1', routine: edited }]);
+  applyOps(S, ops, { by, t: 500, preserveHiddenNotes: true });
+
+  const saved = S.routines[0];
+  assert.equal(saved.ex[0].weight, 85);
+  assert.equal(saved.ex[1].weight, 65);
+  assert.equal(saved.note, 'Routine secret');
+  assert.equal(saved.ex[0].note, 'First bench cue');
+  assert.equal(saved.ex[0].subCfg['0030'].note, 'Sub cue 1');
+  assert.equal(saved.ex[1].note, 'Second bench backoff cue');
+  assert.equal(saved.ex[1].subCfg['0030'].note, 'Sub cue 2');
+});

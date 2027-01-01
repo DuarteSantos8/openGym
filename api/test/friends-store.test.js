@@ -349,3 +349,35 @@ test('prune removes stale ended records and deduplicates request/cancel loops; m
   assert.equal(s.get().friendships.filter(f => f.status === 'ended').length, 0);
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
+
+test('kudosForOwner handles prototype-property workout IDs and revoking scopes ends hidden challenges', () => {
+  const file = tmpFile();
+  const s = createFriendsStore({ file });
+  s.setPrefs('a', { enabled: true });
+  s.setPrefs('b', { enabled: true });
+  const r = s.request({ fromId: 'a', toId: 'b', scopes: FRIEND_DEFAULTS });
+  s.answer({ uid: 'b', friendshipId: r.id, accept: true, scopes: FRIEND_DEFAULTS });
+
+  // Workout ID 'constructor' must not collide with Object.prototype
+  s.toggleKudos({ fromId: 'b', toId: 'a', workoutId: 'constructor', kind: 'fire' });
+  const kudos = s.kudosForOwner('a', 'b', ['constructor']);
+  assert.equal(Object.getPrototypeOf(kudos), null);
+  assert.equal(kudos.constructor.length, 1);
+  assert.equal(kudos.constructor[0].kind, 'fire');
+
+  // Create 10 session challenges, then revoke 'metrics' -> all 10 hidden challenges end and do not block new workout challenges
+  for (let i = 0; i < 10; i++) {
+    s.createChallenge({
+      fromId: 'a', toId: 'b', metric: 'sessions', title: `S${i}`,
+      startDate: `2026-12-${String(i + 1).padStart(2, '0')}`, endDate: '2026-12-31', today: '2026-12-01',
+    });
+  }
+  s.updateScopes('a', r.id, { metrics: 'off', plans: 'view', workouts: 'view', bodyweight: 'off' });
+  assert.equal(s.get().challenges.every(c => c.status === 'ended'), true);
+  const volCh = s.createChallenge({
+    fromId: 'a', toId: 'b', metric: 'volume', title: 'Vol after revoke',
+    startDate: '2026-12-01', endDate: '2026-12-31', today: '2026-12-01',
+  });
+  assert.equal(volCh.status, 'pending');
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});

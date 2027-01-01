@@ -52,7 +52,7 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
   return <>
     <h3>{t('What {0} sees', friendName)}</h3>
     <Section footer={t('Changes apply right away. Friends can never edit your data.')}>
-      <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
+      <FriendScopeSwitches scopes={scopes} onChange={setScopes} disabled={busy} />
     </Section>
     {loadErr ? <>
       <p className="intg-lead">{loadErr}</p>
@@ -64,9 +64,9 @@ function SharingSheet({ friendshipId, friendName, initialScopes, close, onSaved,
       <Button variant="primary" disabled={busy || !consent || nothing} onClick={save}>{t('Save')}</Button>
       <div style={{ height: 8 }} />
     </>}
-    <Button variant="tinted" icon="magnifier" onClick={() => { close(); onPreview() }}>{t('See what {0} sees', friendName)}</Button>
+    <Button variant="tinted" icon="magnifier" disabled={busy} onClick={() => { close(); onPreview() }}>{t('See what {0} sees', friendName)}</Button>
     <div style={{ height: 8 }} />
-    <Button onClick={close}>{t('Cancel')}</Button>
+    <Button disabled={busy} onClick={close}>{t('Cancel')}</Button>
   </>
 }
 
@@ -84,8 +84,11 @@ function FriendDetail() {
   const [mode, setMode] = useState('profile')
   const [challenges, setChallenges] = useState([])
   const [cmpData, setCmpData] = useState(null)
+  const [kudosPending, setKudosPending] = useState({})
   const reqGen = useRef(0)
   const chGen = useRef(0)
+  const pendingKudosRef = useRef(new Set())
+  const challengeOpenRef = useRef(false)
 
   const loadChallenges = useCallback(() => {
     if (!id) return
@@ -98,6 +101,9 @@ function FriendDetail() {
   const load = useCallback(() => {
     if (!id) return
     const gen = ++reqGen.current
+    pendingKudosRef.current.clear()
+    challengeOpenRef.current = false
+    setKudosPending({})
     setLoading(true)
     setCmpData(null)
     getFriendProfile(id, { today: todayISO() })
@@ -109,7 +115,7 @@ function FriendDetail() {
 
   useEffect(() => {
     load()
-    return () => { reqGen.current++; chGen.current++ }
+    return () => { reqGen.current++; chGen.current++; pendingKudosRef.current.clear(); challengeOpenRef.current = false }
   }, [load])
 
   useEffect(() => {
@@ -147,8 +153,11 @@ function FriendDetail() {
 
   const onKudos = (workout, kind) => {
     if (!data) return
-    const gen = reqGen.current
     const wid = String(workout.id)
+    if (pendingKudosRef.current.has(wid)) return
+    const gen = reqGen.current
+    pendingKudosRef.current.add(wid)
+    setKudosPending(prev => ({ ...prev, [wid]: true }))
     toggleFriendKudos({ friendId: data.friend.id, workoutId: wid, kind })
       .then(res => {
         if (gen !== reqGen.current) return
@@ -158,29 +167,48 @@ function FriendDetail() {
         }) : prev)
       })
       .catch(e => { if (gen === reqGen.current) toast(friendError(e)) })
+      .finally(() => {
+        pendingKudosRef.current.delete(wid)
+        if (gen === reqGen.current) {
+          setKudosPending(prev => {
+            if (!prev[wid]) return prev
+            const next = { ...prev }
+            delete next[wid]
+            return next
+          })
+        }
+      })
   }
 
   const openNewChallenge = async () => {
-    if (!data) return
-    let lifts = cmpData?.commonLifts || []
-    let ex = cmpData?.customEx || data.customEx || []
-    if (!cmpData) {
-      try {
-        const fetched = await getFriendCompare(data.friend.id, todayISO())
-        setCmpData(fetched)
-        lifts = fetched.commonLifts || []
-        ex = fetched.customEx || ex
-      } catch { /* fall back gracefully without e1rm lifts */ }
+    if (!data || challengeOpenRef.current) return
+    const gen = reqGen.current
+    challengeOpenRef.current = true
+    try {
+      let lifts = cmpData?.commonLifts || []
+      let ex = cmpData?.customEx || data.customEx || []
+      if (!cmpData) {
+        try {
+          const fetched = await getFriendCompare(data.friend.id, todayISO())
+          if (gen !== reqGen.current) return
+          setCmpData(fetched)
+          lifts = fetched.commonLifts || []
+          ex = fetched.customEx || ex
+        } catch { /* fall back gracefully without e1rm lifts */ }
+      }
+      if (gen !== reqGen.current) return
+      openSheet(c => (
+        <NewChallengeSheet
+          friend={data.friend}
+          commonLifts={lifts}
+          customEx={ex}
+          close={c}
+          done={loadChallenges}
+        />
+      ))
+    } finally {
+      if (gen === reqGen.current) challengeOpenRef.current = false
     }
-    openSheet(c => (
-      <NewChallengeSheet
-        friend={data.friend}
-        commonLifts={lifts}
-        customEx={ex}
-        close={c}
-        done={loadChallenges}
-      />
-    ))
   }
 
   const copyRoutine = routine => {
@@ -258,6 +286,7 @@ function FriendDetail() {
       <TrainerMember
         d={preview}
         preview
+        expandRoutines
         notSharedCategories={FRIEND_CATEGORIES}
         backTo=""
         onBack={() => setPreview(null)}
@@ -287,6 +316,7 @@ function FriendDetail() {
       onBack={() => nav('/friends')}
       onCopyRoutine={copyRoutine}
       onKudos={onKudos}
+      kudosPending={kudosPending}
       onMore={data.workouts?.next ? loadMore : undefined}
       more={more}
     />}

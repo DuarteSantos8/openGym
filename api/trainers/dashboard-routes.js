@@ -22,7 +22,7 @@
  * read fresh on each request, and a member nobody may see answers 404, never 403. */
 import { OrgError } from './org-store.js';
 import { CATEGORY_IDS, cleanScopes, rank } from './scopes.js';
-import { summarize, project, customNames, progressPhotos } from './projections.js';
+import { summarize, project, customNames, progressPhotos, parseWorkoutCursor } from './projections.js';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from './ops.js';
 import { originFor } from '../origin.js';
 
@@ -63,9 +63,9 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
   };
 
   /** Applies ops to a member's profile (the sync path) and keeps the Undo material. */
-  function applyFor(member, ops, by, { accepted = false, grantId = null } = {}) {
+  function applyFor(member, ops, by, { accepted = false, grantId = null, preserveHiddenNotes = false } = {}) {
     const recs = state.write(member.id, (S, t) => {
-      const r = applyOps(S, ops, { by, t });
+      const r = applyOps(S, ops, { by, t, preserveHiddenNotes });
       return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
     });
     const cats = [...new Set(recs.recs.map(r => r.cat))];
@@ -81,10 +81,10 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
   const summaryLine = sums => sums.map(s => `${s.kind}${s.name ? ' ' + s.name : ''}${s.d ? ' ' + s.d : ''}`).join(', ').slice(0, 200);
 
   /** A suggestion: what it would do, worked out on a copy (so it is checked now, not at accept). */
-  function suggest(member, ops, by, grantId, message) {
+  function suggest(member, ops, by, grantId, message, { preserveHiddenNotes = false } = {}) {
     const S = state.read(member.id) || {};
-    const preview = applyOps(JSON.parse(JSON.stringify(S)), ops, { by, t: nowMs() }).map(r => r.summary);
-    const item = log.addInbox(member.id, { kind: 'suggest', from: by, grantId, ops, summary: preview, cats: [...new Set(ops.map(o => OP_CATEGORY[o.op]))], ...(message ? { message } : {}) });
+    const preview = applyOps(JSON.parse(JSON.stringify(S)), ops, { by, t: nowMs(), preserveHiddenNotes }).map(r => r.summary);
+    const item = log.addInbox(member.id, { kind: 'suggest', from: by, grantId, ops, summary: preview, cats: [...new Set(ops.map(o => OP_CATEGORY[o.op]))], ...(message ? { message } : {}), ...(preserveHiddenNotes ? { preserveHiddenNotes: true } : {}) });
     log.append(member.id, { ev: 'suggest.new', actor: by, cat: item.cats[0], msg: summaryLine(preview) });
     notify.push(member.id, 'suggest', [by.name]);
     return item;
@@ -150,7 +150,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       if (!member || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
       if (!acc.any) return refuse(res, user, member.id);
       const today = todayOf(req);
-      const before = isISO(q.get('before')) ? q.get('before') : null;
+      const rawBefore = q.get('before');
+      const before = parseWorkoutCursor(rawBefore) ? rawBefore.trim() : null;
       const S = state.read(member.id);
       let nut = null;
       if (acc.levels.nutrition !== 'off' && nutrition) {
@@ -208,13 +209,14 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       }
       const by = label(user);
       const message = text(body.message, 300);
+      const preserveHiddenNotes = !perms.can(user, 'view', { memberId: member.id }, 'notes').ok;
       try {
         let undo = null, item = null;
         if (tri.apply.length) {
-          undo = applyFor(member, tri.apply, by, { grantId: tri.via }).undo;
+          undo = applyFor(member, tri.apply, by, { grantId: tri.via, preserveHiddenNotes }).undo;
           notify.push(member.id, 'change', [user.name]);
         }
-        if (tri.sugg.length) item = suggest(member, tri.sugg, by, tri.via, message);
+        if (tri.sugg.length) item = suggest(member, tri.sugg, by, tri.via, message, { preserveHiddenNotes });
         json(res, 200, { ok: true, applied: tri.apply.length, suggested: tri.sugg.length, refused: tri.refused.length, undoId: undo?.id || null, suggestionId: item?.id || null });
       } catch (e) { if (opFail(res, e)) return; throw e; }
     }),
@@ -252,14 +254,15 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         const a = perms.can(user, 'apply', { memberId: mid }, 'plans');
         const s = a.ok ? a : perms.can(user, 'suggest', { memberId: mid }, 'plans');
         if (!s.ok) { results.push({ memberId: mid, name, outcome: 'skipped', reason: s.status === 403 ? 'level' : 'not-shared' }); continue; }
+        const preserveHiddenNotes = !perms.can(user, 'view', { memberId: mid }, 'notes').ok;
         try {
           if (a.ok) {
-            applyFor(member, ops, by, { grantId: a.via });
+            applyFor(member, ops, by, { grantId: a.via, preserveHiddenNotes });
             if (message) log.addInbox(mid, { kind: 'comment', from: by, grantId: a.via, text: message, about: routine.name });
             notify.push(mid, 'change', [user.name]);
             results.push({ memberId: mid, name, outcome: 'applied' });
           } else {
-            suggest(member, ops, by, s.via, message);
+            suggest(member, ops, by, s.via, message, { preserveHiddenNotes });
             results.push({ memberId: mid, name, outcome: 'suggested' });
           }
         } catch (e) {
@@ -406,7 +409,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           return json(res, 200, { ok: true, status: 'declined' });
         }
         try {
-          const { undo } = applyFor(user, item.ops, item.from, { accepted: true, grantId: item.grantId });
+          const preserveHiddenNotes = !!item.preserveHiddenNotes || !(g.scopes?.notes && g.scopes.notes !== 'off');
+          const { undo } = applyFor(user, item.ops, item.from, { accepted: true, grantId: item.grantId, preserveHiddenNotes });
           done('accepted');
           return json(res, 200, { ok: true, status: 'accepted', undoId: undo.id });
         } catch (e) { if (opFail(res, e)) return; throw e; }

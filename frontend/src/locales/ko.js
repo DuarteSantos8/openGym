@@ -6246,7 +6246,7 @@ export default {
   "What you share": "내 공유 항목",
   "What {0} sees": "{0} 님에게 보이는 항목",
   "You are already friends.": "이미 친구입니다.",
-  "You are letting this friend see the categories marked here, read only. They can never change your data. You can change what you share or remove them any time, and it stops working the moment you do.": "선택한 항목을 이 친구에게 읽기 전용으로 공개합니다. 상대는 데이터를 변경할 수 없으며 언제든 변경하거나 삭제할 수 있습니다.",
+  "You are letting this friend see the categories marked here, read only. They can never change your data. You can change what you share or remove them any time, and it stops working the moment you do.": "선택한 항목을 이 친구에게 읽기 전용으로 공개합니다. 상대는 내 데이터를 변경할 수 없으며, 본인은 언제든 공유 항목을 변경하거나 친구를 삭제할 수 있고 즉시 적용됩니다.",
   "You are now friends with {0}": "{0} 님과 친구가 되었습니다",
   "You can adjust this for each friend individually.": "친구마다 개별적으로 조정할 수 있습니다.",
   "Your friend scans this QR code or opens the link to send you a request. You confirm before anything is shared.": "친구가 이 QR 코드를 스캔하거나 링크를 열어 요청을 보냅니다. 공유하기 전에 직접 확인합니다.",

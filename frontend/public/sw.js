@@ -233,12 +233,18 @@ self.addEventListener('notificationclick', e => {
   } catch {
     target = new URL('./', base)
   }
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
-    const c = clients.find(x => 'focus' in x)
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: false }).then(async clients => {
+    const scope = self.registration?.scope || ''
+    const c = clients.find(x => 'focus' in x && (!scope || !x.url || x.url.startsWith(scope))) || clients.find(x => 'focus' in x)
     if (c) {
       await c.focus()
       if (rawUrl !== './' && typeof c.navigate === 'function') {
-        try { await c.navigate(target.href) } catch {}
+        try {
+          const nav = await c.navigate(target.href)
+          if (nav) return nav
+        } catch {
+          return self.clients.openWindow(target.href)
+        }
       }
       return c
     }

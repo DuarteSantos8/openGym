@@ -148,4 +148,27 @@ describe('FriendChallenges', () => {
     expect(sendBtn.disabled).toBe(true)
     expect(host.textContent).toContain('No shared exercises logged in the last 6 months yet.')
   })
+
+  it('refreshes challenge list when accepting an expired challenge fails', async () => {
+    const onChanged = vi.fn()
+    mocks.answerFriendChallenge.mockRejectedValue({ status: 400, data: { code: 'challenge-expired' } })
+    await act(async () => {
+      root.render(
+        <FriendChallenges
+          challenges={[{
+            id: 'ch_exp', peer: { id: 'u2', name: 'Max' }, isSender: false,
+            metric: 'sessions', exId: null, title: 'Expired',
+            startDate: '2026-11-01', endDate: '2026-11-10',
+            status: 'pending', myScore: 0, peerScore: 0, unit: 'kg', finished: true, leader: null, customEx: [],
+          }]}
+          onChanged={onChanged}
+        />
+      )
+    })
+    const btn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Accept')
+    await act(async () => { btn.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    expect(mocks.toasts.length).toBeGreaterThan(0)
+  })
 })

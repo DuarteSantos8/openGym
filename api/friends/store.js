@@ -476,6 +476,20 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         f.scopes[uid] = cleaned;
         f.consentIds[uid] = cRec.id;
         f.updated = now();
+        // End any pending/active challenges between this pair whose required category was revoked,
+        // so hidden challenges cannot keep counting against the per-user quota.
+        const peerId = peerOf(f, uid);
+        for (const ch of d.challenges) {
+          if (ch.status !== 'pending' && ch.status !== 'active') continue;
+          const samePair = (ch.fromId === uid && ch.toId === peerId) || (ch.fromId === peerId && ch.toId === uid);
+          if (!samePair) continue;
+          const needCat = ch.metric === 'sessions' ? 'metrics' : 'workouts';
+          if (cleaned[needCat] !== 'view') {
+            if (ch.status === 'pending') ch.dismissedBy = [ch.fromId, ch.toId];
+            ch.status = 'ended';
+            ch.updated = now();
+          }
+        }
         return f;
       });
     },
@@ -596,7 +610,7 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
 
     kudosForOwner(ownerId, viewerId, workoutIds = null, { allowFrom = null } = {}) {
       const want = workoutIds ? new Set(workoutIds.map(String)) : null;
-      const out = {};
+      const out = Object.create(null);
       for (const k of data.kudos) {
         if (k.toId !== ownerId) continue;
         if (want && !want.has(k.workoutId)) continue;
@@ -635,9 +649,17 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
         }
         const spanDays = Math.round((Date.parse(endDate + 'T12:00:00Z') - Date.parse(startDate + 'T12:00:00Z')) / DAY);
         if (spanDays > 90) throw new FriendError(400, 'bad-dates', 'challenge cannot exceed 90 days');
+        const hasChallengeScopes = ch => {
+          const f = activeBetween(ch.fromId, ch.toId);
+          if (!f) return false;
+          const needCat = ch.metric === 'sessions' ? 'metrics' : 'workouts';
+          return cleanFriendScopes(f.scopes?.[ch.fromId])[needCat] === 'view' &&
+            cleanFriendScopes(f.scopes?.[ch.toId])[needCat] === 'view';
+        };
         const live = d.challenges.filter(ch =>
           (ch.status === 'pending' || ch.status === 'active') &&
           !isExpired(ch) &&
+          hasChallengeScopes(ch) &&
           (!isPeerUsable || (isPeerUsable(ch.fromId) && isPeerUsable(ch.toId)))
         );
         const fromCount = live.filter(ch => ch.fromId === fromId || ch.toId === fromId).length;
@@ -767,6 +789,14 @@ export function createFriendsStore({ file, now = Date.now } = {}) {
 
     /** Remove every reference to a deleted user. Returns the IDs of former peers (for shareLog.anonymize). */
     removeUser(uid) {
+      const hasAny = Object.prototype.hasOwnProperty.call(data.prefs, uid)
+        || data.codes.some(c => c.ownerId === uid)
+        || data.friendships.some(f => involves(f, uid))
+        || data.blocks.some(b => b.by === uid || b.target === uid)
+        || data.consents.some(c => c.memberId === uid)
+        || data.kudos.some(k => k.fromId === uid || k.toId === uid)
+        || data.challenges.some(ch => ch.fromId === uid || ch.toId === uid);
+      if (!hasAny) return [];
       return mutate(d => {
         const peers = new Set();
         for (const f of d.friendships) {

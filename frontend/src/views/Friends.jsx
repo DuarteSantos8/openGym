@@ -31,12 +31,13 @@ const CAT_ICON = { metrics: 'gauge', plans: 'calendar', workouts: 'dumbbell', bo
 const CAT_TINT = { metrics: 'var(--blue)', plans: 'var(--orange)', workouts: 'var(--green)', bodyweight: 'var(--teal)' }
 const isShareDismissed = e => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e?.errorMessage || ''))
 
-export function FriendScopeSwitches({ scopes, onChange }) {
+export function FriendScopeSwitches({ scopes, onChange, disabled = false }) {
   return FRIEND_CATEGORIES.map(cat => (
     <Row key={cat} icon={CAT_ICON[cat]} iconTint={CAT_TINT[cat]} title={friendCategoryLabel(cat)}>
       <Switch
         aria-label={friendCategoryLabel(cat)}
         checked={scopes?.[cat] === 'view'}
+        disabled={disabled}
         onChange={on => onChange({ ...scopes, [cat]: on ? 'view' : 'off' })}
       />
     </Row>
@@ -126,7 +127,7 @@ function RequestConsentSheet({ target, code, defaults, consent, lang, close, don
   return <>
     <h3>{t('Add {0} as a friend?', target.name)}</h3>
     <Section title={t('{0} can see', target.name)} footer={t('Friends are always read-only. You can change this anytime.')}>
-      <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
+      <FriendScopeSwitches scopes={scopes} onChange={setScopes} disabled={busy} />
     </Section>
     <p className="intg-lead">{friendConsentWords(activeConsent)}</p>
     {nothing && <p className="intg-problem" role="alert" style={{ marginBottom: 10 }}>{t('Share at least one thing, or cancel.')}</p>}
@@ -155,7 +156,7 @@ function AcceptRequestSheet({ req, defaults, consent, lang, close, done }) {
   return <>
     <h3>{t('Accept {0}?', req.friend.name)}</h3>
     <Section title={t('{0} can see', req.friend.name)} footer={t('Friends are always read-only. You can change this anytime.')}>
-      <FriendScopeSwitches scopes={scopes} onChange={setScopes} />
+      <FriendScopeSwitches scopes={scopes} onChange={setScopes} disabled={busy} />
     </Section>
     <p className="intg-lead">{friendConsentWords(activeConsent)}</p>
     {nothing && <p className="intg-problem" role="alert" style={{ marginBottom: 10 }}>{t('Share at least one thing, or cancel.')}</p>}
@@ -347,17 +348,24 @@ function Friends() {
   const [loading, setLoading] = useState(true)
   const [codeInput, setCodeInput] = useState('')
   const [optInDiscover, setOptInDiscover] = useState(false)
+  const [lookupBusy, setLookupBusy] = useState(false)
   const handledCodeRef = useRef(null)
   const scanBusyRef = useRef(false)
+  const lookupBusyRef = useRef(false)
   const photoInputRef = useRef(null)
   const reqGenRef = useRef(0)
+  const chGenRef = useRef(0)
+  const lookupGenRef = useRef(0)
 
   const enabledOnServer = friendsOn(config, user)
   const today = data?.today || todayISO()
 
   const loadChallenges = useCallback(() => {
     if (!enabledOnServer) return
-    getFriendChallenges(todayISO()).then(r => setChallenges(r.challenges || [])).catch(e => toast(friendError(e)))
+    const gen = ++chGenRef.current
+    getFriendChallenges(todayISO())
+      .then(r => { if (gen === chGenRef.current) setChallenges(r.challenges || []) })
+      .catch(e => { if (gen === chGenRef.current) toast(friendError(e)) })
   }, [enabledOnServer, toast])
 
   const load = useCallback(() => {
@@ -369,7 +377,7 @@ function Friends() {
         if (gen !== reqGenRef.current) return
         setData(res)
         if (res?.enabled) loadChallenges()
-        else setChallenges([])
+        else { chGenRef.current++; setChallenges([]) }
       })
       .catch(e => { if (gen === reqGenRef.current) toast(friendError(e)) })
       .finally(() => { if (gen === reqGenRef.current) setLoading(false) })
@@ -377,14 +385,19 @@ function Friends() {
 
   useEffect(() => {
     load()
-    return () => { reqGenRef.current++ }
+    return () => { reqGenRef.current++; chGenRef.current++; lookupGenRef.current++; lookupBusyRef.current = false }
   }, [load])
 
   const openLookup = useCallback((raw, { clearInput = false, onSuccess = null } = {}) => {
     const code = extractFriendCode(raw)
     if (!code) { toast(t('That does not look like a friend code.')); return Promise.resolve(false) }
+    if (lookupBusyRef.current) return Promise.resolve(false)
+    lookupBusyRef.current = true
+    setLookupBusy(true)
+    const gen = ++lookupGenRef.current
     return lookupFriendCode(code)
       .then(prev => {
+        if (gen !== lookupGenRef.current) return false
         onSuccess?.()
         openSheet(c => (
           <RequestConsentSheet
@@ -402,7 +415,16 @@ function Friends() {
         ))
         return true
       })
-      .catch(e => { toast(friendError(e)); return false })
+      .catch(e => {
+        if (gen === lookupGenRef.current) toast(friendError(e))
+        return false
+      })
+      .finally(() => {
+        if (gen === lookupGenRef.current) {
+          lookupBusyRef.current = false
+          setLookupBusy(false)
+        }
+      })
   }, [data?.defaults, lang, load, openSheet, toast])
 
   // Handle QR deep link: /#/friends?code=FR-XXXXX-XXXXX
@@ -464,7 +486,7 @@ function Friends() {
   }
 
   const enableFriends = () => {
-    saveFriendsSettings({ enabled: true, discoverable: optInDiscover, defaults: FRIEND_DEFAULTS })
+    saveFriendsSettings({ enabled: true, discoverable: optInDiscover })
       .then(() => { toast(t('Friends turned on')); load() })
       .catch(e => toast(friendError(e)))
   }
@@ -504,14 +526,14 @@ function Friends() {
           <TextField
             value={codeInput}
             onChange={e => setCodeInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && codeInput.trim()) openLookup(codeInput, { clearInput: true }) }}
+            onKeyDown={e => { if (e.key === 'Enter' && !lookupBusy && codeInput.trim()) openLookup(codeInput, { clearInput: true }) }}
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
             placeholder="FR-XXXXX-XXXXX"
             aria-label={t('Friend code')}
           />
-          <Button size="sm" variant="primary" disabled={!codeInput.trim()} onClick={() => openLookup(codeInput, { clearInput: true })}>{t('Check')}</Button>
+          <Button size="sm" variant="primary" disabled={lookupBusy || !codeInput.trim()} onClick={() => openLookup(codeInput, { clearInput: true })}>{t('Check')}</Button>
         </div>
         <Row icon="image" iconTint="var(--blue)" title={t('Import photo')} accessory="chevron" onClick={() => photoInputRef.current?.click()} />
       </Section>

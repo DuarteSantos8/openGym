@@ -151,10 +151,17 @@ export function SettingsRoute() {
   // (Unknown counts as yes inside the phone app: the page itself then says there is no watch.)
   // The modules (lib/modules.js): a page of a module that is off goes back to the root too.
   const modules = useStore(s => s.S.modules), checkIn = useStore(s => s.S.checkIn)
-  const trainers = useStore(s => !!s.config?.trainers?.on)
-  const friends = useStore(s => !!s.config?.friends?.on)
-  const apiTokens = useStore(s => !!s.config?.api_tokens)
-  const ctx = { user: useStore(s => s.user), mobile: MOBILE, offline: offlineBuild(), demo: DEMO, trainers, friends, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn({ modules, checkIn }, id) }
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  const trainers = !!config?.trainers?.on
+  const friends = !!config?.friends?.on
+  const apiTokens = !!config?.api_tokens
+  const mod = id => isOn({ modules, checkIn }, id)
+  // Cold reload on /settings/friends: wait for /api/config before bouncing signed-in users back to /settings.
+  if (page === 'friends' && !config && user && !DEMO && !offlineBuild() && mod('friends')) {
+    return <p className="muted small tr-pad">{t('Loading…')}</p>
+  }
+  const ctx = { user, mobile: MOBILE, offline: offlineBuild(), demo: DEMO, trainers, friends, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod }
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   if (page === 'coach') return <Navigate to="/coach/setup" replace />
   return <Settings key={page || 'root'} page={page || null} find={loc.state?.find || null} via={loc.state?.via || null} entryKey={loc.key} />

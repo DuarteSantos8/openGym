@@ -13,53 +13,82 @@ import { Button } from '../components/ui.jsx'
 export default function CameraScan({ onFound, onCancel, importPhoto = false, alwaysAllowFile = false, title = null, onImportError }) {
   const videoRef = useRef(null)
   const fileRef = useRef(null)
+  const mountedRef = useRef(true)
+  const completedRef = useRef(false)
+  const stopCameraRef = useRef(() => {})
   const [error, setError] = useState(null)
   // `importPhoto`: with no camera, a screenshot of the code instead (Plan → Scan a QR code has no
   // form underneath that offers it, as the gym check-in does; night QA 146).
   const fromPhoto = async e => {
     const file = e.target.files && e.target.files[0]
     e.target.value = ''
-    if (!file) return
+    if (!file || !mountedRef.current) return
+    const completedBefore = completedRef.current
     try {
       const { importCodeFromImage } = await import('../lib/scan.js')
       const code = await importCodeFromImage(file)
-      if (code) onFound(code)
-      else onImportError?.(t('No code found in that image'))
-    } catch { onImportError?.(t('Could not read that image')) }
+      if (!mountedRef.current) return
+      if (code) {
+        if (completedRef.current) return
+        completedRef.current = true
+        stopCameraRef.current()
+        onFound(code)
+      } else if (!completedRef.current || completedBefore) {
+        onImportError?.(t('No code found in that image'))
+      }
+    } catch {
+      if (mountedRef.current && (!completedRef.current || completedBefore)) {
+        onImportError?.(t('Could not read that image'))
+      }
+    }
   }
 
   useEffect(() => {
-    let stream = null, timer = null, done = false
-    const stop = () => {
-      done = true
+    let stream = null, timer = null, stopped = false
+    mountedRef.current = true
+    completedRef.current = false
+    const stopCamera = () => {
+      stopped = true
       if (timer) clearTimeout(timer)
       if (stream) stream.getTracks().forEach(tr => tr.stop())
     }
+    stopCameraRef.current = stopCamera
     ;(async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setError('unavailable'); return }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (mountedRef.current) setError('unavailable')
+        return
+      }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
       } catch (e) {
-        setError(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable')
+        if (mountedRef.current) setError(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable')
         return
       }
-      if (done) { stream.getTracks().forEach(tr => tr.stop()); return }
+      if (stopped || !mountedRef.current || completedRef.current) { stream.getTracks().forEach(tr => tr.stop()); return }
       const v = videoRef.current
       if (!v) return
       v.srcObject = stream
       try { await v.play() } catch (e) { /* autoplay policies; the loop below waits for frames */ }
       const tick = async () => {
-        if (done) return
+        if (stopped || !mountedRef.current || completedRef.current) return
         if (v.readyState >= 2) {
           let code = null
           try { code = await decodeSource(v) } catch (e) { /* keep trying */ }
-          if (code && !done) { stop(); onFound(code); return }
+          if (code && !stopped && mountedRef.current && !completedRef.current) {
+            completedRef.current = true
+            stopCamera()
+            onFound(code)
+            return
+          }
         }
-        timer = setTimeout(tick, 150)
+        if (!stopped && mountedRef.current && !completedRef.current) timer = setTimeout(tick, 150)
       }
       tick()
     })()
-    return stop
+    return () => {
+      mountedRef.current = false
+      stopCamera()
+    }
   }, [onFound])
 
   return <>

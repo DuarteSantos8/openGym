@@ -64,6 +64,8 @@ describe('the Modules page', () => {
   })
 
   it('Community and Friends are not offered when disabled on the server', () => {
+    mocks.user = { id: 'u1', name: 'Anna' }
+    mocks.config = { shared: null, friends: { on: false } }
     mount()
     expect(row('Community')).toBeFalsy()
     expect(row('Friends')).toBeFalsy()

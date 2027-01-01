@@ -5795,7 +5795,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">defaults</span>
-    <span class="p-type">object</span>
+    <span class="p-type"><a href="#schema-FriendScopes">FriendScopes</a></span>
     <span class="p-desc"></span>
   </div>
 </div>
@@ -6072,12 +6072,12 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">scopes</span>
-    <span class="p-type">object</span>
+    <span class="p-type"><a href="#schema-FriendScopes">FriendScopes</a></span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
-    <span class="p-name">consent</span>
-    <span class="p-type">object</span>
+    <span class="p-name">consent<em class="p-req" title="required">required</em></span>
+    <span class="p-type"><a href="#schema-FriendConsent">FriendConsent</a></span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
@@ -6140,13 +6140,13 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">scopes</span>
-    <span class="p-type">object</span>
+    <span class="p-type"><a href="#schema-FriendScopes">FriendScopes</a></span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
     <span class="p-name">consent</span>
     <span class="p-type">object</span>
-    <span class="p-desc"></span>
+    <span class="p-desc">Required when <code>accept</code> is <code>true</code>; ignored when declining or cancelling.</span>
   </div>
   <div class="prow">
     <span class="p-name">lang</span>
@@ -6192,7 +6192,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Update what a friend can see</span>
   </summary>
   <div class="ep-body">
-<p>Replaces your own outgoing read-only scopes for an active friendship. Takes effect on the next request.</p>
+<p>Partially updates your own outgoing read-only scopes for an active friendship. Omitted categories keep their current setting (and at least one category must stay <code>view</code>). Takes effect on the next request.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -6203,12 +6203,12 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">scopes<em class="p-req" title="required">required</em></span>
-    <span class="p-type">object</span>
+    <span class="p-type"><a href="#schema-FriendScopes">FriendScopes</a></span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
-    <span class="p-name">consent</span>
-    <span class="p-type">object</span>
+    <span class="p-name">consent<em class="p-req" title="required">required</em></span>
+    <span class="p-type"><a href="#schema-FriendConsent">FriendConsent</a></span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
@@ -6406,8 +6406,8 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">before</span>
-    <span class="p-type">string <span class="p-hint">(date)</span></span>
-    <span class="p-desc"></span>
+    <span class="p-type">string</span>
+    <span class="p-desc">Exclusive pagination cursor returned in <code>workouts.next</code> (<code>YYYY-MM-DD|&lt;start&gt;|&lt;id&gt;</code>) or a legacy ISO date (<code>YYYY-MM-DD</code>).</span>
   </div>
   <div class="prow">
     <span class="p-name">limit</span>
@@ -11153,6 +11153,72 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">recent[].ms</span>
     <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-FriendScopes">
+  <summary>
+    <span class="sch-name"><code>FriendScopes</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Read-only sharing categories for a friend (<code>off</code> or <code>view</code>).</span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">metrics</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">plans</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">workouts</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">bodyweight</span>
+    <span class="p-type">&quot;off&quot; | &quot;view&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-FriendConsent">
+  <summary>
+    <span class="sch-name"><code>FriendConsent</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Version and SHA-256 hash of the current <code>friend</code> consent text from <code>/api/friends/settings</code> or <code>/api/friends/code/lookup</code>.</span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">kind</span>
+    <span class="p-type">&quot;friend&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">v<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hash<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">text</span>
+    <span class="p-type">string</span>
     <span class="p-desc"></span>
   </div>
 </div>

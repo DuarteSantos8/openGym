@@ -43,7 +43,40 @@ const minutes = w => (num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round
 // Epley, the same estimate everywhere a single number is wanted (lib/onerm.js has the rest).
 const e1rm = (w, r) => (r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
 
-const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : num(b.start) - num(a.start)));
+const workoutKey = w => String(w?.id ?? `${w?.d}|${w?.start ?? ''}`);
+const workoutCursorOf = w => `${w.d}|${Math.floor(num(w.start))}|${workoutKey(w)}`;
+/** Parses either a legacy ISO date cursor (`YYYY-MM-DD`) or a composite cursor (`YYYY-MM-DD|<start>|<id>`). */
+export function parseWorkoutCursor(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (isISO(s)) {
+    const msVal = Date.parse(s + 'T00:00:00Z');
+    return !Number.isNaN(msVal) && new Date(msVal).toISOString().slice(0, 10) === s ? { d: s, composite: false } : null;
+  }
+  const m = /^(\d{4}-\d{2}-\d{2})\|(-?\d{1,16})\|(.{1,160})$/.exec(s);
+  if (!m) return null;
+  const msVal = Date.parse(m[1] + 'T00:00:00Z');
+  if (Number.isNaN(msVal) || new Date(msVal).toISOString().slice(0, 10) !== m[1]) return null;
+  const start = Number(m[2]);
+  if (!Number.isSafeInteger(start)) return null;
+  return { d: m[1], start, id: m[3], composite: true };
+}
+const isBeforeCursor = (w, cur) => {
+  if (!cur) return true;
+  if (!cur.composite) return w.d < cur.d;
+  if (w.d !== cur.d) return w.d < cur.d;
+  const ws = Math.floor(num(w.start));
+  if (ws !== cur.start) return ws < cur.start;
+  return workoutKey(w) < cur.id;
+};
+
+const dated = S => records(S?.workouts)
+  .filter(w => isISO(w.d))
+  .sort((a, b) => (
+    a.d < b.d ? 1 : a.d > b.d ? -1
+    : Math.floor(num(b.start)) - Math.floor(num(a.start))
+      || (workoutKey(b) < workoutKey(a) ? -1 : workoutKey(b) > workoutKey(a) ? 1 : 0)
+  ));
 
 /* ---------- the streak ---------- */
 // The app's own walk (coach/core/streak.js, which lib/streak.js runs too): the freeze rule with its
@@ -264,8 +297,8 @@ export function progressPhotos(S) {
 }
 
 /**
- * The member detail. `opts.before` pages the workouts (an ISO date, exclusive), `opts.limit` caps
- * them (default 20). Every key in the answer is one category; `shared` lists them.
+ * The member detail. `opts.before` pages the workouts (composite cursor or ISO date, exclusive),
+ * `opts.limit` caps them (default 20). Every key in the answer is one category; `shared` lists them.
  */
 export function project(S, levels, { today, before = null, limit = 20, nutrition = null } = {}) {
   const out = { shared: Object.keys(levels || {}).filter(c => on(levels, c)), unit: S?.unit === 'lb' ? 'lb' : 'kg' };
@@ -273,10 +306,11 @@ export function project(S, levels, { today, before = null, limit = 20, nutrition
   const exIds = new Set();
   if (on(levels, 'metrics')) out.metrics = { ...summarize(S, levels, { today }), stats: stats(S, levels, today) };
   if (on(levels, 'workouts')) {
-    const all = dated(S).filter(w => !before || w.d < before);
+    const cur = parseWorkoutCursor(before);
+    const all = dated(S).filter(w => isBeforeCursor(w, cur));
     const page = all.slice(0, Math.max(1, Math.min(100, limit)));
     const notes = on(levels, 'notes');
-    out.workouts = { list: page.map(w => cleanWorkout(w, { notes })), next: all.length > page.length ? page[page.length - 1].d : null };
+    out.workouts = { list: page.map(w => cleanWorkout(w, { notes })), next: all.length > page.length ? workoutCursorOf(page[page.length - 1]) : null };
     for (const w of page) for (const e of records(w.entries)) exIds.add(e.id);
     for (const l of out.metrics?.stats?.lifts || []) exIds.add(l.id);
   }

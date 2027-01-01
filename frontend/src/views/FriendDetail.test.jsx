@@ -276,4 +276,61 @@ describe('FriendDetail view', () => {
     act(() => r2.unmount())
     box.remove()
   })
+
+  it('expands routines in preview without copy button, skips unfinished sets in bestSet, and serializes kudos per workout', async () => {
+    const profileWithSets = {
+      ...PROFILE,
+      workouts: {
+        list: [{
+          id: 'w1', d: '2026-12-28', name: 'Upper A', prs: [], volume: 595, sets: 1, mins: 45,
+          entries: [{ id: '0025', sets: [{ w: 85, r: 7, done: true }, { w: 100, r: 8, done: false }] }],
+        }],
+        next: null,
+      },
+    }
+    mocks.getFriendProfile.mockResolvedValue(profileWithSets)
+    mocks.getFriendPreview.mockResolvedValue({ ...profileWithSets, member: { id: 'u_me', name: 'Me' } })
+    let resolveKudos
+    mocks.toggleFriendKudos.mockImplementation(() => new Promise(r => { resolveKudos = r }))
+    await mount()
+
+    // Workouts tab: bestSet ignores unfinished 100x8 and shows completed 85x7; rapid kudos taps serialize
+    const woTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Workouts')
+    await act(async () => { woTab.click() })
+    const woHead = host.querySelector('.tr-wo-h')
+    await act(async () => { woHead.click() })
+    expect(host.textContent).toContain('85 × 7')
+    expect(host.textContent).not.toContain('100 × 8')
+
+    const kudoBtns = [...host.querySelectorAll('button.fr-kudo')]
+    await act(async () => { kudoBtns[0].click(); kudoBtns[1].click() })
+    expect(mocks.toggleFriendKudos).toHaveBeenCalledTimes(1)
+    expect(kudoBtns[1].disabled).toBe(true)
+    await act(async () => {
+      resolveKudos({ ok: true, active: false, workoutId: 'w1', reactions: [] })
+      await Promise.resolve()
+    })
+    expect(kudoBtns[1].disabled).toBe(false)
+
+    // Preview mode: Plan tab routines can expand without offering Copy
+    const shareBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('What you share'))
+    await act(async () => { shareBtn.click() })
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    const r2 = createRoot(box)
+    await act(async () => { r2.render(mocks.sheets.at(-1)(() => {})) })
+    await act(async () => { await Promise.resolve() })
+    const prevBtn = [...box.querySelectorAll('button')].find(b => b.textContent.includes('See what Max sees'))
+    await act(async () => { prevBtn.click() })
+    await act(async () => { await Promise.resolve() })
+    const planTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Plan')
+    await act(async () => { planTab.click() })
+    const routineBtn = host.querySelector('.tr-line-btn')
+    expect(routineBtn).toBeTruthy()
+    await act(async () => { routineBtn.click() })
+    expect(host.textContent).toContain('3 × 8 · 80 kg')
+    expect(host.textContent).not.toContain('Copy to my routines')
+    act(() => r2.unmount())
+    box.remove()
+  })
 })

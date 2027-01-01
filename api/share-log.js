@@ -110,7 +110,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
       cache.delete(uid);
       try { fs.unlinkSync(file(uid)); } catch { /* never had one */ }
     },
-    /** A trainer or lead deleted their account: their name leaves every log it is in (design 10.4.4). */
+    /** A trainer, lead or friend deleted their account: their name leaves every log it is in (design 10.4.4). */
     anonymize(memberIds, actorId) {
       for (const uid of memberIds) {
         const doc = read(uid);
@@ -122,6 +122,19 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
         }
         if (changed) write(uid, doc);
       }
+    },
+    /** Anonymizes `actorId` across every existing share log on disk (even after 30-day friendship pruning). */
+    anonymizeAll(actorId, extraMemberIds = []) {
+      const ids = new Set(extraMemberIds);
+      for (const uid of cache.keys()) ids.add(uid);
+      try {
+        for (const f of fs.readdirSync(dir)) {
+          if (f.endsWith('.json')) ids.add(f.slice(0, -5));
+        }
+      } catch { /* dir may not exist yet */ }
+      ids.delete(actorId);
+      ids.delete(safe(actorId));
+      this.anonymize([...ids], actorId);
     }
   };
 }

@@ -1619,6 +1619,9 @@ async function removeEmail(req, res, user, body) {
 // device links and live presence, and outside db.json their training history, any Coach
 // credential and their photos and videos. The admin's delete and the account's own both end here.
 function removeAccount(u) {
+  // Remove friends records before mutating db.users / saving db.json so a storage error
+  // aborts account deletion cleanly instead of leaving orphaned friend data behind.
+  const friendPeers = friendsStore.removeUser(u.id);
   db.users = db.users.filter(x => x.id !== u.id);
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
   db.subs = (db.subs || []).filter(x => x.userId !== u.id);
@@ -1645,11 +1648,10 @@ function removeAccount(u) {
     shareLog.remove(u.id);
     shareLog.anonymize(members, u.id);
   } catch (e) { console.error('org: could not remove', u.id, e.message); }
-  // Their friendships, codes, blocks and preferences.
+  // Anonymize the deleted user across all peer sharing logs (including friendships pruned >30d ago).
   try {
-    const peers = friendsStore.removeUser(u.id);
-    shareLog.anonymize(peers, u.id);
-  } catch (e) { console.error('friends: could not remove', u.id, e.message); }
+    shareLog.anonymizeAll(u.id, friendPeers);
+  } catch (e) { console.error('friends: could not anonymize share logs of', u.id, e.message); }
   // What they shared with the server stops being shared; copies others took stay theirs.
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   saveDb();

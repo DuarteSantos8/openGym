@@ -188,14 +188,27 @@ test('full friends flow: opt-in, QR code, lookup, request, accept, scoped profil
   assert.equal((await call('u_alice', 'POST', '/api/friends/unblock', { userId: 'u_bob' })).status, 200);
   assert.equal((await call('u_bob', 'GET', `/api/friends/profile?id=u_alice&today=${TODAY}`)).status, 404);
 
-  // Admin deletes Bob -> clean removal from friends.json
+  // Admin deletes Bob -> clean removal from persisted friends.json and peer share logs
   const mk2 = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
+  assert.equal(mk2.status, 200);
   const rq2 = await call('u_bob', 'POST', '/api/friends/request', { code: mk2.body.code, scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent });
-  await call('u_alice', 'POST', '/api/friends/request/answer', { id: rq2.body.id, accept: true, scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent });
+  assert.equal(rq2.status, 200);
+  const ans2 = await call('u_alice', 'POST', '/api/friends/request/answer', { id: rq2.body.id, accept: true, scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent });
+  assert.equal(ans2.status, 200);
   const del = await call('u_admin', 'POST', '/api/admin/user/delete', { id: 'u_bob' });
   assert.equal(del.status, 200);
   const listA = await call('u_alice', 'GET', `/api/friends?today=${TODAY}`);
   assert.equal(listA.body.friends.length, 0);
+  const persisted = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'friends.json'), 'utf8'));
+  assert.equal(persisted.prefs.u_bob, undefined);
+  assert.equal(persisted.codes.some(c => c.ownerId === 'u_bob'), false);
+  assert.equal(persisted.friendships.some(f => f.a === 'u_bob' || f.b === 'u_bob'), false);
+  assert.equal(persisted.blocks.some(b => b.by === 'u_bob' || b.target === 'u_bob'), false);
+  assert.equal(persisted.consents.some(c => c.memberId === 'u_bob'), false);
+  assert.equal(persisted.kudos.some(k => k.fromId === 'u_bob' || k.toId === 'u_bob'), false);
+  assert.equal(persisted.challenges.some(ch => ch.fromId === 'u_bob' || ch.toId === 'u_bob'), false);
+  const aliceLog = await call('u_alice', 'GET', '/api/sharing/log');
+  assert.equal(aliceLog.body.log.some(e => e.actor?.id === 'u_bob' || e.peer?.id === 'u_bob'), false);
 });
 
 test('code lookup backoff triggers 429 after repeated wrong codes', async t => {
@@ -445,4 +458,33 @@ test('friendPushPayload translates challengeAccepted across locales', async () =
   assert.equal(ptBR.body, 'Max aceitou seu desafio.');
   const ja = friendPushPayload('ja', 'challengeAccepted', ['Max']);
   assert.equal(ja.body, 'Maxがあなたのチャレンジを受け入れました。');
+});
+
+test('same-day workout pagination preserves all workouts across page boundaries', async t => {
+  const h = await start(t);
+  const { call, dataDir } = h;
+  fs.writeFileSync(path.join(dataDir, 'state-u_alice.json'), JSON.stringify({
+    unit: 'kg', _rev: 3,
+    routines: [],
+    workouts: [
+      { id: 'w_pm', name: 'Evening', d: TODAY, start: 3000, end: 5000, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] },
+      { id: 'w_noon', name: 'Noon', d: TODAY, start: 2000, end: 3000, entries: [{ id: '0025', sets: [{ w: 70, r: 5, done: true }] }] },
+      { id: 'w_am', name: 'Morning', d: TODAY, start: 1000, end: 2000, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] },
+    ],
+  }));
+  const sA = await call('u_alice', 'POST', '/api/friends/settings', { enabled: true });
+  await call('u_bob', 'POST', '/api/friends/settings', { enabled: true });
+  const mk = await call('u_alice', 'POST', '/api/friends/codes', { maxUses: 1, days: 7 });
+  const rq = await call('u_bob', 'POST', '/api/friends/request', { code: mk.body.code, scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: sA.body.consent });
+  await call('u_alice', 'POST', '/api/friends/request/answer', { id: rq.body.id, accept: true, scopes: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: sA.body.consent });
+
+  const p1 = await call('u_bob', 'GET', `/api/friends/profile?id=u_alice&today=${TODAY}&limit=2`);
+  assert.equal(p1.status, 200);
+  assert.deepEqual(p1.body.workouts.list.map(w => w.id), ['w_pm', 'w_noon']);
+  assert.ok(p1.body.workouts.next);
+
+  const p2 = await call('u_bob', 'GET', `/api/friends/profile?id=u_alice&today=${TODAY}&limit=2&before=${encodeURIComponent(p1.body.workouts.next)}`);
+  assert.equal(p2.status, 200);
+  assert.deepEqual(p2.body.workouts.list.map(w => w.id), ['w_am']);
+  assert.equal(p2.body.workouts.next, null);
 });

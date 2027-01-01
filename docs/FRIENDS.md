@@ -11,8 +11,9 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
 - **User opt-in:** Every account starts with Friends disabled (`enabled: false`). Nothing is shared
   or searchable until the user enables Friends themselves. Turning Friends off ends all active and
   pending friendships and revokes live invite codes immediately.
-- **Discoverability:** A separate toggle (`discoverable: false` by default). Users who leave it
-  off never appear in search and can only connect via a code/QR they created.
+- **Discoverability:** A separate toggle (`discoverable: false` by default). Leaving it off
+  prevents others from finding you through server search (they need an invite code/QR from you),
+  while you can still search for other discoverable users and send them requests.
 - **Mutual & read-only:** Both people accept a request and each picks what they share with the
   other (at least one category must stay on). Friend scopes are capped at `view`; a friend can
   never modify your data.
@@ -26,11 +27,13 @@ server runs with `FRIENDS=on` (see [SELF_HOSTING.md](SELF_HOSTING.md)).
   `404`, never `403`.
 - **Storage:** Stored in `DATA_DIR/friends.json` (+ `friends.json.bak`), written atomically with
   mode `0600`. Invite codes are stored only as SHA-256 hashes.
-- **Blocking & cooldown:** Ends any friendship in both directions immediately, logs `friend.block`
-  in the member's sharing log, and hides both users from each other. Incoming requests can be
-  blocked directly without accepting first. Declining a discoverable request starts a 24-hour
-  cooldown before the same sender can send another request without an invite code. Unblocking never
-  restores a previous friendship.
+- **Blocking & cooldown:** Ends any friendship in both directions immediately, hides both users
+  from each other, and logs `friend.block` in the member's sharing log whenever blocking ends an
+  active or pending friendship (blocking a discoverable user without an existing friendship adds
+  them to your block list without a sharing-log entry). Incoming requests can be blocked directly
+  without accepting first. Declining a discoverable request starts a 24-hour cooldown before the
+  same sender can send another request without an invite code. Unblocking never restores a previous
+  friendship.
 - **Sharing log & GDPR export:** While `FRIENDS=on`, `/api/sharing/log` and `/api/sharing/export`
   are available even when `TRAINERS=off`. The export includes your `friends` record (preferences,
   friendships, blocks, code metadata without hashes, consents, kudos and challenges).

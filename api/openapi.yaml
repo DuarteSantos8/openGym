@@ -6073,11 +6073,12 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
                 enabled: { type: boolean }
                 discoverable: { type: boolean }
                 notifications: { type: boolean }
-                defaults: { type: object }
+                defaults: { $ref: '#/components/schemas/FriendScopes' }
       responses:
         '200':
           description: Updated preferences.
@@ -6169,6 +6170,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
                 maxUses: { type: integer, minimum: 1, maximum: 20 }
                 days: { type: integer, minimum: 1, maximum: 30 }
@@ -6204,6 +6206,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
                 id: { type: string }
       parameters:
@@ -6245,6 +6248,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [code]
               properties:
                 code: { type: string }
@@ -6283,11 +6287,13 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
+              required: [consent]
               properties:
                 code: { type: string }
                 userId: { type: string }
-                scopes: { type: object }
-                consent: { type: object }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent: { $ref: '#/components/schemas/FriendConsent' }
                 lang: { type: string }
       responses:
         '200':
@@ -6328,12 +6334,16 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [id, accept]
               properties:
                 id: { type: string }
                 accept: { type: boolean }
-                scopes: { type: object }
-                consent: { type: object }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent:
+                  allOf:
+                    - { $ref: '#/components/schemas/FriendConsent' }
+                  description: Required when `accept` is `true`; ignored when declining or cancelling.
                 lang: { type: string }
       responses:
         '200':
@@ -6368,18 +6378,19 @@ paths:
       tags: [friends]
       operationId: friendsScopesUpdate
       summary: Update what a friend can see
-      description: Replaces your own outgoing read-only scopes for an active friendship. Takes effect on the next request.
+      description: Partially updates your own outgoing read-only scopes for an active friendship. Omitted categories keep their current setting (and at least one category must stay `view`). Takes effect on the next request.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [id, scopes]
+              additionalProperties: false
+              required: [id, scopes, consent]
               properties:
                 id: { type: string }
-                scopes: { type: object }
-                consent: { type: object }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent: { $ref: '#/components/schemas/FriendConsent' }
                 lang: { type: string }
       responses:
         '200':
@@ -6421,6 +6432,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [id]
               properties:
                 id: { type: string }
@@ -6459,6 +6471,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [userId]
               properties:
                 userId: { type: string }
@@ -6502,6 +6515,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [userId]
               properties:
                 userId: { type: string }
@@ -6544,7 +6558,8 @@ paths:
           schema: { type: string, format: date }
         - in: query
           name: before
-          schema: { type: string, format: date }
+          description: Exclusive pagination cursor returned in `workouts.next` (`YYYY-MM-DD|<start>|<id>`) or a legacy ISO date (`YYYY-MM-DD`).
+          schema: { type: string }
         - in: query
           name: limit
           schema: { type: integer, minimum: 1, maximum: 50 }
@@ -6620,6 +6635,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [friendId, workoutId, kind]
               properties:
                 friendId: { type: string }
@@ -6727,6 +6743,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [friendId, metric, startDate, endDate]
               properties:
                 friendId: { type: string }
@@ -6779,6 +6796,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [id, accept]
               properties:
                 id: { type: string }
@@ -6822,6 +6840,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [id]
               properties:
                 id: { type: string }
@@ -8065,3 +8084,24 @@ components:
               outcome: { type: string }
               errorClass: { oneOf: [{ type: string }, { type: 'null' }] }
               ms: { type: integer }
+
+    FriendScopes:
+      type: object
+      additionalProperties: false
+      description: Read-only sharing categories for a friend (`off` or `view`).
+      properties:
+        metrics: { type: string, enum: [off, view] }
+        plans: { type: string, enum: [off, view] }
+        workouts: { type: string, enum: [off, view] }
+        bodyweight: { type: string, enum: [off, view] }
+
+    FriendConsent:
+      type: object
+      additionalProperties: false
+      description: Version and SHA-256 hash of the current `friend` consent text from `/api/friends/settings` or `/api/friends/code/lookup`.
+      required: [v, hash]
+      properties:
+        kind: { type: string, enum: [friend] }
+        v: { type: integer }
+        hash: { type: string }
+        text: { type: string }

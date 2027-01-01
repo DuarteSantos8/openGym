@@ -265,6 +265,10 @@ describe('Friends view', () => {
   })
 
   it('mints only one invite code in StrictMode and updates settings sheet immediately on unblock/revoke', async () => {
+    mocks.makeFriendCode.mockResolvedValue({
+      id: 'fk_new', code: 'FR-STRICT-12345', link: 'https://host/#/friends?code=FR-STRICT-12345',
+      maxUses: 1, expires: Date.now() + 86400000,
+    })
     mocks.unblockFriend.mockResolvedValue({ ok: true })
     mocks.revokeFriendCode.mockResolvedValue({ ok: true })
     mocks.getFriends.mockResolvedValue({
@@ -383,5 +387,43 @@ describe('Friends view', () => {
     expect(mocks.shareExport).toHaveBeenCalled()
     expect(mocks.toasts).toEqual([])
     s.unmount()
+  })
+
+  it('preserves saved defaults when re-enabling Friends and coalesces rapid code lookups', async () => {
+    mocks.getFriends.mockResolvedValueOnce({
+      enabled: false, discoverable: false,
+      defaults: { metrics: 'view', plans: 'off', workouts: 'view', bodyweight: 'view' },
+      consent: CONSENT, friends: [], incoming: [], outgoing: [], blocks: [], codes: [], today: '2026-12-29',
+    })
+    mocks.getFriends.mockResolvedValue({
+      enabled: true, discoverable: false,
+      defaults: { metrics: 'view', plans: 'off', workouts: 'view', bodyweight: 'view' },
+      consent: CONSENT, friends: [], incoming: [], outgoing: [], blocks: [], codes: [], today: '2026-12-29',
+    })
+    mocks.saveFriendsSettings.mockResolvedValue({ enabled: true })
+    await mountAt()
+    const onBtn = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Turn on Friends'))
+    await act(async () => { onBtn.click() })
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.saveFriendsSettings).toHaveBeenCalledWith({ enabled: true, discoverable: false })
+
+    // Coalesce repeated Check taps while lookupFriendCode is pending
+    let resolveLookup
+    mocks.lookupFriendCode.mockImplementation(() => new Promise(r => { resolveLookup = r }))
+    const input = host.querySelector('input[aria-label="Friend code"]')
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    await act(async () => {
+      setter.call(input, 'FR-ABCDE-23456')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const checkBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Check')
+    await act(async () => { checkBtn.click(); checkBtn.click() })
+    expect(mocks.lookupFriendCode).toHaveBeenCalledTimes(1)
+    expect(checkBtn.disabled).toBe(true)
+    await act(async () => {
+      resolveLookup({ user: { id: 'u7', name: 'Leo' }, expires: Date.now() + 86400000, defaults: { metrics: 'view', plans: 'view', workouts: 'view', bodyweight: 'off' }, consent: CONSENT })
+      await Promise.resolve()
+    })
+    expect(mocks.sheets).toHaveLength(1)
   })
 })
