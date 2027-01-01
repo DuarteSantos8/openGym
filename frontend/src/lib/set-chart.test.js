@@ -228,6 +228,10 @@ describe('planSeconds', () => {
     expect(planSeconds([row(0, 20)], { mode: 'cardio' })).toBe(1200)
     expect(planSeconds([row(80, 8, { to: 10 })])).toBe(27)
   })
+  it('counts both sides of reps and holds only, whatever flag a switch left behind', () => {
+    expect(planSeconds([row(0, 20)], { mode: 'cardio', side: true })).toBe(1200)
+    expect(planSeconds([row(0, 40)], { mode: 'distance', side: true })).toBe(40)
+  })
   it('counts what happens inside a set: the drops, the bursts and the pauses between them', () => {
     expect(planSeconds([row(80, 20)], { technique: { type: 'restpause', total: 20, pause: 15, pauses: 4 } })).toBe(60 + 60 + 60)
     expect(planSeconds(flat(2), { technique: { type: 'dropset', count: 2, pct: 20 } })).toBe(2 * 90 + 90)

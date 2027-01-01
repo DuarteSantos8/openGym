@@ -129,11 +129,14 @@ function warmupRows(c: ExerciseCfg & Record<string, unknown>, ctx: PlanContext, 
     ? buildSets({ ...S, workouts: [] }, { ...c, weight: w } as Parameters<typeof buildSets>[1], { useTarget: true, step: ctx.load ?? step } as Parameters<typeof buildSets>[2]) as WarmRow[]
     : mode === 'reps' && w > 0 ? ramp(S, c, [{ w, r: num(c.reps) || 5 }], { grid, floor: ctx.floor ?? 0, unit }) ?? [] : []
   const between = c.warmupRestOff === true ? 0 : num(c.warmupRestSec) || (ctx.warmupRest ?? rest)
-  return rows.filter(r => isWarmupRow(r as Parameters<typeof isWarmupRow>[0])).map(r => {
+  const warm = rows.filter(r => isWarmupRow(r as Parameters<typeof isWarmupRow>[0]))
+  return warm.map((r, i) => {
+    // The one before the first work set gets that set's full rest (supersetFlow.js warmupRestSecFor).
+    const after = i < warm.length - 1 ? between : rest
     // A warm-up hold is held once, not once a side: half of what a side counts for, twice.
-    if (mode === 'time') return { w: num(r.w), n: side ? num(r.sec) / 2 : num(r.sec), label: String(num(r.sec)), warm: true, rest: between }
+    if (mode === 'time') return { w: num(r.w), n: side ? num(r.sec) / 2 : num(r.sec), label: String(num(r.sec)), warm: true, rest: after }
     const n = mode === 'distance' ? num(r.m) : r.sides ? r.sides.L.r : num(r.r)
-    return { w: num(r.w), n, label: sided(String(n), side), warm: true, rest: between }
+    return { w: num(r.w), n, label: sided(String(n), side), warm: true, rest: after }
   })
 }
 

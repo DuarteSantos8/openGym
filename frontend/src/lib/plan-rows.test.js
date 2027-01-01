@@ -54,6 +54,13 @@ describe('planRows', () => {
     // Nothing to ramp to without a weight.
     expect(planRows({ ...bench, weight: 0, warmup: 'auto' }, ctx()).some(r => r.warm)).toBe(false)
   })
+  it('rests between warm-ups as they do, and in full before the first work set', () => {
+    const c = { ...bench, sets: 2, restSec: 300, warmupSets: 2 }
+    const rests = x => planRows({ ...c, ...x }, ctx({ warmupRest: 45 })).map(r => r.rest)
+    expect(rests({ warmupRestOff: true })).toEqual([0, 300, 300, 300])
+    expect(rests({ warmupRestSec: 60 })).toEqual([60, 300, 300, 300])
+    expect(rests({})).toEqual([45, 300, 300, 300])
+  })
   it('holds, carries and cardio', () => {
     expect(planRows({ id: 'x', sets: 2, sec: 45, side: true }, ctx({ mode: 'time' })).map(r => r.label)).toEqual(['2×45', '2×45'])
     expect(planRows({ id: 'x', sets: 2, m: 30, weight: 32 }, ctx({ mode: 'distance' }))[0]).toMatchObject({ n: 30, w: 32 })

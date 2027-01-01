@@ -121,6 +121,16 @@ export function resetGroup(group: string, opened: Cfg, c: Cfg): Cfg {
   return out
 }
 
+/**
+ * The draft through `f`, with what Reset remembers about it: a change of the weight unit has to
+ * reach the numbers a Reset brings back too, or they return in the old unit.
+ */
+export function mapDraft(c: Cfg, f: (x: Cfg) => Cfg): Cfg {
+  const out = f(c)
+  if (!c.brought) return out
+  return { ...out, brought: Object.fromEntries(Object.entries(c.brought as Brought).map(([k, v]) => [k, { before: f(v!.before), after: f(v!.after) }])) }
+}
+
 const INTENSIFIER: Record<string, string> = { dropset: 'Drop-set', restpause: 'Rest-pause', cluster: 'Cluster' }
 
 /** "Top set + back-off, Drop-set, Last set to failure", or that every set is the same. */

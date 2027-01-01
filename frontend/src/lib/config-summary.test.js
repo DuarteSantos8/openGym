@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { _setLangState } from './i18n-core.ts'
-import { GROUP_KEYS, canReset, changeCount, executionSummary, isCustom, noteBrought, resetGroup, restSummary, setsSummary, takeBack, withoutDraft } from './config-summary.ts'
+import { GROUP_KEYS, canReset, changeCount, executionSummary, isCustom, mapDraft, noteBrought, resetGroup, restSummary, setsSummary, takeBack, withoutDraft } from './config-summary.ts'
 
 beforeEach(() => _setLangState('en', null, null, null))
 
@@ -105,5 +105,16 @@ describe('taking a choice back', () => {
   it('leaves what only the open sheet keeps out of the slot', () => {
     const c = { ...pick(opened, { side: true, reps: 16 }), flatDraft: { sets: 3 }, pyramidDraft: [8] }
     expect(withoutDraft(c)).toEqual({ ...opened, side: true, reps: 16 })
+  })
+})
+
+describe('mapDraft', () => {
+  it('reaches what Reset remembers, not only what is on screen', () => {
+    const lb = x => (x.weight == null ? x : { ...x, weight: x.weight * 2 })
+    const c = noteBrought('sets', { weight: 40, sets: 1 }, { weight: 60, sets: 2, backoff: true })
+    const out = mapDraft(c, lb)
+    expect(out).toMatchObject({ weight: 120, sets: 2 })
+    expect(resetGroup('sets', { weight: 80, sets: 1 }, out)).toMatchObject({ weight: 80, sets: 1 })
+    expect(mapDraft({ weight: 5 }, lb)).toEqual({ weight: 10 })
   })
 })

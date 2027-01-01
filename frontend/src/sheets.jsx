@@ -121,7 +121,7 @@ import WarmupConfig, { warmupChoiceOf } from './components/WarmupConfig.jsx'
 import ConfigGroup from './components/ConfigGroup.jsx'
 import ExerciseStage, { ConfigHead } from './components/ExerciseStage.jsx'
 import { PlanChart, PlanField, PyramidTable, RestTimeline, SetChips, ShapeCards } from './components/ConfigParts.jsx'
-import { canReset, changeCount, executionSummary, isCustom, noteBrought, resetGroup, restSummary, setsSummary, takeBack, withoutDraft } from './lib/config-summary.ts'
+import { canReset, changeCount, executionSummary, isCustom, mapDraft, noteBrought, resetGroup, restSummary, setsSummary, takeBack, withoutDraft } from './lib/config-summary.ts'
 import { planSeconds, setChart } from './lib/set-chart.ts'
 import { planRows, techniqueOf } from './lib/plan-rows.ts'
 import { planWords } from './lib/plan-summary.ts'
@@ -3167,6 +3167,13 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     text: cardio ? fmtSpeed(c.speed, speedUnit) : bandsOn ? t('Bands') : bw ? t('Bodyweight') : '',
   })
   const wasOpened = JSON.parse(opened.current)
+  // Another weight unit: the draft and what it opened with move together, so Reset brings back
+  // numbers of the unit on screen and the switch itself counts as no change of the plan.
+  const changeUnit = (before, after) => {
+    const convert = x => viewTarget(after, ex.id, storedTarget(before, ex.id, x, seedStored))
+    opened.current = JSON.stringify(convert(JSON.parse(opened.current)))
+    setC(x => mapDraft(x, convert))
+  }
   const changes = changeCount(wasOpened, c)
   // Back to what the sheet opened with, a category at a time.
   const reset = id => canReset(id, wasOpened, c) ? () => setC(x => resetGroup(id, wasOpened, x)) : undefined
@@ -3556,7 +3563,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       </> },
     ].filter(Boolean)} />
     <div className="sect-b" style={{ margin: '4px 0 12px' }}>
-      <Row title={t('Estimated time')} value={t('{0} min', Math.max(1, Math.round(planSeconds(chartRows, { mode, side: perSide && mode !== 'distance', technique }) / 60)))} />
+      <Row title={t('Estimated time')} value={t('{0} min', Math.max(1, Math.round(planSeconds(chartRows, { mode, side: perSide, technique }) / 60)))} />
     </div>
     </ConfigGroup>
     {/* Everything here belongs to the exercise, not to this slot, and is saved at once. */}
@@ -3565,7 +3572,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <ConfigGroup icon="barbell" title={t('Equipment')} summary={gearWords(st, ex, mode)} {...group('gear')}>
     {!cardio && <>
       <h4 className="sec">{t('Weight unit')}</h4>
-      <ExUnitRow ex={ex} onChange={(before, after) => setC(x => viewTarget(after, ex.id, storedTarget(before, ex.id, x, seedStored)))} />
+      <ExUnitRow ex={ex} onChange={changeUnit} />
       <GymSplitRow ex={ex} />
     </>}
     {mode === 'reps' && <div className="sect-b" style={{ marginBottom: 8 }}>
