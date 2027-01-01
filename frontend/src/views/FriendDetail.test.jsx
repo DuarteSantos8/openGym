@@ -333,4 +333,36 @@ describe('FriendDetail view', () => {
     act(() => r2.unmount())
     box.remove()
   })
+
+  it('preserves distance, cardio, and repsMin prescription targets when expanding routines', async () => {
+    const profileRichPlan = {
+      ...PROFILE,
+      plans: {
+        weekStart: 1,
+        week: { 1: ['r_rich'] },
+        routines: [{
+          id: 'r_rich',
+          name: 'Mixed Day',
+          ex: [
+            { id: '0025', sets: 3, repsMin: 8, reps: 12, weight: 80 },
+            { id: 'c_carry', sets: 3, mode: 'distance', m: 20, weight: 16 },
+            { id: 'c_run', sets: 1, min: 20, speed: 8 },
+          ],
+        }],
+      },
+      customEx: [
+        { id: 'c_carry', name: 'Farmer Carry' },
+        { id: 'c_run', name: 'Treadmill Run' },
+      ],
+    }
+    mocks.getFriendProfile.mockResolvedValue(profileRichPlan)
+    await mount()
+    const planTab = [...host.querySelectorAll('button')].find(b => b.textContent === 'Plan')
+    await act(async () => { planTab.click() })
+    const routineBtn = host.querySelector('.tr-line-btn')
+    await act(async () => { routineBtn.click() })
+    expect(host.textContent).toContain('3 × 8–12 · 80 kg')
+    expect(host.textContent).toContain('3 × 20 m · 16 kg')
+    expect(host.textContent).toContain('1 × 20 min @ 8 km/h')
+  })
 })

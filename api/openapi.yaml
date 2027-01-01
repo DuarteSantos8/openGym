@@ -6341,8 +6341,7 @@ paths:
                 accept: { type: boolean }
                 scopes: { $ref: '#/components/schemas/FriendScopes' }
                 consent:
-                  allOf:
-                    - { $ref: '#/components/schemas/FriendConsent' }
+                  $ref: '#/components/schemas/FriendConsent'
                   description: Required when `accept` is `true`; ignored when declining or cancelling.
                 lang: { type: string }
       responses:

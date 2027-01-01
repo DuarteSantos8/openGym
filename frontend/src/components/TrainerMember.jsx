@@ -12,6 +12,7 @@ import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
+import { exLine } from '../lib/history/labels.ts'
 
 const KUDOS_UI = [
   ['fire', 'flame', () => t('Fire')],
@@ -166,15 +167,6 @@ function Workouts({ d, onComment, onEdit, onKudos, kudosPending, onLog, onMore, 
   </>
 }
 
-function routineExerciseLine(e, unit) {
-  const parts = []
-  if (e.sets && e.reps) parts.push(`${e.sets} × ${e.reps}`)
-  else if (e.sets && e.sec) parts.push(`${e.sets} × ${e.sec}s`)
-  else if (e.sets) parts.push(t('{0} sets', e.sets))
-  if (e.weight > 0) parts.push(`${fmtNum(e.weight)} ${unit}`)
-  return parts.join(' · ')
-}
-
 function RoutineCard({ r, d, onRemove, onCopy, expandable = false, levels }) {
   const [open, setOpen] = useState(false)
   const exList = Array.isArray(r.ex) ? r.ex : []
@@ -196,7 +188,7 @@ function RoutineCard({ r, d, onRemove, onCopy, expandable = false, levels }) {
       {!exList.length && <p className="tr-empty">{t('No exercises in this routine.')}</p>}
       {exList.map((e, i) => <div key={i} className="tr-line tr-routine-ex">
         <span className="tr-line-t">{exName(e.id, d.customEx)}</span>
-        <span className="tr-line-v muted">{isoRun(routineExerciseLine(e, d.unit))}</span>
+        <span className="tr-line-v muted">{exLine(e, d.unit || 'kg')}</span>
       </div>)}
       {onCopy && <div className="tr-wo-a">
         <Button size="xs" variant="tinted" icon="copy" onClick={() => onCopy(r)}>{t('Copy to my routines')}</Button>

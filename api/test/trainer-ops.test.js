@@ -310,3 +310,28 @@ test('routine.put preserves hidden exercise and subCfg notes (including duplicat
   assert.equal(saved.ex[1].note, 'Second bench backoff cue');
   assert.equal(saved.ex[1].subCfg['0030'].note, 'Sub cue 2');
 });
+
+test('project workout pagination parses long (>160 chars) and special-character workout IDs without looping', () => {
+  const longId = 'w_' + 'a'.repeat(200);
+  const trickyId = 'w tricky|100%\nline2 ';
+  const S = {
+    unit: 'kg',
+    workouts: [
+      { id: longId, d: '2026-11-05', start: 2000, end: 3000, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] },
+      { id: trickyId, d: '2026-11-05', start: 1000, end: 2000, entries: [{ id: '0025', sets: [{ w: 70, r: 5, done: true }] }] },
+      { id: 'w_old', d: '2026-11-04', start: 1000, end: 2000, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] },
+    ],
+  };
+  const lv = { workouts: 'view' };
+  const p1 = project(S, lv, { today: '2026-11-06', limit: 1 });
+  assert.deepEqual(p1.workouts.list.map(w => w.id), [longId]);
+  assert.ok(p1.workouts.next);
+
+  const p2 = project(S, lv, { today: '2026-11-06', limit: 1, before: p1.workouts.next });
+  assert.deepEqual(p2.workouts.list.map(w => w.id), [trickyId]);
+  assert.ok(p2.workouts.next);
+
+  const p3 = project(S, lv, { today: '2026-11-06', limit: 1, before: p2.workouts.next });
+  assert.deepEqual(p3.workouts.list.map(w => w.id), ['w_old']);
+  assert.equal(p3.workouts.next, null);
+});
