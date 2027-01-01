@@ -222,4 +222,22 @@ describe('holds that start by themselves', () => {
     expect(entriesNow()).toHaveLength(1)
     expect(doneOf(0)).toEqual([false, false])
   })
+
+  it('shifts countIn owner.idx when an earlier exercise is removed', () => {
+    const lsit = { id: '1002', target: { mode: 'time', sets: 1, sec: 8, restSec: REST }, sets: [{ sec: 8, w: 0, done: false }] }
+    renderWorkout([plank(1), lsit])
+    tapStart()
+    wait(10_000)
+    act(() => { useUI.getState().openSheet(() => null) })
+    wait(REST * 1000)
+    expect(useUI.getState().countIn).toMatchObject({ waiting: true, owner: { idx: 1, i: 0 } })
+
+    act(() => {
+      removeActiveExercise(0)
+      useUI.getState().closeAll()
+    })
+    expect(useUI.getState().countIn).toMatchObject({ waiting: true, owner: { idx: 0, i: 0 } })
+    expect(entriesNow()).toHaveLength(1)
+    expect(entriesNow()[0].id).toBe('1002')
+  })
 })

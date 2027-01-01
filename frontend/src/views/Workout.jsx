@@ -1279,7 +1279,9 @@ export function removeActiveExercise(idx) {
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx) useUI.getState().stopRest()
   else useUI.getState().shiftRestOwner(idx + 1, -1)
-  if (useUI.getState().countIn?.owner?.idx === idx) useUI.getState().stopCountIn()
+  const ci = useUI.getState().countIn
+  if (ci?.owner?.idx === idx) useUI.getState().stopCountIn()
+  else if (ci?.owner?.idx > idx) useUI.setState({ countIn: { ...ci, owner: { ...ci.owner, idx: ci.owner.idx - 1 } } })
   useStore.getState().update(s => {
     if (!s.active || !Array.isArray(s.active.entries)) return
     if (idx < 0 || idx >= s.active.entries.length) return
