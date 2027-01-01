@@ -17,6 +17,10 @@
 // Sleep from several sources overlaps (a watch and a phone both track it), so it is merged as a
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
 // 15:00 (a night's sleep, not an afternoon nap).
+//
+// Since v1.4.8 the iPhone can read vitals by source (readVitalsBySource): `days` then holds Apple
+// Watch only, and OpenStrap lives beside it in `secondary.days` with `splitFrom` marking the first
+// day read that way. Legacy `days` before `splitFrom` were mixed and are not shown. See mergeVitalsBySource.
 import { isoOf } from './format.ts'
 
 export const VITALS_KEEP_DAYS = 120
@@ -132,8 +136,141 @@ export function mergeVitals(store, raw, { from, today = isoOf(new Date()) } = {}
   return { days, hrvKind }
 }
 
+/** The role a health source plays in the comparison: Apple Watch primary, OpenStrap secondary, or null. */
+export function classifySource(src) {
+  if (!src) return null
+  const obj = typeof src === 'string' ? { key: src } : src
+  const key = String(obj.key || '')
+  const name = String(obj.name || '')
+  const product = String(obj.product || '')
+  const words = `${key} ${name}`.toLowerCase()
+  if (words.includes('openstrap')) return 'strap'
+  if (/^watch/i.test(product) || words.includes('apple watch') || /\|watch/i.test(key)) return 'watch'
+  return null
+}
+
+// Rows of one role reduced to { iso: value } maps the way mergeVitals does for the merged store.
+function seriesOf(raw, role, sourceOf) {
+  const pick = rows => (Array.isArray(rows) ? rows : []).filter(r => sourceOf(r) === role)
+  const out = {}
+  const put = (kind, map) => {
+    for (const [d, v] of Object.entries(map)) (out[d] = out[d] || {})[kind] = v
+  }
+  put('sleepMin', sleepByDay(pick(raw?.sleep)))
+  put('rhr', perDay(pick(raw?.rhr), RHR_RANGE, 'last'))
+  put('hrv', perDay(pick(raw?.hrv), HRV_RANGE, 'mean'))
+  const steps = {}
+  for (const r of pick(raw?.steps)) {
+    const n = Math.round(Number(r?.n))
+    if (typeof r?.d === 'string' && n > 0 && n <= STEPS_MAX) steps[r.d] = n
+  }
+  put('steps', steps)
+  return out
+}
+
+const inWindow = (d, from, today) => ISO.test(d) && (!from || d >= from) && d <= today
+
+/**
+ * A per-source read merged into the phone's stored vitals. Apple Watch rows go to `days` (primary);
+ * OpenStrap rows go to `secondary.days`; every other source is ignored. Each role is reduced on its
+ * own (sleep union, last RHR, mean HRV, daily steps) so the two devices never blend, and steps are
+ * never added across sources. On the first split read, legacy mixed days inside the covered window
+ * are cleared so they cannot pass as Apple Watch; later reads rewrite only the days they covered.
+ */
+export function mergeVitalsBySource(store, raw, { from, today = isoOf(new Date()) } = {}) {
+  const meta = new Map()
+  for (const s of Array.isArray(raw?.sources) ? raw.sources : []) {
+    if (s && s.key) meta.set(String(s.key), { key: String(s.key), name: String(s.name || ''), product: String(s.product || '') })
+  }
+  const sourceOf = row => {
+    const key = String(row?.src || '')
+    return classifySource(meta.get(key) || { key })
+  }
+  const priorSplit = ISO.test(store?.splitFrom || '') ? store.splitFrom : null
+  const startFrom = ISO.test(from || '') ? from : null
+  const splitFrom = priorSplit || startFrom || null
+  const watchFresh = seriesOf(raw, 'watch', sourceOf)
+  const strapFresh = seriesOf(raw, 'strap', sourceOf)
+
+  const mergeRole = (oldDays, fresh) => {
+    const days = isMap(oldDays) ? { ...oldDays } : {}
+    // First split read: drop the mixed legacy values the read covered.
+    if (!priorSplit && startFrom) for (const d of Object.keys(days)) if (d >= startFrom && d <= today) delete days[d]
+    for (const [d, v] of Object.entries(fresh)) {
+      if (!inWindow(d, startFrom, today) || !v) continue
+      days[d] = { ...(days[d] || {}), ...v }
+    }
+    const keepFrom = isoOf(new Date(new Date(today + 'T12:00:00').getTime() - VITALS_KEEP_DAYS * DAY))
+    for (const d of Object.keys(days)) if (d < keepFrom) delete days[d]
+    return days
+  }
+
+  const days = mergeRole(store?.days, watchFresh)
+  const ost = isMap(store?.secondary) ? store.secondary : null
+  const strapMeta = [...meta.values()].find(s => classifySource(s) === 'strap') || null
+  const hasStrapData = Object.keys(strapFresh).length > 0
+  let secondary = null
+  if (ost || strapMeta || hasStrapData) {
+    const secDays = mergeRole(ost?.days, strapFresh)
+    const source = ost?.source || strapMeta || (hasStrapData ? { key: 'openstrap', name: 'OpenStrap', product: '' } : null)
+    secondary = { ...(ost || {}), source, days: secDays }
+  }
+  const hrvKind = raw?.hrvKind === 'sdnn' || raw?.hrvKind === 'rmssd' ? raw.hrvKind : store?.hrvKind || null
+  return { days, hrvKind, splitFrom, ...(secondary ? { secondary } : {}) }
+}
+
+// Primary days that can be trusted as Apple Watch only: once a split read has begun, nothing before it.
+function primaryDays(store) {
+  const days = isMap(store?.days) ? store.days : {}
+  const from = ISO.test(store?.splitFrom || '') ? store.splitFrom : null
+  if (!from) return days
+  const out = {}
+  for (const [d, v] of Object.entries(days)) if (d >= from) out[d] = v
+  return out
+}
+
 const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
 const back = (today, n) => isoOf(new Date(new Date(today + 'T12:00:00').getTime() - n * DAY))
+
+/**
+ * Seven days of Apple Watch (primary) against OpenStrap (secondary), newest last, with the mean of
+ * each metric per source. Null when there is no split read or no OpenStrap reading in the window.
+ * Values are the day's own for each source: nothing is summed or averaged across sources.
+ */
+export function compareVitalsWeek(store, today = isoOf(new Date()), count = 7) {
+  const sec = isMap(store?.secondary) && isMap(store.secondary.days) ? store.secondary : null
+  const splitFrom = ISO.test(store?.splitFrom || '') ? store.splitFrom : null
+  if (!sec || !splitFrom || !Object.keys(sec.days).length) return null
+  const pDays = primaryDays(store)
+  const sDays = sec.days
+  const METRICS = ['sleepMin', 'rhr', 'hrv', 'steps']
+  const val = (days, d, k) => {
+    const v = Number(days?.[d]?.[k])
+    return v > 0 ? v : null
+  }
+  const days = []
+  for (let i = count - 1; i >= 0; i--) {
+    const d = back(today, i)
+    const row = { d, primary: {}, secondary: {} }
+    for (const k of METRICS) {
+      const on = d >= splitFrom && d <= today
+      row.primary[k] = on ? val(pDays, d, k) : null
+      row.secondary[k] = on ? val(sDays, d, k) : null
+    }
+    days.push(row)
+  }
+  const hasStrap = days.some(r => METRICS.some(k => r.secondary[k] != null))
+  if (!hasStrap) return null
+  const avg = (side, k) => {
+    const xs = days.map(r => r[side][k]).filter(v => v != null)
+    return xs.length ? Math.round(mean(xs)) : null
+  }
+  const summary = side => Object.fromEntries(METRICS.map(k => [k, avg(side, k)]))
+  return {
+    days, watch: summary('primary'), strap: summary('secondary'),
+    source: sec.source || null, hrvKind: store?.hrvKind || null, splitFrom,
+  }
+}
 
 /**
  * What the Daily form card shows, per kind with a reading in the last week: the latest value, the
@@ -141,7 +278,7 @@ const back = (today, n) => isoOf(new Date(new Date(today + 'T12:00:00').getTime(
  * { sleep: { v (min), d, usual }, rhr, hrv, steps }
  */
 export function vitalsSummary(store, today = isoOf(new Date())) {
-  const days = isMap(store?.days) ? store.days : {}
+  const days = primaryDays(store)
   const keys = Object.keys(days).filter(d => d <= today).sort()
   const weekAgo = back(today, 7)
   const KIND = { sleep: 'sleepMin', rhr: 'rhr', hrv: 'hrv', steps: 'steps' }
@@ -158,6 +295,6 @@ export function vitalsSummary(store, today = isoOf(new Date())) {
 
 /** Hours slept the night before `iso` (it ends on that day), or null. */
 export const sleepHoursOn = (store, iso) => {
-  const m = Number(store?.days?.[iso]?.sleepMin)
+  const m = Number(primaryDays(store)?.[iso]?.sleepMin)
   return m > 0 ? Math.round((m / 60) * 10) / 10 : null
 }
