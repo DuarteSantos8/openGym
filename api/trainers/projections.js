@@ -44,7 +44,7 @@ const minutes = w => (num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round
 const e1rm = (w, r) => (r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
 
 const workoutKey = w => String(w?.id ?? `${w?.d}|${w?.start ?? ''}`);
-const workoutCursorOf = w => `${w.d}|${Math.floor(num(w.start))}|${encodeURIComponent(workoutKey(w))}`;
+const workoutCursorOf = w => `${w.d}|${Math.floor(num(w.start))}|${encodeURIComponent(JSON.stringify(workoutKey(w)))}`;
 /** Parses either a legacy ISO date cursor (`YYYY-MM-DD`) or a composite cursor (`YYYY-MM-DD|<start>|<encoded-id>`). */
 export function parseWorkoutCursor(raw) {
   if (typeof raw !== 'string') return null;
@@ -53,14 +53,15 @@ export function parseWorkoutCursor(raw) {
     const msVal = Date.parse(s + 'T00:00:00Z');
     return !Number.isNaN(msVal) && new Date(msVal).toISOString().slice(0, 10) === s ? { d: s, composite: false } : null;
   }
-  const m = /^(\d{4}-\d{2}-\d{2})\|(-?\d{1,16})\|([^\s]*)$/.exec(s);
+  const m = /^(\d{4}-\d{2}-\d{2})\|(-?\d{1,16})\|([^\s]+)$/.exec(s);
   if (!m) return null;
   const msVal = Date.parse(m[1] + 'T00:00:00Z');
   if (Number.isNaN(msVal) || new Date(msVal).toISOString().slice(0, 10) !== m[1]) return null;
   const start = Number(m[2]);
   if (!Number.isSafeInteger(start)) return null;
   let id;
-  try { id = decodeURIComponent(m[3]); } catch { return null; }
+  try { id = JSON.parse(decodeURIComponent(m[3])); } catch { return null; }
+  if (typeof id !== 'string') return null;
   return { d: m[1], start, id, composite: true };
 }
 const isBeforeCursor = (w, cur) => {

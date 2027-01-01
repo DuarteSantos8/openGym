@@ -311,13 +311,15 @@ test('routine.put preserves hidden exercise and subCfg notes (including duplicat
   assert.equal(saved.ex[1].subCfg['0030'].note, 'Sub cue 2');
 });
 
-test('project workout pagination parses long (>160 chars) and special-character workout IDs without looping', () => {
+test('project workout pagination parses long (>160 chars), special-character, and lone-surrogate workout IDs without looping', () => {
   const longId = 'w_' + 'a'.repeat(200);
+  const surrogateId = 'w_\ud800_surrogate';
   const trickyId = 'w tricky|100%\nline2 ';
   const S = {
     unit: 'kg',
     workouts: [
-      { id: longId, d: '2026-11-05', start: 2000, end: 3000, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] },
+      { id: longId, d: '2026-11-05', start: 3000, end: 4000, entries: [{ id: '0025', sets: [{ w: 80, r: 5, done: true }] }] },
+      { id: surrogateId, d: '2026-11-05', start: 2000, end: 3000, entries: [{ id: '0025', sets: [{ w: 75, r: 5, done: true }] }] },
       { id: trickyId, d: '2026-11-05', start: 1000, end: 2000, entries: [{ id: '0025', sets: [{ w: 70, r: 5, done: true }] }] },
       { id: 'w_old', d: '2026-11-04', start: 1000, end: 2000, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] },
     ],
@@ -328,10 +330,14 @@ test('project workout pagination parses long (>160 chars) and special-character 
   assert.ok(p1.workouts.next);
 
   const p2 = project(S, lv, { today: '2026-11-06', limit: 1, before: p1.workouts.next });
-  assert.deepEqual(p2.workouts.list.map(w => w.id), [trickyId]);
+  assert.deepEqual(p2.workouts.list.map(w => w.id), [surrogateId]);
   assert.ok(p2.workouts.next);
 
   const p3 = project(S, lv, { today: '2026-11-06', limit: 1, before: p2.workouts.next });
-  assert.deepEqual(p3.workouts.list.map(w => w.id), ['w_old']);
-  assert.equal(p3.workouts.next, null);
+  assert.deepEqual(p3.workouts.list.map(w => w.id), [trickyId]);
+  assert.ok(p3.workouts.next);
+
+  const p4 = project(S, lv, { today: '2026-11-06', limit: 1, before: p3.workouts.next });
+  assert.deepEqual(p4.workouts.list.map(w => w.id), ['w_old']);
+  assert.equal(p4.workouts.next, null);
 });
