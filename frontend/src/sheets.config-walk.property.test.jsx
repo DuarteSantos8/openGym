@@ -3,8 +3,7 @@
  * there in any order, save. Whatever the way there, nothing throws, nothing on screen reads
  * "undefined" or NaN, the picture has a bar for every set, the plan that was saved is one the
  * workout can open with, and opening and saving it again changes nothing.
- * For more walks run the file again rather than raising PROPERTY_RUNS far: they go in one breath,
- * and nothing is freed until it is over.
+ * PROPERTY_RUNS sets how many walks there are.
  * A failure prints its seed and path; put them in `fc.assert`'s options to walk it again.
  */
 import React, { act } from 'react'
@@ -56,12 +55,14 @@ const fresh = () => { act(() => mounted.splice(0).forEach(r => r.unmount())); do
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; _setLangState('en', null, null, null); bindUI(useUI) })
 afterEach(fresh)
 
-it('any walk through the settings ends in a plan that holds', () => {
+it('any walk through the settings ends in a plan that holds', async () => {
   const base = structuredClone(useStore.getState().S)
-  fc.assert(fc.property(
+  await fc.assert(fc.asyncProperty(
     fc.constantFrom(...KINDS), fc.constantFrom(...START), fc.constantFrom('kg', 'lb'), fc.array(fc.nat(), { minLength: 1, maxLength: 14 }),
-    (ex, start, unit, taps) => {
+    async (ex, start, unit, taps) => {
       fresh()
+      // A breath between walks: what the last one left is only freed once its timers have run.
+      await new Promise(done => setTimeout(done))
       useStore.setState({ S: { ...structuredClone(base), unit } })
       const { host, save } = open(ex, start && structuredClone(start))
       for (const n of taps) {
