@@ -12,7 +12,7 @@ export default {
   "At least": "Legalább",
   "At most": "Legfeljebb",
   "After success: {0}": "Siker után: {0}",
-  "From {0} reps: {1}": "{0} ism. felett: {1}",
+  "From {0} reps: {1}": "{0} ismétléstől: {1}",
   "Estimated time": "Becsült idő",
   "Save your changes?": "Mented a módosításokat?",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

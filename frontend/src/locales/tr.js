@@ -12,7 +12,7 @@ export default {
   "At least": "En az",
   "At most": "En fazla",
   "After success: {0}": "Başarınca: {0}",
-  "From {0} reps: {1}": "{0} tekrardan sonra: {1}",
+  "From {0} reps: {1}": "{0} tekrardan itibaren: {1}",
   "Estimated time": "Tahmini süre",
   "Save your changes?": "Değişiklikler kaydedilsin mi?",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

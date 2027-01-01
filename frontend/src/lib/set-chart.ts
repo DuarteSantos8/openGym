@@ -35,7 +35,8 @@ export interface ChartRow {
   rest?: number
 }
 
-export interface Technique { type: 'dropset' | 'restpause' | 'cluster'; count?: number; pct?: number; size?: number; total?: number; last?: boolean }
+/** `pause`: the seconds between its parts. `pauses`: how many a rest-pause set has. */
+export interface Technique { type: 'dropset' | 'restpause' | 'cluster'; count?: number; pct?: number; size?: number; total?: number; last?: boolean; pause?: number; pauses?: number }
 
 export interface ChartOptions {
   technique?: Technique | null
@@ -251,8 +252,18 @@ export function inked(box: Box, onBar = false): Box & { line: number } {
   }
 }
 
-/** Roughly how long the exercise takes, in seconds: about 3 s a rep, the holds, and every rest. */
-export function planSeconds(rows: ChartRow[], { mode = 'reps', side = false } = {}): number {
-  const per = (r: ChartRow): number => (mode === 'time' ? r.n : mode === 'cardio' ? r.n * 60 : mode === 'distance' ? r.n : ((r.n + (r.to ?? r.n)) / 2) * 3) * (side ? 2 : 1)
-  return Math.round(rows.reduce((a, r, i) => a + per(r) + (i < rows.length - 1 ? r.rest ?? 0 : 0), 0))
+/**
+ * Roughly how long the exercise takes, in seconds: about 3 s a rep, the holds, and every rest. A
+ * drop set, a rest-pause or a cluster adds the reps and the pauses inside its sets.
+ */
+export function planSeconds(rows: ChartRow[], { mode = 'reps', side = false, technique = null }: { mode?: string; side?: boolean; technique?: Technique | null } = {}): number {
+  const inside = (r: ChartRow, i: number): number => {
+    const x = technique
+    if (!x || mode !== 'reps' || r.warm || (x.last && i < rows.length - 1)) return 0
+    if (x.type === 'dropset') return (x.count ?? 1) * r.n * 3
+    if (x.type === 'restpause') return (x.total ?? 0) * 3 + (x.pauses ?? 0) * (x.pause ?? 0)
+    return Math.max(0, Math.ceil(r.n / (x.size || 1)) - 1) * (x.pause ?? 0)
+  }
+  const per = (r: ChartRow, i: number): number => ((mode === 'time' ? r.n : mode === 'cardio' ? r.n * 60 : mode === 'distance' ? r.n : ((r.n + (r.to ?? r.n)) / 2) * 3) + inside(r, i)) * (side ? 2 : 1)
+  return Math.round(rows.reduce((a, r, i) => a + per(r, i) + (i < rows.length - 1 ? r.rest ?? 0 : 0), 0))
 }

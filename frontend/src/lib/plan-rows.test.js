@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { planRows, techniqueOf } from './plan-rows.ts'
 import { DEF } from '../store/useStore.js'
+import { buildSessionEntry } from './session-start.js'
+import { _setLangState } from './i18n-core.ts'
 
 const S = { ...structuredClone(DEF), unit: 'kg', restSec: 90 }
 const ctx = x => ({ S, mode: 'reps', policy: 'linear', ranged: false, bodyweight: false, backoff: false, step: 2.5, unit: 'kg', rest: 90, ...x })
@@ -71,5 +73,47 @@ describe('techniqueOf', () => {
     expect(techniqueOf({ ...bench, intensifier: { type: 'dropset', count: 2, pct: 25, on: 'last' } })).toEqual({ type: 'dropset', count: 2, pct: 25, last: true })
     expect(techniqueOf({ ...bench, pyramid: [10], intensifier: { type: 'dropset' } })).toBeNull()
     expect(techniqueOf(bench)).toBeNull()
+  })
+})
+
+// The picture may not promise what the workout does not open with: both are built here and compared.
+describe('the chart and the session it stands for', () => {
+  const work = structuredClone(DEF)
+  const both = (cfg, x) => {
+    const st = { ...work, unit: 'kg', restSec: 90 }
+    const rows = buildSessionEntry(st, cfg.id, cfg, { id: 'r', ex: [cfg] }, cfg).sets
+    return [planRows(cfg, ctx({ S: st, ...x })), rows]
+  }
+  const warm = rows => rows.filter(r => r.warm || r.warmup)
+  it('counted warm-ups land on the step the session loads by', () => {
+    const [chart, session] = both({ ...bench, weight: 90, inc: 10, warmupSets: 2 }, { step: 10, load: 10, floor: 20 })
+    expect(warm(session)).toHaveLength(2)
+    expect(warm(chart).map(r => r.w)).toEqual(warm(session).map(r => r.w))
+  })
+  it('counted warm-ups without a weight, on holds and on carries', () => {
+    for (const [cfg, mode, n] of [
+      [{ ...bench, weight: 0, warmupSets: 2 }, 'reps', r => r.r],
+      [{ id: '0025', mode: 'time', sets: 2, sec: 40, weight: 20, warmupSets: 2 }, 'time', r => r.sec],
+      [{ id: '0025', mode: 'distance', sets: 2, m: 30, weight: 40, warmupSets: 2 }, 'distance', r => r.m],
+    ]) {
+      const [chart, session] = both(cfg, { mode, load: 2.5, floor: 20 })
+      expect(warm(session), mode).toHaveLength(2)
+      expect(warm(chart).map(r => [r.w, r.n]), mode).toEqual(warm(session).map(r => [r.w, n(r)]))
+    }
+  })
+  it('a rest-pause per side splits its bursts too', () => {
+    const cfg = { ...bench, reps: 20, side: true, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }
+    const [[row], [set]] = both(cfg)
+    expect(row.label).toBe('2×10+4')
+    expect(techniqueOf(cfg).total).toBe(4)
+    expect(set.sides.L.r).toBe(14)
+  })
+  it('a count typed on the way to another draws no more sets than Save keeps', () => {
+    expect(planRows({ ...bench, sets: 99999, warmupSets: 2 }, ctx()).filter(r => !r.warm)).toHaveLength(50)
+  })
+  it('says Max in the app’s language', () => {
+    _setLangState('es', { Max: 'Máx' }, null, null)
+    expect(planRows({ ...bench, pyramid: [8, 'max'] }, ctx())[1].label).toBe('Máx')
+    _setLangState('en', null, null, null)
   })
 })

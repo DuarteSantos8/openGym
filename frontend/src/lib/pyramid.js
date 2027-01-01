@@ -36,6 +36,17 @@ export function normalizePyramid(list, stride = 1) {
   return out.slice(0, MAX_PYRAMID_SETS)
 }
 
+// A first pyramid built around the plan it replaces: up to today's reps and weight in the last set,
+// two reps more and an eighth less for each set before it, on weights the step can load. `stride` 2
+// is a per-side exercise, whose reps are the total of both.
+export function pyramidAround(cfg, { step = 0, weightless = false, stride = 1 } = {}) {
+  const n = Math.max(3, Math.min(MAX_PYRAMID_SETS, Math.round(cfg.sets) || 3)), w = Number(cfg.weight) || 0, back = i => n - 1 - i
+  return {
+    pyramid: Array.from({ length: n }, (_, i) => (Math.round(cfg.reps) || 10) + 2 * stride * back(i)),
+    pyramidWeight: weightless || !(w > 0) || !(step > 0) ? undefined : Array.from({ length: n }, (_, i) => back(i) ? Math.max(step, Math.round(w * Math.max(.3, 1 - .125 * back(i)) / step) * step) : w),
+  }
+}
+
 // Turning it off goes back to "sets × reps": the set count and the first numeric target.
 export function flatFromPyramid(list) {
   const first = list.find(v => typeof v === 'number')

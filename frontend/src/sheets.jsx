@@ -96,7 +96,7 @@ import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
 import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
-import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
+import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, pyramidAround, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
 import { loadHealth, healthCaps } from './lib/health-sync.js'
 import { vitalsReadable } from './lib/health-caps.ts'
@@ -2804,16 +2804,6 @@ function gearWords(st, ex, mode) {
   return [st.unit, bar].filter(Boolean).join(' · ')
 }
 
-// A first pyramid built around the plan it replaces: up to today's reps and weight in the last set,
-// two reps more and an eighth less for each set before it, on weights the step can load.
-function pyramidFor(c, step, bw, stride) {
-  const n = Math.max(3, Math.min(MAX_PYRAMID_SETS, Math.round(c.sets) || 3)), w = Number(c.weight) || 0, back = i => n - 1 - i
-  return {
-    pyramid: Array.from({ length: n }, (_, i) => (Math.round(c.reps) || 10) + 2 * stride * back(i)),
-    pyramidWeight: bw || !(w > 0) || !(step > 0) ? undefined : Array.from({ length: n }, (_, i) => back(i) ? Math.max(step, Math.round(w * Math.max(.3, 1 - .125 * back(i)) / step) * step) : w),
-  }
-}
-
 function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose }) {
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
   // config it opened with and the one it saves are in the profile's.
@@ -2949,13 +2939,15 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // Back from a pyramid built on this sheet: the sets and reps it was built from, not its first set's.
     const flat = list ? { ...plain, ...(c.flatDraft || flatFromPyramid(list)), pyramidDraft: list } : plain
     setFresh(f => ({ ...f, shape: true }))
-    if (to === 'flat') return setC({ ...flat, backoff: undefined })
-    if (to === 'pyramid') return setC({ ...plain, flatDraft: { sets: c.sets, reps: c.reps }, ...(c.pyramidDraft ? { pyramid: c.pyramidDraft } : pyramidFor(c, prog.inc, bw, perSide ? 2 : 1)), intensifier: undefined, backoff: undefined })
+    // What a shape changes outside its category (sets, reps, a training-max rule) goes back with Reset.
+    const pick = after => setC(noteBrought('sets', c, after))
+    if (to === 'flat') return pick({ ...flat, backoff: undefined })
+    if (to === 'pyramid') return pick({ ...plain, flatDraft: { sets: c.sets, reps: c.reps }, ...(c.pyramidDraft ? { pyramid: c.pyramidDraft } : pyramidAround(c, { step: prog.inc, weightless: bw, stride: perSide ? 2 : 1 })), intensifier: undefined, backoff: undefined })
     const { intensifier, ...rest } = flat
     const keep = intensifier && intensifier.type !== 'restpause' ? { intensifier } : {}
     const ruled = isTmPolicy(c.prog)
     const after = { ...rest, ...keep, sets: Math.max(2, Math.round(rest.sets) || 1), backoff: true, backoffPct: c.backoffPct ?? (existing?.backoff ? undefined : BACKOFF_PCT_DEFAULT), ...(ruled ? { prog: undefined } : {}) }
-    setC(after)
+    pick(after)
     // What was typed since the toast came up stays.
     if (ruled) ui().toast(t('Progression') + ': ' + t('Default'), { action: t('Undo'), onAction: () => setC(x => takeBack(before, after, x)) })
   }
@@ -3157,6 +3149,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const [moreOpen, setMoreOpen] = useState(false)
   const chartRows = planRows({ ...c, id: ex.id }, {
     S: st, mode, policy: activePolicy, ranged, bodyweight: bw, backoff: prog.backoff, step: prog.inc, unit: st.unit,
+    load: owned || (mode === 'reps' ? weightIncrement(loadCfg, st.unit) : defaultIncrement(ex.id, st.unit)),
     // The gym's plates and dumbbells are counted in the profile's unit.
     grid: st.unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null,
     floor: barFloor(st, ex.id), rest: st.restSec, warmupRest: warmAll,
@@ -3290,12 +3283,12 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     </>}
     {/* The rep ceiling only means something when there is no load to add instead. */}
     {mode === 'reps' && bw && !(c.weight > 0) && <div className="row cfgrow" style={{ marginBottom: 18 }}>
-      <PlanField label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
-        onChange={v => setC(x => ({ ...x, repsMax: v }))} />
+      <PlanField label={t('Top of the range')} value={perSide ? (c.repsMax || 0) / 2 : c.repsMax || 0} step={1} decimal={false}
+        onChange={v => setC(x => ({ ...x, repsMax: perSide ? v * 2 : v }))} />
     </div>}
     {mode === 'reps' && bw && !(c.weight > 0) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
       {c.repsMax > 0
-        ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
+        ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', perSide ? fmtNum(c.repsMax / 2) : c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
     </div>}
     {mode === 'reps' && !pyramid && <>
@@ -3563,7 +3556,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       </> },
     ].filter(Boolean)} />
     <div className="sect-b" style={{ margin: '4px 0 12px' }}>
-      <Row title={t('Estimated time')} value={t('{0} min', Math.max(1, Math.round(planSeconds(chartRows, { mode, side: perSide && mode !== 'distance' }) / 60)))} />
+      <Row title={t('Estimated time')} value={t('{0} min', Math.max(1, Math.round(planSeconds(chartRows, { mode, side: perSide && mode !== 'distance', technique }) / 60)))} />
     </div>
     </ConfigGroup>
     {/* Everything here belongs to the exercise, not to this slot, and is saved at once. */}

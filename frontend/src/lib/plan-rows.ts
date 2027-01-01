@@ -10,10 +10,11 @@ import { failureSetsOf } from './failure-selection.ts'
 import { nextPrescription } from './progression.ts'
 import { warmupBlock, warmupSource } from './warmup-ramp.js'
 import { buildSets } from './history/build-sets.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, splitBurstReps } from './workout-model.ts'
+import { t } from './i18n-core.ts'
 
 type Grid = number[] | ((w: number) => number) | null
-type WarmRow = { w?: number; r?: number; sides?: { L: { r: number } } }
+type WarmRow = { w?: number; r?: number; sec?: number; m?: number; sides?: { L: { r: number } } }
 // Both are JavaScript, where a default of null or {} is all the types say about them.
 const pctAt = backoffPctAt as unknown as (top: number, pct: number, step: number, grid: Grid) => number
 const ramp = warmupBlock as unknown as (S: State, cfg: unknown, rows: unknown[], opts: { grid: Grid; floor: number; unit: string }) => WarmRow[] | null
@@ -30,6 +31,8 @@ export interface PlanContext {
   backoff: boolean
   /** The weight step, in the unit shown. */
   step: number
+  /** What a counted warm-up is rounded to, as the session does it: the weights owned, or a step. */
+  load?: number | number[]
   unit: string
   grid?: Grid
   floor?: number
@@ -45,12 +48,18 @@ const sided = (text: string, side: boolean): string => side ? '2×' + text : tex
 /** How many reps of one side a stored total is. */
 export const perSideReps = (reps: number, side: boolean): number => side ? reps / 2 : reps
 
+/** The reps after the first stop, of one side: the plan keeps the total of both (build-sets.ts). */
+const burstReps = (total: unknown, side: boolean): number => Math.ceil(perSideReps(Math.round(num(total)), side))
+
 export function techniqueOf(cfg: ExerciseCfg): Technique | null {
   const x = (cfg as { intensifier?: Record<string, unknown> }).intensifier
   if (!x || isPyramid(cfg)) return null
   if (x.type === 'dropset') return { type: 'dropset', count: num(x.count) || 1, pct: num(x.pct) || 20, last: x.on === 'last' }
-  if (x.type === 'restpause') return { type: 'restpause', total: num(x.totalReps) }
-  if (x.type === 'cluster') return { type: 'cluster', size: num(x.size) || 1 }
+  if (x.type === 'restpause') {
+    const total = burstReps(x.totalReps, cfg.side === true)
+    return { type: 'restpause', total, pause: num(x.restSec) || 15, pauses: splitBurstReps(total).length }
+  }
+  if (x.type === 'cluster') return { type: 'cluster', size: num(x.size) || 1, pause: num(x.restSec) || 20 }
   return null
 }
 
@@ -66,10 +75,11 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
   const side = c.side === true && (mode === 'reps' || mode === 'time')
   const rest = c.restOff === true ? 0 : num(c.restSec) || ctx.rest
   const weight = num(c.weight)
+  const warmUps = (w: number): ChartRow[] => warmupRows(c, ctx, w, rest, side)
   if (mode === 'cardio') return Array.from({ length: count }, () => ({ w: 0, n: num(c.min) || 20, label: String(num(c.min) || 20), rest }))
   if (mode !== 'reps') {
     const n = mode === 'time' ? num(c.sec) || 45 : num(c.m) || 20
-    return Array.from({ length: count }, (_, i) => ({ w: weight, n, label: sided(String(n), side), rest, fail: isFail(c, i, count) }))
+    return [...warmUps(weight), ...Array.from({ length: count }, (_, i) => ({ w: weight, n, label: sided(String(n), side), rest, fail: isFail(c, i, count) }))]
   }
 
   const work: ChartRow[] = []
@@ -82,7 +92,7 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
       const target = pyramidTargetAt(list, i) as unknown
       const own = num((c.pyramidRest as unknown[] | undefined)?.[i])
       const w = bodyweight ? weight : pyramidWeightAt(c, i)
-      if (target === PYRAMID_MAX) work.push({ w, n: least * .75, to: least * 1.35, open: true, label: 'Max', rest: own || rest })
+      if (target === PYRAMID_MAX) work.push({ w, n: least * .75, to: least * 1.35, open: true, label: t('Max'), rest: own || rest })
       else { const n = perSideReps(num(target), side); work.push({ w, n, label: sided(String(n), side), rest: own || rest }) }
     })
   } else if (plan) {
@@ -101,24 +111,30 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
       const lighter = ctx.backoff && i > 0
       const w = !lighter ? weight : pct ? pctAt(weight, pct, step, grid) : backoffAt(weight, i, step)
       const own = lighter && pct ? { n: back } : { n: lo, ...(hi > lo ? { to: hi } : {}) }
-      const extra = oneSet && num((c.intensifier as { totalReps?: unknown }).totalReps) ? '+' + num((c.intensifier as { totalReps?: unknown }).totalReps) : ''
+      const more = oneSet ? burstReps((c.intensifier as { totalReps?: unknown }).totalReps, side) : 0, extra = more ? '+' + more : ''
       work.push({ w, ...own, label: sided('to' in own ? `${lo}–${hi}` : String(own.n), side) + extra, rest, fail: isFail(c, i, total) })
     }
   }
 
-  const first = work[0]!
-  // The older "number of ramp sets" is built by the workout's own set builder, the rest by the ramp.
-  const rows: WarmRow[] = first.w > 0
-    ? ((warmupSource(ctx.S, cfg) as { kind?: string } | null)?.kind === 'count'
-      ? buildSets(ctx.S, { ...cfg, weight: first.w } as Parameters<typeof buildSets>[1], { useTarget: true }) as WarmRow[]
-      : ramp(ctx.S, cfg, [{ w: first.w, r: num(c.reps) || 5 }], { grid, floor: ctx.floor ?? 0, unit })) ?? []
-    : []
+  return [...warmUps(work[0]!.w), ...work]
+}
+
+/** The warm-ups in front of a first set of `w`, as the session builds them (session-start.js). */
+function warmupRows(c: ExerciseCfg & Record<string, unknown>, ctx: PlanContext, w: number, rest: number, side: boolean): ChartRow[] {
+  const { S, mode, step, unit, grid = null } = ctx
+  // The older "number of ramp sets" is built by the workout's own set builder, on any kind of set and
+  // without a weight too; the rest by the ramp, which needs one. No log: the plan's weight counts.
+  const counted = (warmupSource(S, c) as { kind?: string } | null)?.kind === 'count'
+  const rows: WarmRow[] = counted
+    ? buildSets({ ...S, workouts: [] }, { ...c, weight: w } as Parameters<typeof buildSets>[1], { useTarget: true, step: ctx.load ?? step } as Parameters<typeof buildSets>[2]) as WarmRow[]
+    : mode === 'reps' && w > 0 ? ramp(S, c, [{ w, r: num(c.reps) || 5 }], { grid, floor: ctx.floor ?? 0, unit }) ?? [] : []
   const between = c.warmupRestOff === true ? 0 : num(c.warmupRestSec) || (ctx.warmupRest ?? rest)
-  const warm = rows.filter(r => isWarmupRow(r as Parameters<typeof isWarmupRow>[0])).map(r => {
-    const n = r.sides ? r.sides.L.r : num(r.r)
+  return rows.filter(r => isWarmupRow(r as Parameters<typeof isWarmupRow>[0])).map(r => {
+    // A warm-up hold is held once, not once a side: half of what a side counts for, twice.
+    if (mode === 'time') return { w: num(r.w), n: side ? num(r.sec) / 2 : num(r.sec), label: String(num(r.sec)), warm: true, rest: between }
+    const n = mode === 'distance' ? num(r.m) : r.sides ? r.sides.L.r : num(r.r)
     return { w: num(r.w), n, label: sided(String(n), side), warm: true, rest: between }
   })
-  return [...warm, ...work]
 }
 
 const isFail = (c: Record<string, unknown>, i: number, n: number): boolean => {

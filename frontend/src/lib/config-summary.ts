@@ -101,8 +101,16 @@ export function noteBrought(group: string, before: Cfg, after: Cfg): Cfg {
   return { ...after, brought: { ...(before.brought as Brought | undefined), [group]: { before: from, after: to } } }
 }
 
-/** Whether a category differs from what the sheet opened with. */
-export const canReset = (group: string, opened: Cfg, c: Cfg): boolean => !!RESET_KEYS[group]?.some(k => differs(opened[k], c[k]))
+/**
+ * Whether Reset has something to do in a category: its own settings differ from what the sheet
+ * opened with, or one of them changed something elsewhere that still stands (per side switched on
+ * and off again leaves 16 reps of 15).
+ */
+export function canReset(group: string, opened: Cfg, c: Cfg): boolean {
+  if (RESET_KEYS[group]?.some(k => differs(opened[k], c[k]))) return true
+  const mine = (c.brought as Brought | undefined)?.[group]
+  return !!mine && Object.keys(mine.after).some(k => differs(mine.before[k], mine.after[k]) && !differs(c[k], mine.after[k]))
+}
 
 /** The draft with a category back at what the sheet opened with. */
 export function resetGroup(group: string, opened: Cfg, c: Cfg): Cfg {

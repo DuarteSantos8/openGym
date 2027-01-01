@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PYRAMID_MAX, MAX_PYRAMID_SETS, isPyramid, normalizePyramid,
   flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
-  normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
+  normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries, pyramidAround,
 } from './pyramid.js'
 import { buildSets, setsRepsOf } from './history.ts'
 import { policyFor } from './progression.ts'
@@ -285,5 +285,23 @@ describe('Max set records (Q20, Q21)', () => {
       { t: 1, y: 9, d: '2026-09-01', w: 85 },
       { t: 2, y: 11, d: '2026-09-08', w: 80 },
     ])
+  })
+})
+
+describe('pyramidAround', () => {
+  it('ends on the plan it replaces, more reps and less weight before it', () => {
+    expect(pyramidAround({ sets: 4, reps: 8, weight: 80 }, { step: 2.5 })).toEqual({ pyramid: [14, 12, 10, 8], pyramidWeight: [50, 60, 70, 80] })
+  })
+  it('keeps to three sets at least and the most a pyramid can have', () => {
+    expect(pyramidAround({ sets: 1, reps: 8 }).pyramid).toHaveLength(3)
+    expect(pyramidAround({ sets: 40, reps: 8 }).pyramid).toHaveLength(MAX_PYRAMID_SETS)
+  })
+  it('steps both sides together per side, so every set splits evenly', () => {
+    expect(pyramidAround({ sets: 3, reps: 16 }, { stride: 2 }).pyramid).toEqual([24, 20, 16])
+  })
+  it('writes no weights where there are none, and never one under a step', () => {
+    expect(pyramidAround({ sets: 3, reps: 8, weight: 20 }, { step: 2.5, weightless: true }).pyramidWeight).toBeUndefined()
+    expect(pyramidAround({ sets: 3, reps: 8 }, { step: 2.5 }).pyramidWeight).toBeUndefined()
+    expect(Math.min(...pyramidAround({ sets: 10, reps: 8, weight: 5 }, { step: 5 }).pyramidWeight)).toBe(5)
   })
 })

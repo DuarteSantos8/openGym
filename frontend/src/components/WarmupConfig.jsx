@@ -1,7 +1,7 @@
 // The warm-up part of an exercise's settings (#156, #525): where its warm-ups come from, and the
 // rows of a block of your own. The rules live in lib/warmup-ramp.js; this only edits the slot's
 // `warmup`, `warmupRows` and the older `warmupSets` count.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Row, SelectRow, Stepper, Switch, Button } from './ui.jsx'
 import { fmtNum } from '../lib/format.ts'
@@ -75,14 +75,22 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   // Off is a "none" of the exercise's own, which stays when Settings starts adding warm-ups. Where it
   // opened as off already, off is what it was, so a switch tried and put back changes nothing.
   const [off] = useState(on || (choice === 'default' && followsAuto) ? 'none' : choice)
+  // Switched off and on again, the warm-ups are the ones that were there, edits included.
+  const last = useRef(null)
+  const flip = v => {
+    if (!v) { last.current = Object.fromEntries(['warmup', 'warmupRows', 'warmupSets'].filter(k => c[k] !== undefined).map(k => [k, c[k]])); return pick(off) }
+    if (!last.current) return pick(rows.length ? 'own' : 'auto')
+    const was = last.current
+    setC(x => { const { warmupRows: _rows, ...rest } = withWarmupChoice(x, 'default'); return { ...rest, ...was } })
+  }
   const preview = shown && mode === 'reps' ? previewLine(st, cfg, work, unit) : null
   // The lightest a rung can be: the bar on a barbell lift, the body alone on a bodyweight one.
   const lowest = floor > 0 || bw ? 0 : 5
   return <div className="warmup-cfg" style={{ marginBottom: 18 }}>
     <div className="sect-b" style={{ marginBottom: 6 }}>
-      {/* On is Auto, or the rows of your own you already had. */}
+      {/* On is what was there before it was switched off, else the rows of your own, else Auto. */}
       <Row icon="sunrise" iconTint="var(--orange)" title={t('Warm-ups')} subtitle={on ? undefined : t('Straight into the work sets.')}>
-        <Switch checked={on} onChange={v => pick(v ? (rows.length ? 'own' : 'auto') : off)} />
+        <Switch checked={on} onChange={flip} />
       </Row>
       {on && <SelectRow title={t('Warm-up sets')} sheetTitle={t('Warm-up sets')} value={choice} onChange={pick} options={options} />}
     </div>

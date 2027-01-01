@@ -203,6 +203,44 @@ describe('exercise settings: what must not get lost', () => {
     expect(saved(host, onSave)).toMatchObject({ reps: 15 })
   })
 
+  it('brings the same warm-ups back when they are switched off and on, edits included', () => {
+    const rows = [{ wp: 40, r: 8 }, { wp: 70, r: 3 }]
+    for (const was of [{ warmup: 'own', warmupRows: rows }, { warmupSets: 3 }, { warmup: 'auto' }]) {
+      const onSave = vi.fn(), host = open(barbell, { ...plain, ...was }, onSave), g = group(host, 'Warm-ups and rest')
+      act(() => sw(g, 'Warm-ups').click())
+      act(() => sw(g, 'Warm-ups').click())
+      const out = saved(host, onSave)
+      expect({ warmup: out.warmup, warmupRows: out.warmupRows, warmupSets: out.warmupSets }).toEqual({ warmup: undefined, warmupRows: undefined, warmupSets: undefined, ...was })
+    }
+  })
+
+  it('takes the sets and the rule a set type changed back with its Reset', () => {
+    const onSave = vi.fn(), host = open(barbell, { ...plain, sets: 1, prog: 'wendler', tm: 100 }, onSave), g = group(host, 'Set type')
+    act(() => card(g, 'backoff').click())
+    act(() => button(g, 'Reset').click())
+    const out = saved(host, onSave)
+    expect(out).toMatchObject({ sets: 1, prog: 'wendler' })
+    expect(out.backoff).toBeUndefined()
+  })
+
+  it('offers Reset while something a switch changed still stands', () => {
+    const host = open(barbell, { ...plain, reps: 15 }), g = group(host, 'Execution')
+    act(() => sw(g, 'Per side').click())
+    act(() => sw(g, 'Per side').click())
+    expect(button(g, 'Reset')).toBeTruthy()
+    act(() => button(g, 'Reset').click())
+    expect(button(group(host, 'Execution'), 'Reset')).toBeFalsy()
+  })
+
+  it('counts the ceiling of a bodyweight lift per side, like its reps', () => {
+    const body = EXDB.find(e => e.eq === 'body weight' && e.bp !== 'cardio')
+    const onSave = vi.fn(), host = open(body, { sets: 3, reps: 10, weight: 0, mode: 'reps', side: true, repsMax: 16 }, onSave)
+    const top = [...host.querySelectorAll('.stp')].find(x => x.textContent.includes('Top of the range')) || [...host.querySelectorAll('.stp-l')].find(l => l.textContent === 'Top of the range').parentElement
+    expect(top.querySelector('input').value).toBe('8')
+    expect(host.textContent).toContain('Reps climb to 8,')
+    expect(saved(host, onSave).repsMax).toBe(16)
+  })
+
   it('undoes only the dropped rule, not what was typed after it', () => {
     const onSave = vi.fn(), toast = vi.spyOn(useUI.getState(), 'toast')
     const host = open(barbell, { ...plain, prog: 'wendler' }, onSave)
