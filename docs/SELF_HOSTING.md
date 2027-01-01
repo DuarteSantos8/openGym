@@ -64,16 +64,20 @@ mkdir -p data
 ```
 
 Start the API in one terminal (`PORT=3000`, `RP_ID=localhost`, and `ORIGIN=http://localhost:8080`
-are already the defaults in `api/server.js`; `DATA_DIR` defaults to `/data`, so pass `./data`):
+are already the defaults in `api/server.js`; `DATA_DIR` defaults to `/data`, and
+`npm --prefix api start` runs inside `api/`, so pass `"$PWD/data"` from the project root to use
+the same `data/` folder as the backup instructions):
 
 ```bash
-DATA_DIR=./data npm --prefix api start
+DATA_DIR="$PWD/data" npm --prefix api start
 ```
 
-Start the frontend in a second terminal (`frontend/vite.config.js` defaults `API_TARGET` to
-`http://127.0.0.1:3000` and `API_ORIGIN` to `http://localhost:8080`):
+Start the frontend in a second terminal from the cloned `openGym` directory
+(`frontend/vite.config.js` defaults `API_TARGET` to `http://127.0.0.1:3000` and `API_ORIGIN` to
+`http://localhost:8080`):
 
 ```bash
+cd openGym
 npm --prefix frontend run dev -- --port 8080
 ```
 
