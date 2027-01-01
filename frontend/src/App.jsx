@@ -101,6 +101,9 @@ const Journal = lazyView(() => import('./views/Journal.jsx'))
 const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
 // The trainer dashboard (docs/TRAINERS.md): only for sessions that train someone or lead a gym.
 const Trainer = lazyView(() => import('./views/Trainer.jsx'))
+// Friends on the same server (docs/FRIENDS.md): only with FRIENDS=on and signed in.
+const Friends = lazyView(() => import('./views/Friends.jsx'))
+const FriendDetail = lazyView(() => import('./views/FriendDetail.jsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
 const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
@@ -439,6 +442,9 @@ function Shell() {
       {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
       {user && <Route path="/trainer" element={<Trainer />} />}
       {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
+      {/* Friends on the same server (docs/FRIENDS.md): mount for signed-in users so ?code= deep links survive boot. */}
+      {user && <Route path="/friends" element={<Friends />} />}
+      {user && <Route path="/friends/:id" element={<FriendDetail />} />}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))

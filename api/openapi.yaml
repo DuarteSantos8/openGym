@@ -196,6 +196,13 @@ tags:
       connects to a trainer with the trainer's code and a consent, decides per category what is
       shared, and can change or end it any time, effective on the next request. Every route
       spends a per-account budget (429 `rate-limited`, Retry-After).
+  - name: friends
+    description: >-
+      Opt-in friendships between profiles on the same server (docs/FRIENDS.md). Off unless the
+      server runs with `FRIENDS=on`; otherwise every route answers 404 `friends-off`. Users opt
+      in individually, choose whether to be discoverable, connect mutually via `FR-` codes/QR or
+      search, and control read-only scopes (`metrics`, `plans`, `workouts`, `bodyweight`) per
+      friend. Every route spends a per-account budget (429 `rate-limited`, Retry-After).
   - name: shared
     description: >-
       The community library (`LIBRARY=on`, off by default): things people chose to share
@@ -373,6 +380,12 @@ paths:
                     properties:
                       providers: { type: array, items: { type: string }, example: [webhook] }
                       lan: { type: boolean, const: true }
+                  friends:
+                    type: object
+                    description: >-
+                      Present for a signed-in caller when the server runs with FRIENDS=on.
+                    properties:
+                      on: { type: boolean, const: true }
               examples:
                 anonymous: { value: { invite_only: true, allow_guest: false } }
                 signedInNoCoach: { value: { invite_only: true, allow_guest: false, coach: null } }
@@ -5090,8 +5103,9 @@ paths:
       operationId: sharingLog
       summary: 'The member: my sharing log'
       description: >-
-        Newest first: connections, changes, ends, gym joins, admin looks (ADMIN_DATA_VIEW) and
-        trainer looks folded per day and category. Only the member reads it.
+        Newest first: trainer and friend connections, changes, ends, blocks, opt-outs, gym joins,
+        admin looks (ADMIN_DATA_VIEW) and looks folded per day and category. Available when
+        `TRAINERS=on` or `FRIENDS=on`. Only the member reads it.
       parameters:
         - name: before
           in: query
@@ -5127,8 +5141,10 @@ paths:
       operationId: sharingExport
       summary: 'The member: everything about my sharing'
       description: >-
-        Memberships, grants, consent records (version, hash, language, scopes) and the full
-        log, as an attachment. Account deletion removes all of it.
+        Memberships, grants, friends record (preferences, friendships, blocks, code metadata
+        without hashes, consents, kudos and challenges), consent records (version, hash, language,
+        scopes) and the full log, as an attachment. Available when `TRAINERS=on` or `FRIENDS=on`.
+        Account deletion removes all of it.
       responses:
         '200':
           description: Done.
@@ -6019,6 +6035,833 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '429':
           description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/settings:
+    get:
+      tags: [friends]
+      operationId: friendsSettingsGet
+      summary: Read your Friends settings
+      description: Returns whether Friends is enabled for your profile, whether you are discoverable, whether notifications are enabled, your default sharing scopes, `serverDefaults`, `updated`, and the current consent text.
+      responses:
+        '200':
+          description: Current Friends preferences.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [friends]
+      operationId: friendsSettingsSet
+      summary: Update your Friends settings
+      description: Turn Friends on or off, toggle server discoverability, toggle push notifications, or set default sharing scopes. Turning Friends off immediately ends all active and pending friendships and revokes live invite codes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                discoverable: { type: boolean }
+                notifications: { type: boolean }
+                defaults: { $ref: '#/components/schemas/FriendScopes' }
+      responses:
+        '200':
+          description: Updated preferences.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends:
+    get:
+      tags: [friends]
+      operationId: friendsList
+      summary: List friends, requests, blocks and active codes
+      description: Returns your accepted friends (each with their scoped `summarize()` overview), incoming and outgoing pending requests, blocked users, and live invite codes.
+      parameters:
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Friends overview.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/discover:
+    get:
+      tags: [friends]
+      operationId: friendsDiscover
+      summary: Search discoverable users on this server
+      description: Lists only accounts that turned on both Friends and discoverability, excluding yourself, existing/pending friends, and blocked accounts. Exposes only `id` and `name`.
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching discoverable users.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`friends-disabled`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/codes:
+    post:
+      tags: [friends]
+      operationId: friendsCodeCreate
+      summary: Create a friend invite code
+      description: Generates an `FR-XXXXX-XXXXX` invite code and QR link. Only the SHA-256 hash is stored; the code is returned once.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                maxUses: { type: integer, minimum: 1, maximum: 20 }
+                days: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200':
+          description: Invite code and link.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`friends-disabled`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [friends]
+      operationId: friendsCodeRevoke
+      summary: Revoke a live friend invite code
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                id: { type: string }
+      parameters:
+        - in: query
+          name: id
+          schema: { type: string }
+      responses:
+        '200':
+          description: Revoked.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-code`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/code/lookup:
+    post:
+      tags: [friends]
+      operationId: friendsCodeLookup
+      summary: Inspect a friend invite code
+      description: Checks a typed or scanned `FR-` code or URL without creating a request. Protected by per-address and per-account backoff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200':
+          description: Code owner, expiry, defaults and consent text.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`self`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `code-invalid`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`rate-limited` or `code-paused`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/request:
+    post:
+      tags: [friends]
+      operationId: friendsRequestCreate
+      summary: Send a friend request
+      description: Creates a pending mutual request using either an invite `code` or a discoverable `userId`, recording your outgoing scopes and consent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [consent]
+              properties:
+                code: { type: string }
+                userId: { type: string }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent: { $ref: '#/components/schemas/FriendConsent' }
+                lang: { type: string }
+      responses:
+        '200':
+          description: Request created.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`, `self`, `friends-disabled` or `nothing-shared`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`, `code-invalid` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`consent-outdated`, `already-friends` or `already-pending`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`rate-limited`, `code-paused` or `declined-cooldown`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/request/answer:
+    post:
+      tags: [friends]
+      operationId: friendsRequestAnswer
+      summary: Accept, decline or cancel a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, accept]
+              properties:
+                id: { type: string }
+                accept: { type: boolean }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent:
+                  $ref: '#/components/schemas/FriendConsent'
+                  description: Required when `accept` is `true`; ignored when declining or cancelling.
+                lang: { type: string }
+      responses:
+        '200':
+          description: Request answered.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`, `cannot-accept-own`, `friends-disabled` or `nothing-shared`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`, `not-found` or `no-request`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`consent-outdated`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/scopes:
+    post:
+      tags: [friends]
+      operationId: friendsScopesUpdate
+      summary: Update what a friend can see
+      description: Partially updates your own outgoing read-only scopes for an active friendship. Omitted categories keep their current setting (and at least one category must stay `view`). Takes effect on the next request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, scopes, consent]
+              properties:
+                id: { type: string }
+                scopes: { $ref: '#/components/schemas/FriendScopes' }
+                consent: { $ref: '#/components/schemas/FriendConsent' }
+                lang: { type: string }
+      responses:
+        '200':
+          description: Updated scopes.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing` or `nothing-shared`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-friendship`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`consent-outdated`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/remove:
+    post:
+      tags: [friends]
+      operationId: friendsRemove
+      summary: Remove a friend
+      description: Ends the friendship immediately in both directions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-friendship`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/block:
+    post:
+      tags: [friends]
+      operationId: friendsBlock
+      summary: Block a user
+      description: Ends any friendship in both directions and hides both users from each other.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: { type: string }
+      responses:
+        '200':
+          description: Blocked.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`self`, `missing` or `friends-disabled`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`too-many-blocks`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/unblock:
+    post:
+      tags: [friends]
+      operationId: friendsUnblock
+      summary: Unblock a user
+      description: Removes a block. Does not restore a previous friendship.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: { type: string }
+      responses:
+        '200':
+          description: Unblocked.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/profile:
+    get:
+      tags: [friends]
+      operationId: friendsProfileGet
+      summary: View a friend's shared profile
+      description: Returns a read-only projection built with `api/trainers/projections.js`, containing only the categories the friend granted (`metrics`, `plans`, `workouts`, `bodyweight`). Never leaks unshared categories; returns 404 when not friends.
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+        - in: query
+          name: before
+          description: Exclusive pagination cursor returned in `workouts.next` (`YYYY-MM-DD|<start>|<id>`) or a legacy ISO date (`YYYY-MM-DD`).
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Friend's scoped projection.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/preview:
+    get:
+      tags: [friends]
+      operationId: friendsPreviewGet
+      summary: Preview what a friend sees of your profile
+      description: Builds the exact same projection (including `kudos`) for your own state using the scopes you granted to the given friendship.
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Your own scoped projection as seen by the friend.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/kudos:
+    post:
+      tags: [friends]
+      operationId: friendsKudosToggle
+      summary: Toggle a kudos reaction on a friend's workout
+      description: Requires the friend to share `workouts` with you. Reactions are `fire`, `clap`, `muscle` or `trophy`. Sending the same reaction again removes it. Self-kudos and nonexistent workouts are refused with 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [friendId, workoutId, kind]
+              properties:
+                friendId: { type: string }
+                workoutId: { type: string }
+                kind: { type: string, enum: [fire, clap, muscle, trophy] }
+      responses:
+        '200':
+          description: Updated reactions for that workout.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing` or `bad-kind`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`level`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/compare:
+    get:
+      tags: [friends]
+      operationId: friendsCompareGet
+      summary: Head-to-head comparison with a friend
+      description: Compares 30-day metrics and (when `workouts` is shared) volume, PRs and common lifts e1RM series over the last 180 days, converted into your display unit.
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Head-to-head comparison.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges:
+    get:
+      tags: [friends]
+      operationId: friendsChallengesList
+      summary: List your 1:1 friend challenges with live scores
+      parameters:
+        - in: query
+          name: today
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Challenges list with live scores.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [friends]
+      operationId: friendsChallengeCreate
+      summary: Create a 1:1 challenge with a friend
+      description: Both friends must share the category the challenge scores (`metrics` for `sessions`, `workouts` for `volume` or `e1rm`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [friendId, metric, startDate, endDate]
+              properties:
+                friendId: { type: string }
+                metric: { type: string, enum: [sessions, volume, e1rm] }
+                exId: { type: string }
+                title: { type: string }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses:
+        '200':
+          description: Created pending challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`, `bad-metric`, `missing-ex` or `bad-dates`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`scope-required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`friends-off` or `not-found`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`too-many-challenges` or `duplicate-challenge`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges/answer:
+    post:
+      tags: [friends]
+      operationId: friendsChallengeAnswer
+      summary: Accept or decline a friend challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, accept]
+              properties:
+                id: { type: string }
+                accept: { type: boolean }
+      responses:
+        '200':
+          description: Updated challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing` or `challenge-expired`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`scope-required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`friends-off`, `not-found` or `no-challenge`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/friends/challenges/cancel:
+    post:
+      tags: [friends]
+      operationId: friendsChallengeCancel
+      summary: Cancel or end a friend challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: Ended challenge.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`missing`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`friends-off` or `no-challenge`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -7240,3 +8083,24 @@ components:
               outcome: { type: string }
               errorClass: { oneOf: [{ type: string }, { type: 'null' }] }
               ms: { type: integer }
+
+    FriendScopes:
+      type: object
+      additionalProperties: false
+      description: Read-only sharing categories for a friend (`off` or `view`).
+      properties:
+        metrics: { type: string, enum: [off, view] }
+        plans: { type: string, enum: [off, view] }
+        workouts: { type: string, enum: [off, view] }
+        bodyweight: { type: string, enum: [off, view] }
+
+    FriendConsent:
+      type: object
+      additionalProperties: false
+      description: Version and SHA-256 hash of the current `friend` consent text from `/api/friends/settings` or `/api/friends/code/lookup`.
+      required: [v, hash]
+      properties:
+        kind: { type: string, enum: [friend] }
+        v: { type: integer }
+        hash: { type: string }
+        text: { type: string }

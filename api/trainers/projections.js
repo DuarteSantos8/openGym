@@ -14,7 +14,11 @@ import { streakWalk, weekStartOf } from '../coach/core/streak.js';
 
 const DAY = 86400000;
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const isISO = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+};
 const num = v => (Number.isFinite(+v) ? +v : 0);
 const on = (levels, cat) => !!levels && levels[cat] && levels[cat] !== 'off';
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -43,7 +47,46 @@ const minutes = w => (num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round
 // Epley, the same estimate everywhere a single number is wanted (lib/onerm.js has the rest).
 const e1rm = (w, r) => (r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
 
-const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : num(b.start) - num(a.start)));
+const workoutKey = w => String(w?.id ?? `${w?.d}|${w?.start ?? ''}`);
+const workoutStartOf = w => {
+  const n = Math.floor(num(w?.start));
+  if (n > Number.MAX_SAFE_INTEGER) return Number.MAX_SAFE_INTEGER;
+  if (n < Number.MIN_SAFE_INTEGER) return Number.MIN_SAFE_INTEGER;
+  return n === 0 ? 0 : n;
+};
+const workoutCursorOf = w => `${w.d}|${workoutStartOf(w)}|${encodeURIComponent(JSON.stringify(workoutKey(w)))}`;
+/** Parses either a legacy ISO date cursor (`YYYY-MM-DD`) or a composite cursor (`YYYY-MM-DD|<start>|<encoded-id>`). */
+export function parseWorkoutCursor(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (isISO(s)) return { d: s, composite: false };
+  const m = /^(\d{4}-\d{2}-\d{2})\|(-?\d{1,16})\|([^\s]+)$/.exec(s);
+  if (!m || !isISO(m[1])) return null;
+  const start = Number(m[2]);
+  if (!Number.isSafeInteger(start)) return null;
+  let id;
+  try { id = JSON.parse(decodeURIComponent(m[3])); } catch { return null; }
+  if (typeof id !== 'string') return null;
+  return { d: m[1], start, id, composite: true };
+}
+const isBeforeCursor = (w, cur) => {
+  if (!cur) return true;
+  if (!cur.composite) return w.d < cur.d;
+  if (w.d !== cur.d) return w.d < cur.d;
+  const ws = workoutStartOf(w);
+  if (ws !== cur.start) return ws < cur.start;
+  return workoutKey(w) < cur.id;
+};
+
+const dated = S => records(S?.workouts)
+  .filter(w => isISO(w.d))
+  .sort((a, b) => {
+    if (a.d !== b.d) return a.d < b.d ? 1 : -1;
+    const sa = workoutStartOf(a), sb = workoutStartOf(b);
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    const ka = workoutKey(a), kb = workoutKey(b);
+    return ka < kb ? 1 : ka > kb ? -1 : 0;
+  });
 
 /* ---------- the streak ---------- */
 // The app's own walk (coach/core/streak.js, which lib/streak.js runs too): the freeze rule with its
@@ -147,14 +190,56 @@ export function cleanWorkout(w, { notes = false } = {}) {
 }
 
 const ROUTINE_DROP = new Set(['photo', 'photos', 'media', 'video', 'img', 'sound', 'sounds', '_f', '_u']);
-function cleanRoutine(r) {
+function cleanRoutine(r, { notes = false } = {}) {
   const o = {};
-  for (const [k, v] of Object.entries(r)) if (!ROUTINE_DROP.has(k)) o[k] = v;
-  o.ex = records(r.ex).map(e => { const x = {}; for (const [k, v] of Object.entries(e)) if (!ROUTINE_DROP.has(k)) x[k] = v; return x; });
+  for (const [k, v] of Object.entries(r)) {
+    if (ROUTINE_DROP.has(k)) continue;
+    if (!notes && k === 'note') continue;
+    o[k] = v;
+  }
+  o.ex = records(r.ex).map(e => {
+    const x = {};
+    for (const [k, v] of Object.entries(e)) {
+      if (ROUTINE_DROP.has(k)) continue;
+      if (!notes && k === 'note') continue;
+      if (k === 'subCfg' && v && typeof v === 'object' && !Array.isArray(v)) {
+        const sc = {};
+        for (const [sid, cfg] of Object.entries(v)) {
+          if (cfg && typeof cfg === 'object' && !Array.isArray(cfg)) {
+            const cleaned = {};
+            for (const [ck, cv] of Object.entries(cfg)) {
+              if (!notes && ck === 'note') continue;
+              cleaned[ck] = cv;
+            }
+            sc[sid] = cleaned;
+          } else {
+            sc[sid] = cfg;
+          }
+        }
+        x.subCfg = sc;
+        continue;
+      }
+      x[k] = v;
+    }
+    return x;
+  });
   return o;
 }
 // A custom exercise's name and muscles, never its photo or video.
-const cleanCustom = c => ({ id: c.id, name: str(c.name, 80), ...(Array.isArray(c.muscles) ? { muscles: c.muscles.slice(0, 12) } : {}), ...(c.equip ? { equip: c.equip } : {}) });
+const cleanCustom = c => {
+  const label = str(c.name || c.n, 80);
+  return {
+    id: c.id,
+    name: label,
+    ...(c.n ? { n: str(c.n, 80) } : {}),
+    ...(c.bp ? { bp: str(c.bp, 40) } : {}),
+    ...(c.m ? { m: str(c.m, 40) } : {}),
+    ...(c.eq !== undefined ? { eq: str(c.eq, 40) } : {}),
+    ...(Array.isArray(c.sm) ? { sm: c.sm.map(x => str(x, 40)).filter(Boolean).slice(0, 12) } : {}),
+    ...(Array.isArray(c.muscles) ? { muscles: c.muscles.slice(0, 12) } : {}),
+    ...(c.equip ? { equip: c.equip } : {}),
+  };
+};
 
 /** Names for the custom exercises a projection mentions, so the trainer sees words, not ids. */
 export function customNames(S, ids) {
@@ -222,8 +307,8 @@ export function progressPhotos(S) {
 }
 
 /**
- * The member detail. `opts.before` pages the workouts (an ISO date, exclusive), `opts.limit` caps
- * them (default 20). Every key in the answer is one category; `shared` lists them.
+ * The member detail. `opts.before` pages the workouts (composite cursor or ISO date, exclusive),
+ * `opts.limit` caps them (default 20). Every key in the answer is one category; `shared` lists them.
  */
 export function project(S, levels, { today, before = null, limit = 20, nutrition = null } = {}) {
   const out = { shared: Object.keys(levels || {}).filter(c => on(levels, c)), unit: S?.unit === 'lb' ? 'lb' : 'kg' };
@@ -231,16 +316,26 @@ export function project(S, levels, { today, before = null, limit = 20, nutrition
   const exIds = new Set();
   if (on(levels, 'metrics')) out.metrics = { ...summarize(S, levels, { today }), stats: stats(S, levels, today) };
   if (on(levels, 'workouts')) {
-    const all = dated(S).filter(w => !before || w.d < before);
+    const cur = parseWorkoutCursor(before);
+    const all = dated(S).filter(w => isBeforeCursor(w, cur));
     const page = all.slice(0, Math.max(1, Math.min(100, limit)));
     const notes = on(levels, 'notes');
-    out.workouts = { list: page.map(w => cleanWorkout(w, { notes })), next: all.length > page.length ? page[page.length - 1].d : null };
+    out.workouts = { list: page.map(w => cleanWorkout(w, { notes })), next: all.length > page.length ? workoutCursorOf(page[page.length - 1]) : null };
     for (const w of page) for (const e of records(w.entries)) exIds.add(e.id);
     for (const l of out.metrics?.stats?.lifts || []) exIds.add(l.id);
   }
   if (on(levels, 'plans')) {
-    const routines = records(S.routines).filter(r => r.id != null).map(cleanRoutine);
-    for (const r of routines) for (const e of r.ex) exIds.add(e.id);
+    const notes = on(levels, 'notes');
+    const routines = records(S.routines).filter(r => r.id != null).map(r => cleanRoutine(r, { notes }));
+    for (const r of routines) {
+      for (const e of r.ex) {
+        exIds.add(e.id);
+        if (Array.isArray(e.subs)) for (const subId of e.subs) exIds.add(subId);
+        if (e.subCfg && typeof e.subCfg === 'object' && !Array.isArray(e.subCfg)) {
+          for (const subId of Object.keys(e.subCfg)) exIds.add(subId);
+        }
+      }
+    }
     const horizon = addDays(today, 28);
     const dayPlan = {};
     for (const [d, v] of Object.entries(S.dayPlan && typeof S.dayPlan === 'object' ? S.dayPlan : {})) if (isISO(d) && d >= addDays(today, -7) && d <= horizon) dayPlan[d] = v;

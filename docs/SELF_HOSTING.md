@@ -1204,6 +1204,19 @@ NUTRITION_SOURCE=opennutrition
 NUTRITION_URL=https://nutrition.example.com
 ```
 
+### Friends on the same server (`FRIENDS`)
+
+```
+FRIENDS=on
+```
+
+turns on opt-in friendships between accounts on the same server. Off by default: with it unset,
+every `/api/friends/*` route answers `404` (`friends-off`) and the app hides the feature.
+Each user opts in separately, may optionally make themselves discoverable, connects via
+`FR-XXXXX-XXXXX` invite codes (or QR links) or search, and controls read-only sharing per friend
+(`metrics`, `plans`, `workouts`, `bodyweight`). Stored in `data/friends.json` (with
+`friends.json.bak`) — include both files in your backups. Details are in [FRIENDS.md](FRIENDS.md).
+
 Since 1.4.5 the admin dashboard no longer shows anyone's workouts or weigh-ins: the user detail
 has counts, storage and last sync only. The data is still readable on disk by whoever runs the
 server, just not in the app. For a small instance that liked the old view:

@@ -10,10 +10,10 @@ import { currentConsent, consentCurrent } from '../consent.js';
 const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '');
 const idOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
 
-export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, isAdmin, audit, addressOf, org, perms, log, budgets, codeGuard, on, origin, notify, nutrition }) {
+export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, isAdmin, audit, addressOf, org, perms, log, budgets, codeGuard, on, friendsOn = () => false, friends = null, origin, notify, nutrition }) {
   // Everything below runs only with TRAINERS on and a session; refusals the store throws are the caller's to read.
-  const guard = (budget, fn) => async (req, res) => {
-    if (!on()) return json(res, 404, { error: 'trainers are off on this server', code: 'trainers-off' });
+  const makeGuard = (isOn, budget, fn) => async (req, res) => {
+    if (!isOn()) return json(res, 404, { error: 'trainers are off on this server', code: 'trainers-off' });
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const wait = budgets.take(budget, user.id);
@@ -24,6 +24,8 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
     }
   };
+  const guard = (budget, fn) => makeGuard(on, budget, fn);
+  const sharingGuard = (budget, fn) => makeGuard(() => on() || friendsOn(), budget, fn);
   const adminGuard = (budget, fn) => async (req, res) => {
     if (!on()) return json(res, 404, { error: 'trainers are off on this server', code: 'trainers-off' });
     const admin = requireAdmin(req, res); if (!admin) return;
@@ -207,7 +209,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       json(res, 200, { ok: true, ended: ended.length });
     }),
 
-    'GET /api/sharing/log': guard('sharing.read', async (req, res, user) => {
+    'GET /api/sharing/log': sharingGuard('sharing.read', async (req, res, user) => {
       const q = new URL(req.url, 'http://x').searchParams;
       const before = Number(q.get('before')) || Infinity;
       const limit = Math.max(1, Math.min(200, Number(q.get('limit')) || 100));
@@ -215,8 +217,8 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     }),
 
     // Art. 15/20: everything the server keeps about this member's sharing, in one file.
-    'GET /api/sharing/export': guard('sharing.read', async (req, res, user) => {
-      json(res, 200, { exported: Date.now(), server: origin, ...org.memberRecord(user.id), log: log.all(user.id), inbox: log.inbox(user.id), undo: log.undos(user.id) },
+    'GET /api/sharing/export': sharingGuard('sharing.read', async (req, res, user) => {
+      json(res, 200, { exported: Date.now(), server: origin, ...org.memberRecord(user.id), ...(friends ? { friends: friends.memberRecord(user.id) } : {}), log: log.all(user.id), inbox: log.inbox(user.id), undo: log.undos(user.id) },
         { 'Content-Disposition': 'attachment; filename="opengym-sharing.json"' });
     }),
 

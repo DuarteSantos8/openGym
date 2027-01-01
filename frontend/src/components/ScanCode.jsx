@@ -4,7 +4,9 @@
 // friend's routine to its preview, a library routine to the import sheet, a sticker link to the
 // sticker's action. Anything else is shown back, so you can see what the camera actually saw.
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
+import { friendsOn } from '../lib/friends-api.ts'
 import { scanCode, webScanner, MODULE_MISSING } from '../lib/scan.js'
 import { routeScannedText, shownText } from '../lib/scan-route.js'
 import { openRoutinePayload } from './RoutineShare.jsx'
@@ -24,6 +26,11 @@ export async function handleScannedText(text, { indexAddress: at } = {}) {
   if (route.kind === 'routine-link') await openRoutinePayload(route.payload)
   else if (route.kind === 'library') await openLibraryLink(route.link)
   else if (route.kind === 'tag') handleTagLink(route.url)
+  else if (route.kind === 'friend') {
+    const { config, user } = useStore.getState()
+    if (!friendsOn(config, user)) ui().toast(t('Friends are off on this server.'))
+    else window.location.hash = '#/friends?code=' + encodeURIComponent(route.code)
+  }
   else ui().toast(t('That’s not an openGym code: {0}', shownText(route.text) || '?'))
   return route
 }

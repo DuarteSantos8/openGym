@@ -51,6 +51,7 @@ export const PAGES = {
   // Settings → Integrations → API tokens (docs/API_TOKENS.md): scoped tokens for MCP and scripts.
   'api-tokens': { title: 'API tokens', icon: 'key', tint: 'var(--purple)', parent: 'integrations', mod: 'integrations', kw: 'api token tokens key mcp claude chatgpt cursor assistant planner script access revoke' },
   trainer: { title: 'Trainer & gym', icon: 'personCircle', tint: 'var(--acc)', parent: 'account', kw: 'trainer coach personal trainer gym studio share sharing consent privacy disconnect code qr' },
+  friends: { title: 'Friends', icon: 'people', tint: 'var(--mint)', parent: 'account', mod: 'friends', kw: 'friends friend social buddies code qr scan share plan progress' },
   // Phone app only (#614): the gyms that get you a nudge when you arrive, the search that adds one
   // and the editor for one of them.
   gym: { title: 'Gym reminder', icon: 'mapPin', tint: 'var(--green)', parent: 'reminders', kw: 'gym location arrive geofence remind start' },
@@ -91,9 +92,11 @@ export function pageVisible(page, ctx) {
   // The phone app's network log: there only (a browser has its own developer tools for that).
   if (page === 'network') return !!ctx.mobile
   // openGym Offline (lib/build-caps.js) has no network: nothing that needs a server or a connection.
-  if (ctx.offline && (page === 'zepp' || page === 'api-tokens' || page === 'trainer')) return false
+  if (ctx.offline && (page === 'zepp' || page === 'api-tokens' || page === 'trainer' || page === 'friends')) return false
   // Only on a server that offers trainers, signed in: there is nobody to share with otherwise.
   if (page === 'trainer') return !!ctx.trainers && !!ctx.user && !ctx.demo
+  // Only on a server that offers friends (FRIENDS=on), signed in.
+  if (page === 'friends') return !!ctx.friends && !!ctx.user && !ctx.demo
   // Signed in to a server that offers scoped tokens (API_TOKENS, on unless switched off).
   if (page === 'api-tokens') return !!ctx.apiTokens && !!ctx.user && !ctx.demo
   // The phone apps' watch pages, together: there whenever one of them is.
@@ -130,6 +133,7 @@ const PUSH = 'Push notifications'
 // The words people use for each module (its row on Settings → Modules).
 const MODULE_KW = {
   community: 'community library share shared server people upload others copy import',
+  friends: 'friends friend social buddies code qr scan share plan progress',
   effort: 'effort rir rpe reps in reserve rating difficulty hard',
   plates: 'plates plate math calculator barbell load warm-up warmup ramp automatic',
   strength: 'strength level standards beginner intermediate advanced elite',
@@ -152,6 +156,8 @@ export const SEARCH = [
   ...MODULES.map(m => ({ page: 'modules', title: m.title, icon: m.icon, tint: m.tint,
     // Community is a row only where the server has a library (views/Modules.jsx).
     ...(m.id === 'community' ? { when: c => !!c.library } : {}),
+    // Friends is a row only where the server runs FRIENDS=on for a signed-in non-guest user (views/Modules.jsx).
+    ...(m.id === 'friends' ? { when: c => !!c.friends && !!c.user && !c.demo } : {}),
     // Not built into openGym Offline at all (lib/build-caps.js).
     ...(OFFLINE_OFF_MODULES.includes(m.id) ? { net: true } : {}),
     get kw() { return MODULE_KW[m.id] + (m.id === 'seasonal' ? ' ' + seasonKw() : '') + ' module turn on off hide' } })),

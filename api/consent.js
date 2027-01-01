@@ -24,6 +24,12 @@ export const CONSENT_TEXTS = {
       + 'Only share what is yours: something you made, recorded or have the right to pass on. '
       + 'The exercise pictures and animations of the built-in library are licensed and can never be shared. '
       + 'You can stop sharing any time; copies people already took stay with them.'
+  },
+  friend: {
+    v: 1,
+    text: 'You are letting this friend see the categories marked here, read only. '
+      + 'They can never change your data. '
+      + 'You can change what you share or remove them any time, and it stops working the moment you do.'
   }
 };
 export const CONSENT_KINDS = Object.keys(CONSENT_TEXTS);

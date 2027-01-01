@@ -23,15 +23,17 @@
  *   library:import           as read, and the item must be live
  *   library:publish          any account not banned from sharing; into a studio only its people
  *   library:edit             the item's owner
- *   library:moderate         an admin; a studio item also that studio's leads */
+ *   library:moderate         an admin; a studio item also that studio's leads
+ *   friend:view              an accepted friend viewing `category` (FRIEND_CATEGORIES, read-only) */
 import { CATEGORY_IDS, rank } from './trainers/scopes.js';
+import { FRIEND_CATEGORIES } from './friends/scopes.js';
 
 const NO = (reason, status = 403) => ({ ok: false, level: 'off', reason, status });
 const YES = (level = 'apply', via = null) => ({ ok: true, level, reason: null, status: 200, via });
 const LEVEL_NAMES = ['off', 'view', 'suggest', 'apply'];
 const DATA_ACTIONS = { view: 1, suggest: 2, apply: 3, comment: 1 };
 
-export function createPermissions({ org, userById, isAdmin, isOwner = () => false, flags = () => ({}) }) {
+export function createPermissions({ org, friends = null, userById, isAdmin, isOwner = () => false, flags = () => ({}) }) {
   const o = () => org.get();
   const usable = u => !!u && !u.disabled;
   const live = r => !r.until;
@@ -110,10 +112,24 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
     return NO('unknown-action', 400);
   }
 
+  function friendView(actor, subject, category) {
+    const f = flags();
+    if (!f.friends || !friends) return NO('off', 404);
+    if (!FRIEND_CATEGORIES.includes(category)) return NO('bad-category', 400);
+    const target = userById(subject?.memberId);
+    if (!usable(target)) return NO('not-found', 404);
+    if (target.id === actor.id) return YES('view', 'self');
+    const grant = friends.grantScopes(actor.id, target.id);
+    if (!grant) return NO('not-found', 404);
+    if (grant.scopes?.[category] !== 'view') return NO('level', 403);
+    return YES('view', grant.id);
+  }
+
   /** can(actor, action, subject, category): see the header. `actor` is a db.users record. */
   function can(actor, action, subject = {}, category) {
     if (!actor) return NO('signed-out', 401);
     if (actor.disabled) return NO('disabled', 401);
+    if (action === 'friend:view') return friendView(actor, subject, category);
     if (action in DATA_ACTIONS) return memberData(actor, action, subject, category);
     if (action.startsWith('library:')) return library(actor, action, subject);
     const f = flags();

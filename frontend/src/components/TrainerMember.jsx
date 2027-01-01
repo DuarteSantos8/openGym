@@ -12,6 +12,14 @@ import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
 import { isoRun } from '../lib/bidi.js'
+import { exLine } from '../lib/history/labels.ts'
+
+const KUDOS_UI = [
+  ['fire', 'flame', () => t('Fire')],
+  ['clap', 'heart', () => t('Love')],
+  ['muscle', 'bolt', () => t('Strong')],
+  ['trophy', 'trophy', () => t('Trophy')],
+]
 
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
 
@@ -53,7 +61,7 @@ function Overview({ d }) {
       <Tile label={t('This week')} value={m.week ? (m.week.planned ? `${m.week.done} / ${m.week.planned}` : String(m.week.done)) : '–'} sub={m.week?.planned ? t('done of planned') : null} />
       <Tile label={t('Per week')} value={fmtNum(m.perWeek ?? 0)} sub={t('last 4 weeks')} />
     </div>}
-    {m?.flags?.length > 0 && <div className="tr-flags tr-flags-wide">{m.flags.map(f => <FlagPill key={f.kind} f={f} exNames={d.customEx} />)}</div>}
+    {m?.flags?.length > 0 && <div className="tr-flags tr-flags-wide">{m.flags.map(f => <FlagPill key={f.kind} f={f} exNames={d.customEx} unit={d.unit} />)}</div>}
     {m?.stats?.weeks && <div className="tr-card">
       <div className="tr-card-t">{t('Sessions per week')}</div>
       <WeekBars weeks={m.stats.weeks} />
@@ -80,8 +88,8 @@ function Overview({ d }) {
   </>
 }
 
-export function FlagPill({ f, exNames }) {
-  const x = flagText(f, exNames)
+export function FlagPill({ f, exNames, unit = 'kg' }) {
+  const x = flagText(f, exNames, unit)
   return <span className={'tr-pill ' + x.tone}><Icon name={x.icon} />{x.text}</span>
 }
 
@@ -89,16 +97,22 @@ function bestSet(e) {
   let best = null
   for (const s of e.sets || []) {
     if (s.phase === 'warmup' || s.warmup) continue
-    const w = s.sides ? Math.max(+s.sides.L?.w || 0, +s.sides.R?.w || 0) : +s.w || 0
-    const r = s.sides ? Math.max(+s.sides.L?.r || 0, +s.sides.R?.r || 0) : +s.r || 0
-    if (!best || w * (1 + r / 30) > best.w * (1 + best.r / 30)) best = { w, r }
+    const rows = s.sides
+      ? ['L', 'R'].map(k => s.sides[k]).filter(x => x?.done)
+      : (s.done ? [s] : [])
+    for (const row of rows) {
+      const w = +row.w || 0
+      const r = +row.r || 0
+      if (!best || w * (1 + r / 30) > best.w * (1 + best.r / 30)) best = { w, r }
+    }
   }
   return best
 }
 
-function WorkoutCard({ w, d, comments, onComment, onEdit }) {
+function WorkoutCard({ w, d, comments, onComment, onEdit, onKudos, kudosBusy = false }) {
   const [open, setOpen] = useState(false)
   const mine = comments.filter(c => c.workoutId === String(w.id))
+  const reactions = d.kudos?.[String(w.id)] || []
   return <div className="tr-card tr-wo">
     <button className="tr-wo-h" onClick={() => setOpen(!open)} aria-expanded={open}>
       <span className="tr-wo-d">{fmtDate(w.d)}</span>
@@ -122,21 +136,68 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {onComment && <Button variant="plain" size="xs" icon="chat" onClick={() => onComment(w)}>{t('Comment')}</Button>}
       {onEdit && <Button variant="plain" size="xs" icon="pencil" onClick={() => onEdit(w)}>{t('Correct')}</Button>}
     </div>}
+    {onKudos ? <div className="fr-kudos" role="group" aria-label={t('Reactions')}>
+      {KUDOS_UI.map(([kind, icon, labelFn]) => {
+        const count = reactions.filter(r => r.kind === kind).length
+        const active = reactions.some(r => r.kind === kind && r.mine)
+        return <button key={kind} type="button" className={'fr-kudo' + (active ? ' on' : '')} aria-pressed={active} aria-label={labelFn()} disabled={kudosBusy} onClick={() => onKudos(w, kind)}>
+          <Icon name={icon} />{count > 0 && <span className="fr-kudo-n">{count}</span>}
+        </button>
+      })}
+    </div> : reactions.length > 0 && <div className="fr-kudos" aria-label={t('Reactions')}>
+      {KUDOS_UI.map(([kind, icon, labelFn]) => {
+        const count = reactions.filter(r => r.kind === kind).length
+        if (!count) return null
+        return <span key={kind} className="fr-kudo" aria-label={`${labelFn()}: ${count}`}>
+          <Icon name={icon} /><span className="fr-kudo-n">{count}</span>
+        </span>
+      })}
+    </div>}
   </div>
 }
 
-function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
+function Workouts({ d, onComment, onEdit, onKudos, kudosPending, onLog, onMore, more, levels }) {
   const list = d.workouts?.list || []
   const log = onLog && <Button variant="tinted" icon="plus" onClick={onLog}>{levels?.workouts === 'apply' ? t('Log a workout') : t('Suggest a workout')}</Button>
   if (!list.length) return <><p className="tr-empty">{t('No workouts yet. Everyone starts somewhere.')}</p>{log}</>
   return <>
     {log}
-    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} />)}
+    {list.map(w => <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} onKudos={onKudos} kudosBusy={!!kudosPending?.[String(w.id)]} />)}
     {d.workouts.next && onMore && <Button onClick={onMore} disabled={more}>{t('Show older')}</Button>}
   </>
 }
 
-function Plan({ d, onAssign, onRemove, levels }) {
+function RoutineCard({ r, d, onRemove, onCopy, expandable = false, levels }) {
+  const [open, setOpen] = useState(false)
+  const exList = Array.isArray(r.ex) ? r.ex : []
+  const interactive = !!(expandable || onCopy)
+  const countText = exList.length === 1 ? t('{0} exercise', 1) : t('{0} exercises', exList.length)
+  return <div className="tr-routine">
+    <div className="tr-line">
+      {interactive ? <button className="tr-line-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
+        <span className="tr-line-v muted">{countText}</span>
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} className="tr-wo-c" />
+      </button> : <>
+        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
+        <span className="tr-line-v muted">{countText}</span>
+      </>}
+      {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
+    </div>
+    {interactive && open && <div className="tr-routine-b">
+      {!exList.length && <p className="tr-empty">{t('No exercises in this routine.')}</p>}
+      {exList.map((e, i) => <div key={i} className="tr-line tr-routine-ex">
+        <span className="tr-line-t">{exName(e.id, d.customEx)}</span>
+        <span className="tr-line-v muted">{exLine(e, d.unit || 'kg')}</span>
+      </div>)}
+      {onCopy && <div className="tr-wo-a">
+        <Button size="xs" variant="tinted" icon="copy" onClick={() => onCopy(r)}>{t('Copy to my routines')}</Button>
+      </div>}
+    </div>}
+  </div>
+}
+
+function Plan({ d, onAssign, onRemove, onCopyRoutine, expandRoutines = false, levels }) {
   const p = d.plans
   const name = id => p.routines.find(r => r.id === id)?.name
   const order = weekOrder(weekStartOf(p))
@@ -157,11 +218,7 @@ function Plan({ d, onAssign, onRemove, levels }) {
     <div className="tr-card">
       <div className="tr-card-t">{t('Routines')}</div>
       {!p.routines.length && <p className="tr-empty">{t('No routines yet.')}</p>}
-      {p.routines.map(r => <div key={r.id} className="tr-line">
-        <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
-        <span className="tr-line-v muted">{t('{0} exercises', r.ex.length)}</span>
-        {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
-      </div>)}
+      {p.routines.map(r => <RoutineCard key={r.id} r={r} d={d} onRemove={onRemove} onCopy={onCopyRoutine} expandable={expandRoutines} levels={levels} />)}
     </div>
     {onAssign && <Button variant="primary" icon="plus" onClick={onAssign}>{levels?.plans === 'apply' ? t('Assign a routine') : t('Suggest a routine')}</Button>}
   </>
@@ -217,7 +274,7 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
-export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onDisconnect, onMore, more, preview = false }) {
+export default function TrainerMember({ d, onBack, backTo = null, onComment, onEdit, onKudos, kudosPending = null, onLog, onAssign, onWeigh, onMeasure, onRemoveRoutine, onCopyRoutine, expandRoutines = false, onDisconnect, onMore, more, preview = false, subtitle = null, notSharedCategories = null }) {
   const shared = useMemo(() => new Set(d.shared || []), [d])
   const tabs = useMemo(() => [
     { value: 'overview', label: t('Overview') },
@@ -225,27 +282,28 @@ export default function TrainerMember({ d, onBack, onComment, onEdit, onLog, onA
     shared.has('plans') && { value: 'plan', label: t('Plan') },
     (shared.has('bodyweight') || shared.has('measurements')) && { value: 'body', label: t('Body') },
     shared.has('notes') && { value: 'notes', label: t('Notes') },
-    !preview && { value: 'activity', label: t('You') },
-  ].filter(Boolean), [shared, preview])
+    !preview && !subtitle && { value: 'activity', label: t('You') },
+  ].filter(Boolean), [shared, preview, subtitle])
   const [tab, setTab] = useState('overview')
   useEffect(() => { if (!tabs.some(x => x.value === tab)) setTab('overview') }, [tabs])
-  const notShared = CATEGORY_IDS.filter(c => !shared.has(c))
+  const catPool = notSharedCategories || CATEGORY_IDS
+  const notShared = catPool.filter(c => !shared.has(c))
   const levels = d.levels || {}
   const gym = (d.grants || []).find(g => g.gym)?.gym
   return <div className="tr-detail">
     <div className="tr-dh">
-      {onBack && <button className="iconbtn tr-back" onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
+      {onBack && <button className="iconbtn tr-back" {...(backTo != null ? { 'data-back': backTo } : {})} onClick={onBack} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
       <Avatar id={d.member?.id} name={d.member?.name} size={52} />
       <div className="tr-dh-t">
         <h2>{d.member?.name}</h2>
-        <div className="sub">{preview ? t('This is exactly what they see.') : gym ? t('At {0}', gym.name) : t('Private client')}</div>
+        <div className="sub">{preview ? t('This is exactly what they see.') : subtitle || (gym ? t('At {0}', gym.name) : t('Private client'))}</div>
       </div>
     </div>
     {tabs.length > 1 && <Segmented className="tr-tabs" options={tabs} value={tab} onChange={setTab} />}
     <div className="tr-pane" key={tab}>
       {tab === 'overview' && <Overview d={d} />}
-      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
-      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} levels={levels} />}
+      {tab === 'workouts' && <Workouts d={d} onComment={onComment} onEdit={onEdit} onKudos={onKudos} kudosPending={kudosPending} onLog={onLog} onMore={onMore} more={more} levels={levels} />}
+      {tab === 'plan' && d.plans && <Plan d={d} onAssign={onAssign} onRemove={onRemoveRoutine} onCopyRoutine={onCopyRoutine} expandRoutines={expandRoutines} levels={levels} />}
       {tab === 'body' && <Body d={d} onWeigh={onWeigh} onMeasure={onMeasure} levels={levels} />}
       {tab === 'notes' && <Notes d={d} />}
       {tab === 'activity' && <Activity d={d} />}

@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
+import { MOBILE } from '../lib/mobile.js'
+import { copyText as copyToClipboard } from '../lib/clipboard.js'
 import { fmtDate, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { renderQrToCanvas } from '../lib/qr.js'
 import { assignRoutine, assignOutcome, assignResult, commentOn, makeCode, makeGymCode, sendOps, trainerError, weekdayName, exName } from '../lib/trainer-api.js'
@@ -14,8 +16,10 @@ import { Section, Row, SelectRow, Button, TextArea, TextField, NumberField, Sear
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
 
+const isShareDismissed = e => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e?.errorMessage || ''))
+
 async function copyText(s, toast) {
-  try { await navigator.clipboard.writeText(s); toast(t('Copied')) } catch { toast(s) }
+  toast(await copyToClipboard(s) ? t('Copied') : s)
 }
 
 /** A code, shown once, big and as a QR, with copy and share. */
@@ -23,7 +27,19 @@ export function CodeCard({ code, link, expires, uses }) {
   const toast = useUI(s => s.toast)
   const ref = useRef(null)
   useEffect(() => { renderQrToCanvas(ref.current, link).catch(() => {}) }, [link])
-  const share = () => (navigator.share ? navigator.share({ text: link }).catch(() => {}) : copyText(link, toast))
+  const share = async () => {
+    if (MOBILE) {
+      try {
+        const { Share } = await import('@capacitor/share')
+        const isUrl = /^https?:\/\//i.test(link)
+        await Share.share(isUrl ? { url: link } : { text: link })
+        return
+      } catch (e) { if (isShareDismissed(e)) return }
+    } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try { await navigator.share({ text: link }); return } catch (e) { if (isShareDismissed(e)) return }
+    }
+    await copyText(link, toast)
+  }
   return <div className="tr-code">
     <canvas ref={ref} className="qr-canvas tr-qr" aria-label={t('QR code for {0}', code)} role="img" />
     <div className="tr-code-v" aria-live="polite">{code}</div>

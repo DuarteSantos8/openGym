@@ -141,6 +141,7 @@ api:
     INTEGRATIONS_ALLOW_LAN: ""  # "1" = webhooks may reach the home network
     STRAVA_CLIENT_ID: ""     # with "strava" in INTEGRATIONS; STRAVA_CLIENT_SECRET is in secretEnv
     TRAINERS: ""             # "on" = gyms, gym leads and trainers (docs/TRAINERS.md)
+    FRIENDS: ""              # "on" = opt-in friends on the same server (docs/FRIENDS.md)
     LIBRARY: ""              # "on" = the community library (docs/SELF_HOSTING.md); data/shared on the same volume
     SHARE_REVIEW: ""         # "on" = an admin approves shared items first
     SHARE_PERSONAL_MEDIA: "" # "on" = workout and progress photos can be shared (always reviewed)

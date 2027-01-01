@@ -184,13 +184,15 @@ export function Switch({ checked, onChange, disabled, ...accessibility }) {
 // pressed buttons otherwise reads as three loose words).
 // `of` names the card a segmented control belongs to, for a screen reader: Stats has a "1M / 3M /
 // 1Y / All" on five cards, and each button then says whose it is, "Body weight: 1M" (P4).
-export function Segmented({ options, value, onChange, className = '', tour, ariaLabelledby: own, of }) {
+export function Segmented({ options, value, onChange, className = '', tour, ariaLabelledby: own, ariaLabel, of }) {
   const rowTitle = useContext(RowTitle)
   const ariaLabelledby = own || rowTitle
   const i = Math.max(0, options.findIndex(o => o.value === value))
   return (
     <div className={'seg ' + className} style={{ '--n': options.length, '--i': i }} data-tour={tour}
-      role={ariaLabelledby ? 'group' : undefined} aria-labelledby={ariaLabelledby}>
+      role={ariaLabelledby || ariaLabel ? 'group' : undefined}
+      aria-labelledby={ariaLabelledby}
+      aria-label={ariaLabelledby ? undefined : ariaLabel}>
       <span className="seg-sel" aria-hidden="true" />
       {options.map(o => (
         <button

@@ -25,6 +25,10 @@ export const BUDGETS = {
   'library.edit': { max: 60, windowMs: H },
   'library.report': { max: 10, windowMs: H },
   'library.import': { max: 120, windowMs: H },
+  // Friends (docs/FRIENDS.md)
+  'friends.read': { max: 600, windowMs: H },
+  'friends.write': { max: 120, windowMs: H },
+  'friends.code': { max: 20, windowMs: 24 * H },
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */

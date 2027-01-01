@@ -22,6 +22,14 @@ describe('routing a scanned code', () => {
     expect(routeScannedText('opengym://start')).toEqual({ kind: 'tag', url: 'opengym://start' })
   })
 
+  it('sends explicit friend codes and friend invite links to /friends?code=', () => {
+    expect(routeScannedText('FR-ABCDE-23456')).toEqual({ kind: 'friend', code: 'FR-ABCDE-23456' })
+    expect(routeScannedText('frabcde23456')).toEqual({ kind: 'friend', code: 'FR-ABCDE-23456' })
+    expect(routeScannedText('https://gym.example/#/friends?code=FR-ABCDE-23456')).toEqual({ kind: 'friend', code: 'FR-ABCDE-23456' })
+    // Arbitrary 10-char barcode without FR prefix must remain unknown
+    expect(routeScannedText('ABCDE23456')).toEqual({ kind: 'unknown', text: 'ABCDE23456' })
+  })
+
   it('shows anything else back as it was read', () => {
     expect(routeScannedText('4006381333931')).toEqual({ kind: 'unknown', text: '4006381333931' })
     expect(routeScannedText('https://example.com/routines/a/')).toEqual({ kind: 'unknown', text: 'https://example.com/routines/a/' })

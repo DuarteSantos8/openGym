@@ -4,11 +4,11 @@
 // one that cannot be fetched offers the website instead, at an address no app filter claims.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [] }))
+const m = vi.hoisted(() => ({ toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [], config: {}, user: null }))
 
 vi.mock('../store/useStore.js', () => {
-  const useStore = sel => sel({ S: { unit: 'kg' } })
-  useStore.getState = () => ({ S: { unit: 'kg' }, config: {} })
+  const useStore = sel => sel({ S: { unit: 'kg' }, config: m.config, user: m.user })
+  useStore.getState = () => ({ S: { unit: 'kg' }, config: m.config, user: m.user })
   return { useStore }
 })
 vi.mock('../store/useUI.js', () => {
@@ -31,7 +31,8 @@ const plan = { opengym_plan: 1, name: 'Bar and floor', unit: 'kg', week: { 1: ['
 const ok = body => async () => ({ ok: true, status: 200, text: async () => JSON.stringify(body) })
 
 beforeEach(() => {
-  Object.assign(m, { toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [] })
+  Object.assign(m, { toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [], config: {}, user: null })
+  window.location.hash = ''
   _resetLibraryLinksForTests()
   vi.spyOn(window, 'open').mockImplementation(url => { m.opened.push(url); return null })
 })
@@ -52,6 +53,19 @@ describe('a scanned code goes to its handler', () => {
     await handleScannedText('WIFI:S:gym;T:WPA;P:hunter2;;', { indexAddress: null })
     expect(m.toasts).toEqual(['That’s not an openGym code: WIFI:S:gym;T:WPA;P:hunter2;;'])
     expect(m.routine.length + m.tags.length + m.imports.length).toBe(0)
+  })
+
+  it('a friend QR code navigates to #/friends when Friends is on, and toasts when off', async () => {
+    await handleScannedText('https://gym.example.com/#/friends?code=FR-ABCDE-23456', { indexAddress: null })
+    expect(m.toasts).toEqual(['Friends are off on this server.'])
+    expect(window.location.hash).toBe('')
+
+    m.toasts = []
+    m.config = { friends: { on: true } }
+    m.user = { id: 'u1', name: 'Alice' }
+    await handleScannedText('FR-ABCDE-23456', { indexAddress: null })
+    expect(m.toasts).toEqual([])
+    expect(window.location.hash).toBe('#/friends?code=FR-ABCDE-23456')
   })
 
   it('a library page fetches the routine into the import sheet', async () => {

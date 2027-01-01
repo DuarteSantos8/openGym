@@ -45,7 +45,8 @@ test('every route the server registers is in openapi.yaml, and nothing else is',
     ...routeKeys(read(path.join(API, 'integrations', 'routes.js'))),
     ...routeKeys(read(path.join(API, 'oidc', 'routes.js'))),
     ...routeKeys(read(path.join(API, 'trainers', 'routes.js'))),
-    ...routeKeys(read(path.join(API, 'trainers', 'dashboard-routes.js')))
+    ...routeKeys(read(path.join(API, 'trainers', 'dashboard-routes.js'))),
+    ...routeKeys(read(path.join(API, 'friends', 'routes.js')))
   ]);
   const ops = new Set(specOperations(spec));
   assert.ok(routes.size > 40, `only found ${routes.size} routes — the route table moved`);
@@ -69,6 +70,23 @@ test('every tag the spec uses is one the docs generator renders', () => {
   const docs = read(path.join(ROOT, 'scripts', 'build-api-docs.mjs'));
   const known = [.../const TAGS = \{([\s\S]*?)\n\}/.exec(docs)[1].matchAll(/^\s{2}(\w+):/gm)].map(m => m[1]);
   for (const tag of used) assert.ok(known.includes(tag), `tag "${tag}" renders nowhere — add it to TAGS in scripts/build-api-docs.mjs`);
+});
+
+test('every friends operation in openapi.yaml has a unique operationId', () => {
+  const seen = new Set();
+  let inFriends = false, current = null;
+  for (const line of spec.split('\n')) {
+    const p = /^ {2}(\/api\/friends[^:]*):/.exec(line);
+    if (p) { inFriends = true; current = p[1]; continue; }
+    if (/^ {2}\//.test(line) && !/^ {2}\/api\/friends/.test(line)) { inFriends = false; continue; }
+    if (!inFriends) continue;
+    const op = /^ {6}operationId:\s*(\S+)/.exec(line);
+    if (op) {
+      assert.ok(!seen.has(op[1]), `duplicate operationId "${op[1]}" under ${current}`);
+      seen.add(op[1]);
+    }
+  }
+  assert.equal(seen.size, 21, `expected 21 friends operationIds, found ${seen.size}`);
 });
 
 /* The e-mail routes answer with codes a client switches on. /api/register/password answered

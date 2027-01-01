@@ -182,12 +182,57 @@ function setWeek(S, day, value, t) {
 const snapshot = (S, l, key) => { const i = findIn(S, l, key); return i >= 0 ? clone(S[l][i]) : null; };
 const newId = (prefix, rand) => prefix + rand(6).toString('hex');
 
+/** Restores hidden exercise and subCfg notes from `beforeEx` when the trainer lacks `notes` scope. */
+function restoreHiddenNotes(beforeEx, nextEx) {
+  if (!Array.isArray(beforeEx) || !Array.isArray(nextEx)) return nextEx;
+  const prevById = new Map();
+  for (const e of beforeEx) {
+    if (!isMap(e) || e.id == null) continue;
+    const k = String(e.id);
+    if (!prevById.has(k)) prevById.set(k, []);
+    prevById.get(k).push(e);
+  }
+  const seen = new Map();
+  return nextEx.map(raw => {
+    if (!isMap(raw) || raw.id == null) return raw;
+    const k = String(raw.id);
+    const idx = seen.get(k) || 0;
+    seen.set(k, idx + 1);
+    const prev = prevById.get(k)?.[idx];
+    if (!prev) return raw;
+    let out = raw;
+    if (typeof prev.note === 'string' && prev.note && out.note === undefined) {
+      out = { ...out, note: prev.note };
+    }
+    if (isMap(prev.subCfg)) {
+      const subIds = new Set([
+        ...(isMap(out.subCfg) ? Object.keys(out.subCfg) : []),
+        ...(Array.isArray(out.subs) ? out.subs.map(String) : []),
+      ]);
+      let nextSubCfg = isMap(out.subCfg) ? { ...out.subCfg } : null;
+      let subChanged = false;
+      for (const [sid, pcfg] of Object.entries(prev.subCfg)) {
+        if (!isMap(pcfg) || typeof pcfg.note !== 'string' || !pcfg.note) continue;
+        if (!subIds.has(sid)) continue;
+        const existing = nextSubCfg && isMap(nextSubCfg[sid]) ? nextSubCfg[sid] : {};
+        if (existing.note === undefined) {
+          if (!nextSubCfg) nextSubCfg = {};
+          nextSubCfg[sid] = { ...existing, note: pcfg.note };
+          subChanged = true;
+        }
+      }
+      if (subChanged) out = { ...out, subCfg: nextSubCfg };
+    }
+    return out;
+  });
+}
+
 /**
  * Applies `ops` (from cleanOps) to `S`, labelled `by`. Returns one record per op:
  *   { op, cat, summary: { kind, name?, d?, isNew? }, inverse: [restores], touched: [{ list, key }] }
  * `ctx.copyFor(op)` may give a `routine.put` its copy of a trainer's own routine (assign).
  */
-export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
+export function applyOps(S, ops, { by, t, rand = crypto.randomBytes, preserveHiddenNotes = false } = {}) {
   const label = by ? { kind: 'trainer', id: by.id, name: String(by.name || '').slice(0, 60), at: t } : null;
   const out = [];
   let lastRoutine = null;
@@ -205,7 +250,14 @@ export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
         if (id != null && findIn(S, 'routines', id) < 0) throw new OpError(404, 'no-routine', 'no such routine');
         if (id == null) id = newId('tr_', rand);
         const before = snapshot(S, 'routines', id);
-        const value = { ...(before || {}), ...o.routine, id, ...(origin ? { origin } : {}), ...(label ? { _by: label } : {}) };
+        const routine = preserveHiddenNotes && before
+          ? {
+            ...o.routine,
+            ...(typeof before.note === 'string' && before.note && o.routine.note === undefined ? { note: before.note } : {}),
+            ex: restoreHiddenNotes(before.ex, o.routine.ex),
+          }
+          : o.routine;
+        const value = { ...(before || {}), ...routine, id, ...(origin ? { origin } : {}), ...(label ? { _by: label } : {}) };
         delete value._ts; delete value._f; delete value._u;
         rec.inverse.push({ list: 'routines', key: id, value: before });
         putEntry(S, 'routines', id, value, t);

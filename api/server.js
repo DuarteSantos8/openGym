@@ -49,6 +49,9 @@ import { deriveKey, seal as sealText, open as openSealed } from './integrations/
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createOrgStore } from './trainers/org-store.js';
+import { createFriendsStore } from './friends/store.js';
+import { friendRoutes } from './friends/routes.js';
+import { createFriendNotify } from './friends/notify.js';
 import { trainerRoutes } from './trainers/routes.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
 import { createNotify } from './trainers/notify.js';
@@ -108,6 +111,9 @@ const PASSWORD_LOGIN = /^(1|true|yes|on)$/i.test(process.env.PASSWORD_LOGIN || '
 // Trainers, gym leads and studios (docs/TRAINERS.md). Off by default: with it off every
 // /api/sharing, /api/trainer and /api/admin/gyms route answers 404 and the app shows nothing.
 const TRAINERS = /^(1|true|yes|on)$/i.test(process.env.TRAINERS || '');
+// Friends on the same server (docs/FRIENDS.md). Off by default: with it off every /api/friends
+// route answers 404 and the app shows nothing.
+const FRIENDS = /^(1|true|yes|on)$/i.test(process.env.FRIENDS || '');
 // How a gym lead gets to see a member: 'row' (own consent row, default), 'mirror' or 'none'
 // (api/trainers/scopes.js LEAD_MODES).
 const TRAINERS_LEAD_ACCESS = process.env.TRAINERS_LEAD_ACCESS || 'row';
@@ -219,13 +225,14 @@ function ownerId() {
   return db.users.find(isAdmin)?.id || null;
 }
 const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
-// Studios, roles and grants (org.json), each member's sharing log (share/<uid>.json), and the one
-// check every trainer, gym and library route asks (permissions.js).
+// Studios, roles and grants (org.json), friends (friends.json), each member's sharing log
+// (share/<uid>.json), and the one check every trainer, gym, friend and library route asks (permissions.js).
 const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
+const friendsStore = createFriendsStore({ file: path.join(DATA, 'friends.json') });
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
 const perms = createPermissions({
-  org, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
-  flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
+  org, friends: friendsStore, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
+  flags: () => ({ trainers: TRAINERS, friends: FRIENDS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
 });
 const budgets = createBudgets();
 const codeGuard = createCodeGuard();
@@ -1612,6 +1619,9 @@ async function removeEmail(req, res, user, body) {
 // device links and live presence, and outside db.json their training history, any Coach
 // credential and their photos and videos. The admin's delete and the account's own both end here.
 function removeAccount(u) {
+  // Remove friends records before mutating db.users / saving db.json so a storage error
+  // aborts account deletion cleanly instead of leaving orphaned friend data behind.
+  const friendPeers = friendsStore.removeUser(u.id);
   db.users = db.users.filter(x => x.id !== u.id);
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
   db.subs = (db.subs || []).filter(x => x.userId !== u.id);
@@ -1638,6 +1648,10 @@ function removeAccount(u) {
     shareLog.remove(u.id);
     shareLog.anonymize(members, u.id);
   } catch (e) { console.error('org: could not remove', u.id, e.message); }
+  // Anonymize the deleted user across all peer sharing logs (including friendships pruned >30d ago).
+  try {
+    shareLog.anonymizeAll(u.id, friendPeers);
+  } catch (e) { console.error('friends: could not anonymize share logs of', u.id, e.message); }
   // What they shared with the server stops being shared; copies others took stay theirs.
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   saveDb();
@@ -2411,7 +2425,7 @@ const trainerApi = trainerRoutes({
   json, readBody, readSession, requireAdmin, isAdmin, audit, origin: APP_ORIGIN,
   userById: id => db.users.find(u => u.id === id) || null,
   addressOf: req => limitAddress(req),
-  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
+  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, friendsOn: () => FRIENDS, friends: friendsStore, notify: trainerNotify, nutrition: NUTRITION
 });
 // OIDC (#130): its own burst budget per address, and wrong states, tokens or codes count
 // toward the same address pause the other sign-in routes use.
@@ -2639,7 +2653,9 @@ const routes = {
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {}),
+      // Friends on the same server (docs/FRIENDS.md): only to a session and only when FRIENDS=on.
+      ...(FRIENDS && readSession(req) ? { friends: { on: true } } : {})
     });
   },
 
@@ -3670,6 +3686,24 @@ const routes = {
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
   }),
+
+  /* ---------- friends on the same server ---------- */
+  // friends/routes.js. Every decision about another profile is permissions.js; with FRIENDS off
+  // the routes answer 404 'friends-off'.
+  ...friendRoutes({
+    json, readBody, readSession,
+    allUsers: () => db.users,
+    userById: id => db.users.find(u => u.id === id) || null,
+    addressOf: req => limitAddress(req),
+    friends: friendsStore, perms, log: shareLog, budgets, codeGuard,
+    on: () => FRIENDS, origin: APP_ORIGIN,
+    state: { read: uid => readStateCached(uid) },
+    notify: createFriendNotify({
+      sendPush: (uid, p) => sendPush(uid, p),
+      langOf: uid => readStateCached(uid)?.lang || 'en',
+      prefsOf: uid => friendsStore.getPrefs(uid),
+    })
+  }).routes,
 
   /* ---------- the community library ---------- */
   // library/routes.js and library/moderation.js; with LIBRARY off they answer 404 'sharing-off'.

@@ -217,15 +217,38 @@ self.addEventListener('push', e => {
       // The status bar draws the badge as a mask: the mark in white on clear, not the square icon.
       badge: 'badge-96.png',
       tag,
-      renotify: true
+      renotify: true,
+      data: { url: typeof data.url === 'string' && data.url ? data.url : './' }
     })
   })())
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(clients => {
-    const c = clients.find(c => 'focus' in c)
-    return c ? c.focus() : self.clients.openWindow('./')
+  const rawUrl = e.notification.data?.url || './'
+  const base = self.registration?.scope || self.location?.href || 'http://localhost/'
+  let target
+  try {
+    target = new URL(rawUrl, base)
+    if (target.origin !== self.location.origin) target = new URL('./', base)
+  } catch {
+    target = new URL('./', base)
+  }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: false }).then(async clients => {
+    const scope = self.registration?.scope || ''
+    const c = clients.find(x => 'focus' in x && (!scope || !x.url || x.url.startsWith(scope))) || clients.find(x => 'focus' in x)
+    if (c) {
+      await c.focus()
+      if (rawUrl !== './' && typeof c.navigate === 'function') {
+        try {
+          const nav = await c.navigate(target.href)
+          if (nav) return nav
+        } catch {
+          return self.clients.openWindow(target.href)
+        }
+      }
+      return c
+    }
+    return self.clients.openWindow(target.href)
   }))
 })
 // The push service rotated the subscription (key change, expiry): subscribe again with the same
