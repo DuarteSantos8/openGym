@@ -328,7 +328,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             let addSource: (HKSourceRevision) -> String = { rev in
                 let key = AppleHealthPlugin.sourceKey(rev)
                 if seen.insert(key).inserted {
-                    sources.append(["key": key, "name": rev.source.name, "product": rev.productType])
+                    sources.append(["key": key, "name": rev.source.name, "product": rev.productType ?? ""])
                 }
                 return key
             }
@@ -427,7 +427,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Source key for a sample: the app plus the device model, so an iPhone and an Apple Watch
     /// sharing a bundle id stay apart.
     private static func sourceKey(_ revision: HKSourceRevision) -> String {
-        "\(revision.source.bundleIdentifier)|\(revision.productType)"
+        "\(revision.source.bundleIdentifier)|\(revision.productType ?? "")"
     }
 
     private func pointsBySource(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, _ predicate: NSPredicate, _ addSource: @escaping (HKSourceRevision) -> String) async -> [[String: Any]] {
