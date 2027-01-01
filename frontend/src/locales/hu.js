@@ -6175,4 +6175,10 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Másik mappa hozzáadása",
+  "Each folder gets its own full copy.": "Minden mappa saját, teljes másolatot kap.",
+  "That folder is already connected.": "Ez a mappa már csatlakoztatva van.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Ez az eszköz nem ment többé ebbe a mappába, és elfelejti a jelszavát. Az ott lévő mentések megmaradnak.",
 }

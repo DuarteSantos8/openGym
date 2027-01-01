@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "다른 폴더 추가",
+  "Each folder gets its own full copy.": "폴더마다 전체 사본이 따로 저장돼요.",
+  "That folder is already connected.": "이미 연결된 폴더예요.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "이 기기는 이 폴더에 백업하는 것을 멈추고 비밀번호를 잊어요. 이미 있는 백업은 그대로 남아요.",
 }

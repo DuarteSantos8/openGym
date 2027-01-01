@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Thêm thư mục khác",
+  "Each folder gets its own full copy.": "Mỗi thư mục nhận một bản sao đầy đủ riêng.",
+  "That folder is already connected.": "Thư mục đó đã được kết nối.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Thiết bị này sẽ ngừng sao lưu vào thư mục này và quên mật khẩu của nó. Các bản sao lưu đã có ở đó vẫn còn.",
 };

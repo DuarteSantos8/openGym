@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Přidat další složku",
+  "Each folder gets its own full copy.": "Každá složka dostane vlastní úplnou kopii.",
+  "That folder is already connected.": "Tato složka už je připojená.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Toto zařízení přestane zálohovat do této složky a zapomene její heslo. Zálohy, které už tam jsou, zůstanou.",
 }

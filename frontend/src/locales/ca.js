@@ -6201,4 +6201,10 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Afegeix una altra carpeta",
+  "Each folder gets its own full copy.": "Cada carpeta rep la seva pròpia còpia completa.",
+  "That folder is already connected.": "Aquesta carpeta ja està connectada.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Aquest dispositiu deixarà de fer còpies en aquesta carpeta i n’oblidarà la contrasenya. Les còpies que ja hi ha es conservaran.",
 }

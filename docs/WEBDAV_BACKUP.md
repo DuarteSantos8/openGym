@@ -10,13 +10,20 @@ is on the phone or merges with it (the same question as importing a backup file)
 No openGym server is involved: the device talks to your WebDAV server directly. That is what makes
 it useful for the phone apps without a server (#582).
 
+## More than one folder
+
+**Add another folder** sets up a second one (or a third) with its own address, name and password:
+a NAS at home and a Nextcloud elsewhere, say. Each gets its own full copy and has its own "Back up
+every day", **Back up now**, **Restore from a backup** and **Disconnect**. One that cannot be
+reached does not hold up the others; the card says so until its next good backup.
+
 ## What it keeps, and where
 
 | | Where |
 |---|---|
-| Folder address, user name, "Back up every day", last result | this device only (`localStorage`, `gym_webdav_v1`), never synced, never in a backup |
-| Password | this device's secure storage: the Keychain on iPhone, the Android Keystore; a browser keeps it in its own site storage |
-| Backups | your folder: `opengym-backup-YYYY-MM-DD.json`, one per day, the newest 14, plus `opengym-backups.json` (the list, so no PROPFIND is needed) |
+| Each folder's address, user name, "Back up every day", last result | this device only (`localStorage`, `gym_webdav_v1`), never synced, never in a backup |
+| Passwords | this device's secure storage: the Keychain on iPhone, the Android Keystore; a browser keeps them in its own site storage |
+| Backups | each folder: `opengym-backup-YYYY-MM-DD.json`, one per day, the newest 14, plus `opengym-backups.json` (the list, so no PROPFIND is needed) |
 
 Photos and videos are not in it (like the plain JSON export). Use "Export with photos & videos
 (.zip)" for those, or a server, which keeps them.
@@ -57,7 +64,7 @@ content), and on Android only for addresses the app allows in clear text. Use ht
 
 ## When it runs
 
-"Back up every day" backs up when the app is open (or comes back to the screen) and the last good
-backup is 20 hours old or more, checked every hour while it stays open. A phone app that is never
+"Back up every day" backs up when the app is open (or comes back to the screen) and a folder's last
+good backup is 20 hours old or more, checked every hour while it stays open. A phone app that is never
 opened makes no backup: the operating systems do not let a web app wake itself up on a schedule.
 A failed run says why on the card and in the sheet, and the next hour tries again.

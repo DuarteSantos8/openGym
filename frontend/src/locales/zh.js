@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "添加另一个文件夹",
+  "Each folder gets its own full copy.": "每个文件夹都会保存一份完整的副本。",
+  "That folder is already connected.": "该文件夹已连接。",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "这台设备将停止备份到此文件夹并忘记其密码。那里已有的备份会保留。",
 }

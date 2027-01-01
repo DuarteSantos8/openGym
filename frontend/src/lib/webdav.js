@@ -14,6 +14,9 @@
 //     that set it up. A device is sometimes shared: when someone else is signed in, nothing goes
 //     up and nothing is read back, the sheet only offers Disconnect.
 //
+// There can be several folders, each with its own address, password, switch and last result, and
+// each gets its own copy. One that fails never holds up the others. They all belong to one owner.
+//
 // Only GET, PUT and DELETE are used, plus one MKCOL to make the folder when it is missing: the
 // phone apps send through native HTTP (no CORS there), and Android's HTTP stack knows no PROPFIND.
 // So the folder holds an index of its own (INDEX_NAME) next to the dated backups, newest first.
@@ -23,6 +26,12 @@
 
 export const CONFIG_KEY = 'gym_webdav_v1'
 export const SECRET_KEY = 'webdav.password'
+// The first folder's id: the one settings from before there could be several are read as, and the
+// one whose password stays where it always was.
+export const MAIN = 'main'
+const ID_RE = /^[a-z0-9]{1,40}$/
+/** Where a folder's password is kept. */
+export const secretKey = (id = MAIN) => id === MAIN ? SECRET_KEY : SECRET_KEY + '.' + id
 export const INDEX_NAME = 'opengym-backups.json'
 export const KEEP = 14
 export const DAY_MS = 86400000
@@ -69,6 +78,7 @@ const clean = c => {
     ...(typeof c.last.msg === 'string' && c.last.msg ? { msg: c.last.msg.slice(0, 200) } : {}),
   } : null
   return {
+    id: typeof c.id === 'string' && ID_RE.test(c.id) ? c.id : MAIN,
     url,
     user: String(c?.user || '').slice(0, 200),
     daily: c?.daily !== false,
@@ -78,16 +88,41 @@ const clean = c => {
   }
 }
 
-/** This device's WebDAV settings, or null when none are set up. */
-export function loadConfig() {
-  try { return clean(JSON.parse(store()?.getItem(CONFIG_KEY) || 'null')) } catch { return null }
+/** This device's WebDAV folders, in the order they were added. Before there could be several, one object was stored. */
+export function loadConfigs() {
+  let raw
+  try { raw = JSON.parse(store()?.getItem(CONFIG_KEY) || 'null') } catch { return [] }
+  const seen = new Set()
+  return (Array.isArray(raw) ? raw : [raw]).map(clean).filter(c => c && !seen.has(c.id) && seen.add(c.id))
 }
+function saveConfigs(list) {
+  try { if (list.length) store()?.setItem(CONFIG_KEY, JSON.stringify(list)); else store()?.removeItem(CONFIG_KEY) } catch { /* not kept */ }
+  for (const fn of listeners) { try { fn(list) } catch { /* a listener's own problem */ } }
+}
+/** One folder's settings (the first one's without an id), or null. */
+export function loadConfig(id = null) {
+  const list = loadConfigs()
+  return (id ? list.find(c => c.id === id) : list[0]) || null
+}
+/** Keeps one folder's settings, new or changed. null forgets every folder. */
 export function saveConfig(c) {
   const v = c ? clean(c) : null
-  try { if (v) store()?.setItem(CONFIG_KEY, JSON.stringify(v)); else store()?.removeItem(CONFIG_KEY) } catch { /* not kept */ }
-  for (const fn of listeners) { try { fn(v) } catch { /* a listener's own problem */ } }
+  const list = v ? loadConfigs() : []
+  if (v) {
+    const i = list.findIndex(x => x.id === v.id)
+    if (i < 0) list.push(v); else list[i] = v
+  }
+  saveConfigs(list)
   return v
 }
+export const removeConfig = id => saveConfigs(loadConfigs().filter(c => c.id !== id))
+/** An id for one more folder. */
+export function newId(list = loadConfigs()) {
+  if (!list.some(c => c.id === MAIN)) return MAIN
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+}
+/** Whether another folder on this device already goes to the same address with the same name. */
+export const sameFolder = (c, list = loadConfigs()) => list.some(x => x.id !== c.id && x.url === folderUrl(c.url) && x.user === String(c.user || ''))
 const listeners = new Set()
 export const onConfigChange = fn => { listeners.add(fn); return () => listeners.delete(fn) }
 

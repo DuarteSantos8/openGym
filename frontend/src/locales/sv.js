@@ -6219,4 +6219,10 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Lägg till en mapp till",
+  "Each folder gets its own full copy.": "Varje mapp får sin egen fullständiga kopia.",
+  "That folder is already connected.": "Den mappen är redan ansluten.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Den här enheten slutar säkerhetskopiera till den här mappen och glömmer dess lösenord. Säkerhetskopiorna som redan ligger där stannar.",
 }

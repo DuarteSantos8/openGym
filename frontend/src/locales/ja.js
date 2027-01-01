@@ -6104,4 +6104,10 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "別のフォルダーを追加",
+  "Each folder gets its own full copy.": "フォルダーごとに完全なコピーが保存されます。",
+  "That folder is already connected.": "そのフォルダーはすでに接続されています。",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "この端末はこのフォルダーへのバックアップを停止し、そのパスワードを削除します。既存のバックアップは残ります。",
 }
