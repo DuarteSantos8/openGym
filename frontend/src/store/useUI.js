@@ -663,7 +663,10 @@ export const useUI = create((set, get) => ({
   },
   stopCountIn() {
     stopCountInTicking()
-    if (get().countIn) set({ countIn: null })
+    if (get().countIn) {
+      set({ countIn: null })
+      if (MOBILE) disarmRestAlert()
+    }
   },
   pauseCountIn() {
     const ci = get().countIn
