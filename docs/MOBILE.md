@@ -252,7 +252,10 @@ that.
   `READ_HEART_RATE_VARIABILITY` and `READ_STEPS` for the vitals switch (`readVitals`, lib/vitals.js:
   the Daily form card in Stats and the check-in's sleep), kept in `opengym-health.json` only; on the
   iPhone sleep analysis, resting heart rate, HRV (SDNN) and step count from Apple Health. Each is
-  asked for only when its switch is turned on, after an explanation in the app.
+  asked for only when its switch is turned on, after an explanation in the app. Since v1.4.8 the
+  iPhone reads vitals by source (`readVitalsBySource`): Apple Watch is primary, OpenStrap is stored
+  in `vitals.secondary.days`; the Stats comparison card (`compareVitalsWeek`, components/VitalsCompareCard.jsx)
+  shows seven days. No new permission is needed.
   No background permission.
 - **No duplicates.** Every record carries openGym's own id as its `clientRecordId`
   (`opengym-w-<workout id>`, `opengym-bw-<day>`), so writing it again replaces it. An edited workout

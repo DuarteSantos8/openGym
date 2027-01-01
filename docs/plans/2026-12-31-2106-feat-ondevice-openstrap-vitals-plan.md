@@ -77,7 +77,7 @@ U1 native read -> U2 split model -> U3 sync wiring -> U4 compare UI.
 - Requirements: R1, R2, R3, R4, R7.
 - Dependencies: U1 contract.
 - Files: `frontend/src/lib/vitals.js`, `frontend/src/lib/vitals.test.js`.
-- Approach: Keep `mergeVitals` for fallback. Add `classifySource`, `mergeVitalsBySource`, and `compareWeek`. Primary `days` uses only watch-classified data. Secondary stores strap-classified data under `secondary.days` with source labels. Union sleep, last RHR, mean HRV and daily steps are computed within each role only. `splitFrom` records the first split read's `from` date. `compareWeek(store, today, 7)` returns day rows and per-source means for sleep, rhr, hrv, steps.
+- Approach: Keep `mergeVitals` for fallback. Add `classifySource`, `mergeVitalsBySource`, and `compareVitalsWeek`. Primary `days` uses only watch-classified data. Secondary stores strap-classified data under `secondary.days` with source labels. Union sleep, last RHR, mean HRV and daily steps are computed within each role only. `splitFrom` records the first split read's `from` date. `compareVitalsWeek(store, today, 7)` returns day rows and per-source means for sleep, rhr, hrv, steps.
 - Patterns to follow: `unionOf`, `perDay`, `mergeVitals`, `vitalsSummary` in `vitals.js`.
 - Test scenarios:
   - Watch and strap readings on the same day stay in separate series.
@@ -111,8 +111,8 @@ U1 native read -> U2 split model -> U3 sync wiring -> U4 compare UI.
 - Goal: Stats shows Apple Watch versus OpenStrap for the last seven days.
 - Requirements: R3, R6.
 - Dependencies: U2, U3.
-- Files: `frontend/src/components/VitalsCompareCard.jsx`, `frontend/src/components/VitalsCompareCard.test.jsx`, `frontend/src/views/Stats.jsx`, `frontend/src/index.css`, `frontend/src/locales/en.js`.
-- Approach: Card loads phone-local health file, renders only when primary and secondary days exist. Table rows are days, columns are metric with Watch and OpenStrap values. Use existing `t()` strings, `CardHead`, card CSS tokens. Place after `DailyFormCard` under the health module. Add English strings only; other languages fall back.
+- Files: `frontend/src/components/VitalsCompareCard.jsx`, `frontend/src/components/VitalsCompareCard.test.jsx`, `frontend/src/views/Stats.jsx`, `frontend/src/index.css`.
+- Approach: Card loads phone-local health file, renders only when primary and secondary days exist. Table columns are the seven days plus an average; metric rows are grouped under Apple Watch and OpenStrap. Use existing `t()` strings, `CardHead`, card CSS tokens. Place after `DailyFormCard` under the health module. Add English strings only; other languages fall back.
 - Patterns to follow: `DailyFormCard.jsx` health loading (`loadHealth`, `onHealthChange`, `healthCaps`), `CardHead`, existing `.card` layout.
 - Test scenarios:
   - Renders seven days with both sources.

@@ -35,6 +35,17 @@ on iPhone or Health Connect on Android, and openGym reads from there:
 Make sure the watch or scale app is allowed to write heart rate or weight to the phone's health
 store. What openGym writes goes to the health store, not back into the watch's own app.
 
+### Apple Watch vs OpenStrap (iPhone app, v1.4.8)
+
+Keep the Apple Watch as the primary source and a WHOOP 5.0 read by OpenStrap as a secondary one.
+OpenStrap writes sleep, resting heart rate, HRV and steps to Apple Health; openGym reads those by
+source (`readVitalsBySource`). Apple Watch stays in the primary series used by the Daily form card.
+OpenStrap sits beside it in `opengym-health.json` (`secondary.days`, never in the synced log), and
+Stats shows a seven-day **Apple Watch vs OpenStrap** card once OpenStrap has data. The two are never
+merged and steps are never added across sources. OpenStrap's Apple Health workouts are skipped as
+activities so a session is not listed twice. Both apps must be opened daily to sync; read-only, on
+that phone only, no server or openNutrition change.
+
 ## Webhooks
 
 A webhook is a URL your other tool gives you. openGym's server sends it an HTTPS `POST` with a
