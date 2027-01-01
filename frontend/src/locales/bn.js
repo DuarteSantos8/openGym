@@ -1,5 +1,11 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "ক্যালকুলেটর",
+  "Olympic bar": "অলিম্পিক বার",
+  "EZ bar": "ইজেড বার",
+  "Short bar": "ছোট বার",
+  "Apply": "প্রয়োগ করুন",
+  "Only the total weight is applied to this set.": "এই সেটে শুধু মোট ওজন প্রয়োগ করা হবে।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

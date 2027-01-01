@@ -14,6 +14,7 @@ import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import { plateCalculator } from '../components/PlateCalculator.jsx'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
@@ -549,10 +550,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
+  const calculator = plateCalculator(S, entryIdx, ex, mode, loadStep)
   const cell = (s, i, col, cls) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
       <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
+        focusAccessory={col.f === 'w' && calculator?.(i)}
         onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')))} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
@@ -760,6 +763,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       // the phase and the set's own rest are rarer and fold under More (v1.4.4). Remove stays last.
       sections: [
         { items: [
+          calculator && !s.done && !isSideSet(s) && { icon: 'calculator', label: t('Calculator'), onClick: calculator(i).open },
           // Taken to failure: a toggle with its check, like the menu's other on/off rows. It counts
           // as RIR 0 wherever effort is read, unless a rating was logged on the set. A timed
           // per-side pair is one set, so both halves get it.
@@ -864,6 +868,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd, side)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')), side)} onClick={() => sideBump(i, side, col, -1)}><Icon name="minus" /></button>}
       <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side)}
+        focusAccessory={col.f === 'w' && calculator?.(i, side)}
         onChange={v => setSide(i, side, col.f, v)} /></span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')), side)} onClick={() => sideBump(i, side, col, 1)}><Icon name="plus" /></button>}
     </div>
@@ -911,7 +916,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {dropsOf(sd).map((d, di) => (
         <div className={'subrow' + (sd.done ? ' done' : '')} key={'d' + di}>
           <span className="subn">{t('Drop {0}', di + 1)}</span>
-          {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v, side), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x), side))}
+          {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v, side), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x), side), calculator?.(i, side, di))}
           {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v, side), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x), side))}
           <button className="iconbtn" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'), side)} onClick={() => removeDrop(i, di)}><Icon name="xmark" /></button>
         </div>
@@ -930,10 +935,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // live "+ Drop"/"+ Burst" tap) already put on the row, not typing into a fresh field.
   // `say(what)` names it for a screen reader: say() is "Set 2: Drop 1: Reps", say('Decrease')
   // "Set 2: Drop 1: Reps: Decrease", with the exercise after it where several are on screen (P4).
-  const miniStepper = (value, step, dec, onChange, snapWeightStep = false, say = x => x) => (
+  const miniStepper = (value, step, dec, onChange, snapWeightStep = false, say = x => x, focusAccessory) => (
     <div className="stp mini" role="group" aria-label={say() || undefined}>
       <button aria-label={say(t('Decrease'))} onClick={() => onChange(snapWeightStep ? stepLoad(value, step, -1) : Math.max(0, Math.round(((value || 0) - step) * 100) / 100))}><Icon name="minus" /></button>
-      <span className="val"><NumberField decimal={dec} value={value ?? ''} onChange={onChange} aria-label={say() || undefined} /></span>
+      <span className="val"><NumberField focusAccessory={focusAccessory} decimal={dec} value={value ?? ''} onChange={onChange} aria-label={say() || undefined} /></span>
       <button aria-label={say(t('Increase'))} onClick={() => onChange(snapWeightStep ? stepLoad(value, step, 1) : Math.max(0, Math.round(((value || 0) + step) * 100) / 100))}><Icon name="plus" /></button>
     </div>
   )
@@ -1132,7 +1137,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             {dropsOf(s).map((d, di) => (
               <div className={'subrow' + (s.done ? ' done' : '')} key={'d' + di}>
                 <span className="subn">{t('Drop {0}', di + 1)}</span>
-                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}
+                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)), calculator?.(i, null, di))}
                 {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)))}
                 <button className="iconbtn" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name="xmark" /></button>
               </div>

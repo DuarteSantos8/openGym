@@ -86,6 +86,12 @@ describe('keeping the focused field above the keyboard', () => {
     expect(input.getBoundingClientRect().bottom).toBeLessThanOrEqual(579 - 16)
   })
 
+  it('can leave room for an action above the keys', () => {
+    setKeyboard(336)
+    const { input } = sheetWithField(510, 200, 379)
+    expect(revealAboveKeyboard(input, window, 46)).toBe(510 + 44 - (579 - 16 - 46))
+  })
+
   it('leaves a field that is already clear alone', () => {
     setKeyboard(336)
     const { sheet, input } = sheetWithField(260, 200, 379)

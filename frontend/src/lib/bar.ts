@@ -21,9 +21,9 @@ type BarState = Pick<State, 'unit' | 'barWeights' | 'barDefaults'> | null | unde
 export const BAR_EQ: Set<string | undefined> = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
 
 /** Typical bar weights per equipment type, for a kg profile. */
-export const DEFAULT_BAR_KG: Record<string, number> = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
+export const DEFAULT_BAR_KG: Record<string, number> = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'short bar': 15, 'smith machine': 9, 'trap bar': 25 }
 /** The same bars as a lb profile knows them — real markings, not converted kg. */
-export const DEFAULT_BAR_LB: Record<string, number> = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 25, 'smith machine': 20, 'trap bar': 55 }
+export const DEFAULT_BAR_LB: Record<string, number> = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 20, 'short bar': 33, 'smith machine': 20, 'trap bar': 55 }
 
 
 /** Whether this exercise (object or id) is done with a bar. */
@@ -33,8 +33,8 @@ export const usesBar = (exOrId: ExOrId): boolean => BAR_EQ.has(exOf(exOrId)?.eq)
 export const defaultBarWeight = (eq: string | undefined, unit: WeightUnit | string | undefined): number | null =>
   (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq!] ?? null
 
-/** The bar types Settings > Equipment > Your bars lists, most used first. */
-export const BAR_TYPES: string[] = ['barbell', 'olympic barbell', 'ez barbell', 'trap bar', 'smith machine']
+/** Settings and the calculator share these bars. The short bar has no separate exercise category. */
+export const BAR_TYPES: string[] = ['barbell', 'olympic barbell', 'ez barbell', 'short bar', 'trap bar', 'smith machine']
 
 /** Quick picks for a bar's weight, per unit: the bars gyms actually rack (15 kg / 35 lb is the short one). */
 export const BAR_PICKS: Record<WeightUnit, number[]> = { kg: [20, 15, 10, 7.5], lb: [45, 35, 25, 15] }
@@ -48,8 +48,8 @@ export const barPicks = (unit: WeightUnit | string | undefined): number[] => BAR
  * kept the built-in weight.
  */
 export function ownBarDefault(S: BarState, eq: string | undefined): number | null {
-  if (!BAR_EQ.has(eq)) return null
-  const v = S?.barDefaults?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq!]
+  if (!eq || !BAR_TYPES.includes(eq)) return null
+  const v = S?.barDefaults?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq]
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null
 }
 

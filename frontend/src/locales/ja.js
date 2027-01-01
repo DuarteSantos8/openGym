@@ -1,5 +1,11 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "計算機",
+  "Olympic bar": "オリンピックバー",
+  "EZ bar": "EZバー",
+  "Short bar": "ショートバー",
+  "Apply": "適用",
+  "Only the total weight is applied to this set.": "このセットには合計重量のみが適用されます。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

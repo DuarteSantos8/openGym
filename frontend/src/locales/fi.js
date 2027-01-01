@@ -1,5 +1,11 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "Laskin",
+  "Olympic bar": "Olympiatanko",
+  "EZ bar": "EZ-tanko",
+  "Short bar": "Lyhyt tanko",
+  "Apply": "Käytä",
+  "Only the total weight is applied to this set.": "Vain kokonaispaino siirretään tähän sarjaan.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

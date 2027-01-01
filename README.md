@@ -70,6 +70,10 @@ if you want to try it before installing anything.
   list view. Switches in Settings bring the old button rows back if you liked them.
 - Optional effort column as RIR or RPE, colour-coded, with a plain-language line per level.
 - Plate math for barbell, EZ bar, trap bar and Smith machine, worked out from the plates you own.
+  Set the weights of your regular, Olympic, EZ, short, trap and Smith bars in **Settings → Equipment →
+  Your bars**. Tap a set’s weight, then **Calculator** to preview both sides of the bar. Pick a saved
+  bar, choose **No bar**, or enter a temporary weight. You can exclude plates and apply the displayed
+  total to just that set. Your saved equipment stays the same.
   Train in more than one place? Each gym keeps its own plates, dumbbells, bars and machine stacks,
   and the phone can switch to the gym you just walked into.
 - Bodyweight exercises know they carry no load: log reps, add a dip belt if you use one.

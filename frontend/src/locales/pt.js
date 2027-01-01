@@ -1,5 +1,11 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "Calculadora",
+  "Olympic bar": "Barra olímpica",
+  "EZ bar": "Barra EZ",
+  "Short bar": "Barra curta",
+  "Apply": "Aplicar",
+  "Only the total weight is applied to this set.": "Só o peso total é aplicado a esta série.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treina dentro dos teus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

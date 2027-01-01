@@ -1,5 +1,11 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "الحاسبة",
+  "Olympic bar": "بار أولمبي",
+  "EZ bar": "بار EZ",
+  "Short bar": "بار قصير",
+  "Apply": "تطبيق",
+  "Only the total weight is applied to this set.": "يُطبّق الوزن الإجمالي فقط على هذه المجموعة.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

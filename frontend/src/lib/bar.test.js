@@ -33,7 +33,9 @@ describe('per-unit defaults', () => {
       expect(DEFAULT_BAR_LB[eq], eq).toBeGreaterThan(0)
     }
     expect(defaultBarWeight('ez barbell', 'kg')).toBe(10)
-    expect(defaultBarWeight('ez barbell', 'lb')).toBe(25)
+    expect(defaultBarWeight('ez barbell', 'lb')).toBe(20)
+    expect(defaultBarWeight('short bar', 'kg')).toBe(15)
+    expect(defaultBarWeight('short bar', 'lb')).toBe(33)
     expect(defaultBarWeight('olympic barbell', 'kg')).toBe(20)
     // A lb profile gets the bar its gym actually racks, not a 44.1 lb conversion.
     expect(defaultBarWeight('barbell', 'lb')).toBe(45)

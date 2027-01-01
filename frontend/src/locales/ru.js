@@ -1,5 +1,11 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "Калькулятор",
+  "Olympic bar": "Олимпийский гриф",
+  "EZ bar": "EZ-гриф",
+  "Short bar": "Короткий гриф",
+  "Apply": "Применить",
+  "Only the total weight is applied to this set.": "К этому подходу применяется только общий вес.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,11 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "เครื่องคิดเลข",
+  "Olympic bar": "บาร์โอลิมปิก",
+  "EZ bar": "บาร์ EZ",
+  "Short bar": "บาร์สั้น",
+  "Apply": "นำไปใช้",
+  "Only the total weight is applied to this set.": "ใช้เฉพาะน้ำหนักรวมกับเซตนี้",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---
