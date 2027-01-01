@@ -28,6 +28,7 @@ import { wrappedYears } from '../lib/wrapped.js'
 import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import { useStatsPick } from '../lib/stats-pick.ts'
 import DailyFormCard from '../components/DailyFormCard.jsx'
+import VitalsCompareCard from '../components/VitalsCompareCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.ts'
 import { reportSheet } from '../components/ReportSheet.jsx'
@@ -1096,6 +1097,8 @@ export default function Stats() {
       { id: 'challenges', node: workouts.length > 0 && motivationOn && <ChallengesStatsCard S={S} /> },
       // Daily form (v1.4.5): vitals from the phone's health store and what the check-ins say.
       { id: 'dailyform', node: on('health') && <DailyFormCard S={S} /> },
+      // Apple Watch vs OpenStrap (v1.4.8): seven days from Apple Health by source, phone only.
+      { id: 'vitalscompare', node: on('health') && <VitalsCompareCard /> },
       // Cardio minutes a week, with a goal if you set one (D#84).
       { id: 'cardio', node: workouts.length > 0 && <CardioWeekCard S={S} /> },
       { id: 'activity', node: <div className="card">

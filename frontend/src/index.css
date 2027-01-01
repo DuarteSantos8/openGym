@@ -1008,7 +1008,7 @@ h4.sec{
    rows before that). So a strip never scrolls vertically (overflow-y:hidden), keeps its sideways
    overscroll to itself, and leaves both pan axes to the browser: a sideways swipe scrolls the
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
-.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
+.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row,.vcc-wrap{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
 :is(.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
@@ -4973,3 +4973,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* Stats: Apple Watch vs OpenStrap (v1.4.8). Scrolls sideways on a narrow phone. */
+.vcc-wrap{margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.vcc-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--fs-footnote)}
+.vcc-table th,.vcc-table td{padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--sep)}
+.vcc-table th:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1}
+.vcc-table thead th{font-weight:600;color:var(--label-2)}
+.vcc-table tbody th{font-weight:400;color:var(--label-2)}
+.vcc-table .vcc-sec th{text-align:left;font-weight:600;color:var(--label);padding-top:10px;background:var(--surface)}
+.vcc-table .vcc-avg{font-weight:600;color:var(--label);border-left:1px solid var(--sep)}
+.vcc-table .vcc-na{color:var(--label-3)}
