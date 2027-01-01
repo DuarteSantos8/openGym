@@ -7,8 +7,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
 
-// A weighted machine exercise: double progression adds the two rep steppers and the
-// Epley deload stepper, four in one row (QA C6).
+// A weighted machine exercise: a rule's range and its step in the plan.
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []
 
@@ -20,8 +19,7 @@ function renderConfig(cfg) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const row = [...host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent.startsWith('Step'))
-  return { host, row }
+  return host
 }
 
 describe('exercise configuration progression row', () => {
@@ -36,23 +34,24 @@ describe('exercise configuration progression row', () => {
     act(() => { mounted.splice(0).forEach(root => root.unmount()) })
   })
 
-  it('marks the four-stepper double-progression row so it can wrap into pairs on phones', () => {
-    const { row } = renderConfig({ prog: 'double' })
-    expect(row.querySelectorAll('.stp-w')).toHaveLength(4)
-    expect(row.classList.contains('cfgrow-4')).toBe(true)
+  const labels = el => [...el.querySelectorAll('.stp-l')].map(l => l.textContent)
+
+  it('puts the range in one field of two ends, and the step on the line that names the rule', () => {
+    const host = renderConfig({ prog: 'double', repsMin: 8 })
+    expect(labels(host.querySelector('.cfg-range'))).toEqual(['At least', 'At most'])
+    expect(labels(host.querySelector('.cfg-prog'))).toEqual(['Step (kg)'])
+    expect(host.querySelector('.cfg-prog').textContent).toMatch(/From 10 reps: \d/)
   })
 
-  it('leaves the shorter rows alone', () => {
-    // linear on a weighted exercise: Step + Deload, two steppers
-    const linear = renderConfig({ prog: 'linear' })
-    expect(linear.row.querySelectorAll('.stp-w')).toHaveLength(2)
-    expect(linear.row.classList.contains('cfgrow-4')).toBe(false)
-    // double on a body-weight exercise with nothing added: no Epley deload, and no weight Step
-    // either (#583), so just the rep range
-    const bw = renderConfig({ prog: 'double', weight: 0, bodyweight: true })
-    expect(bw.row).toBeUndefined()
-    const range = [...bw.host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent === 'Reps from')
-    expect(range.querySelectorAll('.stp-w')).toHaveLength(2)
-    expect(range.classList.contains('cfgrow-4')).toBe(false)
+  it('says what a clean session comes to, and has no range where the rule has none', () => {
+    const host = renderConfig({ prog: 'linear', inc: 2.5 })
+    expect(host.querySelector('.cfg-range')).toBeNull()
+    expect(host.querySelector('.cfg-prog').textContent).toContain('After success: 42.5')
+  })
+
+  it('has no step to set where there is no weight to add', () => {
+    const host = renderConfig({ prog: 'double', weight: 0, bodyweight: true })
+    expect(host.querySelector('.cfg-range')).not.toBeNull()
+    expect(host.querySelector('.cfg-prog .stp')).toBeNull()
   })
 })

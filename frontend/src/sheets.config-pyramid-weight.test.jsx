@@ -23,9 +23,7 @@ function renderConfig(cfg, exercise = ex) {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return { host, onSave }
 }
-const weightFields = host => [...host.querySelectorAll('.stp-w')]
-  .filter(w => w.querySelector('.stp-l')?.textContent === 'Weight (kg)')
-  .map(w => w.querySelector('input.num'))
+const weightFields = host => [...host.querySelectorAll('.cfg-pyr input')].filter(i => /: Weight \(kg\)$/.test(i.getAttribute('aria-label')))
 function type(el, value) {
   Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
@@ -61,6 +59,20 @@ describe('exercise settings: weight per pyramid set (#445)', () => {
     expect(blank.onSave.mock.calls[0][0]).not.toHaveProperty('pyramidWeight')
     act(() => save(host))
     expect(onSave.mock.calls[0][0].pyramidWeight).toEqual([40, 50, 60])
+  })
+
+  it('a first pyramid climbs to the plan it replaces', () => {
+    const { host, onSave } = renderConfig({ pyramid: undefined, weight: 80 })
+    act(() => host.querySelector('[data-shape="pyramid"]').click())
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0]).toMatchObject({ pyramid: [14, 12, 10], pyramidWeight: [60, 70, 80] })
+  })
+
+  it('a look at the pyramid and back leaves the sets and reps as they were', () => {
+    const { host, onSave } = renderConfig({ pyramid: undefined, weight: 80, sets: 4, reps: 9 })
+    for (const shape of ['pyramid', 'flat', 'pyramid', 'flat']) act(() => host.querySelector(`[data-shape="${shape}"]`).click())
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0]).toEqual({ sets: 4, reps: 9, weight: 80, mode: 'reps' })
   })
 
   it('keeps bodyweight work on its one Added load', () => {

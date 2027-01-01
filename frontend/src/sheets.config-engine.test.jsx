@@ -139,9 +139,9 @@ describe('exercise settings: training-max rules', () => {
   it('accumulation keeps its range and writes the More numbers only when changed', () => {
     const { host, onSave } = open({ ...base, reps: 12, repsMin: 8 })
     pick(host, 'Rule', 'Accumulation / intensification')
-    expect(field(host, 'Reps from')).toBeTruthy()
+    expect(field(host, 'At least')).toBeTruthy()
     expect(field(host, 'Heavy sets')).toBeUndefined()
-    act(() => button(host, 'More').click())
+    act(() => [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'More').forEach(b => b.click()))
     type(field(host, 'Heavy sets'), '5')
     save(host)
     expect(saved(onSave)).toMatchObject({ prog: 'accumulation', reps: 12, repsMin: 8, intSets: 5 })
@@ -151,8 +151,18 @@ describe('exercise settings: training-max rules', () => {
   it('a training-max rule offers no back-off sets and no 1RM deload', () => {
     const { host } = open(base)
     pick(host, 'Rule', '5/3/1')
-    expect(rowNamed(host, 'Back-off sets')).toBeUndefined()
+    expect(rowNamed(host, 'Back-off weight')).toBeUndefined()
     expect(field(host, 'Deload 1RM (%)')).toBeUndefined()
+  })
+
+  it('a top set picked under a training-max rule goes back to the routine’s rule, and can be undone', () => {
+    const { host, onSave } = open({ ...base, prog: 'wendler', tm: 100, tmU: 'kg' })
+    act(() => host.querySelector('[data-shape="backoff"]').click())
+    expect(useUI.getState().toastAction.label).toBe('Undo')
+    act(() => useUI.getState().runToastAction())
+    save(host)
+    expect(saved(onSave)).toMatchObject({ prog: 'wendler', tm: 100 })
+    expect('backoff' in saved(onSave)).toBe(false)
   })
 
   it('is not offered on bodyweight work with nothing added', () => {
@@ -179,9 +189,12 @@ describe('exercise settings: top set, then % lighter', () => {
   it('saves the share and the back-off reps', () => {
     const { host, onSave } = open({ ...base, weight: 100, inc: 2.5, backoff: true })
     pick(host, 'Back-off weight', 'Top set, then % lighter')
-    expect(host.textContent).toContain('Sets open at 100 → 90 → 90 kg')
-    type(field(host, 'Back-off (% of top set)'), '80')
-    type(field(host, 'Back-off reps'), '8')
+    const lighter = host.querySelector('.cfg-block[aria-label="Back-off sets"]')
+    expect(lighter.querySelector('small').textContent).toBe('90 kg')
+    // Typed as how much lighter, kept as the share it always was.
+    type(field(lighter, 'Lighter by (%)'), '20')
+    type(field(lighter, 'Reps'), '8')
+    expect(lighter.querySelector('small').textContent).toBe('80 kg')
     save(host)
     expect(saved(onSave)).toMatchObject({ backoff: true, backoffPct: 80, backoffReps: 8 })
   })
@@ -205,7 +218,7 @@ describe('exercise settings: top set, then % lighter', () => {
 
   it('back-off off drops the % too', () => {
     const { host, onSave } = open({ ...base, weight: 100, backoff: true, backoffPct: 85 })
-    act(() => rowNamed(host, 'Back-off sets').querySelector('[role="switch"]').click())
+    act(() => host.querySelector('[data-shape="flat"]').click())
     save(host)
     expect('backoff' in saved(onSave)).toBe(false)
     expect('backoffPct' in saved(onSave)).toBe(false)

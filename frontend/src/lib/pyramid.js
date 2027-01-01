@@ -36,12 +36,6 @@ export function normalizePyramid(list, stride = 1) {
   return out.slice(0, MAX_PYRAMID_SETS)
 }
 
-// Turning the toggle on starts from the flat "sets × reps" already there.
-export function pyramidFromFlat(cfg) {
-  const n = Math.max(1, Math.min(MAX_PYRAMID_SETS, Math.round(cfg.sets) || 1))
-  return Array(n).fill(cfg.reps || 10)
-}
-
 // Turning it off goes back to "sets × reps": the set count and the first numeric target.
 export function flatFromPyramid(list) {
   const first = list.find(v => typeof v === 'number')

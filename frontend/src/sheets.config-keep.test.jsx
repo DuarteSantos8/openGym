@@ -57,6 +57,17 @@ describe('exercise settings in a live workout', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
+  it('saves nothing when a change was put back before closing', () => {
+    const onSave = vi.fn()
+    exConfigSheet(ex, cfg, onSave, null, null, null, null, undefined, { keepOnClose: true })
+    const sheet = useUI.getState().sheets.at(-1), view = render(sheet)
+    const side = () => act(() => [...view.host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Per side').querySelector('.sw').click())
+    side(); side(); side()
+    act(() => [...view.host.querySelectorAll('.cfg-group button')].find(b => b.textContent.trim() === 'Reset').click())
+    swipeAway(view, sheet)
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('Done saves once, not again as the sheet goes', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, cfg, onSave, null, null, null, null, undefined, { keepOnClose: true })

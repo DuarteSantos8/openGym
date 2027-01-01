@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- An exercise's settings: the picture, the shapes and the rests ---
+  "After success: {0}": "Se conseguir: {0}",
+  "Save your changes?": "Salvar as alterações?",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
@@ -1026,7 +1029,6 @@ export const PT_BR_OVERRIDES = {
   'Message the Coach…': 'Escreva ao Treinador…',
 
   'Press back again to exit': 'Pressione voltar novamente para sair',
-  'Reps up to': 'Reps até',
   'Delete': 'Excluir',
   'Save': 'Salvar',
   'Log': 'Registrar',
@@ -4321,7 +4323,6 @@ export const PT_BR_OVERRIDES = {
   'Superset position {0}': 'Posição no superset {0}',
   'Without one, the superset rests as long as its longest exercise rest.': 'Sem isso, o superset descansa o mesmo tempo que o maior descanso entre os exercícios dele.',
   'weight plate': 'anilha',
-  'Back-off sets': 'Séries de back-off',
   'Exercise drawings': 'Ilustrações dos exercícios',
   '{0} APK, animations at {1} px': 'APK {0}, animações em {1} px',
   '{0} photo knows its day and goes there. The others go on the day below.': '{0} foto já traz o dia e vai para ele. As outras vão para o dia abaixo.',
@@ -4540,18 +4541,17 @@ export const PT_BR_OVERRIDES = {
   "Heavy reps": "Repetições pesadas",
   "Heavy (% of TM)": "Pesado (% do TM)",
   "Heavy sessions": "Sessões pesadas",
-  "A top set, then every set at a share of it. The weight above is the top set.": "Uma série principal e depois cada série com uma parte dela. O peso acima é a série principal.",
   "Back-off weight": "Peso do back-off",
   "One step lighter each set": "Um passo mais leve a cada série",
   "Top set, then % lighter": "Série principal, depois % mais leve",
-  "Back-off (% of top set)": "Back-off (% da série principal)",
-  "Back-off reps": "Repetições do back-off",
   "Sets open at {0}. Only the top set decides when the weight goes up.": "As séries começam em {0}. Só a série principal decide quando o peso sobe.",
+  "The top set": "Série principal",
+  "Back-off sets": "Séries de back-off",
+  "Lighter by (%)": "Mais leve em (%)",
+  "Top set + back-off": "Série principal + back-off",
   "Only the top set decides when the weight goes up.": "Só a série principal decide quando o peso sobe.",
   "Last set": "Última série",
   "All sets": "Todas as séries",
-  "No sets": "Nenhuma",
-  "Choose sets": "Escolher séries",
   "Every set leaves a little in the tank.": "Cada série deixa um pouco no tanque.",
   "Every set goes until nothing is left, and counts as all-out effort unless you rate it.": "Cada série vai até não sobrar nada e conta como esforço máximo, a menos que você dê uma nota.",
   "The sets you pick go until nothing is left, and count as all-out effort unless you rate them.": "As séries que você escolher vão até não sobrar nada e contam como esforço máximo, a menos que você dê uma nota.",

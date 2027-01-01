@@ -53,7 +53,7 @@ describe('exercise settings: triple progression', () => {
     const host = open({}, onSave)
     expect(pickRule(host, 'Triple progression')).toContain('Triple progression')
     expect(host.textContent).toContain('then a set is added')
-    expect(labels(host)).toEqual(expect.arrayContaining(['Sets from', 'Reps from', 'Reps up to', 'Sets up to']))
+    expect(labels(host)).toEqual(expect.arrayContaining(['Sets from', 'At least', 'At most', 'Sets up to']))
     expect(labels(host)).not.toContain('Reps')
     // Room for two more sets to begin with, the usual 3 to 5.
     expect(stepperValue(host, 'Sets up to')).toBe('5')
@@ -65,7 +65,7 @@ describe('exercise settings: triple progression', () => {
     const onSave = vi.fn()
     const host = open({ prog: 'triple', sets: 4, setsMax: 4, reps: 12, repsMin: 8 }, onSave)
     expect(stepperValue(host, 'Sets up to')).toBe('4')
-    expect(stepperValue(host, 'Reps from')).toBe('8')
+    expect(stepperValue(host, 'At least')).toBe('8')
     save(host)
     expect(onSave.mock.calls[0][0]).toMatchObject({ prog: 'triple', sets: 4, repsMin: 8 })
     expect('setsMax' in onSave.mock.calls[0][0]).toBe(false)

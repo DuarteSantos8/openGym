@@ -26,6 +26,17 @@ import { canonicalNumber, localiseNumber } from '../lib/number-input.js'
 
 // Width of a numeric string in `ch`, for a field sized to its own digits (NumberField's
 // `fit`): with tabular numerals every digit is exactly one ch, a decimal point or comma roughly half.
+// `steady` keeps the digits where they are when a decimal comes or goes (80, 82.5, 85): the field is
+// as wide as three digits and one decimal always, and the room of a missing decimal stays empty.
+const STEADY_CH = 4.5
+// How wide the separator really is beside a tabular digit, in the system fonts. (numWidthCh rounds it
+// up to a half, which moved the digits by two pixels.)
+const POINT_CH = 0.32
+export function steadyStyle(shown) {
+  const s = String(shown), i = s.search(/[.,]/), decimals = i < 0 ? 0 : s.length - i - 1
+  const missing = decimals > 0 ? 0 : i < 0 ? POINT_CH + 1 : 1
+  return { width: Math.max(STEADY_CH, numWidthCh(s) + missing) + 'ch', paddingInlineEnd: missing + 'ch', textAlign: 'end' }
+}
 export const numWidthCh = s => Math.max(1, [...s].reduce((n, c) => n + (c === '.' || c === ',' ? 0.5 : 1), 0))
 
 // Numeric input. A text field with a decimal keypad rather than type="number": that one reports
@@ -105,7 +116,7 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
       value={shown}
       // `fit` hugs the digits on screen — a big read-out with its unit sitting right beside
       // it — where the default fills whatever cell the field is in.
-      style={fit ? { width: numWidthCh(String(shown)) + 'ch' } : undefined}
+      style={fit === 'steady' ? steadyStyle(shown) : fit ? { width: numWidthCh(String(shown)) + 'ch' } : undefined}
       onFocus={e => { justFocused.current = true; e.target.select() }}
       onMouseUp={e => { if (justFocused.current) { justFocused.current = false; e.preventDefault() } }}
       onPaste={e => { pasted.current = true; onPaste?.(e) }}
@@ -213,7 +224,7 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder }) {
+export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder, fit = false }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -265,7 +276,7 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
           : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
-            nullable={nullable} placeholder={placeholder}
+            nullable={nullable} placeholder={placeholder} fit={fit}
             aria-label={ariaLabel || own || undefined} />}
         {display == null && unit && <i>{unit}</i>}
       </span>

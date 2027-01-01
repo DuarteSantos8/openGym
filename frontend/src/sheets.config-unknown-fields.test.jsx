@@ -23,11 +23,7 @@ function render(sheet) {
   return host
 }
 const rowNamed = (host, title) => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
-const pickFailure = (host, label) => {
-  act(() => rowNamed(host, 'Sets to failure').click())
-  const picker = render(useUI.getState().sheets.at(-1))
-  act(() => [...picker.querySelectorAll('button.lrow')].find(el => el.querySelector('.lrow-t')?.textContent === label).click())
-}
+const chip = (host, name) => [...host.querySelectorAll('.failure-chips .chip')].find(c => c.textContent === name)
 const save = host => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
 
 describe('exercise sheet and the fields it does not know', () => {
@@ -45,7 +41,7 @@ describe('exercise sheet and the fields it does not know', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, slot, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    pickFailure(host, 'Last set')
+    act(() => chip(host, '3').click())
     save(host)
     const out = mergeSlotEdit(slot, onSave.mock.calls[0][0])
     expect(out.laterField).toEqual({ x: 1 })
@@ -57,7 +53,7 @@ describe('exercise sheet and the fields it does not know', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, slot, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    pickFailure(host, 'No sets')
+    act(() => chip(host, '3').click())
     save(host)
     const out = mergeSlotEdit(slot, onSave.mock.calls[0][0])
     expect('lastToFailure' in out).toBe(false)

@@ -65,6 +65,9 @@ afterEach(() => {
   registerCustom([])
 })
 
+const muscles = h => [...h.querySelectorAll('.cfg-mus-l')].map(e => e.querySelector('span').textContent + ' ' + e.querySelector('b').textContent)
+const muscleLabel = () => [...document.querySelectorAll('.cfg-mus')].at(-1).getAttribute('aria-label')
+
 describe('muscle names in the rows and tags (QA C9)', () => {
   it('picker row shows the display name, not the map id', () => {
     seed(custom())
@@ -74,22 +77,28 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Glutes · barbell')
   })
 
-  it('config sheet tags read like the detail sheet, for a custom exercise and for power clean', () => {
+  it('the settings name every muscle, for a custom exercise and for power clean', () => {
     seed(custom())
     exConfigSheet(EXIDX.cqa1, null, vi.fn())
-    const tags = h => [...h.querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags(renderTop())).toEqual(['Barbell', 'Upper legs', 'Glutes 56%', 'Forearms 22%', 'Hip flexors 22%'])
+    expect(muscles(renderTop())).toEqual(['Glutes 56%', 'Forearms 22%', 'Hip flexors 22%'])
     // #207 Olympic lifts list their secondaries as map ids ('forearm', 'deltoids').
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    expect(tags(renderTop())).toEqual(['Barbell', 'Full body', 'Quads 16%', 'Glutes 16%', 'Other 69%'])
+    const all = muscles(renderTop())
+    expect(all.slice(0, 2)).toEqual(['Quads 16%', 'Glutes 16%'])
+    expect(all.at(-1)).toMatch(/^Other \(\d+\) \d+%$/)
+    // The label a screen reader gets has every one, by its display name.
+    expect(muscleLabel()).toMatch(/Forearms \d+%/)
+    expect(muscleLabel()).not.toMatch(/forearm |deltoids/)
   })
 
   it('translates them in German too — "forearm" was staying English', () => {
     _setLangState('de', de, null, null)
     seed(custom())
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Langhantel', 'Ganzkörper', 'Quadrizeps 16%', 'Gesäß 16%', 'Sonstiges 69%'])
+    const config = renderTop()
+    expect(config.querySelector('.cfg-eq').textContent).toContain('Langhantel')
+    expect(muscles(config).slice(0, 2)).toEqual(['Quadrizeps 16%', 'Gesäß 16%'])
+    expect(muscleLabel()).toMatch(/Unterarme \d+%/)
     exercisePicker(vi.fn())
     const host = renderTop()
     act(() => type(host.querySelector('input.input'), 'QA Custom'))
@@ -107,8 +116,7 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     act(() => type(host.querySelector('input.input'), 'marching on spot'))
     expect(rowFor(host, 'marching on spot').querySelector('.ss').textContent).toBe('Herz-Kreislauf · Körpergewicht')
     exConfigSheet(EXIDX['4420'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Körpergewicht', 'Cardio', 'Herz-Kreislauf 38%', 'Hüftbeuger 15%', 'Sonstiges 46%'])
+    expect(muscles(renderTop()).slice(0, 2)).toEqual(['Herz-Kreislauf 38%', 'Hüftbeuger 15%'])
   })
 
   it('Muscles explorer row names the target the same way', () => {

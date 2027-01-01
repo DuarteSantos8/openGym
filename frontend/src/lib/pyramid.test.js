@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PYRAMID_MAX, MAX_PYRAMID_SETS, isPyramid, normalizePyramid, pyramidFromFlat,
+  PYRAMID_MAX, MAX_PYRAMID_SETS, isPyramid, normalizePyramid,
   flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
   normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
 } from './pyramid.js'
@@ -51,14 +51,6 @@ describe('normalizePyramid', () => {
 })
 
 describe('switching the toggle (Q14)', () => {
-  it('turning it on starts from the flat sets × reps', () => {
-    expect(pyramidFromFlat({ sets: 3, reps: 10 })).toEqual([10, 10, 10])
-  })
-  it('turning it on holds the count to 1..10 and an empty reps to 10', () => {
-    expect(pyramidFromFlat({ sets: 0, reps: 8 })).toEqual([8])
-    expect(pyramidFromFlat({ sets: 20, reps: 5 })).toHaveLength(10)
-    expect(pyramidFromFlat({ sets: 2 })).toEqual([10, 10])
-  })
   it('turning it off gives the set count and the first numeric target', () => {
     expect(flatFromPyramid([12, 8, 6, 'max', 12])).toEqual({ sets: 5, reps: 12 })
     expect(flatFromPyramid(['max', 6, 4])).toEqual({ sets: 3, reps: 6 })

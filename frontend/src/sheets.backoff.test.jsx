@@ -21,8 +21,8 @@ function render(sheet) {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const backoffRow = host => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Back-off sets')
-const toggle = host => backoffRow(host).querySelector('button, [role=switch], input[type=checkbox]').click()
+// Back-off sets are one of the shapes the sets can have, picked on a card.
+const card = (host, shape) => host.querySelector(`.cfg-cards [data-shape="${shape}"]`)
 const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()
 const open = (cfg, onSave) => {
   exConfigSheet(ex, { sets: 3, reps: 6, weight: 26, mode: 'reps', inc: 2, ...cfg }, onSave)
@@ -41,17 +41,26 @@ describe('exercise settings: back-off sets', () => {
   it('is off by default and saves no field, so the plan keeps its shape', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    expect(backoffRow(host)).toBeTruthy()
-    expect(host.textContent).toContain('All sets at the same weight.')
+    expect(card(host, 'flat').getAttribute('aria-pressed')).toBe('true')
+    expect(card(host, 'backoff').getAttribute('aria-pressed')).toBe('false')
     act(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 
-  it('switched on, previews the sets and saves the flag', () => {
+  it('picked, starts at a share of the top set and saves it', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    act(() => toggle(host))
-    expect(host.textContent).toContain('Sets open at 26 → 24 → 22 kg.')
+    act(() => card(host, 'backoff').click())
+    expect(host.textContent).toContain('Only the top set decides when the weight goes up.')
+    act(() => save(host))
+    // The number of sets stays: one heavy, the others lighter.
+    expect(onSave.mock.calls[0][0]).toMatchObject({ backoff: true, backoffPct: 90, sets: 3, reps: 6, weight: 26 })
+  })
+
+  it('a plan that steps down by the step keeps doing so', () => {
+    const onSave = vi.fn()
+    const host = open({ backoff: true }, onSave)
+    expect(host.querySelector('.cfg-block[aria-label="Back-off sets"] small').textContent).toBe('24 → 22 kg')
     act(() => save(host))
     const saved = onSave.mock.calls[0][0]
     expect(saved.backoff).toBe(true)
@@ -62,18 +71,37 @@ describe('exercise settings: back-off sets', () => {
   it('switched off again, drops the flag', () => {
     const onSave = vi.fn()
     const host = open({ backoff: true }, onSave)
-    act(() => toggle(host))
+    act(() => card(host, 'flat').click())
     act(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 
   it('is not offered on an assistance machine', () => {
     exConfigSheet(assisted, { sets: 3, reps: 6, weight: 30, mode: 'reps' }, vi.fn())
-    expect(backoffRow(render(useUI.getState().sheets.at(-1)))).toBeUndefined()
+    expect(card(render(useUI.getState().sheets.at(-1)), 'backoff')).toBeNull()
   })
 
-  it('is not offered for pyramid sets', () => {
-    const host = open({ pyramid: [12, 10, 8] }, vi.fn())
-    expect(backoffRow(host)).toBeUndefined()
+  it('takes the place of a pyramid, and of a rest-pause, which is one set', () => {
+    const pyramid = vi.fn()
+    let host = open({ pyramid: [12, 10, 8] }, pyramid)
+    act(() => card(host, 'backoff').click())
+    act(() => save(host))
+    expect(pyramid.mock.calls[0][0]).toMatchObject({ backoff: true, sets: 3 })
+    expect('pyramid' in pyramid.mock.calls[0][0]).toBe(false)
+    const paused = vi.fn()
+    host = open({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }, paused)
+    act(() => card(host, 'backoff').click())
+    expect(card(host, 'restpause')).toBeNull()
+    act(() => save(host))
+    expect(paused.mock.calls[0][0].backoff).toBe(true)
+    expect('intensifier' in paused.mock.calls[0][0]).toBe(false)
+  })
+
+  it('keeps a drop set, which goes with it', () => {
+    const onSave = vi.fn()
+    const host = open({ intensifier: { type: 'dropset', count: 1, pct: 20 } }, onSave)
+    act(() => card(host, 'backoff').click())
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0]).toMatchObject({ backoff: true, intensifier: { type: 'dropset', count: 1, pct: 20 } })
   })
 })

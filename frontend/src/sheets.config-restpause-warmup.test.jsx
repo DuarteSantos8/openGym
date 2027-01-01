@@ -36,6 +36,10 @@ describe('rest-pause in the exercise sheet', () => {
     const host = open({ sets: 3, reps: 8, weight: 60, mode: 'reps', intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })
     expect(host.querySelector('.warmup-cfg')).not.toBeNull()
     expect(host.textContent).toContain('Rest-pause is one long set')
+    // The long explanation comes when it is picked, not every time the sheet opens.
+    expect(host.textContent).not.toContain('One rest-pause set: 8 reps to start')
+    const pick = shape => act(() => host.querySelector(`[data-shape="${shape}"]`).click())
+    pick('none'); pick('restpause')
     expect(host.textContent).toContain('One rest-pause set: 8 reps to start')
     expect(host.textContent).not.toContain('one warm-up set at this rep count')
   })
