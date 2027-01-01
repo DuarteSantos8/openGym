@@ -38,6 +38,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "readWeights", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readBody", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readVitals", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readVitalsBySource", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readWorkouts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "allowBirthDate", returnType: CAPPluginReturnPromise),
     ]
@@ -304,6 +305,59 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// The same vitals read, with each sample tagged by source so lib/vitals.js can keep Apple Watch
+    /// primary and OpenStrap secondary (v1.4.8). Sources are { key, name, product } and every row
+    /// carries `src` equal to its key: bundle id plus product type for samples, bundle id plus
+    /// source name for the per-source step totals (HKSource has no product type). Steps are
+    /// queried once per source so two devices counting one walk are never added together.
+    @objc func readVitalsBySource(_ call: CAPPluginCall) {
+        let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = TimeZone.current
+        fmt.dateFormat = "yyyy-MM-dd"
+        guard let from = call.getString("from"), let day = fmt.date(from: from) else { call.reject("from is needed", "failed"); return }
+        guard HKHealthStore.isHealthDataAvailable() else { call.reject("Apple Health is not available", "unavailable"); return }
+        let start = Calendar.current.startOfDay(for: day)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: nil)
+        let nights = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-12 * 3600), end: nil)
+        Task {
+            var sleepRows: [[String: Any]] = []
+            var sources: [[String: String]] = []
+            var seen = Set<String>()
+            let addSource: (HKSourceRevision) -> String = { rev in
+                let key = AppleHealthPlugin.sourceKey(rev)
+                if seen.insert(key).inserted {
+                    sources.append(["key": key, "name": rev.source.name, "product": rev.productType])
+                }
+                return key
+            }
+            if let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+                let found = await self.samples(type, nights)
+                for case let c as HKCategorySample in found {
+                    let a: Int
+                    switch c.value {
+                    case HKCategoryValueSleepAnalysis.inBed.rawValue: a = 2
+                    case HKCategoryValueSleepAnalysis.awake.rawValue: a = 1
+                    default: a = 0
+                    }
+                    let key = addSource(c.sourceRevision)
+                    sleepRows.append(["s": c.startDate.timeIntervalSince1970 * 1000, "e": c.endDate.timeIntervalSince1970 * 1000, "a": a, "src": key])
+                }
+            }
+            let perMinute = HKUnit.count().unitDivided(by: .minute())
+            let rhrRes = await self.pointsBySource(.restingHeartRate, perMinute, predicate, addSource)
+            let hrvRes = await self.pointsBySource(.heartRateVariabilitySDNN, .secondUnit(with: .milli), predicate, addSource)
+            let stepsRes = await self.dailyStepsBySource(from: start, fmt: fmt)
+            var known = seen
+            for s in stepsRes.sources {
+                let key = s["key"] ?? ""
+                if known.insert(key).inserted { sources.append(s) }
+            }
+            call.resolve(["sleep": sleepRows, "rhr": rhrRes, "hrv": hrvRes, "steps": stepsRes.rows, "sources": sources, "hrvKind": "sdnn"])
+        }
+    }
+
     /// Workouts since `since` (ms) from any app, openGym's own included (JS skips those by origin,
     /// lib/activities.js isOwnRecord), as { id, sport, start, end, km?, origin, clientId? }, the
     /// sport named the way lib/activities.js names it (sportName). Not allowed reads nothing.
@@ -316,6 +370,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                     "id": w.uuid.uuidString, "sport": AppleHealthPlugin.sportName(w.workoutActivityType),
                     "start": w.startDate.timeIntervalSince1970 * 1000, "end": w.endDate.timeIntervalSince1970 * 1000,
                     "origin": w.sourceRevision.source.bundleIdentifier,
+                    "originName": w.sourceRevision.source.name,
                 ]
                 if let km = w.totalDistance?.doubleValue(for: .meterUnit(with: .kilo)), km > 0 { r["km"] = km }
                 if let sync = w.metadata?[HKMetadataKeySyncIdentifier] as? String { r["clientId"] = sync }
@@ -367,6 +422,61 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         return await samples(type, predicate).compactMap { $0 as? HKQuantitySample }.map {
             ["t": $0.startDate.timeIntervalSince1970 * 1000, "v": $0.quantity.doubleValue(for: unit)]
         }
+    }
+
+    /// Source key for a sample: the app plus the device model, so an iPhone and an Apple Watch
+    /// sharing a bundle id stay apart.
+    private static func sourceKey(_ revision: HKSourceRevision) -> String {
+        "\(revision.source.bundleIdentifier)|\(revision.productType)"
+    }
+
+    private func pointsBySource(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, _ predicate: NSPredicate, _ addSource: @escaping (HKSourceRevision) -> String) async -> [[String: Any]] {
+        guard let type = HKObjectType.quantityType(forIdentifier: id) else { return [] }
+        var rows: [[String: Any]] = []
+        for case let sample as HKQuantitySample in await samples(type, predicate) {
+            let key = addSource(sample.sourceRevision)
+            rows.append(["t": sample.startDate.timeIntervalSince1970 * 1000, "v": sample.quantity.doubleValue(for: unit), "src": key])
+        }
+        return rows
+    }
+
+    /// The sources with step samples in this window (source name only; no product type here).
+    private func stepSources(_ type: HKSampleType, _ range: NSPredicate) async -> [HKSource] {
+        await withCheckedContinuation { cont in
+            let q = HKSourceQuery(sampleType: type, samplePredicate: range) { _, sources, _ in
+                cont.resume(returning: Array(sources ?? []))
+            }
+            store.execute(q)
+        }
+    }
+
+    /// Daily step totals per source, never added across sources: { d, n, src } each.
+    private func dailyStepsBySource(from start: Date, fmt: DateFormatter) async -> (rows: [[String: Any]], sources: [[String: String]]) {
+        guard let type = HKObjectType.quantityType(forIdentifier: .stepCount) else { return ([], []) }
+        let range = HKQuery.predicateForSamples(withStart: start, end: nil)
+        let owners = await stepSources(type, range)
+        var rows: [[String: Any]] = []
+        var sources: [[String: String]] = []
+        for owner in owners {
+            let key = "\(owner.bundleIdentifier)|\(owner.name)"
+            sources.append(["key": key, "name": owner.name, "product": ""])
+            let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [range, HKQuery.predicateForObjects(from: owner)])
+            let found: [[String: Any]] = await withCheckedContinuation { cont in
+                let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
+                                                    options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
+                q.initialResultsHandler = { _, results, _ in
+                    var out: [[String: Any]] = []
+                    results?.enumerateStatistics(from: start, to: Date()) { stat, _ in
+                        let n = stat.sumQuantity()?.doubleValue(for: .count()) ?? 0
+                        if n > 0 { out.append(["d": fmt.string(from: stat.startDate), "n": n.rounded(), "src": key]) }
+                    }
+                    cont.resume(returning: out)
+                }
+                store.execute(q)
+            }
+            rows.append(contentsOf: found)
+        }
+        return (rows, sources)
     }
 
     private func dailySteps(from start: Date, fmt: DateFormatter) async -> [[String: Any]] {
