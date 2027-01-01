@@ -19,7 +19,7 @@
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
-import { mergeVitals } from './vitals.js'
+import { mergeVitals, mergeVitalsBySource, classifySource } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
@@ -464,9 +464,17 @@ async function readOnce(getState, force, now, applyFn) {
     try {
       const known = Object.keys(h.vitals?.days || {}).length > 0
       const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))
-      const res = await p.HC.readVitals({ from })
-      lastVitalsRead = now
-      h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+      // v1.4.8: the iPhone can tag every sample by source. Apple Watch stays primary in `days`,
+      // OpenStrap goes beside it in `secondary.days`; older plugins keep the merged read below.
+      if (typeof p.HC.readVitalsBySource === 'function') {
+        const res = await p.HC.readVitalsBySource({ from })
+        lastVitalsRead = now
+        h.vitals = mergeVitalsBySource(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+      } else {
+        const res = await p.HC.readVitals({ from })
+        lastVitalsRead = now
+        h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+      }
     } catch (e) { if (!error) fail(e) }
   }
 
@@ -478,10 +486,13 @@ async function readOnce(getState, force, now, applyFn) {
       const since = h.sCursor > 0 ? Math.max(h.sCursor - WEIGHT_MARGIN_MS, now - WEIGHT_FIRST_MS) : now - WEIGHT_FIRST_MS
       const res = await p.HC.readWorkouts({ since })
       lastSportRead = now
-      const records = Array.isArray(res?.records) ? res.records : []
+      const allRecords = Array.isArray(res?.records) ? res.records : []
+      // OpenStrap mirrors WHOOP workouts into Apple Health; importing those beside Apple Watch
+      // would list the same session twice, so they are left out (sCursor still advances past them).
+      const records = allRecords.filter(r => classifySource({ key: r?.origin, name: r?.originName }) !== 'strap')
       if (records.length) apply(probe => mergeHealthActivities(probe, records, { src, now }).length > 0,
         s => { mergeHealthActivities(s, records, { src, now }) })
-      const newest = records.reduce((m, r) => Math.max(m, Number(r?.start) || 0), 0)
+      const newest = allRecords.reduce((m, r) => Math.max(m, Number(r?.start) || 0), 0)
       if (newest > h.sCursor) h.sCursor = newest
     } catch (e) { if (!error) fail(e) }
   }

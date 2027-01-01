@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // object and an `apply` that runs the change on it (as useStore's update does).
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')
-  return { files: new Map(), calls: [], platform: 'android', granted: { heartRate: true, weight: true }, hr: [], weights: [], fail: null }
+  return { files: new Map(), calls: [], platform: 'android', granted: { heartRate: true, weight: true }, hr: [], weights: [], fail: null, splitVitals: null, workouts: [] }
 })
 
 vi.mock('@capacitor/filesystem', () => ({
@@ -49,6 +49,18 @@ vi.mock('@capacitor/core', () => ({
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return h.vitals || {}
     },
+    ...(h.splitVitals ? {
+      readVitalsBySource: async arg => {
+        h.calls.push(['readVitalsBySource', arg])
+        if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
+        return h.splitVitals
+      },
+    } : {}),
+    readWorkouts: async arg => {
+      h.calls.push(['readWorkouts', arg])
+      if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
+      return { records: h.workouts || [] }
+    },
     write: async () => { h.calls.push(['write']) },
     remove: async () => {},
     openSettings: async () => {},
@@ -72,7 +84,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.splitVitals = null; h.workouts = []
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -318,6 +330,80 @@ describe('vitals (v1.4.5)', () => {
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')
+  })
+})
+
+// v1.4.8: reading Apple Health by source. Apple Watch stays primary in vitals.days; OpenStrap goes
+// to vitals.secondary.days; OpenStrap workouts in Apple Health are skipped as activities.
+describe('vitals by source (v1.4.8)', () => {
+  const WATCH = 'com.apple.health|Watch7,5'
+  const STRAP = 'com.strap.custom|iPhone17,2'
+  const split = () => ({
+    sources: [
+      { key: WATCH, name: 'Apple Watch', product: 'Watch7,5' },
+      { key: STRAP, name: 'OpenStrap', product: 'iPhone17,2' },
+    ],
+    sleep: [
+      { s: new Date(2026, 9, 14, 23).getTime(), e: new Date(2026, 9, 15, 6).getTime(), a: 0, src: WATCH },
+      { s: new Date(2026, 9, 14, 23).getTime(), e: new Date(2026, 9, 15, 5).getTime(), a: 0, src: STRAP },
+    ],
+    rhr: [{ t: NOW - 3600e3 * 10, v: 54, src: WATCH }, { t: NOW - 3600e3 * 10, v: 61, src: STRAP }],
+    hrv: [{ t: NOW - 3600e3 * 10, v: 45, src: WATCH }, { t: NOW - 3600e3 * 10, v: 33, src: STRAP }],
+    steps: [{ d: '2026-10-15', n: 6400, src: WATCH }, { d: '2026-10-15', n: 5100, src: STRAP }],
+    hrvKind: 'sdnn',
+  })
+
+  it('stores Apple Watch primary and OpenStrap secondary separately in the phone file', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.splitVitals = split()
+    const r = await hs.enableRead('vitals', getState, { apply })
+    expect(r.ok).toBe(true)
+    expect(reads('readVitalsBySource')[0][1]).toEqual({ from: '2026-09-15' })
+    expect(reads('readVitals')).toEqual([])
+    const v = file().vitals
+    expect(v.splitFrom).toBe('2026-09-15')
+    expect(v.days['2026-10-15']).toEqual({ sleepMin: 420, rhr: 54, hrv: 45, steps: 6400 })
+    expect(v.secondary.days['2026-10-15']).toEqual({ sleepMin: 360, rhr: 61, hrv: 33, steps: 5100 })
+    expect(v.secondary.source.name).toBe('OpenStrap')
+    expect(applied).toBe(0)
+  })
+
+  it('changes nothing on an identical second read', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.splitVitals = split()
+    await hs.enableRead('vitals', getState, { apply })
+    const before = JSON.stringify(file())
+    const saves = h.saves
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(reads('readVitalsBySource')).toHaveLength(2)
+    expect(JSON.stringify(file())).toBe(before)
+    expect(h.saves).toBe(saves)
+    expect(applied).toBe(0)
+  })
+
+  it('keeps the merged read for a plugin that cannot tag sources', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { sleep: [], rhr: [{ t: NOW - 3600e3, v: 55 }], hrv: [], steps: [], hrvKind: 'sdnn' }
+    await hs.enableRead('vitals', getState, { apply })
+    expect(reads('readVitals')).toHaveLength(1)
+    expect(reads('readVitalsBySource')).toEqual([])
+    expect(file().vitals.secondary).toBeUndefined()
+    expect(file().vitals.splitFrom).toBeUndefined()
+    expect(file().vitals.days['2026-10-15'].rhr).toBe(55)
+  })
+
+  it('skips OpenStrap workouts from Apple Health and still imports Apple Watch ones', async () => {
+    h.platform = 'ios'
+    h.granted = { exercise: true }
+    h.workouts = [
+      { id: 'strap-1', sport: 'run', start: NOW - 5 * 3600e3, end: NOW - 4.7 * 3600e3, origin: 'com.strap.custom', originName: 'OpenStrap' },
+      { id: 'watch-1', sport: 'run', start: NOW - 4 * 3600e3, end: NOW - 3.5 * 3600e3, origin: 'com.apple.health', originName: 'Apple Watch' },
+    ]
+    const r = await hs.enableRead('sport', getState, { apply })
+    expect(r.ok).toBe(true)
+    const acts = Object.values(S.activities || {})
+    expect(acts).toHaveLength(1)
+    expect(acts[0].min).toBe(30)
   })
 })
 
