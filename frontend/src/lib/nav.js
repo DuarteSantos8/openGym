@@ -1,3 +1,5 @@
+import { useUI } from '../store/useUI.js'
+
 // Lets non-component modules (sheet flows) navigate. App registers the router's navigate.
 let _nav = () => {}
 export const setNav = fn => { _nav = fn }
@@ -23,9 +25,13 @@ export const onSheetEntry = () => {
   try { return !!globalThis.history?.state?.openGymSheet } catch { return false }
 }
 
+// A sheet that leaves for a page takes the whole stack with it, not just itself: one left open
+// below (the calendar under a day sheet's detail) would cover the page it lands on. Back and
+// plain closes still pop the stack one sheet at a time.
 export function closeThenNav(close, to) {
   const replace = onSheetEntry()
   close()
+  useUI.getState().closeAll()
   nav(to, replace ? { replace: true } : undefined)
 }
 
@@ -33,5 +39,6 @@ export function closeThenNav(close, to) {
 // the session takes that entry, so one back leaves it rather than landing on itself.
 export function navToWorkout() {
   const here = String(globalThis.location?.hash || '').startsWith('#/workout')
+  useUI.getState().closeAll()
   nav('/workout', here || onSheetEntry() ? { replace: true } : undefined)
 }
