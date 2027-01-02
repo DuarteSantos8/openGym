@@ -343,9 +343,10 @@ export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | u
   for (const u of ['kg', 'lb'] as const) { const v = Number(map?.[u]); if (v > 0 && v <= 50) out[u] = v }
   profileSteps = out
 }
-export function defaultIncrement(exId: string | undefined, unit?: string): number {
+export function defaultIncrement(exId: string | undefined, unit?: string, pairTotal = false): number {
   const own = profileSteps[unit === 'lb' ? 'lb' : 'kg']
   if (own) return own
+  if (pairTotal) return unit === 'lb' ? 10 : 5
   const ex = EXIDX[exId!]
   // Dumbbells and kettlebells take the small step on any body part (#1659): 5 kg on a lunge is
   // 5 kg in each hand when the weight is per bell, a rack's two or three bells at once.

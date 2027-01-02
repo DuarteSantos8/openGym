@@ -24,7 +24,7 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 /** The weights − and + walk through from `w`, lightest first, and where `w` sits in them. */
 export function weightLadder (S, cfg, w, n = LADDER) {
   const owned = ownedWeightsFor(S, cfg)
-  const step = weightIncrement(cfg, S.unit)
+  const step = weightIncrement(cfg, S.unit, S)
   const tap = (v, dir) => { const c = cleanNum(v, step); return owned ? stepOwned(owned, c, dir) : stepWeight(c, step, dir) }
   const start = Math.max(0, num(Number(w)) || 0)
   const down = [], up = []
