@@ -26,6 +26,7 @@ import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
+import { barName } from './lib/plate-text.js'
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
@@ -1440,7 +1441,6 @@ function BarDefaultsSheet({ close }) {
   const [st, unit, switcher] = useListUnit()
   const set = (eq, w) => update(s => { s.barDefaults = withBarDefault({ unit, barDefaults: s.barDefaults }, eq, w) })
   const any = BAR_TYPES.some(eq => ownBarDefault(st, eq) !== null)
-  const name = eq => { const n = t(eq); return n.charAt(0).toLocaleUpperCase() + n.slice(1) }
   return <>
     <h3>{t('Your bars')}</h3>
     <GymOfList kind="barDefaults" />
@@ -1453,16 +1453,16 @@ function BarDefaultsSheet({ close }) {
       const builtIn = defaultBarWeight(eq, unit)
       return <div key={eq} style={{ marginBottom: 12 }}>
         <div className="row cfgrow" style={{ marginBottom: 6 }}>
-          <Stepper label={name(eq) + ' (' + unit + ')'} value={w} step={unit === 'lb' ? 5 : 2.5} onChange={v => set(eq, v)} />
+          <Stepper label={barName(eq) + ' (' + unit + ')'} value={w} displayStep={0.01} step={unit === 'lb' ? 5 : 2.5} onChange={v => set(eq, v)} />
         </div>
         <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto' }}>
           {[...new Set([builtIn, ...barPicks(unit)])].map(p => <button key={p} className={'chip nocap' + (w === p ? ' on' : '')}
-            aria-pressed={w === p} aria-label={nameIn(name(eq), fmtNum(p) + ' ' + unit)} onClick={() => set(eq, p)}>{fmtNum(p) + ' ' + unit}</button>)}
+            aria-pressed={w === p} aria-label={nameIn(barName(eq), fmtNum(p) + ' ' + unit)} onClick={() => set(eq, p)}>{fmtNum(p) + ' ' + unit}</button>)}
         </div>
       </div>
     })}
     <div className="small dim" style={{ margin: '4px 0 14px' }}>
-      {t('Most lifts in the library use “{0}”, a few use “{1}”. A short bar for all of them means setting both.', name('barbell'), name('olympic barbell'))}
+      {t('Most lifts in the library use “{0}”, a few use “{1}”. A short bar for all of them means setting both.', barName('barbell'), barName('olympic barbell'))}
     </div>
     {any && <Button onClick={() => update(s => { s.barDefaults = withStandardBars({ unit, barDefaults: s.barDefaults }); if (!Object.keys(s.barDefaults).length) delete s.barDefaults })} style={{ marginBottom: 8 }}>{t('Back to the standard bars')}</Button>}
     <Button variant="primary" onClick={close}>{t('Done')}</Button>

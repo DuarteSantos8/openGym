@@ -1,5 +1,11 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Calculator": "Máy tính",
+  "Olympic bar": "Đòn tạ Olympic",
+  "EZ bar": "Đòn tạ EZ",
+  "Short bar": "Đòn tạ ngắn",
+  "Apply": "Áp dụng",
+  "Only the total weight is applied to this set.": "Chỉ áp dụng tổng trọng lượng cho hiệp này.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

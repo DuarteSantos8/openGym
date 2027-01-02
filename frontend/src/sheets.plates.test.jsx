@@ -271,12 +271,12 @@ describe('your bars', () => {
     act(() => barDefaultsSheet())
     const host = mountTopSheet()
     expect(host.textContent).not.toContain('Back to the standard bars')
-    act(() => chip(block(host, 'Olympic barbell (kg)'), '15 kg').click())
+    act(() => chip(block(host, 'Olympic bar (kg)'), '15 kg').click())
     expect(S().barDefaults).toEqual({ kg: { 'olympic barbell': 15 } })
     expect(barWeightFor(S(), OLY)).toBe(15)
     expect(baseWeightFor(S(), OLY)).toBe(15)
     expect(barWeightFor(S(), SQUAT)).toBe(20)          // a plain "barbell" is its own type
-    expect(valueOf(stepperOf(host, 'Olympic barbell (kg)'))).toBe('15')
+    expect(valueOf(stepperOf(host, 'Olympic bar (kg)'))).toBe('15')
 
     act(() => barWeightSheet(OLY))
     const ed = mountTopSheet()

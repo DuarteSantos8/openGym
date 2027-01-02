@@ -1,5 +1,11 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "Kalkylator",
+  "Olympic bar": "Olympisk stång",
+  "EZ bar": "EZ-stång",
+  "Short bar": "Kort stång",
+  "Apply": "Använd",
+  "Only the total weight is applied to this set.": "Endast den totala vikten används för det här setet.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

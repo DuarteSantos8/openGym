@@ -1,4 +1,10 @@
 export default {
+  "Calculator": "計算機",
+  "Olympic bar": "奧林匹克槓",
+  "EZ bar": "EZ 曲槓",
+  "Short bar": "短槓",
+  "Apply": "套用",
+  "Only the total weight is applied to this set.": "只將總重量套用到這一組。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

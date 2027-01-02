@@ -1,5 +1,11 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Calculator": "Rechner",
+  "Olympic bar": "Olympiastange",
+  "EZ bar": "SZ-Stange",
+  "Short bar": "Kurze Stange",
+  "Apply": "Übernehmen",
+  "Only the total weight is applied to this set.": "Nur das Gesamtgewicht wird für diesen Satz übernommen.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Von jemandem aus der Community gemacht, nicht von einem Coach. Trainier im Rahmen deiner Grenzen.",
   // --- Home: change today's plan in rotation mode (#1974) ---

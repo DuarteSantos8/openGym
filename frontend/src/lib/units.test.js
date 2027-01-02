@@ -96,7 +96,7 @@ describe('convertStateUnit: bar weights', () => {
   it('an override equal to the old default drops out, so the new default applies (45 lb IS the 20 kg bar)', () => {
     expect(conv({ '0025': 45 }, 'lb', 'kg')).toEqual({})
     expect(conv({ '0025': 20 }, 'kg', 'lb')).toEqual({})
-    expect(conv({ 1344: 25 }, 'lb', 'kg')).toEqual({})        // EZ bar 25 lb ↔ 10 kg
+    expect(conv({ 1344: 20 }, 'lb', 'kg')).toEqual({})        // EZ bar 20 lb ↔ 10 kg
     expect(conv({ 1344: 10 }, 'kg', 'lb')).toEqual({})
   })
 

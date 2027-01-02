@@ -38,10 +38,11 @@ export const numWidthCh = s => Math.max(1, [...s].reduce((n, c) => n + (c === '.
 // logged 0 is a set taken to failure). Those clear back to null instead of snapping to 0.
 // `fit` sizes the field to the digits on screen instead of filling its cell — for the big
 // weight read-out, where the unit sits right beside the number.
-export function NumberField({ value, onChange, decimal = true, nullable = false, fit = false, step, className = '', onPaste, onKeyDown, ...rest }) {
+export function NumberField({ value, onChange, decimal = true, nullable = false, fit = false, step, focusAccessory, className = '', onPaste, onKeyDown, ...rest }) {
   // Re-render on a language switch even under a memoised parent: the separator shown is the language's.
   useLang()
   const [draft, setDraft] = useState(null)
+  const [focused, setFocused] = useState(false)
   const committed = useRef(null)
   // Focus selects the number so typing replaces it. In WebKit (Safari, the iOS app) the release
   // of the tap that focused the field then moves the caret to the finger and drops that
@@ -76,7 +77,7 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
   // null and undefined are the same "empty" here — a nullable field's key is dropped once cleared.
   if (draft !== null && (committed.current ?? null) !== (value ?? null)) { setDraft(null); committed.current = null }
   // Shown clean (lib/format.js cleanNum), so a stored 20.4117 never fills the field; typing replaces it.
-  const shown = localiseNumber(draft ?? (typeof value === 'number' ? cleanNum(value, step) : (value ?? '')))
+  const shown = localiseNumber(draft ?? (typeof value === 'number' ? cleanNum(value, focusAccessory?.displayStep ?? step) : (value ?? '')))
   const commit = e => {
     const raw = e.target.value
     const kind = e.nativeEvent?.inputType || ''
@@ -96,7 +97,7 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
     setDraft(s)
     onChange(n)
   }
-  return (
+  return (<>
     <input
       ref={field}
       type="text"
@@ -106,18 +107,26 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
       // `fit` hugs the digits on screen — a big read-out with its unit sitting right beside
       // it — where the default fills whatever cell the field is in.
       style={fit ? { width: numWidthCh(String(shown)) + 'ch' } : undefined}
-      onFocus={e => { justFocused.current = true; e.target.select() }}
+      onFocus={e => { justFocused.current = true; e.target.select(); if (focusAccessory) setFocused(true) }}
       onMouseUp={e => { if (justFocused.current) { justFocused.current = false; e.preventDefault() } }}
       onPaste={e => { pasted.current = true; onPaste?.(e) }}
       // A paste that changed nothing (the same number again, an empty clipboard) fires no change, so
       // its mark would wait for the next keystroke and read that one as a paste. A key press clears it;
       // the key of a real paste comes before the paste itself.
-      onKeyDown={e => { pasted.current = false; onKeyDown?.(e) }}
+      aria-keyshortcuts={focusAccessory ? 'Alt+ArrowDown' : undefined}
+      onKeyDown={e => {
+        pasted.current = false
+        if (focusAccessory && e.altKey && e.key === 'ArrowDown') {
+          e.preventDefault()
+          focusAccessory.open()
+        } else onKeyDown?.(e)
+      }}
       onChange={commit}
-      onBlur={() => { setDraft(null); committed.current = null; justFocused.current = false; pasted.current = false }}
+      onBlur={() => { setFocused(false); setDraft(null); committed.current = null; justFocused.current = false; pasted.current = false }}
       {...rest}
     />
-  )
+    {focused && focusAccessory?.content}
+  </>)
 }
 
 // forwardRef so callers can focus it or read its value imperatively
@@ -213,16 +222,30 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder }) {
+/**
+ * @param {{
+ *   value: number | null, onChange: (value: number | null) => void,
+ *   step?: number, displayStep?: number, min?: number, max?: number, decimal?: boolean,
+ *   className?: string, label?: import('react').ReactNode, unit?: string, invalid?: boolean,
+ *   disabled?: boolean, onStep?: (value: number, step: number, direction: number) => number,
+ *   ariaLabel?: string, display?: import('react').ReactNode, of?: string, nullable?: boolean,
+ *   placeholder?: string, focusAccessory?: { displayStep?: number, content: import('react').ReactNode } | null
+ * }} props
+ */
+export function Stepper({ value, step = 1, displayStep = step, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder, focusAccessory }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
   // the interval doesn't keep stepping from the value it was started with.
-  const live = useRef({ value, step, set })
-  live.current = { value, step, set }
+  const live = useRef(null)
+  live.current = { value, step, displayStep: focusAccessory?.displayStep ?? displayStep, set }
   const hold = useRef({ delay: null, tick: null, count: 0, repeated: false })
-  // From the number on screen (cleanNum), not a stored 44.996 behind it.
-  const bump = dir => { const { value, step, set } = live.current; const v = cleanNum(+value || 0, step); set(onStep ? onStep(v, step, dir) : v + dir * step) }
+  // Step from the number on screen, keeping the display precision separate from the increment.
+  const bump = dir => {
+    const { value, step, displayStep, set } = live.current
+    const v = cleanNum(+value || 0, displayStep)
+    set(onStep ? onStep(v, step, dir) : v + dir * step)
+  }
   const stopHold = () => {
     const h = hold.current
     window.clearTimeout(h.delay); window.clearInterval(h.tick)
@@ -264,8 +287,8 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
         {/* `display`: a word instead of the number at a special value ("Bar" for an empty bar), the
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
-          : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
-            nullable={nullable} placeholder={placeholder}
+          : <NumberField value={value} decimal={decimal} step={displayStep} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
+            nullable={nullable} placeholder={placeholder} focusAccessory={focusAccessory}
             aria-label={ariaLabel || own || undefined} />}
         {display == null && unit && <i>{unit}</i>}
       </span>
@@ -619,6 +642,11 @@ function require_ui() {
 
 /* ============================ buttons ============================ */
 
+/**
+ * @param {import('react').ButtonHTMLAttributes<HTMLButtonElement> & {
+ *   variant?: string, size?: string, icon?: string, trailingIcon?: string
+ * }} props
+ */
 export function Button({ variant = 'plain', size, icon, trailingIcon, children, className = '', ...rest }) {
   return (
     <button className={`btn ${variant}${size ? ' ' + size : ''} ${className}`} {...rest}>

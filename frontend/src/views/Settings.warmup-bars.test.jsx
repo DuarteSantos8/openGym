@@ -104,9 +104,10 @@ describe('Settings: your bars', () => {
   it('reads the standard bars, then the ones you set for this unit', () => {
     mount('equipment')
     expect(row('Your bars').textContent).toContain('Standard bars. Tap if yours are lighter.')
-    mocks.S = { ...mocks.S, barDefaults: { kg: { 'olympic barbell': 15 }, lb: { barbell: 35 } } }
+    mocks.S = { ...mocks.S, barDefaults: { kg: { 'olympic barbell': 15, 'short bar': 12.5 }, lb: { barbell: 35 } } }
     mount('equipment')
-    expect(row('Your bars').textContent).toContain('Olympic barbell 15 kg')
+    expect(row('Your bars').textContent).toContain('Olympic bar 15 kg')
+    expect(row('Your bars').textContent).toContain('Short bar 12.5 kg')
     expect(row('Your bars').textContent).not.toContain('35')
   })
 })
