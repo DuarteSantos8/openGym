@@ -352,8 +352,13 @@ export default function Home() {
       {/* Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link). */}
       {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}
     </div>
-      // Motivation off: no streak card, but the weekly sets line it carried keeps a card of its own.
-      : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div> },
+      // Keep the calendar accessible independently of streaks.
+      : <div className="card tap-host">
+          <CardHead icon="calendar" title={t('This week')}
+            sub={tn('{0} workout', '{0} workouts', doneThisWeek)} open={{ onClick: () => calendarSheet(), haspopup: 'dialog' }}
+            action={<Icon name="chevronRight" className="chev" />} />
+          {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}
+        </div> },
     ]} />
     <CustomizeLink page="home" />
   </div>
