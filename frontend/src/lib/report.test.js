@@ -177,6 +177,20 @@ describe('report and workout printouts', () => {
     expect(html).toContain('<span class="v">–</span>')
     expect(workoutPrintHTML({ ...S, unit: 'lb' }, S.workouts[4], { owner: 'Ana' })).toContain('<span class="v">100 lb × 5</span>')
   })
+  it('prints each set note inside its own box and escapes the note text', () => {
+    const S = state()
+    const w = S.workouts[4]
+    w.entries[0].sets[0].note = 'Warm-up cue'
+    w.entries[0].sets[2].note = '  <slow> & steady  '
+    w.entries[0].sets[3].note = ' '
+    w.entries[1].sets[1].note = 'Skipped on purpose'
+
+    const html = workoutPrintHTML(S, w)
+    expect(html).toContain('<span class="k">Warm-up</span><span class="v">50 kg × 8</span><span class="set-note" dir="auto">Warm-up cue</span></div>')
+    expect(html).toContain('<span class="k">Set 2</span><span class="v">100 kg × 5</span><span class="set-note" dir="auto">&lt;slow&gt; &amp; steady</span></div>')
+    expect(html).toContain('<span class="k">Set 3</span><span class="v">100 kg × 5</span></div>')
+    expect(html).toContain('<span class="k">Set 2</span><span class="v">–</span><span class="set-note" dir="auto">Skipped on purpose</span></div>')
+  })
   it('a workout with no weight on any set (a timed hold) has no unit on its sets', () => {
     const S = state()
     expect(workoutPrintHTML(S, S.workouts[5], { owner: 'Ana' })).not.toMatch(/ kg × /)

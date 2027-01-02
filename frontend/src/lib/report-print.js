@@ -9,6 +9,7 @@ import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale } from './i18n-core.ts'
 import { speedUnitOf } from './speed.js'
+import { setNoteOf } from './set-notes.js'
 import { printedName } from './plan-share.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
@@ -260,6 +261,7 @@ const REPORT_CSS = `
   .set.warm { border-style: dashed; color: var(--muted); }
   .set.warm .v { font-weight: 500; }
   .set.skip { color: var(--faint); }
+  .set-note { display: block; max-inline-size: 38mm; margin-top: 2pt; font-size: 7.5pt; color: var(--ink-2); overflow-wrap: anywhere; }
   .wx-note { margin: 2pt 0 0 22pt; font-size: 8.5pt; color: var(--ink-2); font-style: italic; }
   [dir="rtl"] .wx-note { margin: 2pt 22pt 0 0; }
   .ss { border-inline-start: 2.5pt solid var(--lime); padding-inline-start: 8pt; margin: 4pt 0; }
@@ -287,7 +289,9 @@ function setsHTML(e, speedUnit, unit) {
     const done = hasCompletedWork(s)
     const key = warm ? t('Warm-up') : t('Set {0}', ++n)
     const value = done ? setLabel(e.id, s, e.target, speedUnit, unit) : '–'
-    return `<div class="set${warm ? ' warm' : ''}${done ? '' : ' skip'}"><span class="k">${esc(key)}</span><span class="v">${esc(value)}</span></div>`
+    const note = setNoteOf(s)
+    return `<div class="set${warm ? ' warm' : ''}${done ? '' : ' skip'}"><span class="k">${esc(key)}</span><span class="v">${esc(value)}</span>`
+      + (note ? `<span class="set-note" dir="auto">${esc(note)}</span>` : '') + '</div>'
   })
   return rows.length ? `<div class="sets">${rows.join('')}</div>` : ''
 }

@@ -2,12 +2,13 @@
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
 // i18n-core rather than i18n, like history.js: nothing here needs the React half.
-import { setLabel, sessionSections, workoutVolume } from './history.ts'
+import { setLabel, setSpanAt, sessionSections, workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
 import { t, exerciseNameClass } from './i18n-core.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
+import { setNoteOf } from './set-notes.js'
 
 /**
  * `unit` is the profile's, `nameOf(entry)` the exercise's display name, `speedUnit` the one cardio
@@ -29,7 +30,17 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
   // tell them apart they would read as sets of their own.
   const lines = stored => {
     const entry = state ? viewEntry(state, stored) : stored
-    const sets = (entry.sets || []).filter(s => hasCompletedWork(s) && !isWarmupRow(s))
+    const rows = entry.sets || []
+    const sets = rows.flatMap((row, i) => {
+      if (!hasCompletedWork(row) || isWarmupRow(row)) return []
+      const [start] = setSpanAt(rows, i)
+      const first = rows[start]
+      // A timed pair's note lives on the left row. Carry it over only if that row is skipped.
+      const pairNote = start !== i && !hasCompletedWork(first) && !isWarmupRow(first) ? setNoteOf(first) : ''
+      const rowNote = setNoteOf(row)
+      const note = [pairNote, rowNote !== pairNote ? rowNote : ''].filter(Boolean).join(' · ')
+      return [{ row, note }]
+    })
     if (!sets.length) return null
     // Title case the way the screen shows it (exerciseNameClass): an English name gets it, a
     // translated one keeps its own casing, which German's capitalised nouns depend on.
@@ -37,7 +48,11 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
     // The unit goes next to each weight, so a pasted "60×8" is not left guessing which is which:
     // the exercise's own when it is pinned to one (#657), else the profile's.
     const wUnit = state ? exUnitOf(state, entry.id) : unit
-    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => setLabel(entry.id, s, entry.target, speedUnit, wUnit)).join(', '), ...(entry.note ? [entry.note] : [])]
+    const labels = sets.map(({ row, note }) => {
+      const label = setLabel(entry.id, row, entry.target, speedUnit, wUnit)
+      return note ? `${label} (${note})` : label
+    })
+    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, labels.join(sets.some(s => s.note) ? '\n' : ', '), ...(entry.note ? [entry.note] : [])]
   }
   // Grouped the way the detail sheet groups it (sessionSections): per routine first, so a
   // superset is only ever paired inside one routine's section, in the order the sheet lists them.
