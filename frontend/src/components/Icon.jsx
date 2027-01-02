@@ -235,6 +235,7 @@ export const ICON_NAMES = Object.keys(P)
  * <Icon name="flame" />           — inherits font-size via `1em` sizing
  * <Icon name="flame" size={28} /> — explicit pixel size
  */
+/** @param {import('react').SVGProps<SVGSVGElement> & { name: string, size?: number | string }} props */
 function Icon({ name, size, className = '', style, ...rest }) {
   const d = P[name]
   if (!d) return null

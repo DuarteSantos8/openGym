@@ -426,6 +426,26 @@ describe('plate calculator', () => {
     })
   })
 
+  it('keeps the selected duplicate when another tab syncs without reordering', () => {
+    mount([entry(BENCH, [work(95)]), entry(BENCH, [work(95)])])
+    open(container.querySelectorAll('.setrow')[1].querySelector('input'))
+    type(sheet().querySelector('input'), 135)
+    act(() => useStore.setState({ S: clone(useStore.getState().S) }))
+    apply()
+    expect(useStore.getState().S.active.entries.map(e => e.sets[0].w)).toEqual([95, 135])
+  })
+
+  it('rejects Apply after another tab swaps identical bench press entries', () => {
+    mount([entry(BENCH, [work(95)]), entry(BENCH, [work(95)])])
+    open()
+    type(sheet().querySelector('input'), 135)
+    const synced = clone(useStore.getState().S)
+    synced.active.entries.reverse()
+    act(() => useStore.setState({ S: synced }))
+    apply()
+    expect(useStore.getState().S.active.entries.map(e => e.sets[0].w)).toEqual([95, 95])
+  })
+
   it('never rounds the two halves up above the requested load', () => {
     mount([entry(BENCH, [work(134.99)])])
     expect(container.querySelector('.setrow input').value).toBe('134.99')

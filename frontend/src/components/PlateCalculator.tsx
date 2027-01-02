@@ -1,10 +1,13 @@
+import type { Entry, SetMode, State, WeightUnit } from '../types/model.ts'
+import type { Exercise } from '../types/library.ts'
+import type { Side } from '../types/training.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { BAR_TYPES, barTypeWeight, usesBar } from '../lib/bar.ts'
 import { exUnitOf, inEntryUnit, viewEntry } from '../lib/ex-unit.js'
-import { cleanNum, fmtPlate } from '../lib/format.ts'
+import { cleanNum, fmtPlate, uid } from '../lib/format.ts'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { NATIVE_KEYBOARD_EVENT, revealAboveKeyboard } from '../lib/native-keyboard.js'
@@ -17,17 +20,19 @@ import Icon from './Icon.jsx'
 import './PlateCalculator.css'
 
 // Keep the action out of swipe rows and other transformed ancestors of the input.
-function CalculatorKey({ open }) {
-  const key = useRef(null)
+function CalculatorKey({ open }: { open: () => void }) {
+  const key = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
+    const element = key.current
+    if (!element) return
     const viewport = window.visualViewport
     const sync = () => {
-      key.current.style.bottom = sheetKeyboardInsets(window).bottomInset + 'px'
+      element.style.bottom = sheetKeyboardInsets(window).bottomInset + 'px'
     }
     const field = document.activeElement
     const reveal = () => {
       sync()
-      if (field === document.activeElement) revealAboveKeyboard(field, window, key.current.offsetHeight)
+      if (field === document.activeElement) revealAboveKeyboard(field, window, element.offsetHeight)
     }
     reveal()
     window.addEventListener('resize', reveal)
@@ -48,52 +53,66 @@ function CalculatorKey({ open }) {
 }
 
 // Both workout layouts pass the exercise's view (including its weight unit and gym).
-export function plateCalculator(S, entryIdx, ex, mode, step) {
-  if (mode !== 'reps' || S.active.editingWorkoutId || !usesBar(ex) || !isOn(S, 'plates') || loadKindFor(S, ex.id) !== 'pairs') return null
-  const entry = S.active.entries[entryIdx]
-  return (i, side, drop) => {
+export function plateCalculator(S: State, entryIdx: number, ex: Exercise, mode: SetMode, step: number) {
+  const active = S.active
+  if (!active) return null
+  if (mode !== 'reps' || active.editingWorkoutId || !usesBar(ex) || !isOn(S, 'plates') || loadKindFor(S, ex.id) !== 'pairs') return null
+  const entry = active.entries[entryIdx]
+  if (!entry) return null
+  return (i: number, side?: Side | null, drop?: number) => {
     const row = entry.sets[i]
-    const part = side ? row.sides[side] : row
-    if (row.done || part.done || (!side && isSideSet(row))) return null
-    const weight = drop == null ? part.w : part.drops[drop].w
+    const part = side ? row?.sides?.[side] : row
+    if (!row || !part || row.done || part.done || (!side && isSideSet(row))) return null
+    const weight = drop == null ? part.w : part.drops?.[drop]?.w
     const open = () => {
+      // Older browser workouts have no occurrence ids. Stamp the selected entry
+      // once so a reorder survives serialization even when two lifts look identical.
+      const occurrenceId = entry.occurrenceId || uid()
+      if (!entry.occurrenceId) {
+        useStore.getState().update((s: State) => {
+          const selected = s.active?.entries[entryIdx]
+          if (selected && s.active?.id === active.id && selected.id === ex.id && !selected.occurrenceId) {
+            selected.occurrenceId = occurrenceId
+          }
+        }, false)
+      }
       // A watch can finish or replace the set while the sheet is open.
-      const apply = w => {
+      const apply = (w: number) => {
         const { S: now, update } = useStore.getState()
         const current = now.active?.entries[entryIdx]
-        if (now.active?.id !== S.active.id || now.active?.editingWorkoutId || current?.id !== ex.id ||
-            current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
+        if (now.active?.id !== active.id || now.active?.editingWorkoutId || current?.id !== ex.id ||
+            current.occurrenceId !== occurrenceId || current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
             JSON.stringify(viewEntry(now, current).sets[i]) !== JSON.stringify(row)) {
           useUI.getState().toast(t('Your workout moved on, so this one no longer fits.'))
           return
         }
         // Applying a calculated total is scoped to the chosen field. A normal typed edit
         // can cascade to later sets or regenerate the warm-up ramp.
-        update(s => inEntryUnit(s, entryIdx, e => {
-          const set = e.sets[i]
+        update((s: State) => inEntryUnit(s, entryIdx, (e: Entry) => {
+          const set = e.sets[i]!
           if (drop != null) {
-            e.sets[i] = side ? setSideDropAt(set, side, drop, { w }) : setDropAt(set, drop, { w })
+            e.sets[i] = side ? setSideDropAt(set, side, drop, { w }) : setDropAt(set, drop, { w }) ?? set
           } else {
             const next = side ? setSideField(set, side, 'w', w) : { ...set, w }
-            const edited = side ? next.sides[side] : next
+            const edited = side ? next.sides![side]! : next
             edited.weightOrigin = WEIGHT_ORIGIN_MANUAL
             e.sets[i] = markWarmupEdited(next, 'w')
           }
         }))
       }
-      useUI.getState().openSheet(close => <PlateCalculator S={S} ex={ex} step={step} weight={weight} apply={apply} close={close} />)
+      useUI.getState().openSheet((close: () => void) => <PlateCalculator S={S} ex={ex} step={step} weight={weight} apply={apply} close={close} />)
     }
     return { open, displayStep: 0.01, content: <CalculatorKey open={open} /> }
   }
 }
 
 // Show the heavy plates closest to the collars, with the same colours on the size buttons.
-function colour(w, unit) {
+function colour(w: number, unit: WeightUnit) {
   const sizes = unit === 'kg' ? [25, 20, 15, 10, 5] : [55, 45, 35, 25, 10]
   return ['#e24b4b', '#3980df', '#eab83e', '#32a777', '#aaaeb8'][sizes.indexOf(w)] || '#838899'
 }
 
-function LoadedBar({ plates, unit, type }) {
+function LoadedBar({ plates, unit, type }: { plates: number[], unit: WeightUnit, type?: string }) {
   const max = unit === 'kg' ? 25 : 45
   const sleeve = <div className="plate-sleeve">
     {plates.map((w, i) => <span key={i} className="plate-disc"
@@ -111,8 +130,13 @@ function LoadedBar({ plates, unit, type }) {
   </div>
 }
 
-function barChoices(S, ex, initialBar) {
-  const options = BAR_TYPES.map(type => ({ type, label: barName(type), w: barTypeWeight(S, type) }))
+type BarOption = { type?: string, label: string, w: number }
+
+function barChoices(S: State, ex: Exercise, initialBar: number) {
+  const options: BarOption[] = BAR_TYPES.flatMap(type => {
+    const w = barTypeWeight(S, type)
+    return w == null ? [] : [{ type, label: barName(type), w }]
+  })
   options.push({ type: 'none', label: t('No bar'), w: 0 })
   const type = initialBar === 0 ? 'none' : ex.eq
   let initial = options.find(o => o.type === type && o.w === initialBar)
@@ -124,28 +148,37 @@ function barChoices(S, ex, initialBar) {
   return { options, initial }
 }
 
-function PlateCalculator({ S, ex, step, weight, apply, close }) {
-  const ref = useRef(null)
+interface CalculatorProps {
+  S: State
+  ex: Exercise
+  step: number
+  weight?: number | null
+  apply: (weight: number) => void
+  close: () => void
+}
+
+function PlateCalculator({ S, ex, step, weight, apply, close }: CalculatorProps) {
+  const ref = useRef<HTMLDivElement>(null)
   const sync = useSheetKeyboard(ref, true, { reveal: true })
-  const { unit } = S
+  const { unit = 'kg' } = S
   // Keep hundredths on screen even when the +/- buttons move in larger increments.
   const initialBar = cleanNum(baseWeightFor(S, ex.id), 0.01)
   const { options, initial } = barChoices(S, ex, initialBar)
-  const [choice, setChoice] = useState(initial)
+  const [choice, setChoice] = useState<{ type?: string, w: number | null }>(initial)
   const bar = choice.w
-  const [target, setTarget] = useState(cleanNum(weight || initialBar, 0.01))
-  const [excluded, setExcluded] = useState([])
+  const [target, setTarget] = useState<number | null>(cleanNum(weight || initialBar, 0.01))
+  const [excluded, setExcluded] = useState<number[]>([])
   const inventory = inventoryFor(S)
   // Split the difference before rounding. Rounding up each side separately
   // can put more than the requested weight on the bar (134.99 lb on a 45 lb bar).
-  const valid = target > 0 && bar != null && Number.isSafeInteger(Math.round(target * 100)) && Number.isSafeInteger(Math.round(bar * 100))
+  const valid = target != null && target > 0 && bar != null && Number.isSafeInteger(Math.round(target * 100)) && Number.isSafeInteger(Math.round(bar * 100))
   const rest = valid ? Math.round(target * 100) - Math.round(bar * 100) : 0
   const { plates } = plateStack(rest / 200, inventory.filter(p => !excluded.includes(p.w)))
   const loaded = plates.reduce((sum, w) => sum + 2 * w, 0)
-  const total = (Math.round(bar * 100) + loaded * 100) / 100
+  const total = (Math.round((bar ?? 0) * 100) + loaded * 100) / 100
   const short = rest / 100 - loaded
   const canApply = valid && rest >= 0 && total > 0
-  const fmt = w => fmtPlate(w) + ' ' + unit
+  const fmt = (w: number) => fmtPlate(w) + ' ' + unit
   const summary = !valid ? '–' : plateText({ kind: 'pairs', plates, barOnly: !plates.length, underBar: rest < 0, bar }, { unit })
   return <div className="plate-calc kb-lift" ref={ref} onFocus={sync}>
     <h3>{t('Calculator')}</h3>
@@ -159,12 +192,12 @@ function PlateCalculator({ S, ex, step, weight, apply, close }) {
     <div className="row cfgrow">
       <Stepper displayStep={0.01} label={t('Target weight')} value={target} step={step} onChange={setTarget} nullable invalid={!valid || rest < 0} />
       <Stepper displayStep={0.01} label={t('Bar ({0})', unit)} value={bar} step={unit === 'kg' ? 2.5 : 5}
-        onChange={w => setChoice({ w })} nullable invalid={bar == null} />
+        onChange={(w: number | null) => setChoice({ w })} nullable invalid={bar == null} />
     </div>
     <div className="bar-options" role="group" aria-label={t('Bar')}>
       {options.map(option => {
         const active = choice.type === option.type && bar === option.w
-        return <button type="button" key={option.type + option.w} aria-pressed={active} onClick={() => setChoice(option)}>
+        return <button type="button" key={`${option.type}:${option.w}`} aria-pressed={active} onClick={() => setChoice(option)}>
           <span>{option.label}</span>{' '}<bdi>{fmt(option.w)}{active && <Icon name="check" />}</bdi>
         </button>
       })}

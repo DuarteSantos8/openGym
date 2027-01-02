@@ -66,6 +66,8 @@ export interface SetRow {
 
 /** One exercise in a workout, with its sets. `id` is the exercise's catalogue or custom id. */
 export interface Entry {
+  /** Stable across reorders of repeated exercises in a running workout. */
+  occurrenceId?: string
   id: string
   sets: SetRow[]
   note?: string

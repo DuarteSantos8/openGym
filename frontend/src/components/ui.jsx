@@ -222,6 +222,16 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
+/**
+ * @param {{
+ *   value: number | null, onChange: (value: number | null) => void,
+ *   step?: number, displayStep?: number, min?: number, max?: number, decimal?: boolean,
+ *   className?: string, label?: import('react').ReactNode, unit?: string, invalid?: boolean,
+ *   disabled?: boolean, onStep?: (value: number, step: number, direction: number) => number,
+ *   ariaLabel?: string, display?: import('react').ReactNode, of?: string, nullable?: boolean,
+ *   placeholder?: string, focusAccessory?: { displayStep?: number, content: import('react').ReactNode } | null
+ * }} props
+ */
 export function Stepper({ value, step = 1, displayStep = step, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder, focusAccessory }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
@@ -632,6 +642,11 @@ function require_ui() {
 
 /* ============================ buttons ============================ */
 
+/**
+ * @param {import('react').ButtonHTMLAttributes<HTMLButtonElement> & {
+ *   variant?: string, size?: string, icon?: string, trailingIcon?: string
+ * }} props
+ */
 export function Button({ variant = 'plain', size, icon, trailingIcon, children, className = '', ...rest }) {
   return (
     <button className={`btn ${variant}${size ? ' ' + size : ''} ${className}`} {...rest}>

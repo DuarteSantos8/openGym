@@ -15,6 +15,8 @@ export function barName(type) {
 }
 
 // `bar`: the base is a real bar. A plate-loaded machine with a weight of its own is no "50 lb bar".
+/** @param {Omit<import("../types/library.ts").RowLoad, "perSide" | "missing"> | null} L
+ * @param {{unit?: import("../types/model.ts").WeightUnit, base?: number, first?: boolean, bar?: boolean}} [options] */
 export function plateText(L, { unit, base = 0, first = false, bar = true } = {}) {
   if (!L) return ''
   if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar) + ' ' + unit)
