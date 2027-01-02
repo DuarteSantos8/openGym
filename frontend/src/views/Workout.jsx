@@ -1748,7 +1748,8 @@ function ActiveWorkout() {
     const m = modeOf({ ...(e.target || {}), id: e.id })
     const V = exView(S, e.id)
     // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
-    const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
+    const cfg = { ...(e.target || {}), id: e.id }
+    const ramp = m === 'reps' ? ownedWeightsFor(V, cfg) || weightIncrement(cfg, V.unit) : defaultIncrement(e.id, V.unit)
     const at = e.sets.findIndex(x => !isWarmupRow(x))
     e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
     // A warm-up added by hand is part of your setup, so the block keeps its length next time.

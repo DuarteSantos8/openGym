@@ -38,7 +38,7 @@ export function repeatSessionEntries(st, w, { exists = id => !!EXIDX[id] } = {})
     // A per-side timed hold logs a left and a right row per set (setsFromRows).
     const done = setsFromRows(setup, (source?.sets || []).filter(row => row?.done && !isWarmupRow(row)).length)
     const cfg = { ...setup, ...(done ? { sets: done } : {}) }
-    const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st?.unit) : defaultIncrement(cfg.id, st?.unit)
+    const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st?.unit, st) : defaultIncrement(cfg.id, st?.unit)
     // Only this entry of this workout is history here, so a later session of the same exercise,
     // or the same exercise twice in one workout, does not seed the rows.
     const only = { ...st, workouts: [{ ...w, entries: [source] }] }

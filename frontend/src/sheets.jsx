@@ -88,10 +88,10 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
+import { pairedTotal, isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
-import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
+import { policyFor, profileRule, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
@@ -2466,8 +2466,8 @@ export const equipmentProfileSheet = profile => ui().openSheet(close => <Equipme
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
 // "how does this lift go up" belongs next to sets and reps, not in a separate screen. Left
 // on "follow the routine" it inherits, so most people never touch it.
-const progressionStepOf = (c, mode, ex, unit) =>
-  c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit))
+const progressionStepOf = (c, mode, ex, unit, st) =>
+  c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : weightIncrement({ ...c, id: ex.id }, unit, st))
 // Back-off sets step down by the same Step, so a plan using them needs one even with no rule.
 // Bodyweight reps with nothing added (#583) have no load to step: they climb in reps, then sets
 // (lib/progression.js climbsReps), so no step is asked for there.
@@ -2508,7 +2508,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // (`'edit'`) rebuild its rows: with no rule at the numbers saved, with one picked by that rule
   // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
   const active = freestyle === 'add' || (freestyle && !c.prog) ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, fallback)
-  const inc = progressionStepOf(c, mode, ex, unit)
+  const inc = progressionStepOf(c, mode, ex, unit, live)
   const tmRule = mode === 'reps' && isTmPolicy(active)
   // A training-max rule plans every set's weight itself, so back-off sets are not offered beside it.
   const canBackoff = backoffOffered(c, mode, ex, bw) && !tmRule
@@ -2569,6 +2569,11 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active])}
         </div>
       </>}
+    {active === 'linear' && mode === 'reps' && !weightless && !backoff && !isPyramid(c) && pairedTotal(live, { ...c, id: ex.id }) &&
+      <Row icon="repeat" title={t('Reps') + ' → ' + t('Weight')}
+        subtitle={t('Weight') + ' > +10% · ' + t('Reps') + ' +' + stride + ' → ' + t('Weight') + ' ↑'}>
+        <Switch checked={c.repsBeforeJump === true} onChange={v => setC(x => ({ ...x, repsBeforeJump: v }))} />
+      </Row>}
     {/* Double progression on a weighted exercise fills this row with four steppers; `cfgrow-4`
         lets it wrap into two pairs on phones, where four abreast left the inputs a few px wide. */}
     {weightless && active !== 'off' && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
@@ -2836,6 +2841,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // Holds and carries keep the plain 2.5 their rows have in a workout: a hold's Step counts seconds.
   const loadCfg = { ...c, id: ex.id }
   const owned = mode === 'reps' ? ownedWeightsFor(st, loadCfg) : null
+  const loadStep = mode === 'reps' ? weightIncrement(loadCfg, st.unit, st) : 2.5
   // The field holds two places (components/ui.jsx Stepper) and shows a hair off a half as the half
   // (lib/format.js cleanNum), so a listed 12.345 comes back as 12.35. A tap goes on from the listed
   // weights that read as the number on screen, or minus would land on 12.345 again and never reach
@@ -2845,7 +2851,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     return stepOwned(owned, same.length ? same.at(dir > 0 ? -1 : 0) : v, dir)
   }
   const loadStepper = {
-    step: mode === 'reps' ? Math.min(weightIncrement(loadCfg, st.unit), 2.5) : 2.5,
+    step: pairedTotal(st, loadCfg) ? loadStep : Math.min(loadStep, 2.5),
     onStep: owned ? stepLoad : undefined,
   }
   // Bands per set (lib/bands.js): the exercise's own say lives in S.bandEx, for every slot of it.
@@ -2861,7 +2867,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // Freestyle follows no rule unless one is picked on the exercise mid-workout (ProgressionFields, #910).
   const ruleless = !routine && (freestyle === 'add' || (freestyle === 'edit' && !c.prog))
   const progressionPolicy = ruleless ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, profileRule(st))
-  const progressionStepInvalid = !progressionStepIsValid(progressionStepOf(c, mode, ex, st.unit), progressionPolicy, c.backoff === true && backoffOffered(c, mode, ex, bw), weightlessOf(c, mode, bw))
+  const progressionStepInvalid = !progressionStepIsValid(progressionStepOf(c, mode, ex, st.unit, st), progressionPolicy, c.backoff === true && backoffOffered(c, mode, ex, bw), weightlessOf(c, mode, bw))
   const activePolicy = progressionPolicy
   // Both climb a range: the flat Reps stepper gives way to "Reps from" / "Reps up to".
   const ranged = mode === 'reps' && climbsRange(activePolicy)
@@ -2901,6 +2907,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const prog = {}
     if (c.prog) prog.prog = c.prog
     if (c.inc > 0) prog.inc = c.inc
+    if (c.repsBeforeJump === true && activePolicy === 'linear' && mode === 'reps' && pairedTotal(st, loadCfg)) prog.repsBeforeJump = true
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
     if (mode === 'reps' && !bw && !isTmPolicy(activePolicy) && (activePolicy === 'linear' || climbsRange(activePolicy))) {
@@ -2919,7 +2926,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const tm = Number(c.tm)
       if (tm > 0) { prog.tm = Math.round(tm * 1000) / 1000; prog.tmU = st.unit }
       const tmInc = Number(c.tmInc)
-      if (tmInc > 0 && tmInc !== progressionStepOf(c, mode, ex, st.unit)) prog.tmInc = tmInc
+      if (tmInc > 0 && tmInc !== progressionStepOf(c, mode, ex, st.unit, st)) prog.tmInc = tmInc
       if (activePolicy === 'accumulation') {
         const params = tmParams(c)
         for (const key of Object.keys(TM_DEFAULTS)) if (params[key] !== TM_DEFAULTS[key]) prog[key] = params[key]

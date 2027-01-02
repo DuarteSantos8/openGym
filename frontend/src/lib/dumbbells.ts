@@ -92,6 +92,10 @@ export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET
 /** How many bells are lifted at once: 1 for one-arm work, else 2. */
 export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) ? 1 : 2)
 
+/** A change of one rack position moves both bells when the field holds their sum. */
+export const pairedTotal = (S: DbState, cfg: ExerciseCfg | null | undefined): boolean =>
+  !!cfg?.id && !cfg.bodyweight && exOf(cfg.id)?.eq === 'dumbbell' && dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2
+
 /**
  * A freestyle entry's target with the meaning it is logged in stamped on it, as buildPlannedEntry
  * stamps a planned one: `cfg` as it is when the exercise is "as entered".

@@ -65,6 +65,7 @@ export interface ExerciseCfg {
   weight?: number | null
   /** The load step (seconds for a hold). */
   inc?: number
+  repsBeforeJump?: boolean
   prog?: string
   deloadFactor?: unknown
   restSec?: number
@@ -140,6 +141,7 @@ export interface SessionRead {
   reps?: number[]
   count?: number
   low?: number
+  mixedLoads?: boolean
   amrap?: number
 }
 

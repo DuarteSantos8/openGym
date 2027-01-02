@@ -24,7 +24,7 @@ import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
+import { pairedTotal, ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
 import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
@@ -106,8 +106,8 @@ export function deloadTarget1RM(weight: unknown, reps: unknown, factor: unknown 
 export { defaultIncrement }
 // Resolve the load step for reps-mode weight controls and progression. Timed exercises use
 // `inc` for seconds, so their optional weight column must not call this helper.
-export function weightIncrement(cfg: ExerciseCfg | null | undefined, unit?: string): number {
-  return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit)
+export function weightIncrement(cfg: ExerciseCfg | null | undefined, unit?: string, S?: Partial<State> | null): number {
+  return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit, pairedTotal(S, cfg))
 }
 export const DEFAULT_SEC_INCREMENT = 5
 // Where adding another set of push-ups stops being progress and starts being a way to spend
@@ -420,6 +420,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   return {
     mode, target, goal, reps,
     weight: loadOf(entry, sets),
+    ...(!step && !rowW && new Set(sets.filter(s => s.done).map(s => Number(s.w) || 0)).size > 1 ? { mixedLoads: true } : {}),
     count: reps.length,                                   // the dimension bodyweight work grows (#33)
     low: reps.length ? Math.min(...reps) : 0,
     amrap: reps.length ? reps[reps.length - 1] : 0,       // Greyskull's final set
@@ -610,7 +611,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const unit = S.unit || 'kg'
   const inc = mode === 'time'
     ? (cfg.inc! > 0 ? cfg.inc! : DEFAULT_SEC_INCREMENT)
-    : weightIncrement(cfg, unit)
+    : weightIncrement(cfg, unit, S)
   if (policy === 'off') return { policy, kind: 'off' }
   // An assistance machine progresses downwards: the stack carries part of your weight, so the
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
@@ -976,6 +977,13 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     return { policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight, aim for {0} reps this time.', aim] }
   }
 
+  // A large rack gap can be bridged by one extra rep on every work set. Use the
+  // routine's original reps so completing that intermediate session ends the bridge.
+  const bridge = policy === 'linear' && cfg.repsBeforeJump === true && pairedTotal(S, cfg) &&
+    !cfg.backoff && !backoffPctOf(cfg) && !isPyramid(cfg) && (cfg.reps || 0) > 0 && w > 0
+  if (bridge && last.mixedLoads) {
+    return { policy, kind: 'hold', weight: w, reps: cfg.reps, why: ['Same weight, aim for {0} reps this time.', cfg.reps!] }
+  }
   // linear + greyskull
   if (last.ok) {
     // Greyskull's final set is taken to failure: double the target reps there and you have
@@ -983,10 +991,15 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     const dbl = policy === 'greyskull' && last.goal > 0 && last.amrap! >= last.goal * 2
     if (topped(w)) return toppedOut(w)
     const up = harder(w, dbl ? inc * 2 : inc)
+    if (bridge && up > w * 1.1 + 1e-6) {
+      const aim = cfg.reps! + repStep(cfg)
+      if ((last.low || 0) < aim) return { policy, kind: 'hold', weight: w, reps: aim,
+        why: ['Same weight, aim for {0} reps this time.', aim] }
+    }
     // Over owned bells the jump is the distance to the bell it lands on.
     const step = owned ? Math.round((up - w) * 100) / 100 : dbl ? inc * 2 : inc
     return {
-      policy, kind: 'up', weight: up,
+      policy, kind: 'up', weight: up, ...(bridge ? { reps: cfg.reps } : {}),
       why: dbl
         ? ['Last set hit {0} reps, twice the target! Take a double jump of {1} {2}.', last.amrap!, step, unit]
         : assisted
@@ -1007,7 +1020,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
           : ['Missed reps. Reset to {0} {1} and work back up.', dw, unit]
     }
   }
-  return { policy, kind: 'hold', weight: w, why: ['Missed reps last time. Same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
+  return { policy, kind: 'hold', weight: w, ...(bridge ? { reps: last.goal } : {}), why: ['Missed reps last time. Same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
 }
 
 // The undulating day's prescription, or null to fall back to the shared rules: nothing loaded yet

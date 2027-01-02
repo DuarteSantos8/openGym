@@ -306,5 +306,5 @@ export function dropGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): Dr
       return base + per * Math.max(0, perSide - missing)
     }
   }
-  return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg')
+  return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg', S)
 }
