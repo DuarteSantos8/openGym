@@ -255,7 +255,7 @@ describe('Card dismiss pass', () => {
   })
   it('the cover spans the card, the other controls sit above it, and the press answers the primary only', () => {
     expect(rule('.tap-host')).toMatch(/position:relative/)
-    expect(rule('.tap-main::after')).toMatch(/position:absolute;inset:0;z-index:1/)
+    expect(rule('.tap-host .tap-main::after')).toMatch(/position:absolute;inset:0;z-index:1/)
     expect(css).toMatch(/:where\(\.tap-host\) :where\(button, a\[href\], input, select, textarea, \[role="button"\]\):not\(\.tap-main\)\{z-index:2\}/)
     expect(rule('.tap-main:focus-visible::after')).toMatch(/outline:2\.5px solid var\(--acc-ink\)/)
     expect(css).toMatch(/\.card\.tap-host:has\(\.tap-main:active\)\{transform:scale\(var\(--press-scale-card\)\)\}/)

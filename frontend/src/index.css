@@ -580,7 +580,8 @@ h4.sec{
    EMIL press feedback; WIG no nested interactive elements.) */
 .tap-host{position:relative;isolation:isolate}
 .tap-main{padding:0;margin:0;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.tap-main::after{content:'';position:absolute;inset:0;z-index:1;border-radius:var(--r-card)}
+/* Never stretch an uncontained primary action over the whole screen. */
+.tap-host .tap-main::after{content:'';position:absolute;inset:0;z-index:1;border-radius:var(--r-card)}
 .tap-main:focus-visible{outline:none}
 .tap-main:focus-visible::after{outline:2.5px solid var(--acc-ink);outline-offset:2px}
 /* every other control in the card sits above the cover; position only where nothing set one */
