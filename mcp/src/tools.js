@@ -34,7 +34,7 @@ import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
 import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
 import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
-import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
+import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, storedUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
@@ -603,7 +603,7 @@ export const getMeasurements = {
       for (const k of MEASUREMENT_KEYS) {
         if (e[k] == null || !wanted(k, FIELD_LABEL.get(k))) continue
         values[k] = e[k]
-        units[k] = builtinUnit(k) || 'cm'
+        units[k] = storedUnit(k)
         labels[k] = FIELD_LABEL.get(k)
       }
       for (const o of e.other || []) {

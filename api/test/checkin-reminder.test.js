@@ -57,3 +57,15 @@ test('api/checkin-copy.js matches the frontend strings (node scripts/build-check
   assert.equal(fs.readFileSync(path.join(API, 'checkin-copy.js'), 'utf8'), await buildCheckinCopy(),
     'api/checkin-copy.js is out of date: run node scripts/build-checkin-copy.mjs in api/');
 });
+
+test('a body composition scan is one item, logged by any value it prints, a level of 0 included', () => {
+  const S = {
+    checkinReminder: { on: true, time: '07:30', items: { 'scan:comp': { every: 28 } } },
+    measurements: [{ d: '2026-10-01', fatTrunk: 8 }, { d: '2026-11-02', bmr: 1600 }],
+  };
+  // Due 28 days after the BMR-only check-in of 2026-11-02, not after the 2026-10-01 one.
+  assert.deepEqual(dueKeys(S, '2026-11-20'), []);
+  assert.deepEqual(dueKeys(S, '2026-11-30'), ['scan:comp']);
+  const zero = { ...S, measurements: [{ d: '2026-11-02', visceralFat: 0 }] };
+  assert.deepEqual(dueKeys(zero, '2026-11-29'), []);
+});

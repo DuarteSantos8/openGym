@@ -169,10 +169,18 @@ describe('one member', () => {
     await click(byText(host, 'Body'))
     await click(byText(host, 'Suggest a check-in'))
     const ms = render(mocks.sheets.at(-1)(() => {}))
-    const waist = ms.querySelector('[aria-label="Waist"]')
+    const waist = ms.querySelector('[aria-label="Waist (cm)"]')
     await act(() => { set.call(waist, '80'); waist.dispatchEvent(new Event('input', { bubbles: true })) })
     await click(byText(ms, 'Send'))
     expect(mocks.posts.at(-1)[1].ops[0]).toMatchObject({ op: 'measurement.put', values: { waist: 80 } })
+    // A visceral fat level of 0 is a reading of its own, not an empty field.
+    await click(byText(host, 'Suggest a check-in'))
+    const scan = render(mocks.sheets.at(-1)(() => {}))
+    await click(byText(scan, 'More measurements'))
+    const vf = scan.querySelector('[aria-label="Visceral fat level"]')
+    await act(() => { set.call(vf, '0'); vf.dispatchEvent(new Event('input', { bubbles: true })) })
+    await click(byText(scan, 'Send'))
+    expect(mocks.posts.at(-1)[1].ops[0]).toMatchObject({ op: 'measurement.put', values: { visceralFat: 0 } })
   })
   it('says it plainly when the connection ended', async () => {
     mocks.params = { id: 'u_lea' }

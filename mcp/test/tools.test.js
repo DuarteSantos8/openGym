@@ -1685,6 +1685,12 @@ describe('get_measurements', () => {
     // Absent, not 0, where nothing was measured.
     expect('bodyFat' in r.entries[1].values).toBe(false)
   })
+  test('a scan reads its masses in kg, its rate in kcal and its levels without a unit', () => {
+    S.customMeasurements = []
+    S.measurements = [{ d: '2026-07-01', skeletalMuscle: 35.2, fatTrunk: 8.1, bmr: 1650, visceralFat: 7 }]
+    _seedStateForTests(S)
+    expect(call('get_measurements').units).toEqual({ bmr: 'kcal', fatTrunk: 'kg', skeletalMuscle: 'kg', visceralFat: null })
+  })
   test('a window and a choice of fields, by key or by name', () => {
     seed()
     const r = call('get_measurements', { from: '2026-07-05', to: '2026-07-15', fields: ['waist', 'grip'] })
