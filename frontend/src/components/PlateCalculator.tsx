@@ -65,14 +65,14 @@ export function plateCalculator(S: State, entryIdx: number, ex: Exercise, mode: 
     if (!row || !part || row.done || part.done || (!side && isSideSet(row))) return null
     const weight = drop == null ? part.w : part.drops?.[drop]?.w
     const open = () => {
-      // Older browser workouts have no occurrence ids. Stamp the selected entry
-      // once so a reorder survives serialization even when two lifts look identical.
-      const occurrenceId = entry.occurrenceId || uid()
-      if (!entry.occurrenceId) {
+      // Keep this separate from occurrenceId, which controls the mounted list key.
+      // The calculator must recognize the entry even after a cross-tab reorder.
+      const calculatorEntryId = entry.calculatorEntryId || uid()
+      if (!entry.calculatorEntryId) {
         useStore.getState().update((s: State) => {
           const selected = s.active?.entries[entryIdx]
-          if (selected && s.active?.id === active.id && selected.id === ex.id && !selected.occurrenceId) {
-            selected.occurrenceId = occurrenceId
+          if (selected && s.active?.id === active.id && selected.id === ex.id && !selected.calculatorEntryId) {
+            selected.calculatorEntryId = calculatorEntryId
           }
         }, false)
       }
@@ -81,7 +81,7 @@ export function plateCalculator(S: State, entryIdx: number, ex: Exercise, mode: 
         const { S: now, update } = useStore.getState()
         const current = now.active?.entries[entryIdx]
         if (now.active?.id !== active.id || now.active?.editingWorkoutId || current?.id !== ex.id ||
-            current.occurrenceId !== occurrenceId || current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
+            current.calculatorEntryId !== calculatorEntryId || current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
             JSON.stringify(viewEntry(now, current).sets[i]) !== JSON.stringify(row)) {
           useUI.getState().toast(t('Your workout moved on, so this one no longer fits.'))
           return

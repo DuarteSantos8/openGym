@@ -426,6 +426,17 @@ describe('plate calculator', () => {
     })
   })
 
+  it('keeps an expanded form video mounted when cancelling the calculator', () => {
+    const video = { kind: 'video', hash: 'ab'.repeat(32), mime: 'video/mp4', size: 3000000, width: 720, height: 1280, dur: 7.2, at: 1 }
+    mount([entry(BENCH, [{ ...work(95), done: true, media: [video] }, work(95)])])
+    act(() => container.querySelector('.fv-badge').click())
+    const player = container.querySelector('.fv-inline')
+    expect(player).toBeTruthy()
+    open(container.querySelectorAll('.setrow')[1].querySelector('input'))
+    act(() => [...sheet().querySelectorAll('button')].find(b => b.textContent === 'Cancel').click())
+    expect(container.querySelector('.fv-inline')).toBe(player)
+  })
+
   it('keeps the selected duplicate when another tab syncs without reordering', () => {
     mount([entry(BENCH, [work(95)]), entry(BENCH, [work(95)])])
     open(container.querySelectorAll('.setrow')[1].querySelector('input'))
