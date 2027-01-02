@@ -56,6 +56,20 @@ describe('workoutText', () => {
     // with one member left trained is just that exercise
     expect(workoutText(bare, { unit: 'lb', nameOf })).toBe(`Legs · ${fmtDate('2026-09-03', true, true)}\n120 lb\n\nDumbbell Curl\n12 lb × 10`)
   })
+
+  it('keeps a note on the same line as its completed work set', () => {
+    const noted = structuredClone(w)
+    const sets = noted.entries[0].sets
+    sets[0].note = 'Warm-up cue'
+    sets[1].note = ' '
+    sets[2].note = '  Steady, no pause  '
+    sets[3].note = 'Skipped on purpose'
+
+    const text = workoutText(noted, { unit: 'kg', nameOf })
+    expect(text).toContain('Barbell Bench Press\n60 kg × 8\n60 kg × 6 ↘ 45 kg × 6 — Steady, no pause\nnarrower grip')
+    expect(text).not.toContain('Warm-up cue')
+    expect(text).not.toContain('Skipped on purpose')
+  })
 })
 
 // The weight unit next to each weight, so a pasted line reads "60 kg × 8" and not a bare "60×8".
