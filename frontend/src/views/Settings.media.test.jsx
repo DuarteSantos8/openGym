@@ -196,7 +196,7 @@ describe('Settings — photos and videos', () => {
     await until(() => mocks.menuSheet.mock.calls.length > 0)
     expect(mocks.confirmSheet).not.toHaveBeenCalled()
     const sheet = mocks.menuSheet.mock.calls[0][0]
-    expect(sheet.subtitle).toBe('The server has 2 workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.')
+    expect(sheet.subtitle).toBe('0 workouts · 0 routines · The server has 2 workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.')
     expect(sheet.items.map(i => i.label)).toEqual(['Replace anyway', 'Merge them in', 'Cancel'])
     await act(async () => { await sheet.items[1].onClick() })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)

@@ -29,7 +29,7 @@ import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevic
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
 import { setSlot, slotChoice, slotSound, toneFor, kindChoice, setKindSound, soundsOf, REST_KINDS } from '../lib/user-sounds.js'
 import OwnSounds from '../components/OwnSounds.jsx'
-import { confirmBackupImport } from '../components/backup-restore.js'
+import { importBackupFile } from '../components/backup-restore.js'
 import { WebDavRow } from '../components/WebDavBackup.jsx'
 import { StreakIconRows } from '../components/StreakIconPicker.jsx'
 import { StreakRuleRow, StreakExcuseRow } from '../components/StreakRule.jsx'
@@ -415,15 +415,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const doImport = async ev => {
     const f = ev.target.files[0]; if (!f) return
     ev.target.value = ''
-    let read
-    try {
-      const { readBackupFile } = await import('../lib/backup-media.js')
-      read = await readBackupFile(f)
-    } catch (e) {
-      const { backupImportError } = await import('../lib/backup-media.js')
-      toast(backupImportError(e)); return
-    }
-    await confirmBackupImport(read)
+    await importBackupFile(f)
   }
   // Whether any custom exercise has a photo or video: the rows about them only show then.
   const hasMedia = referencedFiles(S).length > 0

@@ -1,6 +1,6 @@
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import { lookOnStart } from '../components/WhatsNew.jsx'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, dayOverridden, lastBW, setsDoneActive } from '../lib/history.ts'
@@ -46,6 +46,7 @@ import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
   const nav = useNavigate()
+  const backupFile = useRef(null)
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
@@ -271,6 +272,17 @@ export default function Home() {
         <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
         <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
         <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
+        {ready && !user && !S.workouts.length && !S.bodyweight.length && <>
+          <div style={{ height: 8 }} />
+          <Button icon="download" onClick={() => backupFile.current.click()}>{t('Import backup')}</Button>
+          <input hidden ref={backupFile} type="file" accept=".json,.zip,application/json,application/zip" onChange={async e => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const { importBackupFile } = await import('../components/backup-restore.js')
+            await importBackupFile(f)
+          }} />
+        </>}
       </div>
     )}
 
