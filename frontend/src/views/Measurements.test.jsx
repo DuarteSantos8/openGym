@@ -226,6 +226,19 @@ describe('saving a check-in leaves alone what was not touched', () => {
     expect(useStore.getState().S.bodyweight[0].w).toBe(176.4)
   })
 
+  it('a weight that comes to 0 in the unit it is stored in is refused, not reported as saved', () => {
+    seed({ unit: 'lb', measurementEnabled: ['skeletalMuscle'], bodyweight: [] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Skeletal muscle mass'), '77')
+    setValue(field(form, 'Body weight'), '0.1')
+    act(() => useStore.getState().update(S => { S.unit = 'kg' }))
+    click(form, 'Save')
+    expect(toast()).toBe('Body weight looks off. Check it again?')
+    expect(entries()).toHaveLength(0)
+    expect(useStore.getState().S.bodyweight).toEqual([])
+  })
+
   it('a value stored to the gram keeps it when only the note changes', () => {
     seed({ unit: 'kg', measurementEnabled: ['skeletalMuscle'], measurements: [{ d: '2026-11-01', t: 1, skeletalMuscle: 35.017, other: [] }] })
     act(() => measurementLogSheet('2026-11-01'))

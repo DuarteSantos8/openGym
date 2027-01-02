@@ -122,6 +122,8 @@ function MeasurementLog({ sourceDate, close }) {
     // The scan's weight, only when typed here (one shown and left alone is the day's own weigh-in,
     // never rewritten); emptied, the weigh-in stays (delete it in Body weight).
     const w = hasComp && weightTouched && weight > 0 ? convertMass(Math.round(weight * 10) / 10, units.mass, massNow) : null
+    // So small it rounds to 0 (0.1 lb in kg): no weigh-in would be filed, so say so.
+    if (w === 0) { toast(t('{0} looks off. Check it again?', t('Body weight'))); return }
     const newWeight = w != null && w !== dayWeight(S, date) ? w : null
     if (newWeight != null && newWeight > (S.unit === 'lb' ? 1500 : 700)) { toast(t('That looks too heavy. Keep it at {0} or less.', (S.unit === 'lb' ? '1500' : '700') + ' ' + S.unit)); return }
     const hasValues = measurementEntryHasValues(base) || !!cleanNote
