@@ -261,6 +261,50 @@ describe('several folders', () => {
     expect(b.ok).toBe(true)
     expect(loadConfigs().map(c => c.last.ok)).toEqual([false, true])
   })
+  it('a backup still on its way never counts for the folder that took its place', async () => {
+    const { runBackup, forgetWebdav, setPassword } = await twoFolders()
+    const srv = servers()
+    const C = 'https://b.example.com/other/'
+    const change = {
+      'address changed': async () => saveConfig({ ...loadConfig(MAIN), url: C }),
+      'disconnected, another added': async () => { await forgetWebdav(MAIN); saveConfig({ id: newId(), url: C, user: 'me', owner: 'local' }) },
+    }
+    for (const how of Object.values(change)) {
+      saveConfig({ id: MAIN, url: A, user: 'me', owner: 'local' })
+      await setPassword('pw-a', MAIN)
+      srv.files.b.clear()
+      let go
+      const gate = new Promise(ok => { go = ok })
+      const old = runBackup({ id: MAIN, manual: true, now, fetchFn: async (...a) => { await gate; return srv.fetchFn(...a) } })
+      await vi.waitFor(() => expect(loadConfig(MAIN).url).toBe(A))
+      await new Promise(r => setTimeout(r))
+      await how()
+      await setPassword('pw-b', MAIN)
+      go()
+      expect((await old).ok).toBe(true)
+      expect(loadConfig(MAIN)).toMatchObject({ url: C, lastOk: 0 })
+      expect(loadConfig(MAIN).last).toBeUndefined()
+      expect(await runBackup({ id: MAIN, manual: true, now: now + 1, fetchFn: srv.fetchFn })).toMatchObject({ ok: true })
+      expect(srv.files.b.size).toBe(2)
+      expect(loadConfig(MAIN).lastOk).toBe(now + 1)
+    }
+  })
+  it('a changed folder’s first backup does not join the old one’s', async () => {
+    const { runBackup, setPassword } = await twoFolders()
+    const srv = servers()
+    let refuse
+    const hang = new Promise((_, no) => { refuse = no })
+    const old = runBackup({ id: MAIN, manual: true, now, fetchFn: () => hang })
+    await new Promise(r => setTimeout(r))
+    saveConfig({ ...loadConfig(MAIN), url: 'https://b.example.com/other/' })
+    await setPassword('pw-b', MAIN)
+    const next = runBackup({ id: MAIN, manual: true, now, fetchFn: srv.fetchFn })
+    expect(next).not.toBe(old)
+    expect((await next).ok).toBe(true)
+    refuse(new TypeError('Failed to fetch'))
+    expect((await old).ok).toBe(false)
+    expect(loadConfig(MAIN).last.ok).toBe(true)
+  })
   it('disconnecting one forgets its password only, also while its backup runs', async () => {
     const { runBackup, forgetWebdav, getPassword } = await twoFolders()
     const srv = servers()

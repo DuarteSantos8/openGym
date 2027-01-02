@@ -48,14 +48,20 @@ export function WebDavSheet({ close }) {
 }
 
 const hostOf = cfg => { try { return new URL(cfg.url).host } catch { return cfg.url } }
-/** The host, with the folder's name where two folders share one. */
+const pathOf = cfg => new URL(cfg.url).pathname.split('/').filter(Boolean)
+/** The host; where folders share one, also as much of the path's end as tells them apart. */
 function folderName(cfg, list) {
-  const host = hostOf(cfg)
-  if (!list.some(c => c.id !== cfg.id && hostOf(c) === host)) return host
-  const last = new URL(cfg.url).pathname.split('/').filter(Boolean).at(-1)
-  if (!last) return host
-  try { return host + ' · ' + decodeURIComponent(last) } catch { return host + ' · ' + last }
+  const host = hostOf(cfg), path = pathOf(cfg)
+  const others = list.filter(c => c.url !== cfg.url && hostOf(c) === host).map(pathOf)
+  if (!path.length || !(others.length || sharedUrl(cfg, list))) return host
+  const end = (p, n) => p.slice(-n).join('/')
+  let n = 1
+  while (n < path.length && others.some(p => end(p, n) === end(path, n))) n++
+  const name = end(path, n)
+  try { return host + ' · ' + decodeURIComponent(name) } catch { return host + ' · ' + name }
 }
+/** Whether another folder has the same address, with another user name. */
+const sharedUrl = (cfg, list) => list.some(c => c.id !== cfg.id && c.url === cfg.url)
 
 const addFolder = () => useUI.getState().openSheet(c => <WebDavSetup another close={c} />)
 const AddFolderRow = () => <button type="button" className="lrow tap" onClick={addFolder}><Icon name="plus" className="intg-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Add another folder')}</span></span></button>
@@ -69,7 +75,7 @@ function WebDavList({ list, close }) {
       {list.map(c => {
         const st = webdavStatus(c)
         return <Row key={c.id} icon={st.tone === 'attention' ? 'warning' : 'cloud'} iconTint={st.tone === 'attention' ? 'var(--orange)' : 'var(--blue)'}
-          title={<span translate="no">{folderName(c, list)}</span>} subtitle={st.text} accessory="chevron"
+          title={<span translate="no">{sharedUrl(c, list) && c.user ? c.user + ' · ' : ''}{folderName(c, list)}</span>} subtitle={st.text} accessory="chevron"
           onClick={() => useUI.getState().openSheet(x => <WebDavFolder id={c.id} close={x} />)} />
       })}
     </Section>
@@ -81,10 +87,11 @@ function WebDavList({ list, close }) {
 
 /** One folder out of several, until it is disconnected or the account changes. */
 function WebDavFolder({ id, close }) {
-  const cfg = useWebdavFolders().find(c => c.id === id)
+  const list = useWebdavFolders()
+  const cfg = list.find(c => c.id === id)
   const gone = !cfg || !!cfg.foreign
   useEffect(() => { if (gone) close() }, [gone])
-  return gone ? null : <WebDavManage cfg={cfg} several close={close} />
+  return gone ? null : <WebDavManage cfg={cfg} name={folderName(cfg, list)} several close={close} />
 }
 
 // Without an id: every folder on this device. `done` closes the folder's own sheet in the same go as
@@ -134,6 +141,8 @@ export function WebDavSetup({ close, cfg = null, another = false }) {
     setBusy(true); setErr(null)
     // Bound to whoever sets it up: another account on this device never backs up into it.
     const next = { ...(cfg || {}), id, url: folderUrl(url), user: user.trim(), daily: cfg ? cfg.daily : true, owner: currentOwner() || cfg?.owner || undefined }
+    // Another place has no backup yet, whatever the old one had.
+    if (cfg && (next.url !== cfg.url || next.user !== cfg.user)) { next.lastOk = 0; delete next.last }
     try {
       const password = pass || await getPassword(id)
       if (!password) throw new DavError('no-password')
@@ -171,15 +180,14 @@ export function WebDavSetup({ close, cfg = null, another = false }) {
   </>
 }
 
-function WebDavManage({ cfg, several = false, close }) {
+function WebDavManage({ cfg, name = hostOf(cfg), several = false, close }) {
   const [busy, setBusy] = useState(false)
   const st = webdavStatus(cfg)
-  const host = hostOf(cfg)
   const now = async () => {
     setBusy(true)
     const r = await runBackup({ id: cfg.id, manual: true })
     setBusy(false)
-    toast(r.ok ? t('Backed up to {0}', host) : t(errorText(r.error)))
+    toast(r.ok ? t('Backed up to {0}', name) : t(errorText(r.error)))
   }
   const restore = async () => {
     setBusy(true)
@@ -194,7 +202,7 @@ function WebDavManage({ cfg, several = false, close }) {
       <h3 className="intg-h"><Icon name="cloud" /><span>{t('WebDAV backup')}</span></h3>
       <span className={'intg-pill ' + (st.tone === 'attention' ? 'attention' : 'connected')}>{st.tone === 'attention' ? t('Needs attention') : t('Connected')}</span>
     </div>
-    <p className="intg-lead" translate="no">{cfg.user ? cfg.user + ' · ' : ''}{host}</p>
+    <p className="intg-lead" translate="no">{cfg.user ? cfg.user + ' · ' : ''}{name}</p>
     <p className={'intg-note' + (st.tone === 'attention' ? ' warn' : '')} role="status">{st.text}</p>
     <Section>
       <Row icon="calendar" iconTint="var(--blue)" title={t('Back up every day')} subtitle={t('When the app is open, at most once a day, on this device.')}>

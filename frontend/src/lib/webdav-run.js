@@ -7,7 +7,9 @@ import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
 import { nativeFetch } from './capacitor-fetch.js'
 import { davClient, backupTo, readBackup, loadConfig, loadConfigs, saveConfig, removeConfig, isDue, ownership, DavError, secretKey } from './webdav.js'
 
-const running = new Map()   // folder id → its run
+// Folder id, address and user name → its run: a folder that took another's place, or got another
+// address, never joins a run to the old one.
+const running = new Map()
 
 /**
  * Who is using the app right now, as WebDAV settings remember it: the signed-in (or paired)
@@ -74,13 +76,13 @@ const hasSomething = S => !!(S && ((S.workouts || []).length || (S.routines || [
  * for the sheet to show.
  */
 export function runBackup({ id = null, manual = false, now = Date.now(), fetchFn = nativeFetch } = {}) {
-  const key = id || loadConfig()?.id
+  const cfg = loadConfig(id)
+  if (!cfg) return Promise.resolve({ ok: false, skipped: 'off' })
+  const key = JSON.stringify([cfg.id, cfg.url, cfg.user])
   if (running.has(key)) return running.get(key)
-  // The outcome, unless the folder was disconnected while its backup ran.
-  const keep = patch => { const c = loadConfig(key); if (c) saveConfig({ ...c, ...patch }) }
+  // The outcome, unless the folder was disconnected or changed while its backup ran.
+  const keep = patch => { const c = loadConfig(cfg.id); if (c && c.url === cfg.url && c.user === cfg.user) saveConfig({ ...c, ...patch }) }
   const run = (async () => {
-    const cfg = key ? loadConfig(key) : null
-    if (!cfg) return { ok: false, skipped: 'off' }
     try { guard(cfg) } catch (e) { return manual ? { ok: false, error: e } : { ok: false, skipped: e.code } }
     if (!manual && !isDue(cfg, now)) return { ok: false, skipped: 'not-due' }
     const S = useStore.getState().S
