@@ -4275,11 +4275,13 @@ function Calendar({ start, close, help = false }) {
     cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selDay === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
       title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
       aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
+      // The calendar stays under whatever a day opens: Back lands back here, month and scroll
+      // intact, the way the day sheet's own note and activity sheets already behave.
       // With the streak shown, a missed planned day first says what it meant; its line has the way in.
       if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
-      if (!ws) { close(); dayOverrideSheet(iso); return }
-      if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
-      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
+      if (!ws) { dayOverrideSheet(iso); return }
+      if (ws.length === 1) { workoutDetailSheet(ws[0]); return }
+      ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
     }}><span>{d}</span><i className={dotCls} /></button>)
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
     if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
@@ -4309,7 +4311,7 @@ function Calendar({ start, close, help = false }) {
     </div>
     {weeks && <><StreakLegend /><WeekNote wk={selWk} day={selDay}
       entry={selDay ? weeks.log.get(weekKey(selDay, weekStartOf(st))) : selWk ? weeks.log.get(selWk) : null}
-      onOpenDay={iso => { close(); dayOverrideSheet(iso) }} /></>}
+      onOpenDay={iso => { dayOverrideSheet(iso) }} /></>}
     <div className="small dim" style={{ textAlign: 'center', marginTop: 10 }}>{t('Tap a trained day for details · tap any other day to plan a session')}</div>
   </>
 }
