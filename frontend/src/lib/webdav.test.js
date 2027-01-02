@@ -216,6 +216,15 @@ describe('several folders', () => {
     expect(loadConfigs().map(c => c.id)).toEqual([id])
     expect(newId()).toBe(MAIN)
   })
+  it('one folder is stored the way older versions read it', () => {
+    saveConfig({ url: A, user: 'me' })
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY))).toMatchObject({ url: A, user: 'me' })
+    saveConfig({ id: 'second', url: B, user: 'me' })
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY))).toHaveLength(2)
+    removeConfig('second')
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY)).url).toBe(A)
+    expect(loadConfigs().map(c => c.url)).toEqual([A])
+  })
   it('the same folder with the same name is not taken twice', () => {
     saveConfig({ url: A, user: 'me' })
     expect(sameFolder({ id: 'x', url: 'a.example.com/gym', user: 'me' })).toBe(true)

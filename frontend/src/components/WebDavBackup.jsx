@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
@@ -133,6 +133,8 @@ export function WebDavSetup({ close, cfg = null, another = false }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
   const problem = url ? urlProblem(url) : null
+  const open = useRef(false)
+  useEffect(() => { open.current = true; return () => { open.current = false } }, [])
   const save = async () => {
     const p = urlProblem(url)
     if (p) { setErr(t(p)); return }
@@ -149,6 +151,7 @@ export function WebDavSetup({ close, cfg = null, another = false }) {
       // Tried before anything is kept: reading the folder's list proves the address and the login.
       const client = await clientFor(next, password)
       await client.index()
+      if (!open.current) return   // cancelled while the server was answering
       await setPassword(password, id)
       saveConfig(next)
       toast(t('Connected. Your first backup goes up now.'))

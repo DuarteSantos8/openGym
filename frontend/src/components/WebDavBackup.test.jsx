@@ -145,6 +145,29 @@ describe('WebDAV backup sheet', () => {
     expect(loadConfig().lastOk).toBe(0)
     expect(loadConfig().last).toBeUndefined()
   })
+  it('a folder whose adding was cancelled mid-check does not overwrite the one added after it', async () => {
+    const { WebDavSetup } = await import('./WebDavBackup.jsx')
+    const answer = globalThis.fetch
+    let go
+    const gate = new Promise(ok => { go = ok })
+    globalThis.fetch = vi.fn(async (url, o) => { if (url.includes('/slow/')) await gate; return answer(url, o) })
+    const fill = path => {
+      typeInto(host.querySelector('#dav-url'), 'dav.example.com/' + path)
+      typeInto(host.querySelector('#dav-user'), 'me')
+      typeInto(host.querySelector('#dav-pass'), 'app-pw')
+      act(() => btn('Connect').click())
+    }
+    act(() => root.render(<WebDavSetup key="a" another close={() => {}} />))
+    fill('slow')
+    await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled(), { timeout: 3000 })
+    act(() => root.render(<WebDavSetup key="b" another close={() => {}} />))
+    fill('kept')
+    await vi.waitFor(() => expect(loadConfigs().map(c => c.url)).toEqual(['https://dav.example.com/kept/']), { timeout: 3000 })
+    go()
+    await new Promise(r => setTimeout(r, 20))
+    await flush()
+    expect(loadConfigs().map(c => c.url)).toEqual(['https://dav.example.com/kept/'])
+  })
   it('folders that end in the same name are told apart, in the list and in their own sheet', async () => {
     const add = (id, path, user = 'me') => saveConfig({ id, url: 'https://dav.example.com/' + path, user, lastOk: Date.now() })
     add('main', 'personal/openGym/'); add('b', 'shared/openGym/'); add('c', 'shared/openGym/', 'olga')

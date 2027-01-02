@@ -96,7 +96,9 @@ export function loadConfigs() {
   return (Array.isArray(raw) ? raw : [raw]).map(clean).filter(c => c && !seen.has(c.id) && seen.add(c.id))
 }
 function saveConfigs(list) {
-  try { if (list.length) store()?.setItem(CONFIG_KEY, JSON.stringify(list)); else store()?.removeItem(CONFIG_KEY) } catch { /* not kept */ }
+  // The first folder on its own is stored as it always was, so an older version still reads it.
+  const raw = list.length === 1 && list[0].id === MAIN ? list[0] : list
+  try { if (list.length) store()?.setItem(CONFIG_KEY, JSON.stringify(raw)); else store()?.removeItem(CONFIG_KEY) } catch { /* not kept */ }
   for (const fn of listeners) { try { fn(list) } catch { /* a listener's own problem */ } }
 }
 /** One folder's settings (the first one's without an id), or null. */
