@@ -47,7 +47,7 @@ describe('the exercise sheet in a freestyle workout', () => {
     expect(host.textContent).not.toMatch(/Follow the routine/)
     expect(host.textContent).toMatch(/Freestyle repeats what you did last time/)
     expect(host.textContent).not.toMatch(/Double progression/)
-    expect(host.textContent).not.toMatch(/Reps from/)
+    expect(host.textContent).not.toMatch(/At least/)
   })
 
   it('its settings mid-workout: no rule unless one is picked, never "Follow the routine (Linear progression)"', () => {
@@ -57,7 +57,7 @@ describe('the exercise sheet in a freestyle workout', () => {
     expect(host.textContent).toMatch(/Freestyle keeps the numbers you set/)
     const picked = open({ prog: 'double', repsMin: 6 }, { freestyle: 'edit' })
     expect(picked.textContent).toMatch(/Double progression/)
-    expect(picked.textContent).toMatch(/Reps from/)
+    expect(picked.textContent).toMatch(/At least/)
   })
 
   it('keeps the rule picker everywhere else', () => {

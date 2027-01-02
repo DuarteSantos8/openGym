@@ -200,13 +200,11 @@ describe('exercise settings: the Weight stepper over what you own', () => {
     expect(shown(host, 'Weight (kg)')).toBe('22.5')
   })
 
-  it('walks the rack on each set of a pyramid, from 0 to the lightest bell', () => {
+  it('keeps the weights of a pyramid as they were typed', () => {
     const { host, onSave } = open(BENCH, { pyramid: [12, 10, 8], pyramidWeight: [12, 0, 16] }, rack)
-    tap(host, 'Set 1: Weight (kg)', 1)
-    tap(host, 'Set 2: Weight (kg)', 1)
-    tap(host, 'Set 3: Weight (kg)', 1)
+    expect(host.querySelectorAll('.cfg-pyr input')).toHaveLength(6)
     save(host)
-    expect(onSave.mock.calls[0][0].pyramidWeight).toEqual([14, 10, 20])
+    expect(onSave.mock.calls[0][0].pyramidWeight).toEqual([12, 0, 16])
   })
 
   it('Bodyweight switched on the sheet leaves the rack, and comes back to it when switched off', () => {

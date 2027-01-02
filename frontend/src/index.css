@@ -283,12 +283,12 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
    no data-style and gets none. A new component on --surface or --panel goes on one of these lists
    (themes.test.js fails for one that is on neither). */
 /* panels: cards, grouped lists, sections */
-:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
+:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none,.cfg-stage,.cfg-chart,.cfg-plan,.cfg-group)){box-shadow:var(--edge)}
 /* rows that are a card of their own */
 :where(:root[data-style] .item){box-shadow:var(--edge-row)}
 /* small things, and anything that sits inside a panel: a fine line, never a second frame */
 :where(:root[data-style] :is(.chip:not(.on),.iconbtn,.tile,.cal-d,.level-bar,.badge-opt,.exnote,.field,.input,.prog-strip,.rule-opt,.wchip,.wpill,.mk-card,.glyph-cell,.bw-pm,.cp-round-btn,.cp-side,.wk-note,.sip-preview,.tr-tile,.tr-quote,.tr-notice,.intg-secret,.del-wk-count,.sb-note,.wpause,.conn-bar:not(.quiet) .conn,.ob-consent-row,.ob-consent-opt,.bub,.coach-act,.cs-ok)),
-:where(:root[data-style] :is(.card,.sect-b) :is(.card,.sect-b,.item)){box-shadow:var(--edge-small)}
+:where(:root[data-style] :is(.card,.sect-b,.cfg-plan,.cfg-group) :is(.card,.sect-b,.item)){box-shadow:var(--edge-small)}
 :where(:root[data-style] .sheet){box-shadow:var(--edge-sheet)}
 /* a wrapper that only holds rows, or a tile inside the totals card, has no box of its own */
 :where(:root[data-style] :is(.kpis .tile,.empty-state.in-sect,.menu-group.grouped .menu-item)){box-shadow:none}
@@ -5582,6 +5582,202 @@ body.wk-wide .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){heig
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* --- an exercise's settings (sheets.jsx ExConfig, components/ConfigGroup.jsx) ---
+   The plan on top is one card with every number in it; the categories under it shape it. Their
+   heads are grey tiles and grey words, so the accent is left to say one thing: this is yours. */
+.cfg{overflow-anchor:none}   /* PlanChart keeps the place itself, Safari has no anchoring */
+/* Pinned with the picture under it. It covers the sheet's side padding and, a little further down,
+   the corners of the picture, so nothing scrolls past behind them. */
+.cfg-head{position:sticky;top:-8px;z-index:4;gap:8px;align-items:flex-start;margin:0 -18px;padding:8px 18px 6px;background:var(--bg-el)}
+.cfg-head.past::after{content:'';position:absolute;inset-inline:0;top:100%;height:12px;background:inherit;z-index:-1;pointer-events:none}
+:root[data-theme="light"] .cfg-head{background:var(--bg)}
+/* A translated name with the English one behind it runs to four lines on a phone, and all of them
+   would stay pinned: two, and the whole name where the steps are. */
+.cfg-head h3{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.cfg-name{flex:1;min-width:0}
+.cfg-name .cfg-plan-line{margin-top:1px}
+/* The equipment gives way first: the plan is never cut for it. Before the body shows up beside the
+   name the line may use its room, and after that the equipment leaves it to the plan. */
+.cfg-plan-line{display:flex}
+.cfg-eq{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.cfg-plan-main{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cfg-head:not(.past):not(.no-body) .cfg-plan-line{margin-inline-end:-60px}
+.cfg-head.past .cfg-eq{display:none}
+.cfg-fig{flex:none;width:52px;height:58px;display:flex;align-items:center;justify-content:center;border-radius:10px;opacity:0;transform:translateY(6px) scale(.92);pointer-events:none;transition:opacity var(--med) var(--ease),transform var(--med) var(--ease)}
+.past .cfg-fig{opacity:1;transform:none;pointer-events:auto}
+.cfg-fig .bodymap.bm-mini{gap:1px}
+.cfg-fig .bodymap.bm-mini .bm-v{height:44px}
+.cfg-fig .bodymap.bm-mini .bm-ph{height:44px;width:52px}
+/* What the exercise is: its picture, what it trains, and how it is done. */
+.cfg-stage{display:grid;grid-template-columns:minmax(96px,132px) minmax(0,1fr);gap:14px;align-items:center;background:var(--surface);border-radius:var(--r-card);padding:10px;margin:6px 0 10px}
+.cfg-stage-p{display:block;border-radius:11px;overflow:hidden;line-height:0}
+.cfg-stage-p .thumb{width:100%;height:auto;aspect-ratio:1;border-radius:11px;font-size:1.75rem}
+.cfg-stage-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cfg-mus{display:block;width:100%;text-align:start;border-radius:8px;padding:2px 4px 4px;margin:0 -4px}
+.cfg-mus-b{display:flex;gap:2px;height:9px;border-radius:5px;overflow:hidden;margin-bottom:7px}
+.cfg-mus-b i{flex-basis:0;min-width:4px}
+.cfg-mus-b i,.cfg-mus-l>i,.mus-list em{background:color-mix(in srgb,var(--acc) var(--tone),var(--surface-3))}
+.cfg-mus-l{display:flex;align-items:center;gap:7px;font-size:var(--fs-footnote);line-height:1.5;color:var(--label-2)}
+.cfg-mus-l>i{flex:none;width:8px;height:8px;border-radius:2px}
+.cfg-mus-l>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cfg-mus-l b{font-weight:400;font-variant-numeric:tabular-nums}
+.cfg-mus-l.more{color:var(--acc-ink)}
+.cfg-mus-b+.cfg-mus-l{color:var(--label)}
+.cfg-mus-b+.cfg-mus-l,.cfg-mus-b+.cfg-mus-l b{font-weight:600}
+.cfg-how{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 4px;margin-inline-start:-4px;align-self:flex-start;color:var(--acc-ink);font-size:var(--fs-subhead);font-weight:600;border-radius:8px;text-align:start}
+.cfg-mus:active,.cfg-how:active{background:var(--press-fill)}
+.mus-body{margin:0 auto 18px;--bm-base:color-mix(in srgb,var(--label) 20%,var(--surface))}
+.mus-list{list-style:none;margin:0 0 6px;padding:0}
+.mus-list li{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:7px 0;font-size:var(--fs-callout)}
+.mus-list li:first-child{font-weight:600}
+.mus-list b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.mus-list i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.mus-list em{display:block;height:100%;border-radius:3px}
+.how-note{white-space:pre-wrap}
+/* A top set and the lighter sets after it, each with its own numbers. */
+.cfg-block{border:var(--hair) solid var(--sep);border-radius:14px;padding:10px 9px 9px;margin-bottom:10px}
+.cfg-block h5{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 3px 9px;font-size:var(--fs-subhead);font-weight:600}
+.cfg-block h5 small{font-size:var(--fs-footnote);font-weight:400;color:var(--label-2);font-variant-numeric:tabular-nums;text-align:end}
+.cfg-block .cfg-range{flex:2;min-width:0;margin-bottom:0}
+.cfg-plan{background:var(--surface);border-radius:var(--r-card);padding:14px 12px 6px}
+.cfg-plan .sect-b{background:var(--surface-2)}
+.cfg-plan .sect-b .stp,.cfg-plan .sect-b .seg{background:var(--surface-3)}
+.cfg-group{background:var(--surface);border-radius:var(--r-card);margin-bottom:8px}
+.cfg-group-h{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 14px;text-align:start;border-radius:inherit}
+.cfg-group-h:active{background:var(--press-fill)}
+.cfg-group-i{width:29px;height:29px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1.125rem;background:var(--surface-3);color:var(--label)}
+.cfg-group-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cfg-group-t{font-size:var(--fs-body);font-weight:500;letter-spacing:-.012em;line-height:1.25}
+.cfg-group-s{font-size:var(--fs-footnote);color:var(--label-2);line-height:1.3;overflow-wrap:anywhere}
+.cfg-group-s.own{color:var(--acc-ink)}
+.cfg-group-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--acc-ink)}
+.cfg-group-c{flex:none;color:var(--label-3);transition:transform var(--med) var(--ease)}
+.cfg-group.open .cfg-group-c{transform:rotate(180deg)}
+.cfg-group-b{padding:2px 12px 1px}
+.cfg-group.open>.cfg-group-b{animation:cfgopen var(--med) var(--ease)}
+@keyframes cfgopen{from{opacity:0;transform:translateY(-6px)}}
+.cfg-group-b>.sect-b,.cfg-group-b>.warmup-cfg>.sect-b{background:var(--surface-2)}
+/* Save is in reach wherever the sheet is scrolled to, and says how much it will change. */
+.cfg-dock{position:sticky;bottom:calc(-20px - var(--sab));z-index:6;margin:14px -18px calc(-20px - var(--sab));padding:10px 18px calc(20px + var(--sab));background:var(--bg-el);box-shadow:0 calc(-1*var(--hair)) 0 var(--sep)}
+.cfg-save[data-changes]::after{content:'· ' attr(data-changes);font-weight:400}
+@media(prefers-reduced-motion:reduce){.cfg-group.open>.cfg-group-b{animation:none}}
+.cfg .lrow-i{background:var(--surface-3);color:var(--label)}
+/* The picture and the numbers under it are one card. The picture stays in view while the sheet
+   scrolls. */
+.cfg-chart{position:sticky;top:calc(var(--cfg-head,84px) - 8px);z-index:5;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;padding:14px 14px 8px}
+.cfg :is(.cfg-plan,.cfg-group) :is(input,button){scroll-margin:calc(var(--cfg-head,84px) + 130px) 0 84px}
+@media(prefers-reduced-motion:reduce){.cfg-fig{transition:none}}
+@media(max-width:374px){
+  .cfg-stage{grid-template-columns:104px minmax(0,1fr);gap:11px}
+  .cfg-head h3{font-size:var(--fs-body)}
+}
+@media(max-width:339px){
+  .cfg .cfg-pyr-r{column-gap:4px;grid-template-columns:12px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) 28px}
+  .cfg .cfg-pyr.no-w .cfg-pyr-r{grid-template-columns:12px minmax(0,1.5fr) minmax(0,1fr) 28px}
+  .cfg-pyr .cfg-pyr-max,.cfg-pyr .cfg-pyr-t{font-size:var(--fs-footnote)}
+  .cfg-pyr .cfg-pyr-m{min-width:32px;padding:0 3px}
+  .cfg-pyr .cfg-pyr-x{width:28px}
+}
+/* A phone on its side: the head stays, the picture scrolls, or nothing would be left to edit in. */
+@media(max-height:500px){.cfg-chart{position:static}.cfg :is(.cfg-plan,.cfg-group) :is(input,button){scroll-margin-top:var(--cfg-head,84px)}}
+.cfg .lrow-v{white-space:normal;overflow:visible;overflow-wrap:break-word}
+.cfg-chart+.cfg-plan{border-radius:0 0 var(--r-card) var(--r-card);padding-top:4px}
+.cfg-chart.away{box-shadow:0 0 0 1px var(--raised-line),0 8px 20px rgba(0,0,0,.28)}
+.setchart{--sc-grey:color-mix(in srgb,var(--label) 36%,var(--surface));display:block;width:100%;max-width:430px;margin:0 auto;overflow:visible;direction:ltr}
+.setchart text{fill:var(--label-2);font-variant-numeric:tabular-nums;letter-spacing:0}
+.setchart text.on{fill:var(--label);font-weight:600}
+.setchart .warm text.on{fill:var(--label-2);font-weight:400}
+.setchart text.sc-mark{fill:var(--on-acc);font-weight:600}
+/* Grey under the words: the label's ink reads better there. In the light theme that holds until the
+   piece is nearly the accent. */
+.setchart text.sc-mark.lo,:root[data-theme="light"] .setchart text.sc-mark:not(.hi){fill:var(--label)}
+/* One line for every piece, filled or hatched, so all of them end on the same edge: on a filled bar
+   it has the fill's colour, and in the light theme the darker ink. Its width is the geometry's. */
+.setchart .sc-bar{fill:color-mix(in srgb,var(--acc) var(--heat,100%),var(--sc-grey));stroke:color-mix(in srgb,var(--acc) var(--heat,100%),var(--sc-grey))}
+.setchart .warm .sc-bar{fill:none;stroke:var(--label-2)}
+.setchart .sc-room{stroke:color-mix(in srgb,var(--acc) var(--heat,100%),var(--sc-grey))}
+.setchart .sc-hatch{fill:color-mix(in srgb,var(--acc-ink) var(--heat,100%),var(--sc-grey))}
+.setchart .sc-fail{fill:var(--label)}
+.setchart .sc-pill{fill:var(--surface-3)}
+.setchart .sc-pill.hot{fill:color-mix(in srgb,var(--acc) var(--heat,100%),var(--sc-grey))}
+.setchart .sc-span{stroke:var(--label-3);stroke-width:1.5;stroke-linecap:round;fill:none}
+.setchart .warm .sc-pill{fill:var(--surface-2)}
+:root[data-theme="light"] .setchart :not(.warm)>.sc-bar,:root[data-theme="light"] .setchart .sc-room{stroke:color-mix(in srgb,var(--acc-ink) var(--heat,100%),var(--label-2))}
+.cfg-plan-line{height:1.4em;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cfg-new .stp,.cfg-pyr-r.cfg-new{animation:cfgnew 1.8s ease-out}
+@keyframes cfgnew{0%,60%{box-shadow:0 0 0 2px var(--acc-ink)}100%{box-shadow:0 0 0 2px transparent}}
+/* A number of the plan: the value on top with its unit, minus and plus wide underneath. */
+.cfg-plan .cfgrow{align-items:stretch}
+.cfg-plan .stp-w{position:relative;background:var(--surface-2);border-radius:12px;gap:0;justify-content:flex-end}
+.cfg-plan .stp-l{flex:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere;hyphens:auto;font-size:var(--fs-caption);line-height:1.3;padding:8px 4px 0;text-align:center}
+.cfg-plan .stp-w>.stp{display:grid;grid-template-columns:1fr 1fr;background:none;border-radius:12px}
+.cfg-plan .stp-w>.stp .val{grid-column:1/-1;grid-row:1;height:40px;align-items:center;border-bottom:var(--hair) solid var(--sep)}
+.cfg-plan .stp-w>.stp .num{font-size:var(--fs-title2);font-weight:600;font-variant-numeric:tabular-nums}
+.cfg-plan .stp-w>.stp button{width:100%;height:44px}
+.cfg-plan .stp-w>.stp button:last-child{border-inline-start:var(--hair) solid var(--sep)}
+.cfg-plan .stp .val i{font-size:var(--fs-footnote)}
+.text-big .cfg-plan .cfgrow .stp .val i{font-size:var(--fs-caption2)}
+.cfg-range{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.cfg-range .stp-w{background:none;border-radius:0}
+.cfg-range .stp-w+.stp-w{border-inline-start:var(--hair) solid var(--sep)}
+.cfg-prog{display:flex;align-items:center;gap:10px;min-height:52px;margin:2px 2px 6px}
+.cfg-prog-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-callout);font-weight:500;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+.cfg-prog-t small{font-size:var(--fs-footnote);font-weight:400;color:var(--label-2)}
+.cfg-plan .cfg-prog .stp-w{flex:0 0 auto;width:166px;background:none}
+.cfg-plan .cfg-prog .stp-l{padding:0;min-height:0}
+.cfg-plan .cfg-prog .stp-w>.stp{display:flex;background:var(--surface-2);border-radius:10px}
+.cfg-plan .cfg-prog .stp .val{height:auto;border:0;align-items:center}
+.cfg-plan .cfg-prog .stp button{width:40px;border:0!important}
+.cfg-plan .cfg-prog .stp .num{font-size:var(--fs-callout);height:40px}
+.cfg-cards{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-bottom:12px}
+.cfg-cards button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-height:80px;padding:10px 4px 9px;border-radius:12px;background:var(--surface-2);font-size:var(--fs-footnote);font-weight:500;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;text-align:center}
+.cfg-cards button:active{transform:scale(var(--press-scale))}
+.cfg-cards button[aria-pressed=true]{background:var(--acc-soft);box-shadow:inset 0 0 0 2px var(--acc-ink)}
+.cfg-cards svg{width:50px;height:32px;fill:currentColor;direction:ltr}
+.cfg .failure-chips{flex-wrap:wrap;overflow:visible;touch-action:auto;margin-bottom:12px}
+.cfg .failure-chips .chip{min-width:44px;min-height:40px;background:var(--surface-2)}
+.cfg .failure-chips .chip.on{background:var(--acc)}
+.cfg-pyr{margin-bottom:8px}
+.cfg-pyr-r{display:grid;grid-template-columns:16px minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) 36px;gap:6px;align-items:center;margin-bottom:6px;border-radius:10px}
+.cfg-pyr.no-w .cfg-pyr-r{grid-template-columns:16px minmax(0,1.35fr) minmax(0,1fr) 36px}
+.cfg-pyr-h{font-size:var(--fs-caption2);letter-spacing:-.02em;overflow-wrap:anywhere;hyphens:auto;color:var(--label-2);text-align:center;margin-bottom:4px}
+.cfg-pyr-r>b{font-size:var(--fs-footnote);font-weight:500;color:var(--label-2)}
+.cfg-pyr-n{display:flex;background:var(--surface-2);border-radius:10px;overflow:hidden}
+.cfg-pyr input,.cfg-pyr-t{width:100%;min-width:0;height:44px;border-radius:10px;background:var(--surface-2);text-align:center;font-size:var(--fs-callout);font-weight:500;font-variant-numeric:tabular-nums;color:var(--label);border:0}
+.cfg-pyr-t{font-size:var(--fs-subhead);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.cfg-pyr-max{flex:1;display:flex;align-items:center;justify-content:center;font-weight:600;height:44px}
+.cfg-pyr-m{flex:none;min-width:40px;padding:0 6px;color:var(--acc-ink);font-size:var(--fs-caption);border-inline-start:var(--hair) solid var(--sep)}
+/* The cell clips, so the ring goes inside the field and follows its corners. */
+.cfg-pyr :is(input,button):focus-visible,.cfg-line button:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:10px}
+.cfg-pyr-x{width:36px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--label-2)}
+.cfg-line{display:flex;align-items:stretch;margin:4px 0 10px}
+.cfg-line.wrap{flex-wrap:wrap;row-gap:8px}
+.cfg-line-p{display:flex;flex:1;min-width:0}
+.cfg-line.wrap .cfg-line-p{flex:1 1 38%}
+.cfg-line-n{flex:0 1 52px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:var(--fs-caption2);line-height:1.2;color:var(--label-2);text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.cfg-line-n::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none}
+.cfg-line-n.warm::before{background:none;box-shadow:inset 0 0 0 2px var(--label-2)}
+.cfg-line-n.end::before{background:var(--surface-3);border-radius:3px}
+.cfg-line button{flex:1;min-width:44px;min-height:52px;border-radius:9px;font-size:var(--fs-subhead);font-weight:600;font-variant-numeric:tabular-nums}
+.cfg-line button[aria-pressed=true]{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc-ink)}
+.cfg-rest-step{margin-bottom:12px}
+.cfg-group-b .stp{background:var(--surface-2)}
+.cfg-group-b .cfg-rest-step .stp-word{flex:1;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.cfg-reset{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.cfg-new .stp,.cfg-pyr-r.cfg-new{animation:none;box-shadow:0 0 0 2px var(--acc-ink)}}
+/* Safari before 16.2: no shades by weight or share, every piece in the plain accent. */
+@supports not (color: color-mix(in srgb, red 50%, blue)){
+  .setchart{--sc-grey:var(--surface-3)}
+  .mus-body{--bm-base:var(--surface-3)}
+  .setchart .sc-bar,.setchart .sc-pill.hot{fill:var(--acc)}
+  .setchart .sc-hatch{fill:var(--acc-ink)}
+  .setchart .sc-bar,.setchart .sc-room{stroke:var(--acc)}
+  .setchart .warm .sc-bar{fill:none;stroke:var(--label-2)}
+  .setchart text.sc-mark.lo{fill:var(--on-acc)}
+  :root[data-theme="light"] .setchart :not(.warm)>.sc-bar,:root[data-theme="light"] .setchart .sc-room{stroke:var(--acc-ink)}
+  .cfg-mus-b i,.cfg-mus-l>i,.mus-list em{background:var(--acc)}
+}
 
 /* A starter plan's preview (components/StarterPlans.jsx): the weekdays in one row, seven equal
    buttons, and each routine under its name with the days it is on. */

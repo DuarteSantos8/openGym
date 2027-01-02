@@ -91,6 +91,25 @@ describe('the exercise’s weight unit', () => {
     expect(onSave.mock.calls[0][0].weight).toBe(20.4117)
   })
 
+  it('resets a set type in the unit on screen after the unit was changed', () => {
+    const was = { ...slot, sets: 3, reps: 12, weight: 40, pyramid: [12, 8, 5], pyramidWeight: [40, 60, 80] }
+    const onSave = vi.fn()
+    act(() => exConfigSheet(EXIDX[BENCH], was, onSave))
+    const host = mountTopSheet()
+    pickUnit(host, 'lb')
+    // Another unit for the same weights is nothing to save or to take back.
+    expect(host.querySelector('.cfg-save').dataset.changes).toBeUndefined()
+    expect(button(host, 'Reset')).toBeFalsy()
+    act(() => host.querySelector('[data-shape="flat"]').click())
+    act(() => button(host, 'Reset').click())
+    expect(button(host, 'Reset')).toBeFalsy()
+    act(() => button(host, 'Save').click())
+    const out = onSave.mock.calls[0][0]
+    expect(out.pyramid).toEqual([12, 8, 5])
+    // A pyramid's weights are kept to two places of the unit they were typed in.
+    out.pyramidWeight.forEach((w, i) => expect(w).toBeCloseTo([40, 60, 80][i], 2))
+  })
+
   it('the bar of a pinned barbell is the 45 lb one, and one of its own is stored in kg', () => {
     useStore.setState({ S: { ...S(), exUnit: withExUnit({}, BENCH, 'lb', 1) } })
     act(() => barWeightSheet(BENCH, { id: BENCH }))

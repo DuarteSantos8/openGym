@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// "Reps from" without a rule that climbs a range (#2125, #2119): optional with progression off,
+// "At least" without a rule that climbs a range (#2125, #2119): optional with progression off,
 // and a range the slot already has is shown under any rule and can be taken out.
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,9 +29,9 @@ afterEach(() => { act(() => root.unmount()); document.body.innerHTML = '' })
 describe('an optional rep range', () => {
   it('with progression off: add one, save it, and the reps stay', () => {
     open({ prog: 'off' })
-    expect(host.textContent).not.toContain('Reps from')
+    expect(host.textContent).not.toContain('At least')
     click(btn('Add a rep range'))
-    expect(host.textContent).toContain('Reps from')
+    expect(host.textContent).toContain('At least')
     expect(saved()).toMatchObject({ prog: 'off', reps: 12, repsMin: 10 })
   })
   it('left alone, a plan keeps its shape', () => {
@@ -40,13 +40,13 @@ describe('an optional rep range', () => {
   })
   it('a range kept under a linear rule is shown, saved as it was, and removable', () => {
     open({ prog: 'linear', repsMin: 8 })
-    expect(host.textContent).toContain('Reps from')
+    expect(host.textContent).toContain('At least')
     expect(host.textContent).toContain('Progression goes by the top number.')
     expect(saved()).toMatchObject({ reps: 12, repsMin: 8 })
     act(() => root.unmount())
     open({ prog: 'linear', repsMin: 8 })
     click(btn('Remove the rep range'))
-    expect(host.textContent).not.toContain('Reps from')
+    expect(host.textContent).not.toContain('At least')
     expect(saved()).not.toHaveProperty('repsMin')
   })
   it('a linear rule offers none, and a floor at the reps or above is no range', () => {

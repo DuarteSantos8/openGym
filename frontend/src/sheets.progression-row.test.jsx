@@ -7,8 +7,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
 
-// A weighted machine exercise: double progression adds the two rep steppers and the
-// Epley deload stepper, four in one row (QA C6).
+// A weighted machine exercise: a rule's range and its step in the plan.
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []
 
@@ -20,8 +19,7 @@ function renderConfig(cfg, of = ex) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const row = [...host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent.startsWith('Step'))
-  return { host, row }
+  return host
 }
 
 describe('exercise configuration progression row', () => {
@@ -36,44 +34,34 @@ describe('exercise configuration progression row', () => {
     act(() => { mounted.splice(0).forEach(root => root.unmount()) })
   })
 
-  // The stylesheet wraps a row by its number of children (cfgrow-narrow.test.js), so what matters
-  // here is that every stepper is a direct child of the row, whatever the rule is called (#2247).
-  it.each(['double', 'steady', 'triple'])('%s fills the row with four steppers or more, each a child of its own', prog => {
-    const { row } = renderConfig({ prog })
-    expect(row.children.length).toBeGreaterThanOrEqual(4)
+  const labels = el => [...el.querySelectorAll('.stp-l')].map(l => l.textContent)
+
+  it('puts the range in one field of two ends, and the step on the line that names the rule', () => {
+    const host = renderConfig({ prog: 'double', repsMin: 8 })
+    expect(labels(host.querySelector('.cfg-range'))).toEqual(['At least', 'At most'])
+    expect(labels(host.querySelector('.cfg-prog'))).toEqual(['Step (kg)'])
+    expect(host.querySelector('.cfg-prog').textContent).toMatch(/From 10 reps: \d/)
+  })
+
+  it('says what a clean session comes to, and has no range where the rule has none', () => {
+    const host = renderConfig({ prog: 'linear', inc: 2.5 })
+    expect(host.querySelector('.cfg-range')).toBeNull()
+    expect(host.querySelector('.cfg-prog').textContent).toContain('After success: 42.5')
+  })
+
+  // The stylesheet wraps a row by its number of children (cfgrow-narrow.test.js), so every stepper
+  // has to be a direct child of its row (#2247).
+  it('a cross trainer has five in its row, each a child of its own', () => {
+    const cross = EXDB.find(e => e.id === '2658')
+    const host = renderConfig({ sets: 1, min: 20, speed: 8, reps: undefined, mode: undefined }, cross)
+    const row = [...host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent === 'Intervals')
+    expect(row.children).toHaveLength(5)
     expect([...row.children].every(c => c.classList.contains('stp-w'))).toBe(true)
   })
 
-  it('a target with a rep range has four in its row, a cross trainer five', () => {
-    const target = host => [...host.querySelectorAll('.cfgrow')].find(r => /^(Sets|Intervals)$/.test(r.querySelector('.stp-l')?.textContent))
-    expect(target(renderConfig({ prog: 'linear', reps: 12, repsMin: 8, weight: 102.5 }).host).children).toHaveLength(4)
-    const cross = EXDB.find(e => e.id === '2658')
-    expect(target(renderConfig({ sets: 1, min: 20, speed: 8, reps: undefined, mode: undefined }, cross).host).children).toHaveLength(5)
-  })
-
-  // The sheet is opened for the numbers: a small picture, a tap makes it big, no description.
-  it('opens with a small picture that grows on a tap and goes back with Minimize', () => {
-    const { host } = renderConfig({ prog: 'double' })
-    const pic = () => host.querySelector('.exmedia')
-    expect(pic().classList.contains('compact')).toBe(true)
-    expect(host.querySelector('.exnote')).toBeNull()
-    act(() => pic().click())
-    expect(pic().classList.contains('compact')).toBe(false)
-    act(() => host.querySelector('.giftoggle').click())
-    expect(pic().classList.contains('compact')).toBe(true)
-    act(() => host.querySelector('.giftoggle').click())
-    expect(pic().classList.contains('compact')).toBe(false)
-  })
-
-  it('leaves the shorter rows alone', () => {
-    // linear on a weighted exercise: Step + Deload, two steppers
-    const linear = renderConfig({ prog: 'linear' })
-    expect(linear.row.querySelectorAll('.stp-w')).toHaveLength(2)
-    // double on a body-weight exercise with nothing added: no Epley deload, and no weight Step
-    // either (#583), so just the rep range
-    const bw = renderConfig({ prog: 'double', weight: 0, bodyweight: true })
-    expect(bw.row).toBeUndefined()
-    const range = [...bw.host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent === 'Reps from')
-    expect(range.querySelectorAll('.stp-w')).toHaveLength(2)
+  it('has no step to set where there is no weight to add', () => {
+    const host = renderConfig({ prog: 'double', weight: 0, bodyweight: true })
+    expect(host.querySelector('.cfg-range')).not.toBeNull()
+    expect(host.querySelector('.cfg-prog .stp')).toBeNull()
   })
 })

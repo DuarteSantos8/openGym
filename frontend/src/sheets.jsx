@@ -23,7 +23,7 @@ import RoutineGroups, { RoutineName } from './components/RoutineGroups.jsx'
 import { isoRun, ltrRun, keepRun, flowArrow } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, dayHead, weekOrder, weekStartOf, weekKey, weekDayOffset, monthLong, weekdayInText, setCount, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
-import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres, entryExcluded, trainedApart } from './lib/history.ts'
+import { barFloor, fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres, entryExcluded, trainedApart } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
@@ -99,11 +99,11 @@ import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
 import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
-import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
+import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, pyramidAround, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
 import { loadHealth, healthCaps } from './lib/health-sync.js'
 import { vitalsReadable } from './lib/health-caps.ts'
-import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
+import { speedUnitOf, toSpeed, fromSpeed, fmtSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
 import { savedEntryRecords, recordExercises, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
@@ -120,8 +120,15 @@ import { youtubeSearchUrl } from './lib/youtube.js'
 import { openExternal } from './components/CustomMedia.jsx'
 import { repeatSessionEntries } from './lib/session-repeat.js'
 import { swapActiveExercise } from './lib/active-exercise-swap.js'
-import WarmupConfig from './components/WarmupConfig.jsx'
-import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
+import WarmupConfig, { warmupChoiceOf } from './components/WarmupConfig.jsx'
+import ConfigGroup from './components/ConfigGroup.jsx'
+import ExerciseStage, { ConfigHead } from './components/ExerciseStage.jsx'
+import { PlanChart, PlanField, PyramidTable, RestTimeline, SetChips, ShapeCards } from './components/ConfigParts.jsx'
+import { canReset, changeCount, executionSummary, isCustom, mapDraft, noteBrought, resetGroup, restSummary, setsSummary, takeBack, withoutDraft } from './lib/config-summary.ts'
+import { planSeconds, setChart } from './lib/set-chart.ts'
+import { planRows, techniqueOf } from './lib/plan-rows.ts'
+import { planWords } from './lib/plan-summary.ts'
+import { warmupModeOf, ownRowsOf, isCompoundEx, warmupAutoOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, tappable } from './lib/use-sheet-keyboard.js'
 import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortForBrowsing, sortYoursFirst, usageOf, lastDoneDays, plannedIn } from './lib/favourites.js'
@@ -2232,7 +2239,21 @@ const BACKOFF_PCT_DEFAULT = 90
 // Triple progression's set ceiling while it is being edited: never below the starting sets.
 const setsMaxOf = c => Math.max(Math.max(1, Math.round(c.sets) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax) || 0))
 
-function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }) {
+// An exercise's progression in the parts its settings place (ExConfig): `rule` is the choice, for
+// the Progression category; `numbers` is every value that comes with it, for the plan; and
+// `backoffPick` turns back-off sets on, for the set types. All empty where no rule applies.
+// The two ends of a rep range. The draft stays as typed: normalising on every keystroke turned "12"
+// into 92 (the "1" was pulled above the lower bound first). Save and the engine normalise anyway.
+function RepRange({ c, setC, range, stride }) {
+  return <div className="cfg-range" role="group" aria-label={t('Reps')}>
+    <PlanField label={t('At least')} value={(c.repsMin ?? range.repsMin) / stride} step={1} decimal={false}
+      onChange={v => setC(x => ({ ...x, repsMin: v * stride }))} />
+    <PlanField label={t('At most')} value={(c.reps ?? range.reps) / stride} step={1} decimal={false}
+      onChange={v => setC(x => ({ ...x, reps: v * stride }))} />
+  </div>
+}
+
+function useProgressionParts({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle, explain }) {
   const live = useStore(st => st.S)
   // The accumulation / intensification numbers sit behind "More".
   const [moreTm, setMoreTm] = useState(false)
@@ -2248,7 +2269,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const options = (POLICIES_FOR[mode] || ['off']).filter(p => !LOADED_ONLY.includes(p) || !bw || c.weight > 0 || c.prog === p)
     // An assistance machine's help goes down as you get stronger, so there is no weight to add.
     .filter(p => p !== 'timeDouble' || c.prog === p || !isAssisted({ ...c, id: ex.id }))
-  if (options.length < 2) return null
+  if (options.length < 2) return {}
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
   // Freestyle has no routine to follow (#910). An exercise added there opens at what you did last
   // time (#50, lib/session-start.js buildSessionEntry) whatever rule it says, so the add and swap
@@ -2284,6 +2305,9 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
       : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
     : ''
+  // "50 kg", or every weight where each set steps down.
+  const lighterKg = backoff && c.weight > 0 && inc > 0
+    ? [...new Set(pctMode ? [backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)] : backoffWeights(c.weight, setCount, inc).slice(1))].map(fmtNum).join(' → ') + ' ' + unit : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null
   const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && !tmRule && (active === 'linear' || climbsRange(active))
@@ -2299,18 +2323,20 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
     // Triple progression opens with room for two more sets, the usual 3 to 5.
     if (picked === 'triple' && !(next.setsMax > 0)) next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
-    if (picked === 'timeDouble') return { ...next, ...secRange(next) }
-    if (climbsRange(picked)) return { ...next, ...normalizeRepRange(next.reps, next.repsMin ?? leftFrom.current, stride) }
-    // A rule without a range takes the range's floor out, as saving always did, except Off: with
-    // nothing to climb the range is just what you aim for, and it stays (#2125).
-    if (climbsRange(policyFor({ ...x, id: ex.id }, routine, mode, fallback)) && picked !== 'off') {
-      leftFrom.current = next.repsMin ?? null
-      delete next.repsMin
-    }
-    return next
+    const moved = (() => {
+      if (picked === 'timeDouble') return { ...next, ...secRange(next) }
+      if (climbsRange(picked)) return { ...next, ...normalizeRepRange(next.reps, next.repsMin ?? leftFrom.current, stride) }
+      // A rule without a range takes the range's floor out, as saving always did, except Off: with
+      // nothing to climb the range is just what you aim for, and it stays (#2125).
+      if (climbsRange(policyFor({ ...x, id: ex.id }, routine, mode, fallback)) && picked !== 'off') {
+        leftFrom.current = next.repsMin ?? null
+        delete next.repsMin
+      }
+      return next
+    })()
+    return noteBrought('progression', x, moved)
   })
-  return <>
-    <h4 className="sec">{t('Progression')}</h4>
+  const rule = <>
     {freestyle === 'add'
       ? <div className="small dim" style={{ marginBottom: 18 }}>{t('Freestyle repeats what you did last time, with no progression rule. Rules apply to exercises in a routine.')}</div>
       : <>
@@ -2323,50 +2349,57 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active === 'triple' && setsOnClock(c) ? 'double' : active])}
         </div>
       </>}
+  </>
+  // The lighter sets' own numbers, for their block in the plan. Said as how much lighter they are
+  // ("15 %", with the kilos beside it), kept as the share of the top set it always was.
+  // Where triple progression stops adding sets. Beside a top set it counts the lighter ones, as the
+  // field it stands next to does.
+  const top = backoff ? 1 : 0
+  // A circuit's clock has its rounds, so no set is ever added there (lib/progression.ts setsOnClock).
+  const addsSets = active === 'triple' && !setsOnClock(c)
+  const setsUpTo = addsSets && <PlanField label={t('Sets up to')} value={(c.setsMax ?? setsMaxOf(c)) - top} step={1} decimal={false}
+    onChange={v => setC(x => ({ ...x, setsMax: v + top }))} />
+  const lighter = backoff && <>
+    {setsUpTo}
+    {pctMode && <PlanField label={t('Reps')} value={(c.backoffReps > 0 ? c.backoffReps : (Math.round(c.reps) || 0)) / stride} step={1} min={1} decimal={false}
+      onChange={v => setC(x => ({ ...x, backoffReps: v * stride }))} />}
+    {pctMode && <PlanField label={t('Lighter by (%)')} value={100 - (Number(c.backoffPct) || 0)} step={5} min={100 - BACKOFF_PCT_MAX} max={100 - BACKOFF_PCT_MIN} decimal={false}
+      onChange={v => setC(x => ({ ...x, backoffPct: 100 - v }))} />}
+  </>
+  const repRange = climbsRange(active) && <RepRange c={c} setC={setC} range={range} stride={stride} />
+  const numbers = <>
     {weightless && active !== 'off' && !setsOnClock(c) && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
-    {(active !== 'off' || backoff) && (!weightless || climbsRange(active) || active === 'triple') && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+    {!backoff && repRange}
+    {/* A hold's time range (#1621). Its top is the slot's seconds, whose own field gives way. */}
+    {active === 'timeDouble' && <div className="row cfgrow" style={{ marginBottom: 12 }}>
+      <PlanField label={t('Seconds from')} value={c.secMin ?? secRange(c).secMin} step={5} decimal={false}
+        onChange={v => setC(x => ({ ...x, secMin: v }))} />
+      <PlanField label={t('Seconds up to')} value={c.sec} step={5} decimal={false}
+        onChange={v => setC(x => ({ ...x, sec: v }))} />
+    </div>}
+    {((addsSets && !backoff) || active === 'density' || (tmRule && !weightless)) && <div className="row cfgrow" style={{ marginBottom: 12 }}>
+      {/* Where triple progression stops adding sets; the Sets above are where it starts. */}
+      {!backoff && setsUpTo}
+      {/* Shorter rests stop at this floor; the start is the exercise's own rest (or the default). */}
+      {active === 'density' && <PlanField label={t('Rest down to (s)')} value={c.restMin ?? DENSITY_FLOOR} step={15} min={15} max={600} decimal={false}
+        onChange={v => setC(x => ({ ...x, restMin: v }))} />}
       {/* Under a training-max rule the step is the grid every share of the TM rounds to (and what
           "Add each cycle" starts from), so it says that (QA 1.4.7). */}
-      {!weightless && <Stepper label={mode === 'time' ? t('Step (seconds)') : tmRule ? t('Round to ({0})', unit) : t('Step ({0})', unit)} value={inc}
-        step={mode === 'time' ? 5 : 1.25} decimal={mode !== 'time'} invalid={invalid} className={invalid ? 'invalid' : ''}
-        onStep={mode === 'time' ? undefined : (v, _s, dir) => nextStep(v, dir, unit)}
-        onChange={v => setC(x => ({ ...x, inc: v }))} />}
-      {climbsRange(active) && <>
-        {/* The draft stays as typed: normalising on every keystroke turned "12" into 92 (the
-            "1" was pulled above the lower bound first). Save and the engine normalise anyway. */}
-        <Stepper label={t('Reps from')} value={c.repsMin ?? range.repsMin} step={stride} decimal={false}
-          onChange={v => setC(x => ({ ...x, repsMin: v }))} />
-        <Stepper label={t('Reps up to')} value={c.reps ?? range.reps} step={stride} decimal={false}
-          onChange={v => setC(x => ({ ...x, reps: v }))} />
-      </>}
-      {/* A hold's time range (#1621). Its top is the slot's seconds, whose own stepper gives way. */}
-      {active === 'timeDouble' && <>
-        <Stepper label={t('Seconds from')} value={c.secMin ?? secRange(c).secMin} step={5} decimal={false}
-          onChange={v => setC(x => ({ ...x, secMin: v }))} />
-        <Stepper label={t('Seconds up to')} value={c.sec} step={5} decimal={false}
-          onChange={v => setC(x => ({ ...x, sec: v }))} />
-      </>}
-      {/* Where triple progression stops adding sets; the Sets above are where it starts. */}
-      {active === 'triple' && !setsOnClock(c) && <Stepper label={t('Sets up to')} value={c.setsMax ?? setsMaxOf(c)} step={1} decimal={false}
-        onChange={v => setC(x => ({ ...x, setsMax: v }))} />}
-      {epleyEligible && <Stepper label={t('Deload 1RM (%)')} value={deloadPercent} step={5} min={50} max={95} decimal={false}
-        onChange={v => setC(x => ({ ...x, deloadFactor: Number(v) / 100 }))} />}
-      {/* Shorter rests stop at this floor; the start is the exercise's own rest (or the default). */}
-      {active === 'density' && <Stepper label={t('Rest down to (s)')} value={c.restMin ?? DENSITY_FLOOR} step={15} min={15} max={600} decimal={false}
-        onChange={v => setC(x => ({ ...x, restMin: v }))} />}
+      {tmRule && !weightless && <PlanField label={t('Round to ({0})', unit)} value={inc} step={1.25} invalid={invalid} className={invalid ? 'invalid' : ''}
+        onStep={(v, _s, dir) => nextStep(v, dir, unit)} onChange={v => setC(x => ({ ...x, inc: v }))} />}
     </div>}
     {/* 5/3/1 and accumulation / intensification (lib/training-max.ts): the training max every
         weight is a share of, and what it grows by each cycle. An empty TM starts from the best
         estimated 1RM; neither is written unless set (commitDraft). */}
     {tmRule && <>
       <div className="row cfgrow" style={{ marginBottom: 8 }}>
-        <Stepper label={t('Training max ({0})', unit)} value={Number(c.tm) > 0 ? c.tm : null} nullable
+        <PlanField label={t('Training max ({0})', unit)} value={Number(c.tm) > 0 ? c.tm : null} nullable
           placeholder={tmFromBest != null ? fmtNum(tmFromBest) : undefined} step={inc > 0 ? inc : 2.5}
           onStep={(v, s, dir) => (!(v > 0) && tmFromBest != null ? tmFromBest : Math.max(0, v + dir * s))}
           onChange={v => setC(x => ({ ...x, tm: v > 0 ? v : undefined }))} />
         {/* Grows by whole weight steps, 5 → 7.5 → 10 on a 2.5 step: the TM is loaded off the same
             grid. The Step stepper's list walk (nextStep) jumped 5 → 10 here (QA 1.4.7). */}
-        <Stepper label={t('Add each cycle ({0})', unit)} value={c.tmInc > 0 ? c.tmInc : inc} step={inc > 0 ? inc : 2.5} min={inc > 0 ? inc : 0}
+        <PlanField label={t('Add each cycle ({0})', unit)} value={c.tmInc > 0 ? c.tmInc : inc} step={inc > 0 ? inc : 2.5} min={inc > 0 ? inc : 0}
           onChange={v => setC(x => ({ ...x, tmInc: v }))} />
       </div>
       <div className="small dim" style={{ marginBottom: active === 'accumulation' ? 8 : 18 }}>
@@ -2378,15 +2411,15 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
         <Button size="sm" variant="ghost" trailingIcon={moreTm ? 'chevronUp' : 'chevronDown'} aria-expanded={moreTm}
           style={{ marginBottom: moreTm ? 8 : 18 }} onClick={() => setMoreTm(v => !v)}>{t('More options')}</Button>
         {moreTm && <div className="row cfgrow" style={{ marginBottom: 18 }}>
-          <Stepper label={t('Light (% of TM)')} value={c.accPct ?? TM_DEFAULTS.accPct} step={5} min={30} max={100} decimal={false}
+          <PlanField label={t('Light (% of TM)')} value={c.accPct ?? TM_DEFAULTS.accPct} step={5} min={30} max={100} decimal={false}
             onChange={v => setC(x => ({ ...x, accPct: v }))} />
-          <Stepper label={t('Heavy sets')} value={c.intSets ?? TM_DEFAULTS.intSets} step={1} min={1} max={10} decimal={false}
+          <PlanField label={t('Heavy sets')} value={c.intSets ?? TM_DEFAULTS.intSets} step={1} min={1} max={10} decimal={false}
             onChange={v => setC(x => ({ ...x, intSets: v }))} />
-          <Stepper label={t('Heavy reps')} value={c.intReps ?? TM_DEFAULTS.intReps} step={1} min={1} max={30} decimal={false}
+          <PlanField label={t('Heavy reps')} value={c.intReps ?? TM_DEFAULTS.intReps} step={1} min={1} max={30} decimal={false}
             onChange={v => setC(x => ({ ...x, intReps: v }))} />
-          <Stepper label={t('Heavy (% of TM)')} value={c.intPct ?? TM_DEFAULTS.intPct} step={5} min={30} max={100} decimal={false}
+          <PlanField label={t('Heavy (% of TM)')} value={c.intPct ?? TM_DEFAULTS.intPct} step={5} min={30} max={100} decimal={false}
             onChange={v => setC(x => ({ ...x, intPct: v }))} />
-          <Stepper label={t('Heavy sessions')} value={c.intWins ?? TM_DEFAULTS.intWins} step={1} min={1} max={20} decimal={false}
+          <PlanField label={t('Heavy sessions')} value={c.intWins ?? TM_DEFAULTS.intWins} step={1} min={1} max={20} decimal={false}
             onChange={v => setC(x => ({ ...x, intWins: v }))} />
         </div>}
       </>}
@@ -2398,34 +2431,45 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     {invalid && <div className="small" role="alert" style={{ color: 'var(--red)', marginTop: -10, marginBottom: 18 }}>
       {t('Enter a positive step to use this progression rule.')}
     </div>}
+  </>
+  const backoffPick = <>
     {/* Off by default and only written when on, so every plan saved before it stays the shape
         it was. The step is the one above: the gear's own increment, set once per exercise. */}
-    {canBackoff && <>
+    {backoff && <>
       <div className="sect-b" style={{ marginBottom: 8 }}>
-        <Row icon="steps" iconTint="var(--acc)" title={t('Back-off sets')}
-          subtitle={pctMode ? t('A top set, then every set at a share of it. The weight above is the top set.') : t('Each set one step lighter than the one before. The weight above is the first set.')}>
-          <Switch checked={backoff} onChange={v => setC(x => ({ ...x, backoff: v || undefined }))} />
-        </Row>
         {/* Top set, then % back-off (lib/backoff.js backoffPctOf): only written when picked. */}
-        {backoff && <SelectRow stackedValue title={t('Back-off weight')} value={pctMode ? 'pct' : 'step'}
+        <SelectRow stackedValue title={t('Back-off weight')} value={pctMode ? 'pct' : 'step'}
           onChange={v => setC(x => (v === 'pct' ? { ...x, backoffPct: x.backoffPct ?? BACKOFF_PCT_DEFAULT } : { ...x, backoffPct: undefined, backoffReps: undefined }))}
-          options={[{ value: 'step', label: t('One step lighter each set') }, { value: 'pct', label: t('Top set, then % lighter') }]} />}
+          options={[{ value: 'step', label: t('One step lighter each set') }, { value: 'pct', label: t('Top set, then % lighter') }]} />
       </div>
-      {pctMode && <div className="row cfgrow" style={{ marginBottom: 8 }}>
-        <Stepper label={t('Back-off (% of top set)')} value={c.backoffPct} step={5} min={BACKOFF_PCT_MIN} max={BACKOFF_PCT_MAX} decimal={false}
-          onChange={v => setC(x => ({ ...x, backoffPct: v }))} />
-        <Stepper label={t('Back-off reps')} value={c.backoffReps > 0 ? c.backoffReps : (Math.round(c.reps) || 0)} step={perSide ? 2 : 1} min={1} decimal={false}
-          onChange={v => setC(x => ({ ...x, backoffReps: v }))} />
+      {explain && <div className="small dim" style={{ marginBottom: 18 }}>
+        {pctMode
+          ? (preview ? t('Sets open at {0}. Only the top set decides when the weight goes up.', preview) : t('Only the top set decides when the weight goes up.'))
+          : (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))}
       </div>}
-      <div className="small dim" style={{ marginBottom: 18 }}>
-        {backoff
-          ? pctMode
-            ? (preview ? t('Sets open at {0}. Only the top set decides when the weight goes up.', preview) : t('Only the top set decides when the weight goes up.'))
-            : (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))
-          : t('All sets at the same weight.')}
-      </div>
     </>}
   </>
+  const summary = freestyle && !c.prog ? t('No rule (freestyle)') : c.prog ? t(POLICY_NAME[active]) : t('Follow the routine ({0})', t(POLICY_NAME[inherited]))
+  // How much the rule adds, and what that comes to next: the one number of a progression, on one
+  // line of the plan under the rule's own name (its category carries the choice).
+  const steps = !tmRule && (active !== 'off' || backoff) && !weightless
+  // From the weight Start opens at, where the routine's editor knows a later one (`from`, #1985).
+  const goalFrom = from => mode === 'time' ? fmtSec(Number(c.sec) + inc) : (from > 0 ? fmtNum(Number(from) + inc) : '+' + fmtNum(inc)) + '\u00a0' + unit
+  const line = from => <div className="cfg-prog">
+    <div className="cfg-prog-t"><span>{t('Progression')}</span>
+      <small>{active === 'off' || !(inc > 0) || weightless ? t(POLICY_NAME[active])
+        : range ? t('From {0} reps: {1}', fmtNum((Number(c.reps) || range.reps) / stride), goalFrom(from))
+        : active === 'linear' || active === 'greyskull' || active === 'time' ? t('After success: {0}', goalFrom(from)) : t(POLICY_NAME[active])}</small></div>
+    {steps && <Stepper label={<span className="vh">{mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)}</span>} of={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)}
+      value={inc} unit={mode === 'time' ? undefined : unit} fit={mode !== 'time' ? 'steady' : false} step={mode === 'time' ? 5 : 1.25} decimal={mode !== 'time'} invalid={invalid} className={invalid ? 'invalid' : ''}
+      onStep={mode === 'time' ? undefined : (v, _s, dir) => nextStep(v, dir, unit)}
+      onChange={v => setC(x => ({ ...x, inc: v }))} />}
+  </div>
+  const deload = epleyEligible && <div className="row cfgrow" style={{ marginBottom: 12 }}>
+    <PlanField label={t('Deload 1RM (%)')} value={deloadPercent} step={5} min={50} max={95} decimal={false}
+      onChange={v => setC(x => ({ ...x, deloadFactor: Number(v) / 100 }))} />
+  </div>
+  return { rule, numbers, line, deload, backoffPick, backoff, inc, summary, repRange, lighter, lighterKg }
 }
 
 // The drop-set and rest-pause fields take what is typed and are held to their minimums once left
@@ -2512,6 +2556,20 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 // anyway (lib/log-workout.js LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
+// What the Warm-ups row says for a slot, for the line of its category (components/WarmupConfig.jsx).
+function warmupWords(st, exId, c) {
+  const choice = warmupChoiceOf(c)
+  if (choice === 'count') return String(Math.round(c.warmupSets))
+  if (choice === 'own') return t('My own')
+  if (choice === 'default') { const all = warmupAutoOf(st); return all === 'all' || (all === 'compounds' && isCompoundEx(exId)) ? t('Auto') : t('None') }
+  return choice === 'auto' ? t('Auto') : t('None')
+}
+// "kg · Bar 20 kg": the unit the exercise is typed in, and its bar where it has one.
+function gearWords(st, ex, mode) {
+  const bar = mode === 'reps' && usesBar(ex) ? (isNoBar(st, ex.id) ? t('No bar') : t('Bar') + ' ' + fmtPlate(baseWeightFor(st, ex)) + ' ' + st.unit) : ''
+  return [st.unit, bar].filter(Boolean).join(' · ')
+}
+
 function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose, elsewhere, removeLabel, comingUp }) {
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
   // config it opened with and the one it saves are in the profile's.
@@ -2539,6 +2597,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.js);
     // one that only repeats the exercise's own default is not the slot's choice, so it is not kept.
     if (cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
+    // The exercise's standing note (S.exNotes) is edited beside the slot's own and saved with it; it
+    // is never part of the slot (commitDraft).
+    const standing = ex.missing ? '' : live.exNotes?.[ex.id]
+    if (standing) cfg.exNote = standing
     return climbsRange(policyFor({ ...cfg, id: ex.id }, routine, modeOf({ ...cfg, id: ex.id }), profileRule(st)))
       ? { ...cfg, ...normalizeRepRange(cfg.reps, cfg.repsMin, isPerSide(cfg) ? 2 : 1) }
       : cfg
@@ -2560,29 +2622,19 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // What it opened with, so a change undone by hand (or a control that only re-set a value) is no change.
   const opened = useRef(null)
   if (opened.current == null) opened.current = JSON.stringify(c)
-  const [showOther, setShowOther] = useState(false)
-  const [bigPicture, setBigPicture] = useState(false)
-  // Sets to failure (lib/failure-selection.ts): none, the last set, all of them, or the ones picked.
-  // "Choose sets" stays chosen while its list is emptied, so the chips do not vanish under the finger.
+  // Explanations come with a choice, once: a set type picked on this sheet says what it does, one
+  // that was there already is known.
+  const [fresh, setFresh] = useState({})
+  // Sets to failure (lib/failure-selection.ts), as the set numbers their chips show. "The last one"
+  // and "all of them" are kept as that, not as numbers, so they still hold when a set is added.
+  const failureCount = restPauseWhole(c.intensifier) ? 1 : Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(c.sets) || 1))
   const failureSel = failureSetsOf(c)
-  const [failurePick, setFailurePick] = useState(() => Array.isArray(failureSel) && failureSel.length > 0)
-  const failureChoice = typeof failureSel === 'string' ? failureSel : (failurePick || failureSel.length ? 'pick' : 'none')
-  const failureCount = Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(c.sets) || 1))
-  const setFailure = v => {
-    setFailurePick(v === 'pick')
-    setC(x => {
-      const { lastToFailure: _last, failureSets: was, ...rest } = x
-      if (v === 'last') return { ...rest, lastToFailure: true }
-      if (v === 'all') return { ...rest, failureSets: 'all' }
-      if (v === 'pick') return { ...rest, failureSets: Array.isArray(was) && was.length ? was : [Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(x.sets) || 1))] }
-      return rest
-    })
-  }
-  const toggleFailureSet = k => setC(x => {
-    const { lastToFailure: _last, ...rest } = x
-    const cur = failureSetsOf(x)
-    const list = Array.isArray(cur) ? cur : []
-    return { ...rest, failureSets: list.includes(k) ? list.filter(n => n !== k) : [...list, k].sort((a, b) => a - b) }
+  const failurePicked = failureSel === 'last' ? [failureCount] : failureSel === 'all' ? Array.from({ length: failureCount }, (_, i) => i + 1) : failureSel.filter(k => k <= failureCount)
+  const setFailure = list => setC(x => {
+    const { lastToFailure: _last, failureSets: _sets, ...rest } = x
+    if (list.length === 1 && list[0] === failureCount) return { ...rest, lastToFailure: true }
+    if (list.length === failureCount) return { ...rest, failureSets: 'all' }
+    return list.length ? { ...rest, failureSets: [...list].sort((a, b) => a - b) } : rest
   })
   // Both default from the dataset and are then whatever the config says — see isBw.
   const bw = !cardio && isBw({ ...c, id: ex.id })
@@ -2615,21 +2667,70 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // What a warm-up rests without one of its own, for its wheel to open on (#735): the profile's,
   // else the work sets' (lib/supersetFlow.js warmupRestSecFor).
   const warmApplies = warmAll !== null ? warmAll : ownExerciseRest(c) ?? st.restSec
+  const prog = useProgressionParts({ ex, mode, c, setC, routine, unit: st.unit, perSide, bw, fallback: profileRule(st), freestyle: routine ? false : freestyle, explain: !!fresh.shape })
   // Pyramid sets: one rep target per set, in place of the flat Sets × Reps (CONTEXT.md).
   const pyramid = mode === 'reps' && isPyramid({ ...c, mode })
   const setPyramidAt = (i, v) => setC(x => ({ ...x, pyramid: x.pyramid.map((p, j) => (j === i ? v : p)) }))
-  // Freestyle follows no rule unless one is picked on the exercise mid-workout (ProgressionFields, #910).
+  const setPyramidList = (key, i, v) => setC(x => {
+    const list = Array.from({ length: x.pyramid.length }, (_, j) => (x[key] || [])[j] || 0)
+    list[i] = v
+    return { ...x, [key]: list }
+  })
+  // The shape of the sets: all the same, a top set with lighter ones after it, or a pyramid. One at
+  // a time, and always pickable: what cannot go with the new shape gives way and says so.
+  const shape = pyramid ? 'pyramid' : prog.backoff ? 'backoff' : 'flat'
+  const canBackoff = backoffOffered({ ...c, pyramid: undefined, intensifier: undefined }, mode, ex, bw)
+  const pickIntensifier = v => { setFresh(f => ({ ...f, technique: true })); setC(x => ({
+    ...x,
+    intensifier: !v ? undefined : v === 'dropset'
+      // "Last set only" carries over between drop-set and rest-pause, the one choice both have.
+      ? { type: 'dropset', count: x.intensifier?.count || 1, pct: x.intensifier?.pct || 20, ...(x.intensifier?.on === 'last' ? { on: 'last' } : {}) }
+      // The activation set's own reps are whatever "Reps" above already says — a
+      // rest-pause plan only adds two new numbers: the total extra reps wanted past
+      // it, and the rest between the bursts that total gets split into.
+      : v === 'cluster'
+        // A cluster set keeps the sets and reps above and cuts each set into mini-sets.
+        ? { type: 'cluster', size: x.intensifier?.size || Math.min(3, Math.max(1, Math.round((x.reps || 9) / 3))), restSec: x.intensifier?.type === 'cluster' ? x.intensifier.restSec : 20 }
+        : { type: 'restpause', totalReps: x.intensifier?.totalReps || x.reps || 8, restSec: x.intensifier?.restSec || st.restPauseSec || 15, ...(x.intensifier?.on === 'last' ? { on: 'last' } : {}) },
+  })) }
+  // A rest's own time in the two keys it is kept in: `restSec`, or `restOff` for no timer at all.
+  const restNow = (key, fallback) => c[key + 'Sec'] > 0 ? c[key + 'Sec'] : c[key + 'Off'] === true ? 0 : fallback
+  const restWord = (key, fallback) => { const v = restNow(key, fallback); return v > 0 ? fmtRest(v) : t('Off') }
+  // A reps set has no break between its sides unless it is given one, so there "off" is no key at all.
+  const restStepper = (key, name, fallback, offKey = true) => <Stepper className="cfg-rest-step" ariaLabel={name} value={restNow(key, fallback)} step={15} min={0} max={REST_MAX} decimal={false}
+    display={restWord(key, fallback)}
+    onChange={v => setC(x => { const { [key + 'Sec']: _s, [key + 'Off']: _o, ...rest } = x; return v > 0 ? { ...rest, [key + 'Sec']: v } : offKey ? { ...rest, [key + 'Off']: true } : rest })} />
+  const setShape = to => {
+    const before = c
+    const { pyramid: list, ...plain } = c
+    // Back from a pyramid built on this sheet: the sets and reps it was built from, not its first set's.
+    const flat = list ? { ...plain, ...(c.flatDraft || flatFromPyramid(list)), pyramidDraft: list } : plain
+    setFresh(f => ({ ...f, shape: true }))
+    // What a shape changes outside its category (sets, reps, a training-max rule) goes back with Reset.
+    const pick = after => setC(noteBrought('sets', c, after))
+    if (to === 'flat') return pick({ ...flat, backoff: undefined })
+    if (to === 'pyramid') return pick({ ...plain, flatDraft: { sets: c.sets, reps: c.reps }, ...(c.pyramidDraft ? { pyramid: c.pyramidDraft } : pyramidAround(c, { step: prog.inc, weightless: bw, stride: perSide ? 2 : 1 })), intensifier: undefined, backoff: undefined })
+    const { intensifier, ...rest } = flat
+    const keep = intensifier && intensifier.type !== 'restpause' ? { intensifier } : {}
+    const ruled = isTmPolicy(c.prog)
+    const after = { ...rest, ...keep, sets: Math.max(2, Math.round(rest.sets) || 1), backoff: true, backoffPct: c.backoffPct ?? (existing?.backoff ? undefined : BACKOFF_PCT_DEFAULT), ...(ruled ? { prog: undefined } : {}) }
+    pick(after)
+    // What was typed since the toast came up stays.
+    if (ruled) ui().toast(t('Progression') + ': ' + t('Default'), { action: t('Undo'), onAction: () => setC(x => takeBack(before, after, x)) })
+  }
+  // Freestyle follows no rule unless one is picked on the exercise mid-workout (useProgressionParts, #910).
   const ruleless = !routine && (freestyle === 'add' || (freestyle === 'edit' && !c.prog))
   const progressionPolicy = ruleless ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, profileRule(st))
   const progressionStepInvalid = !progressionStepIsValid(progressionStepOf(c, mode, ex, st.unit), progressionPolicy, c.backoff === true && backoffOffered(c, mode, ex, bw), weightlessOf(c, mode, bw))
   const activePolicy = progressionPolicy
-  // Both climb a range: the flat Reps stepper gives way to "Reps from" / "Reps up to".
+  // Both climb a range: the one Reps field gives way to "At least" and "At most".
   const ranged = mode === 'reps' && climbsRange(activePolicy)
   // Without such a rule a range is optional (#2125): offered with progression off, and shown under
   // any rule once the slot has one (from a rule changed on the routine, an import), so it is never
   // there unseen, and it can be taken out.
   const looseRange = mode === 'reps' && !ranged && !ruleless && c.repsMin != null
-  const triple = mode === 'reps' && activePolicy === 'triple'
+  // Triple progression's own sets go up, but not in a circuit, whose clock has the rounds.
+  const addsSets = mode === 'reps' && activePolicy === 'triple' && !setsOnClock(c)
   const timeRange = mode === 'time' && activePolicy === 'timeDouble'
   // 5/3/1 takes its sets and reps from the week of the cycle once it has a training max to run on
   // (the plan's, or 90 % of the best e1RM), so the Sets and Reps steppers would edit nothing and
@@ -2738,7 +2839,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       ...(c.warmupRestOff === true ? { warmupRestOff: true } : c.warmupRestSec > 0 ? { warmupRestSec: Math.round(c.warmupRestSec) } : {}),
       ...withNext,
       ...(perSide && mode === 'time' && c.sideRestOff === true ? { sideRestOff: true }
-        : perSide && c.sideRestSec > 0 ? { sideRestSec: Math.round(c.sideRestSec) } : {}),
+        : perSide && mode !== 'distance' && c.sideRestSec > 0 ? { sideRestSec: Math.round(c.sideRestSec) } : {}),
       // Holds that start by themselves, this exercise's own say (lib/auto-holds.js autoHoldsFor):
       // written only when picked, so every other hold follows Settings.
       ...(mode === 'time' && typeof c.autoHold === 'boolean' ? { autoHold: c.autoHold } : {}),
@@ -2784,10 +2885,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       }
       // Triple progression's set ceiling, written only when it is above the starting sets: at the
       // same number it would add nothing, and the plan keeps the shape it had.
-      if (triple && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
+      if (mode === 'reps' && activePolicy === 'triple' && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
       // A ceiling below the working reps would tell you to add a set on day one. Kept where the sheet
       // does not show it too: the Coach can set one on any lift, and band steps read it (#2287).
-      if (c.repsMax > 0) out.repsMax = Math.max(reps, Math.round(c.repsMax))
+      if (c.repsMax > 0) out.repsMax = Math.max(out.reps, Math.round(c.repsMax))
       // Every set in this exercise becomes a drop-set/rest-pause (buildSets stamps the rows) —
       // decided here, in the plan, not re-decided live each time you train it.
       if (!list.length && c.intensifier && c.intensifier.type) out.intensifier = intensifierToSave(c.intensifier)
@@ -2808,130 +2909,164 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // writes its own way (lib/slot-edit.ts keepUntouched).
   const asOpened = useRef(null)
   if (asOpened.current == null) asOpened.current = draftCfg()
-  const commitDraft = () => onSave(stored(draftCfg()), stored(asOpened.current))
+  const commitDraft = () => {
+    const standing = (c.exNote || '').trim().slice(0, NOTE_MAX)
+    if (!ex.missing && standing !== (JSON.parse(opened.current).exNote || '')) update(s => {
+      s.exNotes = s.exNotes || {}
+      if (standing) s.exNotes[ex.id] = standing
+      else delete s.exNotes[ex.id]
+    })
+    onSave(stored(draftCfg()), stored(asOpened.current))
+  }
   // What Start would open this draft at, when that is not the weight above (`comingUp`, the routine's
   // own editor): its row shows that number, and a weight changed on its own leaves it to the history (#1985).
   const upNext = comingUp && routine && mode === 'reps' && !bw && !pyramid && !tmLoads
     ? cleanNum(shownWeight(live, ex.id, comingUpSlots(live, { ...routine, ex: [{ ...stored(draftCfg()), id: ex.id }] })[0].weight)) : null
   const nextW = upNext != null && upNext !== cleanNum(c.weight || 0) ? upNext : null
+  const looseFields = looseRange && <>
+    <RepRange c={c} setC={setC} range={c} stride={perSide ? 2 : 1} />
+    {activePolicy !== 'off' && <div className="small dim" style={{ marginTop: -4, marginBottom: 12 }}>{t('Progression goes by the top number.')}</div>}
+  </>
+  // Taken out where its two fields stand; added from "More options", so a plan without one is not
+  // asked about it on the first screen.
+  const rangeSwitch = <div className="row" style={{ marginBottom: 14 }} data-rep-range>
+    <button type="button" className="chip" onClick={() => setC(x => {
+      if (x.repsMin != null) { const { repsMin: _low, ...rest } = x; return rest }
+      const step = perSide ? 2 : 1
+      return { ...x, repsMin: Math.max(step, (Math.round(x.reps) || 10) - 2 * step) }
+    })}>{looseRange ? t('Remove the rep range') : t('Add a rep range')}</button>
+  </div>
   // The latest draft's save, for the close below to run after the sheet has gone.
   const keep = useRef(null)
-  keep.current = () => { if (keepOnClose && dirty.current && !done.current && !progressionStepInvalid && JSON.stringify(c) !== opened.current) { done.current = true; commitDraft() } }
+  keep.current = () => {
+    if (!dirty.current || done.current || progressionStepInvalid || changeCount(JSON.parse(opened.current), c) === 0) return
+    done.current = true
+    if (keepOnClose) return commitDraft()
+    // Swiped away with changes on it: asked once, instead of losing them or saving a slip. A new
+    // exercise that was never added has nothing to lose.
+    if (existing) confirmSheet({ title: t('Save your changes?'), message: exerciseNameText(ex), confirmText: t('Save'), cancelText: t('Discard'), onConfirm: commitDraft })
+  }
   useEffect(() => () => keep.current?.(), [])
-  return <>
-    {ex.missing ? <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-      : <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
-          <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-          <FavButton id={ex.id} />
-        </div>}
-    {/* Opened for the numbers, so the picture starts small; a tap makes it big. What the exercise is
-        in words stands on its detail sheet. */}
-    <Media ex={ex} notes={c.notes} expand={{ on: bigPicture, toggle: () => setBigPicture(v => !v) }} />
-    {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
-        into a plan is exactly when "what else does this hit" matters, and until now that was
-        only visible from the Exercises tab, after the fact. Custom exercises and the newer
-        metadata name muscles by the map's ids ("forearm", "gluteal"), which only MUSCLE_NAME
-        turns into a translatable label. */}
-    <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0 14px' }}>
-      {detailTags(ex).map(tg => {
-        if (tg.other) {
-          if (!showOther) return <button key={tg.key} type="button" className="tag" onClick={() => setShowOther(true)}>{tg.label}</button>
-          return [
-            ...tg.other.map((m, i) => <span key={tg.key + '-o-' + i} className="tag dim">{m.label} {m.pct}</span>),
-            <button key={tg.key + '-close'} type="button" className="tag" onClick={() => setShowOther(false)} aria-label={t('Close')}>×</button>,
-          ]
-        }
-        return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
-      })}
-    </div>
-    <div style={{ marginBottom: 14 }}>
-      <Segmented className="seg-range" value={mode} onChange={setMode}
-        options={[...(cardioEx ? [{ value: 'cardio', label: t('Cardio') }] : []), { value: 'reps', label: t('Reps') }, { value: 'time', label: t('Time') }, { value: 'distance', label: t('Distance') }]} />
-    </div>
+  // The plan is what comes out, the categories under it are what shapes it: they start closed, so
+  // sets, reps and weight are all a beginner meets. Any number of them can be open at once.
+  const [shown, setShown] = useState({})
+  const group = id => ({ onReset: reset(id), open: !!shown[id], onToggle: () => setShown(x => ({ ...x, [id]: !x[id] })) })
+  const [moreOpen, setMoreOpen] = useState(false)
+  const chartRows = planRows({ ...c, id: ex.id }, {
+    S: st, mode, policy: activePolicy, ranged: ranged || looseRange || timeRange, bodyweight: bw, backoff: prog.backoff, step: prog.inc, unit: st.unit,
+    load: owned || (mode === 'reps' ? weightIncrement(loadCfg, st.unit) : defaultIncrement(ex.id, st.unit)),
+    // The gym's plates and dumbbells are counted in the profile's unit.
+    grid: st.unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null,
+    floor: barFloor(st, ex.id), rest: st.restSec, warmupRest: warmAll,
+  })
+  const planUnits = [st.unit, mode === 'time' ? 's' : mode === 'distance' ? 'm' : mode === 'cardio' ? t('min') : t('Reps')]
+  const weightSign = isAssisted({ ...c, id: ex.id }) ? '−' : bw ? '+' : ''
+  // Only sets of reps have a set type; what was picked before a switch to Time or Distance is not saved.
+  const technique = mode === 'reps' ? techniqueOf({ ...c, id: ex.id }) : null
+  const setsOf = mode === 'reps' ? c : { ...c, pyramid: undefined, intensifier: undefined, backoff: undefined }
+  const chart = setChart(chartRows, {
+    technique, units: planUnits, fmt: fmtNum, mark: perSide && !cardio && mode !== 'distance' ? t('L') + '/' + t('R') : '',
+    step: owned ? stepLoad(0, loadStepper.step, 1) : loadStepper.step,
+    zoom: Number(getComputedStyle(document.documentElement).getPropertyValue('--text-k')) || 1,
+    sign: weightSign, full: { time: 60, distance: 40, cardio: 30 }[mode] || 12,
+    text: cardio ? fmtSpeed(c.speed, speedUnit) : bandsOn ? t('Bands') : bw ? t('Bodyweight') : '',
+  })
+  const wasOpened = JSON.parse(opened.current)
+  // Another weight unit: the draft and what it opened with move together, so Reset brings back
+  // numbers of the unit on screen and the switch itself counts as no change of the plan.
+  const changeUnit = (before, after) => {
+    const convert = x => viewTarget(after, ex.id, storedTarget(before, ex.id, x, seedStored))
+    opened.current = JSON.stringify(convert(JSON.parse(opened.current)))
+    asOpened.current = convert(asOpened.current)
+    setC(x => mapDraft(x, convert))
+  }
+  const changes = changeCount(wasOpened, c)
+  // Back to what the sheet opened with, a category at a time.
+  const reset = id => canReset(id, wasOpened, c) ? () => setC(x => resetGroup(id, wasOpened, x)) : undefined
+  // The two lines under the name: what is being set up right now, in the words the plan row uses.
+  // Both always have their room, so the sheet never moves when the second one comes or goes.
+  const words = planWords(chartRows, {
+    unit: mode === 'reps' ? '' : planUnits[1], weightUnit: st.unit, sign: weightSign, text: cardio ? fmtSpeed(c.speed, speedUnit) : '',
+    side: perSide && !cardio && mode !== 'distance', technique,
+  })
+  return <div className="cfg">
+    <ConfigHead ex={ex} main={words.main} extra={words.extra} fav={!ex.missing && <FavButton id={ex.id} />} />
+    {/* What the exercise is. Its picture stands still and the steps are one tap away, so the numbers
+        start on the first screen instead of under a full-width animation. */}
+    {ex.missing ? <Media ex={ex} notes={c.notes} /> : <ExerciseStage ex={ex} note={(c.exNote || '').trim()} />}
+    {/* ---------- the plan: every number of the sets and of the progression ---------- */}
+    <PlanChart chart={chart} units={planUnits} label={[words.main, words.extra].filter(Boolean).join(' · ')} />
+    <section className="cfg-plan" aria-label={t('Goal')}>
+    {/* A top set and lighter ones after it are two things, each with all of its numbers together. */}
+    {prog.backoff && !pyramid ? <>
+      <div className="cfg-block" role="group" aria-label={t('The top set')}>
+        <h5>{t('The top set')}<small>{tn('{0} set', '{0} sets', 1)}</small></h5>
+        <div className="row cfgrow">
+          {prog.repRange || looseFields}
+          {!ranged && !looseRange && <PlanField label={t('Reps')} value={perSide ? (c.reps || 0) / 2 : c.reps} step={1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: perSide ? v * 2 : v }))} />}
+          <PlanField label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />
+        </div>
+      </div>
+      <div className="cfg-block" role="group" aria-label={t('Back-off sets')}>
+        <h5>{t('Back-off sets')}<small>{prog.lighterKg}</small></h5>
+        <div className="row cfgrow">
+          <PlanField label={addsSets ? t('Sets from') : t('Sets')} value={Math.max(0, (Number(c.sets) || 0) - 1)} step={1} min={1} max={PLAN_MAX_SETS - 1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v + 1 }))} />
+          {prog.lighter}
+        </div>
+      </div>
+    </> :
     <div className="row cfgrow" style={{ marginBottom: mode === 'time' ? 8 : 18 }}>
       {cardio ? <>
-        <Stepper label={t('Intervals')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Minutes')} value={c.min} step={1} decimal={false} clock onChange={v => setC(x => ({ ...x, min: v }))} />
+        <PlanField label={t('Intervals')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
+        <PlanField label={t('Minutes')} value={c.min} step={1} decimal={false} clock onChange={v => setC(x => ({ ...x, min: v }))} />
         {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.js). */}
-        <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} value={toSpeed(c.speed, speedUnit)} step={0.5}
+        <PlanField label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} value={toSpeed(c.speed, speedUnit)} step={0.5}
           onChange={v => setC(x => ({ ...x, speed: fromSpeed(v, speedUnit) }))} />
         {/* The grade it starts at, where the exercise has one (lib/incline.js); the workout rows
             take it from here when last time had none. */}
-        {(inclineFits(ex) || c.incline > 0) && <Stepper label={t('Incline (%)')} value={c.incline || 0} step={INCLINE_STEP} max={INCLINE_MAX}
+        {(inclineFits(ex) || c.incline > 0) && <PlanField label={t('Incline (%)')} value={c.incline || 0} step={INCLINE_STEP} max={INCLINE_MAX}
           onChange={v => setC(x => ({ ...x, incline: clampIncline(v) }))} />}
         {/* The resistance level it starts at on a bike, a rower or a cross trainer. */}
-        {(levelFits(ex) || c.level > 0) && <Stepper label={t('Level')} value={c.level || 0} step={1} decimal={false} max={LEVEL_MAX}
+        {(levelFits(ex) || c.level > 0) && <PlanField label={t('Level')} value={c.level || 0} step={1} decimal={false} max={LEVEL_MAX}
           onChange={v => setC(x => ({ ...x, level: clampLevel(v) }))} />}
       </> : mode === 'distance' ? <>
         {/* A carry or a sled (Reddit, #1011): metres per set, and the load. */}
-        <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Metres')} value={c.m} step={5} decimal={false} onChange={v => setC(x => ({ ...x, m: v }))} />
-        {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        <PlanField label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
+        <PlanField label={t('Metres')} value={c.m} step={5} decimal={false} onChange={v => setC(x => ({ ...x, m: v }))} />
+        {!bw && <PlanField label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </> : mode === 'time' ? <>
-        <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        {!timeRange && <Stepper label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />}
+        <PlanField label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
+        {!timeRange && <PlanField label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />}
         {/* A bodyweight hold's load is the "Added" row below — showing both put two fields on
             one value. */}
-        {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && <PlanField label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </> : <>
         {/* Rest-pause trains as one work set (the activation set and its bursts, #1252), so
             "Sets" has nothing left to mean and only invites a mismatch. */}
         {!restPauseWhole(c.intensifier) && !pyramid && !cycleSets &&
-          <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
-        {looseRange && !pyramid && !cycleSets && <Stepper label={t('Reps from')} value={c.repsMin} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
-        {!ranged && !pyramid && !cycleSets && <Stepper label={looseRange ? t('Reps up to') : t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
+          <PlanField label={addsSets ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
+        {!ranged && !looseRange && !pyramid && !cycleSets && <PlanField label={t('Reps')} value={perSide ? (c.reps || 0) / 2 : c.reps} step={1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: perSide ? v * 2 : v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && !pyramid && !tmLoads && <PlanField label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
-    </div>
-    {nextW !== null && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-next-weight>{t('Next time')}: {isoRun(fmtNum(nextW) + ' ' + st.unit)}</div>}
-    {!pyramid && !cycleSets && !ruleless && (looseRange || (mode === 'reps' && activePolicy === 'off')) && <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: -10, marginBottom: 18 }} data-rep-range>
-      <button type="button" className="chip" onClick={() => setC(x => {
-        if (x.repsMin != null) { const { repsMin: _low, ...rest } = x; return rest }
-        const step = perSide ? 2 : 1
-        return { ...x, repsMin: Math.max(step, (Math.round(x.reps) || 10) - 2 * step) }
-      })}>{looseRange ? t('Remove the rep range') : t('Add a rep range')}</button>
-      {looseRange && activePolicy !== 'off' && <span className="small dim">{t('Progression goes by the top number.')}</span>}
     </div>}
+    {!prog.backoff && !pyramid && !cycleSets && looseFields}
+    {nextW !== null && <div className="small dim" style={{ marginTop: -6, marginBottom: 14 }} data-next-weight>{t('Next time')}: {isoRun(fmtNum(nextW) + ' ' + st.unit)}</div>}
+    {looseRange && !pyramid && !cycleSets && rangeSwitch}
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
         at 0 weight starts from that same set last time (buildSets). */}
-    {pyramid && <div style={{ marginTop: -10, marginBottom: 18 }}>
-      {/* Presets replace the list (and its rests and weights) in one tap; the sheet is not saved
-          until Save. */}
+    {pyramid && <div style={{ marginBottom: 12 }}>
       <div className="chips" style={{ marginBottom: 10 }}>
         {PYRAMID_PRESETS.map((preset, k) => <button key={k} type="button" className="chip"
           onClick={() => setC(x => ({ ...x, pyramid: [...preset], pyramidRest: undefined, pyramidWeight: undefined }))}>{pyramidLabel(preset)}</button>)}
       </div>
-      {c.pyramid.map((p, i) => <div key={i} style={{ marginBottom: 10 }}>
-        <div className="row cfgrow" style={{ marginBottom: 4 }}>
-          {p === PYRAMID_MAX
-            ? <div className="small"><strong>{t('Set {0}', i + 1)}</strong> · {t('Max: as many reps as you can')}</div>
-            : <Stepper label={t('Set {0}', i + 1)} value={p} step={perSide ? 2 : 1} min={1} decimal={false} onChange={v => setPyramidAt(i, v)} />}
-          <Stepper label={t('Rest (s)')} of={t('Set {0}', i + 1)} value={(c.pyramidRest || [])[i] || 0} step={15} decimal={false}
-            onChange={v => setC(x => {
-              const rest = Array.from({ length: x.pyramid.length }, (_, j) => (x.pyramidRest || [])[j] || 0)
-              rest[i] = v
-              return { ...x, pyramidRest: rest }
-            })} />
-        </div>
-        {/* Bodyweight work has its one "Added" load below instead. */}
-        {!bw && <div className="row cfgrow" style={{ marginBottom: 4 }}>
-          <Stepper label={t('Weight ({0})', st.unit)} of={t('Set {0}', i + 1)} value={(c.pyramidWeight || [])[i] || 0} {...loadStepper}
-            onChange={v => setC(x => {
-              const weight = Array.from({ length: x.pyramid.length }, (_, j) => (x.pyramidWeight || [])[j] || 0)
-              weight[i] = v
-              return { ...x, pyramidWeight: weight }
-            })} />
-        </div>}
-        <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
-          <Button size="sm" variant={p === PYRAMID_MAX ? 'primary' : 'plain'} aria-pressed={p === PYRAMID_MAX} aria-label={nameIn(t('Set {0}', i + 1), t('Max'))}
-            onClick={() => setPyramidAt(i, p === PYRAMID_MAX ? (c.reps || 10) : PYRAMID_MAX)}>{t('Max')}</Button>
-          {c.pyramid.length > 1 && <Button size="sm" icon="trash" aria-label={nameIn(t('Set {0}', i + 1), t('Remove set'))} title={t('Remove set')}
-            onClick={() => setC(x => ({ ...x, pyramid: x.pyramid.filter((_, j) => j !== i), pyramidRest: x.pyramidRest?.filter((_, j) => j !== i), pyramidWeight: x.pyramidWeight?.filter((_, j) => j !== i) }))} />}
-        </div>
-      </div>)}
+      <PyramidTable list={c.pyramid} weights={bw ? null : c.pyramidWeight || []} rests={c.pyramidRest || []} side={perSide} unit={st.unit}
+        onReps={setPyramidAt} onWeight={(i, v) => setPyramidList('pyramidWeight', i, v)}
+        onMax={(i, on) => setPyramidAt(i, on ? PYRAMID_MAX : (c.reps || 10))}
+        onRemove={i => setC(x => ({ ...x, pyramid: x.pyramid.filter((_, j) => j !== i), pyramidRest: x.pyramidRest?.filter((_, j) => j !== i), pyramidWeight: x.pyramidWeight?.filter((_, j) => j !== i) }))}
+        pickRest={i => durationSheet({ title: nameIn(t('Set {0}', i + 1), t('Rest')), value: (c.pyramidRest || [])[i] || ownExerciseRest(c) || st.restSec, max: REST_MAX, off: t('Default'), onDone: v => setPyramidList('pyramidRest', i, v) })} />
       <Button size="sm" icon="plus" disabled={c.pyramid.length >= MAX_PYRAMID_SETS}
         onClick={() => setC(x => ({
           ...x,
@@ -2940,67 +3075,217 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           pyramidRest: x.pyramidRest?.length ? [...x.pyramid.map((_, j) => x.pyramidRest[j] || 0), x.pyramidRest[x.pyramid.length - 1] || 0] : x.pyramidRest,
           pyramidWeight: x.pyramidWeight?.length ? [...x.pyramid.map((_, j) => x.pyramidWeight[j] || 0), x.pyramidWeight[x.pyramid.length - 1] || 0] : x.pyramidWeight,
         }))}>{t('Add set')}</Button>
-      <div className="small dim" style={{ marginTop: 8 }}>{t('A set left at 0 rest uses the exercise’s rest.')}</div>
+      <div className="small dim" style={{ marginTop: 8 }}>{t('Max: as many reps as you can')}</div>
+      <div className="small dim" style={{ marginTop: 4 }}>{t('A set left at 0 rest uses the exercise’s rest.')}</div>
       {!bw && <div className="small dim" style={{ marginTop: 4 }}>{t('A set left at 0 weight starts from that set’s weight last time.')}</div>}
     </div>}
     {restPauseWhole(c.intensifier) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
       {t('Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.')}
     </div>}
+    {mode === 'time' && !bw && <div className="small dim" style={{ marginBottom: 18 }}>
+      {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
+    </div>}
+    {/* A stepper is too wide to sit in a list row next to a label — it squeezes the text to
+        one word per line — so added weight gets the same full-width treatment as sets and
+        reps, with its explanation underneath. */}
+    {bw && <>
+      <div className="row cfgrow" style={{ marginBottom: 8 }}>
+        <PlanField label={t('Added ({0})', st.unit)} value={c.weight || 0} {...loadStepper}
+          onChange={v => setC(x => ({ ...x, weight: v }))} />
+      </div>
+      <div className="small dim" style={{ marginBottom: 18 }}>
+        {t('For dips or pull-ups with a belt. Progression then follows the weight.')}
+      </div>
+    </>}
+    {/* The rep ceiling only means something when there is no load to add instead. */}
+    {mode === 'reps' && bw && !(c.weight > 0) && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+      <PlanField label={t('Top of the range')} value={perSide ? (c.repsMax || 0) / 2 : c.repsMax || 0} step={1} decimal={false}
+        onChange={v => setC(x => ({ ...x, repsMax: perSide ? v * 2 : v }))} />
+    </div>}
+    {/* Both lines promise an added set, which a circuit's rounds leave no room for. */}
+    {mode === 'reps' && bw && !(c.weight > 0) && !setsOnClock(c) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
+      {c.repsMax > 0
+        ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', perSide ? fmtNum(c.repsMax / 2) : c.repsMax, MAX_BW_SETS)
+        : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
+    </div>}
+    {mode === 'reps' && !pyramid && <>
+      {c.intensifier?.type === 'dropset' && <>
+        <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
+          <PlanField label={t('Drops')} value={c.intensifier.count} step={1} min={1} decimal={false}
+            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, count: v } }))} />
+          <PlanField label={t('Weight drop (%)')} value={c.intensifier.pct} step={5} min={5} decimal={false}
+            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, pct: v } }))} />
+        </div>
+      </>}
+      {c.intensifier?.type === 'restpause' && <div className="row cfgrow" style={{ marginBottom: 8 }}>
+        <PlanField label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} min={1} decimal={false}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: v } }))} />
+        <PlanField label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))} />
+      </div>}
+      {c.intensifier?.type === 'cluster' && <div className="row cfgrow" style={{ marginBottom: 8 }}>
+        <PlanField label={t('Reps per mini-set')} value={c.intensifier.size} step={1} min={1} decimal={false}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, size: v } }))} />
+        <PlanField label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))} />
+      </div>}
+    </>}
+    {!pyramid && prog.numbers}
+    {!pyramid && prog.rule && freestyle !== 'add' && prog.line(nextW ?? c.weight)}
+    <div hidden={!moreOpen}>
+    {!pyramid && prog.deload}
+    {mode === 'reps' && activePolicy === 'off' && !ruleless && !looseRange && !pyramid && rangeSwitch}
+    <div style={{ marginBottom: 14 }}>
+      <Segmented className="seg-range" value={mode} onChange={setMode}
+        options={[...(cardioEx ? [{ value: 'cardio', label: t('Cardio') }] : []), { value: 'reps', label: t('Reps') }, { value: 'time', label: t('Time') }, { value: 'distance', label: t('Distance') }]} />
+    </div>
+    {!cardio && <div className="sect-b" style={{ marginBottom: 8 }}>
+      <Row icon="figureStrength" iconTint="var(--acc)" title={t('Bodyweight')}
+        subtitle={bw ? (mode === 'time' ? t('No weight to enter. Just time the hold.') : t('No weight to enter. Just log the reps.')) : t('Ask for a weight on every set.')}>
+        <Switch checked={bw} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
+      </Row>
+      {bandsOn && <div style={{ padding: '4px 12px 10px' }}>
+        <BandChips className="plan" label={t('Bands every set starts with')} value={setBandsOf({ bands: c.bands })}
+          onToggle={id => setC(x => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id).bands }))} />
+      </div>}
+    </div>}
+    {/* What a dumbbell weight means, for this routine's slot (cfg.dbLoad). Picking what the
+        exercise already means drops the key, so the slot follows the exercise's default again. */}
+    {isBellEx(ex) && !bw && mode !== 'cardio' && <>
+      <h4 className="sec">{t('Weight means')}</h4>
+      <DbLoadPicker ex={ex} cfg={c} value={dbLoadFor(st, { ...c, id: ex.id })}
+        onChange={v => setC(x => ({ ...x, dbLoad: v === dbLoadFor(st, ex.id) ? undefined : v }))} />
+    </>}
+    </div>
+    <Button size="sm" variant="ghost" trailingIcon={moreOpen ? 'chevronUp' : 'chevronDown'} aria-expanded={moreOpen}
+      onClick={() => setMoreOpen(v => !v)}>{moreOpen ? t('Less') : t('More options')}</Button>
+    </section>
+    <h4 className="sec">{t('Adjust')}</h4>
+    {!cardio && <ConfigGroup icon="steps" title={t('Set type')} custom={isCustom('sets', setsOf)} {...group('sets')}
+      summary={setsSummary(setsOf, { pyramid, backoff: prog.backoff })}>
+    {/* Leaving a pyramid keeps its list as `pyramidDraft`, so a stray tap does not lose it before
+        Save (save writes neither field unless it is one). */}
+    {mode === 'reps' && <ShapeCards label={t('Set type')} value={shape} onChange={setShape} options={[
+      { value: 'flat', label: t('Straight sets') },
+      ...(canBackoff ? [{ value: 'backoff', label: t('Top set + back-off') }] : []),
+      { value: 'pyramid', label: t('Pyramid') },
+    ]} />}
+    {pyramid && fresh.shape && <div className="small dim" style={{ marginBottom: 12 }}>{t('A different rep target for each set, e.g. 12 · 8 · 6 · Max · 12.')}</div>}
+    {!pyramid && prog.backoffPick}
+    {/* A pyramid already shapes every set; a drop-set or rest-pause would reshape them again. */}
+    {mode === 'reps' && !pyramid && <>
+      <div className="small dim" style={{ marginBottom: 8 }}>{t('Intensifier')}</div>
+      <ShapeCards label={t('Intensifier')} value={c.intensifier?.type || 'none'} onChange={kind => pickIntensifier(kind === 'none' ? '' : kind)} options={[
+        { value: 'none', label: t('None') },
+        { value: 'dropset', label: t('Drop-set') },
+        ...(shape === 'backoff' ? [] : [{ value: 'restpause', label: t('Rest-pause') }]),
+        { value: 'cluster', label: t('Cluster') },
+      ]} />
+      {/* Reddit: drops on the last set only, planned once instead of added every session. Discord
+          (kodaqi): rest-pause the same way. */}
+      {['dropset', 'restpause'].includes(c.intensifier?.type) && <div style={{ marginBottom: 8 }}>
+        <Segmented className="seg-drops" value={c.intensifier.on === 'last' ? 'last' : 'all'}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))}
+          options={[{ value: 'all', label: c.intensifier.type === 'restpause' ? t('One long set') : t('Every set') }, { value: 'last', label: t('Last set only') }]} />
+      </div>}
+      {c.intensifier?.type && fresh.technique && <div className="small dim" style={{ marginTop: -2, marginBottom: 18 }}>
+        {c.intensifier.type === 'dropset'
+          ? c.intensifier.on === 'last'
+            ? t('Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.', c.intensifier.count, c.intensifier.pct)
+            : t('Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.', c.intensifier.count, c.intensifier.pct)
+          : c.intensifier.type === 'cluster'
+            ? t('Every set becomes a cluster: {0} reps in mini-sets of {1}, {2}s to breathe between them, same weight throughout. Heavy work with fewer ugly last reps.', c.reps || 0, c.intensifier.size, c.intensifier.restSec)
+          : c.intensifier.on === 'last'
+            ? t('Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.', c.intensifier.totalReps, c.intensifier.restSec)
+          : t('One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)}
+      </div>}
+    </>}
+    {/* A set taken to failure is marked as one in the workout, like Greyskull's final AMRAP set
+        (workout-model isFailureSet, history.js applyFailurePlan). A pyramid has its Max sets for that. */}
+    {!pyramid && <>
+      <div className="small dim" style={{ marginBottom: 8 }}>{t('Sets to failure')}</div>
+      <SetChips label={t('Sets to failure')} count={failureCount} picked={failurePicked}
+        onToggle={k => setFailure(failurePicked.includes(k) ? failurePicked.filter(n => n !== k) : [...failurePicked, k])}
+        onAll={on => setFailure(on ? Array.from({ length: failureCount }, (_, i) => i + 1) : [])} />
+      <div className="small dim" style={{ marginTop: -4, marginBottom: 12 }}>
+        {!failurePicked.length ? t('Every set leaves a little in the tank.')
+          : failureSel === 'last' ? t('The last set goes until nothing is left, and counts as all-out effort unless you rate it.')
+          : failureSel === 'all' ? t('Every set goes until nothing is left, and counts as all-out effort unless you rate it.')
+          : t('The sets you pick go until nothing is left, and count as all-out effort unless you rate them.')}
+      </div>
+    </>}
+    </ConfigGroup>}
+    {(pyramid || prog.rule) && <ConfigGroup icon="chartLine" title={t('Progression')} custom={isCustom('progression', c)} {...group('progression')}
+      summary={pyramid ? t('No automatic progression') : prog.summary}>
+    {pyramid
+      ? <div className="small dim" style={{ marginBottom: 18 }}>{t('Weight is up to you: pyramid sets are not progressed automatically.')}</div>
+      : prog.rule}
+    </ConfigGroup>}
+    {!cardio && mode !== 'distance' && <ConfigGroup icon="figureStrength" title={t('Execution')} custom={isCustom('execution', c)} {...group('execution')}
+      summary={executionSummary(c, mode)}>
+    <div className="sect-b" style={{ marginBottom: 8 }}>
+      {mode !== 'cardio' && mode !== 'distance' && <Row icon="sides" iconTint="var(--blue)" title={t('Per side')}
+        subtitle={mode === 'time'
+          ? (perSide
+            ? tn('{0} set becomes {1}: one on each side, {2}s held every time.', '{0} sets become {1}: one on each side, {2}s held every time.', c.sets || 0, (c.sets || 0) * 2, c.sec || 0)
+            : t('For side planks, single-arm holds and the like. Trains each side on its own.'))
+          : (perSide ? t('You still log the total: {0} is {1} per side.', c.reps || 0, fmtNum(sideReps(c.reps))) : t('For lunges, single-arm rows and the like.'))}>
+        {/* Reps: turning it on rounds the target up to an even number, since half of an odd total
+            is a rep one side does not get. Time: nothing to round — a hold's whole duration
+            happens twice, so only the flag changes (buildWorkSets doubles the planned sets). */}
+        <Switch checked={perSide} onChange={v => setC(x => {
+          if (mode === 'time') return { ...x, side: v || undefined }
+          const next = { ...x, side: v || undefined, reps: v ? Math.ceil((x.reps || 0) / 2) * 2 : x.reps }
+          return noteBrought('execution', x, climbsRange(policyFor({ ...next, id: ex.id }, routine, 'reps', profileRule(st)))
+            ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, v ? 2 : 1) }
+            : next)
+        })} />
+      </Row>}
+      {/* Tempo (#572): seconds down, pause, up, squeeze, shown on the exercise in every workout
+          with a guide that counts it. Written only when set, so a slot without keeps its shape. */}
+      {mode === 'reps' && <Row icon="stopwatch" iconTint="var(--teal)" title={t('Tempo')}
+        subtitle={normalizeTempo(c.tempo) ? t('{0} s per rep, a guide in the workout counts it for you.', repSec(c.tempo)) : t('Like 3-1-1-0: three seconds down, one at the bottom, one up.')}
+        value={normalizeTempo(c.tempo) || t('None')} accessory="chevron"
+        onClick={() => tempoSheet({ value: normalizeTempo(c.tempo), onDone: v => setC(x => ({ ...x, tempo: v || undefined })) })} />}
+    </div>
+    {/* Hold each rep (lib/rep-hold.ts, rehab feedback): seconds every rep stops in the position
+        before going back to rest. 0 is off and writes nothing, so a slot without keeps its shape. */}
+    {!cardio && mode === 'reps' && <>
+      <div className="row cfgrow" style={{ marginBottom: 8 }} data-rep-hold>
+        <Stepper label={t('Hold each rep (s)')} value={cleanRepHold(c.repHold)} step={1} min={0} max={REP_HOLD_MAX} decimal={false}
+          onChange={v => setC(x => ({ ...x, repHold: cleanRepHold(v) || undefined }))} />
+      </div>
+      <div className="small dim" style={{ marginBottom: 18 }}>
+        {cleanRepHold(c.repHold)
+          ? t('Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.', cleanRepHold(c.repHold))
+          : t('For rehab and control work: stop in the position on every rep. 0 is off.')}
+      </div>
+    </>}
+    {/* Holds that start by themselves (Settings → Workout): as Settings says, or always on or off
+        for this exercise (a plank yes, a dead hang you want to chalk up for, no). */}
+    {!cardio && mode === 'time' && <div className="sect-b" style={{ marginBottom: 18 }}>
+      <SelectRow icon="stopwatch" iconTint="var(--orange)" title={t('Holds start by themselves')} sheetTitle={t('Holds start by themselves')}
+        value={c.autoHold === true ? 'on' : c.autoHold === false ? 'off' : 'default'}
+        onChange={v => setC(x => { const { autoHold, ...rest } = x; return v === 'on' ? { ...rest, autoHold: true } : v === 'off' ? { ...rest, autoHold: false } : rest })}
+        options={[
+          { value: 'default', label: t('As in Settings') },
+          { value: 'on', label: t('On') },
+          { value: 'off', label: t('Off') },
+        ]} />
+    </div>}
+    </ConfigGroup>}
+    <ConfigGroup icon="timer" title={cardio ? t('Rest') : t('Warm-ups and rest')} custom={isCustom('rest', c)} {...group('rest')}
+      summary={restSummary(c, { fallback: st.restSec, warmups: cardio ? '' : warmupWords(st, ex.id, c) })}>
     {/* Planned warm-ups: the session used to start at the work weight and you added every
         warm-up by hand, every time. Cardio is excluded because an interval plan has no load to
         ramp. Rest-pause gets them too: its activation set is the work set now (#1252), so it has
         no warm-up of its own any more. */}
     {!cardio && <WarmupConfig st={st} ex={ex} c={c} setC={setC} />}
-    {mode === 'time' && !bw && <div className="small dim" style={{ marginBottom: 18 }}>
-      {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
-    </div>}
-    {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
-        explanation under them, and outside every mode branch because a heavy triple, a plank
-        and a cardio interval all rest — they just do not all want the same break. */}
-    {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The wheel
-        opens on the rest that applies now (#735), and 0:00 on it is no timer. */}
-    <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-      <Row icon="timer" iconTint="var(--orange)" title={t('Rest for this exercise')} accessory="chevron"
-        value={c.restSec > 0 ? fmtRest(c.restSec) : c.restOff === true ? t('No timer') : restLikeAll}
-        onClick={() => menuSheet({
-          title: t('Rest for this exercise'),
-          items: [
-            { icon: 'timer', label: restLikeAll, on: !(c.restSec > 0) && c.restOff !== true, onClick: () => setC(x => { const { restOff, restSec, ...rest } = x; return rest }) },
-            { icon: 'pause', label: t('No timer'), on: !(c.restSec > 0) && c.restOff === true, onClick: () => setC(x => { const { restSec, ...rest } = x; return { ...rest, restOff: true } }) },
-            { icon: 'clock', label: t('Pick a time'), on: c.restSec > 0, onClick: () => durationSheet({
-              title: t('Rest for this exercise'), value: restWheelValue(c.restSec, c.restOff === true ? 0 : st.restSec), max: REST_MAX, off: t('No timer'),
-              onDone: v => setC(x => { const { restOff, restSec, ...rest } = x; return v > 0 ? { ...rest, restSec: v } : { ...rest, restOff: true } }),
-            }) },
-          ],
-        })} />
-    </div>
-    <div className="small dim" style={{ marginBottom: 18 }}>
-      {t('Rest after each set of this exercise. No timer means no countdown, you go when you’re ready.')}
-    </div>
-    {/* The rest after this exercise's last set, into the next one (D#487). */}
-    {<>
-      <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-        <Row icon="timer" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
-          value={c.nextRestOff === true ? t('No timer') : c.nextRestSec > 0 ? fmtRest(c.nextRestSec) : nextLikeAll}
-          onClick={() => menuSheet({
-            title: t('Rest before the next exercise'),
-            items: [
-              { icon: 'timer', label: nextLikeAll, on: !(c.nextRestOff === true) && !(c.nextRestSec > 0), onClick: () => setC(x => { const { nextRestOff, nextRestSec, ...rest } = x; return rest }) },
-              { icon: 'pause', label: t('No timer'), on: c.nextRestOff === true, onClick: () => setC(x => { const { nextRestSec, ...rest } = x; return { ...rest, nextRestOff: true } }) },
-              { icon: 'clock', label: t('Pick a time'), on: c.nextRestOff !== true && c.nextRestSec > 0, onClick: () => durationSheet({
-                title: t('Rest before the next exercise'), value: c.nextRestSec > 0 ? c.nextRestSec : (nextAll > 0 ? nextAll : 120), max: REST_MAX, off: t('No timer'),
-                onDone: v => setC(x => { const { nextRestOff, nextRestSec, ...rest } = x; return v > 0 ? { ...rest, nextRestSec: v } : { ...rest, nextRestOff: true } }),
-              }) },
-            ],
-          })} />
-      </div>
-      <div className="small dim" style={{ marginBottom: 18 }}>
-        {t('The break after this exercise’s last set, to change machines before the next one.')}
-      </div>
-    </>}
-    {/* The warm-ups' own rest: the profile's or like the work sets (no field, as always), no timer,
-        or a time of their own. The last warm-up still rests the full work rest before the first work set. */}
-    {!cardio && <>
+    {/* Every rest of the exercise in the order it happens (components/ConfigParts.jsx). Each keeps its
+        three choices: the default, no timer, or a time of its own, 15 seconds a tap. */}
+    <RestTimeline end={t('Next exercise')} stops={[
+      // Without warm-ups there is nothing between them, unless a time was set for when there are.
+      !cardio && (chartRows.some(r => r.warm) || warmupChoiceOf(c) !== 'default' || c.warmupRestSec > 0 || c.warmupRestOff) && { id: 'warmup', from: t('Warm-up'), title: t('Rest between warm-ups'), value: restWord('warmupRest', warmApplies), body: <>
       <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
         <Row icon="timer" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
           value={c.warmupRestOff === true ? t('No timer') : c.warmupRestSec > 0 ? fmtRest(c.warmupRestSec) : warmLikeAll}
@@ -3019,10 +3304,30 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <div className="small dim" style={{ marginBottom: 18 }}>
         {t('Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.')}
       </div>
-    </>}
-    {/* The break between the two sides of a per-side set. Without one: none for reps, the short
-        switch pause for a hold, as before. */}
-    {!cardio && perSide && <>
+        {restStepper('warmupRest', t('Rest between warm-ups'), warmApplies)}
+      </> },
+      { id: 'work', from: cardio ? t('Intervals') : t('Set {0}', 1), title: t('Rest for this exercise'), value: restWord('rest', st.restSec), body: <>
+    <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
+      <Row icon="timer" iconTint="var(--orange)" title={t('Rest for this exercise')} accessory="chevron"
+        value={c.restSec > 0 ? fmtRest(c.restSec) : c.restOff === true ? t('No timer') : restLikeAll}
+        onClick={() => menuSheet({
+          title: t('Rest for this exercise'),
+          items: [
+            { icon: 'timer', label: restLikeAll, on: !(c.restSec > 0) && c.restOff !== true, onClick: () => setC(x => { const { restOff, restSec, ...rest } = x; return rest }) },
+            { icon: 'pause', label: t('No timer'), on: !(c.restSec > 0) && c.restOff === true, onClick: () => setC(x => { const { restSec, ...rest } = x; return { ...rest, restOff: true } }) },
+            { icon: 'clock', label: t('Pick a time'), on: c.restSec > 0, onClick: () => durationSheet({
+              title: t('Rest for this exercise'), value: restWheelValue(c.restSec, c.restOff === true ? 0 : st.restSec), max: REST_MAX, off: t('No timer'),
+              onDone: v => setC(x => { const { restOff, restSec, ...rest } = x; return v > 0 ? { ...rest, restSec: v } : { ...rest, restOff: true } }),
+            }) },
+          ],
+        })} />
+    </div>
+    <div className="small dim" style={{ marginBottom: 18 }}>
+      {t('Rest after each set of this exercise. No timer means no countdown, you go when you’re ready.')}
+    </div>
+        {restStepper('rest', t('Rest for this exercise'), st.restSec)}
+      </> },
+      !cardio && mode !== 'distance' && perSide && { id: 'side', from: t('L') + '/' + t('R'), title: t('Rest between sides'), value: restWord('sideRest', mode === 'time' ? 10 : 0), body: <>
       <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
         {/* A reps set has no break by default, so 0:00 on the wheel is its "no timer". A hold's
             default is the 10 s switch, so it gets the warm-ups' three choices to turn it off (#636). */}
@@ -3047,19 +3352,67 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <div className="small dim" style={{ marginBottom: 18 }}>
         {t('A breather after one side, before the other. The full rest comes once both sides are done.')}
       </div>
+        {restStepper('sideRest', t('Rest between sides'), mode === 'time' ? 10 : 0, mode === 'time')}
+      </> },
+      { id: 'next', from: cardio ? '' : t('Last set'), title: t('Rest before the next exercise'), value: restWord('nextRest', nextAll ?? ownExerciseRest(c) ?? st.restSec), body: <>
+      <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
+        <Row icon="timer" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
+          value={c.nextRestOff === true ? t('No timer') : c.nextRestSec > 0 ? fmtRest(c.nextRestSec) : nextLikeAll}
+          onClick={() => menuSheet({
+            title: t('Rest before the next exercise'),
+            items: [
+              { icon: 'timer', label: nextLikeAll, on: !(c.nextRestOff === true) && !(c.nextRestSec > 0), onClick: () => setC(x => { const { nextRestOff, nextRestSec, ...rest } = x; return rest }) },
+              { icon: 'pause', label: t('No timer'), on: c.nextRestOff === true, onClick: () => setC(x => { const { nextRestSec, ...rest } = x; return { ...rest, nextRestOff: true } }) },
+              { icon: 'clock', label: t('Pick a time'), on: c.nextRestOff !== true && c.nextRestSec > 0, onClick: () => durationSheet({
+                title: t('Rest before the next exercise'), value: c.nextRestSec > 0 ? c.nextRestSec : (nextAll > 0 ? nextAll : 120), max: REST_MAX, off: t('No timer'),
+                onDone: v => setC(x => { const { nextRestOff, nextRestSec, ...rest } = x; return v > 0 ? { ...rest, nextRestSec: v } : { ...rest, nextRestOff: true } }),
+              }) },
+            ],
+          })} />
+      </div>
+      <div className="small dim" style={{ marginBottom: 18 }}>
+        {t('The break after this exercise’s last set, to change machines before the next one.')}
+      </div>
+        {restStepper('nextRest', t('Rest before the next exercise'), nextAll ?? ownExerciseRest(c) ?? st.restSec)}
+      </> },
+    ].filter(Boolean)} />
+    <div className="sect-b" style={{ margin: '4px 0 12px' }}>
+      <Row title={t('Estimated time')} value={t('{0} min', Math.max(1, Math.round(planSeconds(chartRows, { mode, side: perSide, technique }) / 60)))} />
+    </div>
+    </ConfigGroup>
+    {/* Everything here belongs to the exercise, not to this slot, and is saved at once. */}
+    {!cardio && <>
+      <h4 className="sec">{t('This exercise in every routine')}</h4>
+      <ConfigGroup icon="barbell" title={t('Equipment')} summary={gearWords(st, ex, mode)} {...group('gear')}>
+    {!cardio && <>
+      <h4 className="sec">{t('Weight unit')}</h4>
+      <ExUnitRow ex={ex} onChange={changeUnit} />
+      <GymSplitRow ex={ex} />
     </>}
-    {/* Holds that start by themselves (Settings → Workout): as Settings says, or always on or off
-        for this exercise (a plank yes, a dead hang you want to chalk up for, no). */}
-    {!cardio && mode === 'time' && <div className="sect-b" style={{ marginBottom: 18 }}>
-      <SelectRow icon="stopwatch" iconTint="var(--orange)" title={t('Holds start by themselves')} sheetTitle={t('Holds start by themselves')}
-        value={c.autoHold === true ? 'on' : c.autoHold === false ? 'off' : 'default'}
-        onChange={v => setC(x => { const { autoHold, ...rest } = x; return v === 'on' ? { ...rest, autoHold: true } : v === 'off' ? { ...rest, autoHold: false } : rest })}
-        options={[
-          { value: 'default', label: t('As in Settings') },
-          { value: 'on', label: t('On') },
-          { value: 'off', label: t('Off') },
-        ]} />
+    {mode === 'reps' && <div className="sect-b" style={{ marginBottom: 8 }}>
+      {/* Resistance bands (Reddit): chips under every set, and the bands each set starts with. */}
+      {mode === 'reps' && <Row icon="kettlebell" iconTint="var(--pink)" title={t('Log with bands')}
+        subtitle={bandsOn ? t('Each set gets band chips. Pick the ones it starts with below.') : t('Pick the band colour per set, "15 × Red".')}>
+        <Switch checked={bandsOn} onChange={setBandsOn} />
+      </Row>}
     </div>}
+    {mode === 'reps' && <>
+      <h4 className="sec">{t('Plate loading')}</h4>
+      <BarWeightEditor ex={ex} cfg={c} extra={t('Applies to this exercise everywhere, not just this plan.')} />
+      {canHaveStack(ex) && !bw && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+    </>}
+      </ConfigGroup>
+    </>}
+    <h4 className="sec">{t('Note')}</h4>
+    <textarea className="input" rows={3} maxLength={500} style={{ marginBottom: 18 }}
+      placeholder={t('Note (optional): loading cues, "bar only, then +1 plate/side each set", anything worth remembering')}
+      aria-label={t('Note')} value={c.note || ''} onChange={e => setC(x => ({ ...x, note: e.target.value }))} />
+    {/* True in every routine and every session: the seat, the pin, a cue. "How to do it" shows it. */}
+    {!ex.missing && <>
+      <h4 className="sec">{t('Always for this exercise')}</h4>
+      <textarea className="input" rows={2} maxLength={NOTE_MAX} style={{ marginBottom: 18 }} placeholder={t('Seat height, pin position, a form cue. Shown every session.')}
+        aria-label={t('Always for this exercise')} value={c.exNote || ''} onChange={e => setC(x => ({ ...x, exNote: e.target.value }))} />
+    </>}
     {/* Planned substitutes for this slot, in the routine editor: what the swap sheet offers first
         when the machine is taken. */}
     {backupsEditable && <>
@@ -3067,231 +3420,27 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         <Row icon="swap" iconTint="var(--teal)" title={t('Backups')} accessory="chevron"
           value={(c.subs || []).length ? String((c.subs || []).filter(id => EXIDX[id]).length) : t('None')}
           subtitle={(c.subs || []).map(id => EXIDX[id]).filter(Boolean).map(exerciseNameFor).join(', ') || undefined}
-          onClick={() => ui().openSheet(done => <BackupsSheet ex={ex} slot={c} routine={routine} subs={c.subs || []} configs={c.subCfg} onChange={(subs, subCfg) => setC(x => ({ ...x, subs, subCfg }))} close={done} />)} />
+          onClick={() => ui().openSheet(done => <BackupsSheet ex={ex} slot={withoutDraft(c)} routine={routine} subs={c.subs || []} configs={c.subCfg} onChange={(subs, subCfg) => setC(x => ({ ...x, subs, subCfg }))} close={done} />)} />
       </div>
       <div className="small dim" style={{ marginBottom: 18 }}>
         {t('Machine taken? Pick what you’d do instead, and a swap mid-workout offers these first.')}
       </div>
     </>}
-    {/* ---------- bodyweight + per side (issues #31/#32/#33) ---------- */}
-    {!cardio && <div className="sect-b" style={{ marginBottom: 8 }}>
-      <Row icon="figureStrength" iconTint="var(--acc)" title={t('Bodyweight')}
-        subtitle={bw ? (mode === 'time' ? t('No weight to enter. Just time the hold.') : t('No weight to enter. Just log the reps.')) : t('Ask for a weight on every set.')}>
-        <Switch checked={bw} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
-      </Row>
-      {mode !== 'cardio' && mode !== 'distance' && <Row icon="sides" iconTint="var(--blue)" title={t('Per side')}
-        subtitle={mode === 'time'
-          ? (perSide
-            ? tn('{0} set becomes {1}: one on each side, {2}s held every time.', '{0} sets become {1}: one on each side, {2}s held every time.', c.sets || 0, (c.sets || 0) * 2, c.sec || 0)
-            : t('For side planks, single-arm holds and the like. Trains each side on its own.'))
-          : (perSide ? t('You still log the total: {0} is {1} per side.', c.reps || 0, fmtNum(sideReps(c.reps))) : t('For lunges, single-arm rows and the like.'))}>
-        {/* Reps: turning it on rounds the target up to an even number, since half of an odd total
-            is a rep one side does not get. Time: nothing to round — a hold's whole duration
-            happens twice, so only the flag changes (buildWorkSets doubles the planned sets). */}
-        <Switch checked={perSide} onChange={v => setC(x => {
-          if (mode === 'time') return { ...x, side: v || undefined }
-          const next = { ...x, side: v || undefined, reps: v ? Math.ceil((x.reps || 0) / 2) * 2 : x.reps }
-          return climbsRange(policyFor({ ...next, id: ex.id }, routine, 'reps', profileRule(st)))
-            ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, v ? 2 : 1) }
-            : next
-        })} />
-      </Row>}
-      {/* Resistance bands (Reddit): chips under every set, and the bands each set starts with. */}
-      {mode === 'reps' && <Row icon="kettlebell" iconTint="var(--pink)" title={t('Log with bands')}
-        subtitle={bandsOn ? t('Each set gets band chips. Pick the ones it starts with below.') : t('Pick the band colour per set, "15 × Red".')}>
-        <Switch checked={bandsOn} onChange={setBandsOn} />
-      </Row>}
-      {bandsOn && <div style={{ padding: '4px 12px 10px' }}>
-        <BandChips className="plan" label={t('Bands every set starts with')} value={setBandsOf({ bands: c.bands })}
-          onToggle={id => setC(x => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id).bands }))} />
-      </div>}
-      {/* Off keeps the list as `pyramidDraft`, so a stray tap does not lose it before Save
-          (save writes neither field unless the toggle is on). */}
-      {/* The last work set of every session is marked as taken to failure, like Greyskull's
-          final AMRAP set (workout-model isFailureSet, history.js applyFailurePlan). A pyramid
-          already has its Max set for that. */}
-      {!pyramid && (() => {
-        const options = [
-          { value: 'none', label: t('No sets') },
-          { value: 'last', label: t('Last set') },
-          { value: 'all', label: t('All sets') },
-          { value: 'pick', label: t('Choose sets') },
-        ]
-        const subtitle = {
-          none: t('Every set leaves a little in the tank.'),
-          last: t('The last set goes until nothing is left, and counts as all-out effort unless you rate it.'),
-          all: t('Every set goes until nothing is left, and counts as all-out effort unless you rate it.'),
-          pick: t('The sets you pick go until nothing is left, and count as all-out effort unless you rate them.'),
-        }[failureChoice]
-        return <>
-          <Row icon="gauge" iconTint="var(--purple)" title={t('Sets to failure')} subtitle={subtitle} accessory="chevron"
-            value={options.find(o => o.value === failureChoice).label}
-            onClick={() => openSelectSheet({ title: t('Sets to failure'), value: failureChoice, options, onChange: setFailure })} />
-          {failureChoice === 'pick' && <div className="chips failure-chips" role="group" aria-label={t('Sets to failure')}
-            style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', padding: '4px 12px 12px' }}>
-            {Array.from({ length: failureCount }, (_, i) => i + 1).map(k => {
-              const on = Array.isArray(failureSel) && failureSel.includes(k)
-              return <button key={k} type="button" className={'chip nocap' + (on ? ' on' : '')} aria-pressed={on}
-                aria-label={t('Set {0}', k)} onClick={() => toggleFailureSet(k)}>{k}</button>
-            })}
-          </div>}
-        </>
-      })()}
-      {mode === 'reps' && <Row icon="steps" iconTint="var(--acc)" title={t('Pyramid sets')}
-        subtitle={t('A different rep target for each set, e.g. 12 · 8 · 6 · Max · 12.')}>
-        <Switch checked={pyramid} onChange={v => setC(x => (v
-          ? { ...x, pyramid: x.pyramidDraft || pyramidFromFlat(x), intensifier: undefined }
-          : { ...x, ...flatFromPyramid(x.pyramid), pyramidDraft: x.pyramid, pyramid: undefined }))} />
-      </Row>}
-      {/* Tempo (#572): seconds down, pause, up, squeeze, shown on the exercise in every workout
-          with a guide that counts it. Written only when set, so a slot without keeps its shape. */}
-      {mode === 'reps' && <Row icon="stopwatch" iconTint="var(--teal)" title={t('Tempo')}
-        subtitle={normalizeTempo(c.tempo) ? t('{0} s per rep, a guide in the workout counts it for you.', repSec(c.tempo)) : t('Like 3-1-1-0: three seconds down, one at the bottom, one up.')}
-        value={normalizeTempo(c.tempo) || t('None')} accessory="chevron"
-        onClick={() => tempoSheet({ value: normalizeTempo(c.tempo), onDone: v => setC(x => ({ ...x, tempo: v || undefined })) })} />}
-    </div>}
-    {/* Hold each rep (lib/rep-hold.ts, rehab feedback): seconds every rep stops in the position
-        before going back to rest. 0 is off and writes nothing, so a slot without keeps its shape. */}
-    {!cardio && mode === 'reps' && <>
-      <div className="row cfgrow" style={{ marginBottom: 8 }} data-rep-hold>
-        <Stepper label={t('Hold each rep (s)')} value={cleanRepHold(c.repHold)} step={1} min={0} max={REP_HOLD_MAX} decimal={false}
-          onChange={v => setC(x => ({ ...x, repHold: cleanRepHold(v) || undefined }))} />
-      </div>
-      <div className="small dim" style={{ marginBottom: 18 }}>
-        {cleanRepHold(c.repHold)
-          ? t('Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.', cleanRepHold(c.repHold))
-          : t('For rehab and control work: stop in the position on every rep. 0 is off.')}
-      </div>
-    </>}
-    {/* A stepper is too wide to sit in a list row next to a label — it squeezes the text to
-        one word per line — so added weight gets the same full-width treatment as sets and
-        reps, with its explanation underneath. */}
-    {bw && <>
-      <div className="row cfgrow" style={{ marginBottom: 8 }}>
-        <Stepper label={t('Added ({0})', st.unit)} value={c.weight || 0} {...loadStepper}
-          onChange={v => setC(x => ({ ...x, weight: v }))} />
-      </div>
-      <div className="small dim" style={{ marginBottom: 18 }}>
-        {t('For dips or pull-ups with a belt. Progression then follows the weight.')}
-      </div>
-    </>}
-    {/* The rep ceiling only means something when there is no load to add instead. */}
-    {mode === 'reps' && bw && !(c.weight > 0) && <div className="row cfgrow" style={{ marginBottom: 18 }}>
-      <Stepper label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
-        onChange={v => setC(x => ({ ...x, repsMax: v }))} />
-    </div>}
-    {/* Both lines promise an added set, which a circuit's rounds leave no room for. */}
-    {mode === 'reps' && bw && !(c.weight > 0) && !setsOnClock(c) && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
-      {c.repsMax > 0
-        ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
-        : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
-    </div>}
-    {/* A pyramid already shapes every set; a drop-set or rest-pause would reshape them again. */}
-    {mode === 'reps' && !pyramid && <>
-      <h4 className="sec">{t('Set type')}</h4>
-      <div className="sect-b" style={{ marginBottom: 8 }}>
-        <SelectRow title={t('Intensifier')} sheetTitle={t('Intensifier')} value={c.intensifier?.type || ''}
-          onChange={v => setC(x => ({
-            ...x,
-            intensifier: !v ? undefined : v === 'dropset'
-              // "Last set only" carries over between drop-set and rest-pause, the one choice both have.
-              ? { type: 'dropset', count: x.intensifier?.count || 1, pct: x.intensifier?.pct || 20, ...(x.intensifier?.on === 'last' ? { on: 'last' } : {}) }
-              // The activation set's own reps are whatever "Reps" above already says — a
-              // rest-pause plan only adds two new numbers: the total extra reps wanted past
-              // it, and the rest between the bursts that total gets split into.
-              : v === 'cluster'
-                // A cluster set keeps the sets and reps above and cuts each set into mini-sets.
-                ? { type: 'cluster', size: x.intensifier?.size || Math.min(3, Math.max(1, Math.round((x.reps || 9) / 3))), restSec: x.intensifier?.type === 'cluster' ? x.intensifier.restSec : 20 }
-                : { type: 'restpause', totalReps: x.intensifier?.totalReps || x.reps || 8, restSec: x.intensifier?.restSec || st.restPauseSec || 15, ...(x.intensifier?.on === 'last' ? { on: 'last' } : {}) },
-          }))}
-          options={[
-            { value: '', label: t('None') },
-            { value: 'dropset', label: t('Drop-set') },
-            { value: 'restpause', label: t('Rest-pause') },
-            { value: 'cluster', label: t('Cluster') },
-          ]} />
-      </div>
-      {c.intensifier?.type === 'dropset' && <>
-        {/* Reddit: drops on the last set only, planned once instead of added every session. */}
-        <Segmented className="seg-drops" value={c.intensifier.on === 'last' ? 'last' : 'all'}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))}
-          options={[{ value: 'all', label: t('Every set') }, { value: 'last', label: t('Last set only') }]} />
-        <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
-          <Stepper label={t('Drops')} value={c.intensifier.count} step={1} min={1} decimal={false}
-            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, count: v } }))} />
-          <Stepper label={t('Weight drop (%)')} value={c.intensifier.pct} step={5} min={5} decimal={false}
-            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, pct: v } }))} />
-        </div>
-      </>}
-      {c.intensifier?.type === 'restpause' && <>
-        {/* Discord (kodaqi): rest-pause on the last set only, the way drop-sets already could. */}
-        <Segmented className="seg-drops" value={c.intensifier.on === 'last' ? 'last' : 'all'}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))}
-          options={[{ value: 'all', label: t('One long set') }, { value: 'last', label: t('Last set only') }]} />
-        <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
-          <Stepper label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} min={1} decimal={false}
-            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: v } }))} />
-          <Stepper label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
-            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))} />
-        </div>
-      </>}
-      {c.intensifier?.type === 'cluster' && <div className="row cfgrow" style={{ marginBottom: 8 }}>
-        <Stepper label={t('Reps per mini-set')} value={c.intensifier.size} step={1} min={1} decimal={false}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, size: v } }))} />
-        <Stepper label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))} />
-      </div>}
-      {c.intensifier?.type && <div className="small dim" style={{ marginTop: -2, marginBottom: 18 }}>
-        {c.intensifier.type === 'dropset'
-          ? c.intensifier.on === 'last'
-            ? t('Your last set becomes a drop-set: after it, {0} drop(s) with no rest, each about {1}% lighter. The other sets stay straight.', c.intensifier.count, c.intensifier.pct)
-            : t('Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.', c.intensifier.count, c.intensifier.pct)
-          : c.intensifier.type === 'cluster'
-            ? t('Every set becomes a cluster: {0} reps in mini-sets of {1}, {2}s to breathe between them, same weight throughout. Heavy work with fewer ugly last reps.', c.reps || 0, c.intensifier.size, c.intensifier.restSec)
-          : c.intensifier.on === 'last'
-            ? t('Your last set goes rest-pause: {0} more reps after it in short bursts, {1}s rest before each. The other sets stay straight.', c.intensifier.totalReps, c.intensifier.restSec)
-            : t('One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)}
-      </div>}
-    </>}
-    {/* What a dumbbell weight means, for this routine's slot (cfg.dbLoad). Picking what the
-        exercise already means drops the key, so the slot follows the exercise's default again. */}
-    {isBellEx(ex) && !bw && mode !== 'cardio' && <>
-      <h4 className="sec">{t('Weight means')}</h4>
-      <DbLoadPicker ex={ex} cfg={c} value={dbLoadFor(st, { ...c, id: ex.id })}
-        onChange={v => setC(x => ({ ...x, dbLoad: v === dbLoadFor(st, ex.id) ? undefined : v }))} />
-    </>}
-    {/* How the weight is plate-loaded and what the bar weighs — per exercise, not per plan, so
-        it sits apart from the config fields above and writes straight to S.barWeights/S.loadKind. */}
-    {/* What is typed above is held in the unit on screen; a switch converts it with the unit. */}
-    {!cardio && <>
-      <h4 className="sec">{t('Weight unit')}</h4>
-      <ExUnitRow ex={ex} onChange={(before, after) => setC(x => viewTarget(after, ex.id, storedTarget(before, ex.id, x, seedStored)))} />
-      <GymSplitRow ex={ex} />
-    </>}
-    {mode === 'reps' && <>
-      <h4 className="sec">{t('Plate loading')}</h4>
-      <BarWeightEditor ex={ex} cfg={c} extra={t('Applies to this exercise everywhere, not just this plan.')} />
-      {canHaveStack(ex) && !bw && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
-    </>}
-    {pyramid
-      ? <div className="small dim" style={{ marginBottom: 18 }}>{t('Weight is up to you: pyramid sets are not progressed automatically.')}</div>
-      : <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} perSide={perSide} bw={bw} fallback={profileRule(st)} freestyle={routine ? false : freestyle} />}
-    <textarea className="input" rows={3} maxLength={500} style={{ marginBottom: 18 }}
-      placeholder={t('Note (optional): loading cues, "bar only, then +1 plate/side each set", anything worth remembering')}
-      value={c.note || ''} onChange={e => setC(x => ({ ...x, note: e.target.value }))} />
-    {/* What saving does, when it is neither of the two usual things: the routine editor's
-        Replace (#110) seeds this sheet with the slot it replaces, and saving puts the exercise
-        into that slot. */}
-    <Button variant="primary" data-tour="ex-save" disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
+    {isCustomEx(ex) && <><Button icon="pencil" onClick={() => { done.current = true; close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {/* Found while picking for this routine, wanted in another one (#123): back to the picker after. */}
     {elsewhere && live.routines.some(r => r.id !== routine?.id) && <><div style={{ height: 8 }} /><Button icon="plusCircle" onClick={() => { done.current = true; close(); addToRoutineSheet(ex, { stay: true }) }}>{t('Add to another routine')}</Button></>}
-    {isCustomEx(ex) && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { done.current = true; close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {/* The routine editor's counterpart to a workout's Swap (#110): another exercise in this
         slot, with the slot's sets, reps, weight, rule and note kept (lib/routines.js). What was
         changed on this sheet and not saved is left behind, as closing it would. */}
     {onReplace && <><div style={{ height: 8 }} /><Button icon="swap" onClick={() => { done.current = true; close(); onReplace() }}>{t('Replace exercise')}</Button></>}
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { done.current = true; close(); onDelete() }}>{removeLabel || t('Remove from routine')}</Button></>}
-  </>
+    {/* What saving does, when it is neither of the two usual things: the routine editor's
+        Replace (#110) seeds this sheet with the slot it replaces, and saving puts the exercise
+        into that slot. */}
+    <div className="cfg-dock">
+      <Button variant="primary" className="cfg-save" data-tour="ex-save" data-changes={existing && changes > 0 ? tn('{0} change', '{0} changes', changes) : undefined} disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
+    </div>
+  </div>
 }
 // `opts.backups`: the routine editor's sheet, where the slot's planned substitutes are picked.
 // `opts.elsewhere`: an exercise being added, which can go into another routine instead (#123).

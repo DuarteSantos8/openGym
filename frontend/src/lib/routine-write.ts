@@ -151,8 +151,8 @@ export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, max
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
-// The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
-// and "Reps up to" for (sheets.jsx climbsRange).
+// The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "At least"
+// and "At most" for (sheets.jsx climbsRange).
 // Accumulation climbs one too, from the bottom of the range to its top (lib/training-max.ts).
 export const RANGE_POLICIES = ['double', 'steady', 'triple', 'accumulation']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
@@ -272,7 +272,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     else slot.prog = ex.policy!
     if (slot.prog !== 'timeDouble') delete slot.secMin
   }
-  // A rep range, the editor's "Reps from" (reps is "Reps up to"): where the rule climbs one, or with
+  // A rep range, the editor's "At least" (reps is "At most"): where the rule climbs one, or with
   // progression off, where it is simply what to aim for (#2125).
   if (ex?.reps_min != null) {
     const low = check('reps_min', ex.reps_min, 1, ROUTINE_LIMITS.maxReps)
