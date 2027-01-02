@@ -426,6 +426,28 @@ describe('plate calculator', () => {
     })
   })
 
+  it.each(['Cancel', 'Apply'])('preserves a newer saved set on %s before its storage event arrives', action => {
+    mount([entry(BENCH, [work(95)])])
+    const newer = clone(useStore.getState().S)
+    newer.active.entries[0].sets[0].done = true
+    const saved = ['gym_state_v1', 'gym_state_wid'].map(key => [key, localStorage.getItem(key)])
+    try {
+      localStorage.setItem('gym_state_v1', JSON.stringify(newer))
+      localStorage.setItem('gym_state_wid', 'another-tab-' + action)
+      open()
+      type(sheet().querySelector('input'), 135)
+      if (action === 'Apply') apply()
+      else act(() => [...sheet().querySelectorAll('button')].find(b => b.textContent === 'Cancel').click())
+      expect(localStorage.getItem('gym_state_wid')).toBe('another-tab-' + action)
+      expect(JSON.parse(localStorage.getItem('gym_state_v1')).active).toEqual(newer.active)
+    } finally {
+      for (const [key, value] of saved) {
+        if (value == null) localStorage.removeItem(key)
+        else localStorage.setItem(key, value)
+      }
+    }
+  })
+
   it('keeps an expanded form video mounted when cancelling the calculator', () => {
     const video = { kind: 'video', hash: 'ab'.repeat(32), mime: 'video/mp4', size: 3000000, width: 720, height: 1280, dur: 7.2, at: 1 }
     mount([entry(BENCH, [{ ...work(95), done: true, media: [video] }, work(95)])])
@@ -438,7 +460,11 @@ describe('plate calculator', () => {
   })
 
   it('keeps the selected duplicate when another tab syncs without reordering', () => {
-    mount([entry(BENCH, [work(95)]), entry(BENCH, [work(95)])])
+    mount([entry(BENCH, [work(95)])])
+    act(() => useStore.getState().update(s => { s.active.entries.push(entry(BENCH, [work(95)])) }))
+    const ids = useStore.getState().S.active.entries.map(e => e.calculatorEntryId)
+    expect(ids.every(Boolean)).toBe(true)
+    expect(new Set(ids).size).toBe(2)
     open(container.querySelectorAll('.setrow')[1].querySelector('input'))
     type(sheet().querySelector('input'), 135)
     act(() => useStore.setState({ S: clone(useStore.getState().S) }))
@@ -446,8 +472,12 @@ describe('plate calculator', () => {
     expect(useStore.getState().S.active.entries.map(e => e.sets[0].w)).toEqual([95, 135])
   })
 
-  it('rejects Apply after another tab swaps identical bench press entries', () => {
+  it.each([true, false])('rejects a swap of identical bench entries (legacy workout: %s)', legacy => {
     mount([entry(BENCH, [work(95)]), entry(BENCH, [work(95)])])
+    if (!legacy) {
+      act(() => useStore.getState().update(s => { s.active.id = 'new-session' }))
+      expect(useStore.getState().S.active.entries[0].calculatorEntryId).toBeTruthy()
+    }
     open()
     type(sheet().querySelector('input'), 135)
     const synced = clone(useStore.getState().S)

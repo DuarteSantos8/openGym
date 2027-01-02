@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { api, setRemoteAuth } from '../lib/api.js'
-import { localTZ } from '../lib/format.ts'
+import { usesBar } from '../lib/bar.ts'
+import { localTZ, uid } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
@@ -1619,6 +1620,7 @@ export const useStore = create((set, get) => {
     saveNow() {
       return MOBILE ? nativePersist(true) : Promise.resolve()
     },
+    syncFromSaved,
     update(mut, push = true) {
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
@@ -1627,6 +1629,21 @@ export const useStore = create((set, get) => {
       const draft = draftOf(prev)
       mut(draft.S)
       const S = draft.done()
+      // Give new workout entries stable identities as part of starting or adding
+      // exercises. A calculator preview must never save the running workout.
+      const active = S.active
+      if (Array.isArray(active?.entries) && !active.editingWorkoutId &&
+          (active.id !== prev.active?.id || active.entries.length > (prev.active?.entries?.length ?? 0))) {
+        const seen = new Set()
+        const entries = active.entries.map(entry => {
+          if (!usesBar(entry?.id)) return entry
+          const id = entry.calculatorEntryId
+          const next = id && !seen.has(id) ? entry : { ...entry, calculatorEntryId: uid() }
+          seen.add(next.calculatorEntryId)
+          return next
+        })
+        S.active = { ...active, entries }
+      }
       // The stamps below write the change's records into these two maps in place (stampDeletions,
       // stampEdits); a draft that never touched them still shares them with the previous state.
       for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])

@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { BAR_TYPES, barTypeWeight, usesBar } from '../lib/bar.ts'
 import { exUnitOf, inEntryUnit, viewEntry } from '../lib/ex-unit.js'
-import { cleanNum, fmtPlate, uid } from '../lib/format.ts'
+import { cleanNum, fmtPlate } from '../lib/format.ts'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { NATIVE_KEYBOARD_EVENT, revealAboveKeyboard } from '../lib/native-keyboard.js'
@@ -65,23 +65,17 @@ export function plateCalculator(S: State, entryIdx: number, ex: Exercise, mode: 
     if (!row || !part || row.done || part.done || (!side && isSideSet(row))) return null
     const weight = drop == null ? part.w : part.drops?.[drop]?.w
     const open = () => {
-      // Keep this separate from occurrenceId, which controls the mounted list key.
-      // The calculator must recognize the entry even after a cross-tab reorder.
-      const calculatorEntryId = entry.calculatorEntryId || uid()
-      if (!entry.calculatorEntryId) {
-        useStore.getState().update((s: State) => {
-          const selected = s.active?.entries[entryIdx]
-          if (selected && s.active?.id === active.id && selected.id === ex.id && !selected.calculatorEntryId) {
-            selected.calculatorEntryId = calculatorEntryId
-          }
-        }, false)
-      }
-      // A watch can finish or replace the set while the sheet is open.
+      // Older workouts have no entry IDs. Only trust the original object in
+      // that case: a different tab may have swapped two identical entries.
+      const original = useStore.getState().S.active?.entries[entryIdx]
       const apply = (w: number) => {
+        // Another tab may have saved a set before its storage event arrives.
+        useStore.getState().syncFromSaved()
         const { S: now, update } = useStore.getState()
         const current = now.active?.entries[entryIdx]
         if (now.active?.id !== active.id || now.active?.editingWorkoutId || current?.id !== ex.id ||
-            current.calculatorEntryId !== calculatorEntryId || current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
+            (entry.calculatorEntryId ? current.calculatorEntryId !== entry.calculatorEntryId : current !== original) ||
+            current.sets.length !== entry.sets.length || exUnitOf(now, ex.id) !== S.unit ||
             JSON.stringify(viewEntry(now, current).sets[i]) !== JSON.stringify(row)) {
           useUI.getState().toast(t('Your workout moved on, so this one no longer fits.'))
           return
