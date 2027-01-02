@@ -66,9 +66,25 @@ describe('workoutText', () => {
     sets[3].note = 'Skipped on purpose'
 
     const text = workoutText(noted, { unit: 'kg', nameOf })
-    expect(text).toContain('Barbell Bench Press\n60 kg × 8\n60 kg × 6 ↘ 45 kg × 6 — Steady, no pause\nnarrower grip')
+    expect(text).toContain('Barbell Bench Press\n60 kg × 8\n60 kg × 6 ↘ 45 kg × 6 (Steady, no pause)\nnarrower grip')
     expect(text).not.toContain('Warm-up cue')
     expect(text).not.toContain('Skipped on purpose')
+  })
+
+  it.each([
+    { left: false, right: true, lines: ['0:35 (Keep hips level)'] },
+    { left: true, right: false, lines: ['0:30 (Keep hips level)'] },
+    { left: true, right: true, lines: ['0:30 (Keep hips level)', '0:35'] },
+    { left: false, right: false, lines: [] },
+  ])('copies the shared hold note once when left=$left and right=$right', ({ left, right, lines }) => {
+    const hold = { d: w.d, name: 'Holds', vol: 0, entries: [
+      { id: 'plank', target: { mode: 'time', side: true }, sets: [
+        { sec: 30, side: 'L', done: left, note: 'Keep hips level' },
+        { sec: 35, side: 'R', done: right },
+      ] },
+    ] }
+    const exercises = workoutText(hold, { unit: 'kg', nameOf }).split('\n\n').slice(1)
+    expect(exercises).toEqual(lines.length ? [['Plank', ...lines].join('\n')] : [])
   })
 })
 
