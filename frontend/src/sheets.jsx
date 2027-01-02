@@ -4089,8 +4089,7 @@ function WorkoutDetail({ w, close, again }) {
       let id
       try { update(s => { id = saveSessionAsRoutine(s, w, w.name) }) }
       catch (e) { toast(t(e.message)); return }
-      close()
-      nav('/plan/r/' + id)
+      closeThenNav(close, '/plan/r/' + id)
     }
   })
   // "Do the workout I just did": the session as a routine (the one Save as routine makes, never
@@ -4225,7 +4224,7 @@ function Calendar({ start, close, help = false }) {
   // The streak's week by week (components/StreakCalendar.jsx), with Motivation on and a workout
   // to count: a mark at the end of each row, the frozen weeks washed, one tapped week explained.
   const streakOn = isOn(st, 'motivation') && st.workouts.length > 0
-  const weeks = useMemo(() => (streakOn ? streakWeeks(st) : null), [streakOn, st.workouts, st.weekStart, st.streakRule, st.recoverySessions, st.recoveryStreak, st.activities, st.activityStreak]) // eslint-disable-line react-hooks/exhaustive-deps
+  const weeks = useMemo(() => (streakOn ? streakWeeks(st) : null), [streakOn, st.workouts, st.weekStart, st.streakRule, st.recoverySessions, st.recoveryStreak, st.activities, st.activityStreak, st.dayNotes]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a sauna, an ice bath, a massage (lib/recovery-sessions.js): a teal dot of their own.
   const recDays = useMemo(() => recoveryDays(st), [st.recoverySessions]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a run or a match (lib/activities.js): a blue dot of their own.
@@ -4245,6 +4244,9 @@ function Calendar({ start, close, help = false }) {
     const day = workoutDay(w)
     if (day) (byDay[day] = byDay[day] || []).push(w)
   })
+  // A picked missed day stops being one the moment its plan changes (a rest set from its day
+  // sheet): the pick follows the day's live state, so its highlight and note line drop with it.
+  const selMissed = selDay && selDay < today && !byDay[selDay]?.length && !dayNoteOf(st, selDay) && effectiveRoutineIds(st, selDay).length > 0 ? selDay : null
   // Which column the 1st sits in, and therefore how many blanks come before it.
   const ws = weekStartOf(st)
   const startOffset = weekDayOffset(new Date(y, mo, 1).getDay(), ws)
@@ -4272,14 +4274,16 @@ function Calendar({ start, close, help = false }) {
     const wkOf = weeks ? weekKey(iso, weekStartOf(st)) : null
     const frozenDay = !!wkOf && weeks.log.get(wkOf)?.s === 'frozen'
     const excusedDay = !!wkOf && weeks.log.get(wkOf)?.s === 'excused'
-    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selDay === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
-      title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
+    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selMissed === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
+      title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selMissed === iso : undefined}
       aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
+      // The calendar stays under whatever a day opens: Back lands back here, month and scroll
+      // intact, the way the day sheet's own note and activity sheets already behave.
       // With the streak shown, a missed planned day first says what it meant; its line has the way in.
       if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
-      if (!ws) { close(); dayOverrideSheet(iso); return }
-      if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
-      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
+      if (!ws) { dayOverrideSheet(iso); return }
+      if (ws.length === 1) { workoutDetailSheet(ws[0]); return }
+      ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
     }}><span>{d}</span><i className={dotCls} /></button>)
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
     if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
@@ -4307,9 +4311,9 @@ function Calendar({ start, close, help = false }) {
       {[...actDays].some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0'))) &&
         <span><i style={{ background: 'var(--blue)' }} />{t('Sport')}</span>}
     </div>
-    {weeks && <><StreakLegend /><WeekNote wk={selWk} day={selDay}
-      entry={selDay ? weeks.log.get(weekKey(selDay, weekStartOf(st))) : selWk ? weeks.log.get(selWk) : null}
-      onOpenDay={iso => { close(); dayOverrideSheet(iso) }} /></>}
+    {weeks && <><StreakLegend /><WeekNote wk={selWk} day={selMissed}
+      entry={selMissed ? weeks.log.get(weekKey(selMissed, weekStartOf(st))) : selWk ? weeks.log.get(selWk) : null}
+      onOpenDay={iso => { dayOverrideSheet(iso) }} /></>}
     <div className="small dim" style={{ textAlign: 'center', marginTop: 10 }}>{t('Tap a trained day for details · tap any other day to plan a session')}</div>
   </>
 }
