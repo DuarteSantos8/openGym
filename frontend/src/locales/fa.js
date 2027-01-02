@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "افزودن پوشه‌ای دیگر",
+  "Each folder gets its own full copy.": "هر پوشه نسخهٔ کامل خودش را می‌گیرد.",
+  "That folder is already connected.": "این پوشه از قبل متصل است.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "این دستگاه دیگر در این پوشه پشتیبان نمی‌گیرد و رمز عبور آن را فراموش می‌کند. پشتیبان‌هایی که آنجا هستند می‌مانند.",
 }

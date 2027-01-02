@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Başka bir klasör ekle",
+  "Each folder gets its own full copy.": "Her klasör kendi tam kopyasını alır.",
+  "That folder is already connected.": "Bu klasör zaten bağlı.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Bu cihaz bu klasöre yedeklemeyi bırakır ve klasörün şifresini unutur. Oradaki mevcut yedekler kalır.",
 }

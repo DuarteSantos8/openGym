@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Lisää toinen kansio",
+  "Each folder gets its own full copy.": "Jokainen kansio saa oman täyden kopionsa.",
+  "That folder is already connected.": "Kansio on jo yhdistetty.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Tämä laite lopettaa varmuuskopioinnin tähän kansioon ja unohtaa sen salasanan. Siellä jo olevat varmuuskopiot jäävät talteen.",
 }

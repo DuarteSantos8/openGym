@@ -6112,4 +6112,10 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Tilføj en mappe mere",
+  "Each folder gets its own full copy.": "Hver mappe får sin egen fulde kopi.",
+  "That folder is already connected.": "Den mappe er allerede forbundet.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Denne enhed holder op med at tage backup til denne mappe og glemmer dens adgangskode. Backups, der allerede ligger der, bliver.",
 }

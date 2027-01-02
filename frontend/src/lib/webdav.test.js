@@ -2,7 +2,7 @@
 // Backup to WebDAV (#582): the folder address, the client against a pretend server (GET, PUT,
 // DELETE, MKCOL only), the index with its fourteen days, the runs and what they keep.
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { folderUrl, urlProblem, basicAuth, backupName, cleanIndex, nextIndex, davClient, backupTo, readBackup, isDue, loadConfig, saveConfig, errorText, ownership, INDEX_NAME, KEEP, DUE_MS, DAY_MS, CONFIG_KEY } from './webdav.js'
+import { folderUrl, urlProblem, basicAuth, backupName, cleanIndex, nextIndex, davClient, backupTo, readBackup, isDue, loadConfig, saveConfig, errorText, ownership, loadConfigs, removeConfig, newId, sameFolder, secretKey, MAIN, SECRET_KEY, INDEX_NAME, KEEP, DUE_MS, DAY_MS, CONFIG_KEY } from './webdav.js'
 
 // A WebDAV folder in memory. `needsFolder`: PUT answers 409 until MKCOL made it.
 function server({ user = 'me', pass = 'pw', needsFolder = false, down = false } = {}) {
@@ -169,5 +169,177 @@ describe('one person’s folder (shared devices)', () => {
     expect(webdavView(loadConfig(), 'local').foreign).toBe(true)
     expect(ownership(null, 'local')).toBeNull()
     useStore.setState({ user: null })
+  })
+})
+
+describe('several folders', () => {
+  beforeEach(() => localStorage.clear())
+  const A = 'https://a.example.com/gym/', B = 'https://b.example.com/gym/'
+  // Two WebDAV servers, one password each. `down`: hosts that do not answer.
+  function servers() {
+    const files = { a: new Map(), b: new Map() }, down = new Set(), calls = []
+    const fetchFn = async (url, { method, headers, body }) => {
+      const host = new URL(url).host[0]
+      calls.push(host)
+      if (down.has(host)) throw new TypeError('Failed to fetch')
+      const res = (status, text = '') => ({ ok: status < 300, status, text: async () => text })
+      if (headers.Authorization !== basicAuth('me', 'pw-' + host)) return res(401)
+      const name = url.split('/').pop()
+      if (method === 'PUT') { files[host].set(name, body); return res(201) }
+      if (method === 'GET') return files[host].has(name) ? res(200, files[host].get(name)) : res(404)
+      return res(files[host].delete(name) ? 204 : 404)
+    }
+    return { files, down, calls, fetchFn }
+  }
+  async function twoFolders(owner = 'local') {
+    const { useStore } = await import('../store/useStore.js')
+    const run = await import('./webdav-run.js')
+    useStore.setState({ ready: true, user: null, S: { ...useStore.getState().S, ...S } })
+    saveConfig({ url: A, user: 'me', owner })
+    saveConfig({ id: 'second', url: B, user: 'me', owner })
+    await run.setPassword('pw-a', MAIN)
+    await run.setPassword('pw-b', 'second')
+    return { ...run, useStore }
+  }
+  const now = new Date(2026, 10, 6, 9).getTime()
+
+  it('settings from before there could be several are the first folder, password and all', () => {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ url: A, user: 'me', daily: false, lastOk: 5, owner: 'local' }))
+    expect(loadConfigs()).toEqual([{ id: MAIN, url: A, user: 'me', daily: false, lastOk: 5, owner: 'local' }])
+    expect(secretKey(MAIN)).toBe(SECRET_KEY)
+    const id = newId()
+    expect(id).not.toBe(MAIN)
+    saveConfig({ id, url: B, user: 'me' })
+    expect(loadConfigs().map(c => c.id)).toEqual([MAIN, id])
+    expect(loadConfig(id).url).toBe(B)
+    removeConfig(MAIN)
+    expect(loadConfigs().map(c => c.id)).toEqual([id])
+    expect(newId()).toBe(MAIN)
+  })
+  it('one folder is stored the way older versions read it', () => {
+    saveConfig({ url: A, user: 'me' })
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY))).toMatchObject({ url: A, user: 'me' })
+    saveConfig({ id: 'second', url: B, user: 'me' })
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY))).toHaveLength(2)
+    removeConfig('second')
+    expect(JSON.parse(localStorage.getItem(CONFIG_KEY)).url).toBe(A)
+    expect(loadConfigs().map(c => c.url)).toEqual([A])
+  })
+  it('the same folder with the same name is not taken twice', () => {
+    saveConfig({ url: A, user: 'me' })
+    expect(sameFolder({ id: 'x', url: 'a.example.com/gym', user: 'me' })).toBe(true)
+    expect(sameFolder({ id: 'x', url: A, user: 'you' })).toBe(false)
+    expect(sameFolder({ id: MAIN, url: A, user: 'me' })).toBe(false)
+  })
+  it('each gets the full copy with its own password', async () => {
+    const { runDaily } = await twoFolders()
+    const srv = servers()
+    await runDaily({ now, fetchFn: srv.fetchFn })
+    for (const h of ['a', 'b']) expect(JSON.parse(srv.files[h].get('opengym-backup-2026-11-06.json')).workouts).toEqual(S.workouts)
+    expect(loadConfigs().map(c => c.lastOk)).toEqual([now, now])
+  })
+  it('one that is down does not hold up the other, and only it is tried again', async () => {
+    const { runDaily } = await twoFolders()
+    const srv = servers()
+    srv.down.add('a')
+    await runDaily({ now, fetchFn: srv.fetchFn })
+    expect(loadConfig(MAIN)).toMatchObject({ lastOk: 0, last: { ok: false, msg: 'network' } })
+    expect(loadConfig('second')).toMatchObject({ lastOk: now, last: { ok: true } })
+    srv.down.clear(); srv.calls.length = 0
+    await runDaily({ now: now + 3600000, fetchFn: srv.fetchFn })
+    expect(new Set(srv.calls)).toEqual(new Set(['a']))
+  })
+  it('one that never answers keeps nobody waiting', async () => {
+    const { runDaily, runBackup } = await twoFolders()
+    const srv = servers()
+    let refuse
+    const hang = new Promise((_, no) => { refuse = no })
+    const daily = runDaily({ now, fetchFn: (url, o) => url.startsWith(A) ? hang : srv.fetchFn(url, o) })
+    await runBackup({ id: 'second' })   // joins the run already going
+    expect(loadConfig('second').lastOk).toBe(now)
+    refuse(new TypeError('Failed to fetch'))
+    await daily
+    expect(loadConfig(MAIN).last.msg).toBe('network')
+  })
+  it('back up now on one is not answered by the other’s run', async () => {
+    const { runBackup } = await twoFolders()
+    const srv = servers()
+    srv.down.add('a')
+    const [a, b] = await Promise.all([MAIN, 'second'].map(id => runBackup({ id, manual: true, now, fetchFn: srv.fetchFn })))
+    expect(a.error.code).toBe('network')
+    expect(b.ok).toBe(true)
+    expect(loadConfigs().map(c => c.last.ok)).toEqual([false, true])
+  })
+  it('a backup still on its way never counts for the folder that took its place', async () => {
+    const { runBackup, forgetWebdav, setPassword } = await twoFolders()
+    const srv = servers()
+    const C = 'https://b.example.com/other/'
+    const change = {
+      'address changed': async () => saveConfig({ ...loadConfig(MAIN), url: C }),
+      'disconnected, another added': async () => { await forgetWebdav(MAIN); saveConfig({ id: newId(), url: C, user: 'me', owner: 'local' }) },
+    }
+    for (const how of Object.values(change)) {
+      saveConfig({ id: MAIN, url: A, user: 'me', owner: 'local' })
+      await setPassword('pw-a', MAIN)
+      srv.files.b.clear()
+      let go
+      const gate = new Promise(ok => { go = ok })
+      const old = runBackup({ id: MAIN, manual: true, now, fetchFn: async (...a) => { await gate; return srv.fetchFn(...a) } })
+      await vi.waitFor(() => expect(loadConfig(MAIN).url).toBe(A))
+      await new Promise(r => setTimeout(r))
+      await how()
+      await setPassword('pw-b', MAIN)
+      go()
+      expect((await old).ok).toBe(true)
+      expect(loadConfig(MAIN)).toMatchObject({ url: C, lastOk: 0 })
+      expect(loadConfig(MAIN).last).toBeUndefined()
+      expect(await runBackup({ id: MAIN, manual: true, now: now + 1, fetchFn: srv.fetchFn })).toMatchObject({ ok: true })
+      expect(srv.files.b.size).toBe(2)
+      expect(loadConfig(MAIN).lastOk).toBe(now + 1)
+    }
+  })
+  it('a changed folder’s first backup does not join the old one’s', async () => {
+    const { runBackup, setPassword } = await twoFolders()
+    const srv = servers()
+    let refuse
+    const hang = new Promise((_, no) => { refuse = no })
+    const old = runBackup({ id: MAIN, manual: true, now, fetchFn: () => hang })
+    await new Promise(r => setTimeout(r))
+    saveConfig({ ...loadConfig(MAIN), url: 'https://b.example.com/other/' })
+    await setPassword('pw-b', MAIN)
+    const next = runBackup({ id: MAIN, manual: true, now, fetchFn: srv.fetchFn })
+    expect(next).not.toBe(old)
+    expect((await next).ok).toBe(true)
+    refuse(new TypeError('Failed to fetch'))
+    expect((await old).ok).toBe(false)
+    expect(loadConfig(MAIN).last.ok).toBe(true)
+  })
+  it('disconnecting one forgets its password only, also while its backup runs', async () => {
+    const { runBackup, forgetWebdav, getPassword } = await twoFolders()
+    const srv = servers()
+    const run = runBackup({ id: 'second', manual: true, now, fetchFn: srv.fetchFn })
+    await forgetWebdav('second')
+    await run
+    expect(loadConfigs().map(c => c.id)).toEqual([MAIN])
+    expect(await getPassword('second')).toBeNull()
+    expect(await getPassword(MAIN)).toBe('pw-a')
+  })
+  it('another account reaches none of them, and can disconnect them all', async () => {
+    const { runDaily, webdavView, webdavSummary, forgetWebdav, getPassword } = await twoFolders('u:olga')
+    const srv = servers()
+    await runDaily({ now, fetchFn: srv.fetchFn })
+    expect(srv.calls).toEqual([])
+    expect(webdavSummary(loadConfigs().map(c => webdavView(c, 'local'))).foreign).toBe(true)
+    await forgetWebdav()
+    expect(loadConfigs()).toEqual([])
+    expect(await getPassword(MAIN)).toBeNull()
+    expect(await getPassword('second')).toBeNull()
+  })
+  it('the card speaks for the one that failed, else the one longest without a backup', async () => {
+    const { webdavSummary } = await import('./webdav-run.js')
+    const ok = { id: 'a', lastOk: 9, last: { ok: true } }, older = { id: 'b', lastOk: 3, last: { ok: true } }
+    expect(webdavSummary([ok, older]).id).toBe('b')
+    expect(webdavSummary([older, { ...ok, last: { ok: false } }]).id).toBe('a')
+    expect(webdavSummary([])).toBeNull()
   })
 })

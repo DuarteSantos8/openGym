@@ -6169,4 +6169,10 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "Додати ще одну папку",
+  "Each folder gets its own full copy.": "Кожна папка отримує власну повну копію.",
+  "That folder is already connected.": "Цю папку вже підключено.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "Цей пристрій перестане робити копії в цю папку й забуде її пароль. Копії, що вже там є, залишаться.",
 }

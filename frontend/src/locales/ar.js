@@ -6227,4 +6227,10 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "إضافة مجلد آخر",
+  "Each folder gets its own full copy.": "كل مجلد يحصل على نسخته الكاملة الخاصة.",
+  "That folder is already connected.": "هذا المجلد متصل بالفعل.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "يتوقف هذا الجهاز عن النسخ الاحتياطي إلى هذا المجلد وينسى كلمة مروره. النسخ الموجودة هناك تبقى.",
 }

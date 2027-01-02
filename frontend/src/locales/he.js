@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+
+  // --- WebDAV backup to several folders ---
+  "Add another folder": "הוספת תיקייה נוספת",
+  "Each folder gets its own full copy.": "כל תיקייה מקבלת עותק מלא משלה.",
+  "That folder is already connected.": "התיקייה הזו כבר מחוברת.",
+  "This device stops backing up to this folder and forgets its password. The backups already there stay.": "המכשיר הזה יפסיק לגבות לתיקייה הזו וישכח את הסיסמה שלה. הגיבויים שכבר נמצאים שם יישארו.",
 }
