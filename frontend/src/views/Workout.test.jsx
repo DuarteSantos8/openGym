@@ -3353,12 +3353,19 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(sets()[0].sides).toEqual({ L: { w: 20, r: 4, done: false }, R: { w: 20, r: 6, done: false } })
   })
 
+  it('can show the warm-up and drop shortcuts without burst on ordinary sets', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { wc: { setShortcuts: true, dropOnly: true } })
+    const labels = [...container.querySelectorAll('button')].map(b => b.textContent.trim())
+    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Add set']))
+    expect(labels).not.toContain('+ Burst')
+  })
+
   it('brings the legacy button rows back per switch', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, {
       wc: { setShortcuts: true, pairButtons: true, exerciseButtons: true },
     })
     const labels = [...container.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move up', 'Swap exercise', 'Remove exercise']))
+    expect(labels).toEqual(expect.arrayContaining(['+ Drop', '+ Burst', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move up', 'Swap exercise', 'Remove exercise']))
   })
 
   it('drops the +/- buttons when steppers are off and keeps the number field', async () => {

@@ -838,9 +838,15 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Row icon="plusCircle" iconTint="var(--green)" title={t('Weight and reps buttons')} subtitle={t('Off: tap the number and type it')}>
             <Switch checked={wc.steppers} onChange={v => setWc('steppers', v)} />
           </Row>
-          <Row icon="bolt" iconTint="var(--orange)" title={t('Drop and burst shortcuts on every set')}>
-            <Switch checked={wc.setShortcuts} onChange={v => setWc('setShortcuts', v)} />
-          </Row>
+          <SelectRow icon="bolt" iconTint="var(--orange)" title={t('Drop and burst shortcuts on every set')}
+            sheetTitle={t('Drop and burst shortcuts on every set')}
+            value={!wc.setShortcuts ? 'off' : wc.dropOnly ? 'drops' : 'all'}
+            options={[
+              { value: 'off', label: t('Off') },
+              { value: 'drops', label: t('+ Drop'), subtitle: t('Add warm-up set') },
+              { value: 'all', label: t('+ Drop') + ' · ' + t('+ Burst'), subtitle: t('Add warm-up set') },
+            ]}
+            onChange={v => update(s => { s.wc = { ...workoutControls(s), setShortcuts: v !== 'off', dropOnly: v === 'drops' } })} />
           {/* Swipe actions (v1.3.11): not a button, but the same question of what a set row does. The
               one switch covers Plan's lists too; the stored key keeps its old name, swipeSets. */}
           <Row icon="swap" iconTint="var(--indigo)" title={t('Swipe actions')} subtitle={t('Sets, routines and the loop: left removes, right copies')}>
