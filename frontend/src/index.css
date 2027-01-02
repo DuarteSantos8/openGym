@@ -283,12 +283,12 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
    no data-style and gets none. A new component on --surface or --panel goes on one of these lists
    (themes.test.js fails for one that is on neither). */
 /* panels: cards, grouped lists, sections */
-:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
+:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none,.cfg-stage,.cfg-chart,.cfg-plan,.cfg-group)){box-shadow:var(--edge)}
 /* rows that are a card of their own */
 :where(:root[data-style] .item){box-shadow:var(--edge-row)}
 /* small things, and anything that sits inside a panel: a fine line, never a second frame */
 :where(:root[data-style] :is(.chip:not(.on),.iconbtn,.tile,.cal-d,.level-bar,.badge-opt,.exnote,.field,.input,.prog-strip,.rule-opt,.wchip,.wpill,.mk-card,.glyph-cell,.bw-pm,.cp-round-btn,.cp-side,.wk-note,.sip-preview,.tr-tile,.tr-quote,.tr-notice,.intg-secret,.del-wk-count,.sb-note,.wpause,.conn-bar:not(.quiet) .conn,.ob-consent-row,.ob-consent-opt,.bub,.coach-act,.cs-ok)),
-:where(:root[data-style] :is(.card,.sect-b) :is(.card,.sect-b,.item)){box-shadow:var(--edge-small)}
+:where(:root[data-style] :is(.card,.sect-b,.cfg-plan,.cfg-group) :is(.card,.sect-b,.item)){box-shadow:var(--edge-small)}
 :where(:root[data-style] .sheet){box-shadow:var(--edge-sheet)}
 /* a wrapper that only holds rows, or a tile inside the totals card, has no box of its own */
 :where(:root[data-style] :is(.kpis .tile,.empty-state.in-sect,.menu-group.grouped .menu-item)){box-shadow:none}
