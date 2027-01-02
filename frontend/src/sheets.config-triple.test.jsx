@@ -71,6 +71,22 @@ describe('exercise settings: triple progression', () => {
     expect('setsMax' in onSave.mock.calls[0][0]).toBe(false)
   })
 
+  it('in a circuit the rounds are the sets, so there is no ceiling to set', () => {
+    const triple = { prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 8, sg: 'g' }
+    const circuit = open({ ...triple, sgCircuit: { mode: 'circuit', rounds: 3 } })
+    expect(labels(circuit)).not.toContain('Sets up to')
+    expect(circuit.textContent).not.toContain('a set is added')
+    expect(labels(open({ ...triple, sgCircuit: { mode: 'amrap', cap: 600 } }))).toContain('Sets up to')
+  })
+
+  it('in a circuit bodyweight work is not promised an added set', () => {
+    const bw = { bodyweight: true, weight: 0, repsMax: 12, sg: 'g' }
+    const circuit = open({ ...bw, sgCircuit: { mode: 'circuit', rounds: 3 } }).textContent
+    expect(circuit).not.toContain('a set is added')
+    expect(circuit).not.toContain('then sets')
+    expect(open({ ...bw, sgCircuit: { mode: 'amrap', cap: 600 } }).textContent).toContain('a set is added')
+  })
+
   it('is not offered on bodyweight work with nothing added, which climbs reps and sets already', () => {
     const host = open({ bodyweight: true, weight: 0 })
     expect(pickRule(host, 'nothing')).not.toContain('Triple progression')

@@ -39,6 +39,7 @@ public class AnimationPacksPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "localPath", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "diagnose", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "network", returnType: CAPPluginReturnPromise),
     ]
 
     /// One file of a downloaded pack, its bytes memory-mapped (the Apple Watch's clips,
@@ -305,6 +306,20 @@ public class AnimationPacksPlugin: CAPPlugin, CAPBridgedPlugin {
         if s.contains(.updateAvailable) { parts.append("updateAvailable") }
         if s.contains(.obsolete) { parts.append("obsolete") }
         return parts.isEmpty ? "none" : parts.joined(separator: ",")
+    }
+
+    /// For the one-time offer (lib/anim-packs.js offerFor): whether the phone is on a network that
+    /// costs nothing extra, and the free space for something the person asked for, in bytes.
+    @objc func network(_ call: CAPPluginCall) {
+        Task {
+            var out: [String: Any] = ["unmetered": await AnimationPacksPlugin.onWifi()]
+            let home = URL(fileURLWithPath: NSHomeDirectory())
+            // Unknown free space is left out: the page then offers on the network alone.
+            if let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage {
+                out["freeBytes"] = Double(free)
+            }
+            call.resolve(out)
+        }
     }
 
     /// Whether the phone is on a network that costs nothing extra (Wi-Fi or a cable), now.

@@ -74,7 +74,7 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
     act(() => type(host.querySelector('input.input'), 'QA Custom'))
-    expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Glutes · barbell')
+    expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Glutes · Barbell')
   })
 
   it('the settings name every muscle, for a custom exercise and for power clean', () => {
@@ -125,6 +125,6 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     const chip = [...host.querySelectorAll('.chip[aria-pressed]')].find(e => e.textContent.startsWith('Glutes'))
     act(() => chip.click())
     act(() => type(host.querySelector('.search input'), 'QA Custom'))
-    expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Primary target · Glutes · barbell')
+    expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Primary target · Glutes · Barbell')
   })
 })

@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
+import androidx.health.connect.client.records.HeartRateRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import java.util.Arrays;
 import org.json.JSONArray;
@@ -38,7 +40,7 @@ public class HealthWriteTest {
     }
 
     private static HealthWrite.Batch build(boolean kcal, JSONObject... sessions) {
-        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), kcal, 1, NOW);
+        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), kcal, false, false, 1, NOW);
     }
 
     @Test
@@ -180,7 +182,7 @@ public class HealthWriteTest {
                 .put(weighIn("old", 0, 80)).put(weighIn("y2000", HealthWrite.EPOCH_MS - HOUR, 80)).put(weighIn("ahead", NOW + 48 * HOUR, 80))
                 .put(weighIn("notime", null, 80)).put(weighIn("nokg", NOW, null))
                 .put(weighIn("almost", NOW, 999.9));
-        HealthWrite.Batch b = HealthWrite.build(new JSONArray(), ws, false, 1, NOW);
+        HealthWrite.Batch b = HealthWrite.build(new JSONArray(), ws, false, false, false, 1, NOW);
         assertEquals(Arrays.asList("ok", "almost"), b.owners);
         assertEquals(81.4, ((WeightRecord) b.records.get(0)).getWeight().getKilograms(), 1e-9);
         assertEquals(12, b.skipped.size());
@@ -189,9 +191,70 @@ public class HealthWriteTest {
     @Test
     public void notAnObjectIsSkippedNotACrash() {
         JSONArray odd = new JSONArray().put("text").put(5).put(JSONObject.NULL);
-        HealthWrite.Batch b = HealthWrite.build(odd, odd, true, 1, NOW);
+        HealthWrite.Batch b = HealthWrite.build(odd, odd, true, false, false, 1, NOW);
         assertTrue(b.records.isEmpty());
         assertEquals(6, b.skipped.size());
-        assertNotNull(HealthWrite.build(null, null, true, 1, NOW));
+        assertNotNull(HealthWrite.build(null, null, true, false, false, 1, NOW));
+    }
+
+    // #1370: the heart rate and the total calories, each only with its own permission.
+    private static JSONArray beats(double[]... samples) throws Exception {
+        JSONArray a = new JSONArray();
+        for (double[] p : samples) a.put(new JSONArray().put(p[0]).put(p[1]));
+        return a;
+    }
+
+    private static HealthWrite.Batch full(boolean total, boolean hr, JSONObject... sessions) {
+        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), false, total, hr, 7, NOW);
+    }
+
+    @Test
+    public void heartRateAndTotalCaloriesBesideTheWorkout() throws Exception {
+        JSONObject s = session("opengym-w-1", NOW - 2 * HOUR, NOW - HOUR).put("totalKcal", 400)
+                .put("hr", beats(new double[] { NOW - 2 * HOUR + 60_000, 131 }, new double[] { NOW - 2 * HOUR + 120_000, 98 }));
+        assertEquals(1, full(false, false, s).records.size());
+        HealthWrite.Batch b = full(true, true, s);
+        assertEquals(3, b.records.size());
+        TotalCaloriesBurnedRecord k = (TotalCaloriesBurnedRecord) b.records.get(1);
+        assertEquals(400, k.getEnergy().getKilocalories(), 1e-9);
+        assertEquals("opengym-w-1-total-kcal", k.getMetadata().getClientRecordId());
+        HeartRateRecord r = (HeartRateRecord) b.records.get(2);
+        assertEquals("opengym-w-1-hr", r.getMetadata().getClientRecordId());
+        assertEquals(7, r.getMetadata().getClientRecordVersion());
+        assertEquals(NOW - 2 * HOUR, r.getStartTime().toEpochMilli());
+        assertEquals(NOW - HOUR, r.getEndTime().toEpochMilli());
+        assertEquals(2, r.getSamples().size());
+        assertEquals(131, r.getSamples().get(0).getBeatsPerMinute());
+    }
+
+    @Test
+    public void onlyReadingsInsideTheWorkoutAndInOrder() throws Exception {
+        long s0 = NOW - 2 * HOUR, s1 = NOW - HOUR;
+        JSONObject s = session("a", s0, s1).put("hr", beats(new double[] { s0 - 1, 100 }, new double[] { s0, 101 }, new double[] { s0, 102 },
+                new double[] { s0 + 5000, 5 }, new double[] { s0 + 6000, 900 }, new double[] { s0 + 9000, 110 }, new double[] { s0 + 8000, 111 },
+                new double[] { s1, 112 }, new double[] { s1 + 1, 113 }).put("x").put(new JSONArray()));
+        HeartRateRecord r = (HeartRateRecord) full(false, true, s).records.get(1);
+        assertEquals(3, r.getSamples().size());
+        assertEquals(101, r.getSamples().get(0).getBeatsPerMinute());
+        assertEquals(112, r.getSamples().get(2).getBeatsPerMinute());
+    }
+
+    @Test
+    public void noUsableHeartRateStillWritesTheWorkout() throws Exception {
+        for (Object hr : new Object[] { "fast", new JSONArray(), beats(new double[] { 5, 100 }) }) {
+            HealthWrite.Batch b = full(true, true, session("a", NOW - 2 * HOUR, NOW - HOUR).put("hr", hr));
+            assertEquals(1, b.records.size());
+            assertTrue(b.skipped.isEmpty());
+        }
+        JSONObject forgotten = session("b", NOW - 30 * HOUR, NOW).put("totalKcal", 900).put("hr", beats(new double[] { NOW - HOUR, 120 }));
+        assertEquals(1, full(true, true, forgotten).records.size());
+    }
+
+    @Test
+    public void aWorkoutWithoutHeartRateNamesTheOldOneToDelete() throws Exception {
+        JSONObject with = session("a", NOW - 2 * HOUR, NOW - HOUR).put("hr", beats(new double[] { NOW - 2 * HOUR + 1000, 120 }));
+        HealthWrite.Batch b = full(true, true, with, session("b", NOW - 2 * HOUR, NOW - HOUR), session("bad", NOW, NOW - HOUR));
+        assertEquals(Arrays.asList("b-hr"), b.without(HeartRateRecord.class, HealthWrite.HEART_RATE));
+        assertEquals(Arrays.asList("a-total-kcal", "b-total-kcal"), b.without(TotalCaloriesBurnedRecord.class, HealthWrite.TOTAL_KCAL));
     }
 }

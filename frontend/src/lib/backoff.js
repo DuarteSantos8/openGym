@@ -9,7 +9,7 @@
 // reads every planned set: one back-off set short of its reps holds the whole sequence.
 //
 // Imports nothing from history.js or progression.js — both import this module.
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, setPlannedSideWeight } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
 import { snapDown } from './warmup-snap.js'
 
@@ -104,11 +104,26 @@ export function backoffWeights(top, n, step) {
 }
 
 /**
+ * The lighter side of a per-side row on a loadable grid: the heaviest load at or under `w`. Where
+ * the gym makes nothing that light (its smallest pair of plates is already more) it is the
+ * lightest load there is, never zero and never above the heavier side's `max`.
+ */
+function sideOnGrid(w, max, grid) {
+  for (let x = w; x < max; x += 0.25) {
+    const load = snapDown(x, grid)
+    if (load > 0) return Math.min(load, max)
+  }
+  return snapDown(max, grid) || max
+}
+
+/**
  * Step the open work rows of a freshly built entry down from its first work row. Warm-ups are
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
- * row steps both limbs. `grid` is the loadable grid a % back-off lands on (backoffPctAt).
+ * row steps both limbs down from the top set's own two weights. `grid` is the loadable grid a %
+ * back-off lands on (backoffPctAt), `sideGrid` the one the lighter side of a per-side row lands
+ * on: the gap below an owned dumbbell need not be one you own.
  */
-export function applyBackoff(rows, step, pct = 0, grid = null) {
+export function applyBackoff(rows, step, pct = 0, grid = null, sideGrid = grid) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -120,8 +135,10 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
     if (k === 0) return row
     const w = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
     if (isSideSet(row)) {
-      const side = s => (s.done ? s : { ...s, w })
-      return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
+      const next = setPlannedSideWeight(row, w, isSideSet(first) ? first : row)
+      const listed = typeof sideGrid === 'function' || (Array.isArray(sideGrid) && sideGrid.length > 0)
+      const side = s => (s.done || !listed || s.w === w ? s : { ...s, w: sideOnGrid(s.w, w, sideGrid) })
+      return syncSideAggregate({ ...next, sides: { L: side(next.sides.L), R: side(next.sides.R) } })
     }
     return row.done ? row : { ...row, w }
   })

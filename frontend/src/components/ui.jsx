@@ -13,7 +13,7 @@
 //   · :active gives a scale/tint response so touch feels acknowledged
 //   · focus-visible draws a ring; pointer interaction never does
 
-import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, createContext, useContext, useId } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo, forwardRef, createContext, useContext, useId } from 'react'
 import Icon from './Icon.jsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
@@ -47,9 +47,10 @@ export const numWidthCh = s => Math.max(1, [...s].reduce((n, c) => n + (c === '.
 // Keeps a local string draft while focused so partial input like "33," survives.
 // `nullable` is for fields where "nothing entered" and 0 mean different things (RIR: a
 // logged 0 is a set taken to failure). Those clear back to null instead of snapping to 0.
+// `clock` is for whole minutes: "31:20" counts 31, as "31.2" does (lib/number-input.js).
 // `fit` sizes the field to the digits on screen instead of filling its cell — for the big
 // weight read-out, where the unit sits right beside the number.
-export function NumberField({ value, onChange, decimal = true, nullable = false, fit = false, step, className = '', onPaste, onKeyDown, ...rest }) {
+export function NumberField({ value, onChange, decimal = true, nullable = false, fit = false, clock = false, step, className = '', onPaste, onKeyDown, ...rest }) {
   // Re-render on a language switch even under a memoised parent: the separator shown is the language's.
   useLang()
   const [draft, setDraft] = useState(null)
@@ -95,7 +96,7 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
     // (autofill, dictation). Those are read as a written-out number, grouping signs and all.
     const bulk = pasted.current || kind === 'insertFromPaste' || kind === 'insertFromDrop' || raw.length - String(shown).length > 1
     pasted.current = false
-    const s = canonicalNumber(raw, { bulk })
+    const s = canonicalNumber(raw, { bulk, clock })
     const i = s.indexOf('.')
     // A whole-number field keeps what was typed after a separator on screen until blur and
     // counts only the part before it: cutting the separator off at each keystroke read 8.5 as 85.
@@ -129,6 +130,15 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
       {...rest}
     />
   )
+}
+
+/** A set's number as a button, where a tap opens the number wheel (NumberWheel.jsx) instead of the
+ *  keyboard. An <input type="button">, so it takes the field's look in every stepper as it is. */
+export function TapNumber({ value, step, onOpen, className = '', 'aria-label': label, ...rest }) {
+  useLang()
+  const shown = localiseNumber(cleanNum(Number(value) || 0, step))
+  return <input type="button" className={'num num-tap ' + className} value={shown} aria-haspopup="dialog"
+    aria-label={label ? nameIn(label, shown) : undefined} onClick={onOpen} {...rest} />
 }
 
 // forwardRef so callers can focus it or read its value imperatively
@@ -195,12 +205,48 @@ export function Switch({ checked, onChange, disabled, ...accessibility }) {
 // pressed buttons otherwise reads as three loose words).
 // `of` names the card a segmented control belongs to, for a screen reader: Stats has a "1M / 3M /
 // 1Y / All" on five cards, and each button then says whose it is, "Body weight: 1M" (P4).
+// A row of segments that scrolls sideways (.seg-scroll): the chosen one is brought into view, and
+// `data-more` says to which side there is more, so index.css can fade that end. Only the row's own
+// sideways offset changes; the page must not jump while someone reads.
+function useSegScroll(on, value, options) {
+  const ref = useRef(null)
+  const key = options.map(o => o.value + ':' + o.label).join('|')
+  useEffect(() => {
+    const row = on ? ref.current : null, chosen = row?.querySelector('button.on')
+    if (!chosen) return
+    // The room of the fade (28px), or the chosen tab would stand half under it.
+    const left = chosen.offsetLeft - 28, right = chosen.offsetLeft + chosen.offsetWidth + 28
+    if (left < row.scrollLeft) row.scrollLeft = left
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth
+  }, [on, value, key])
+  useEffect(() => {
+    const row = on ? ref.current : null
+    if (!row) return undefined
+    const mark = () => {
+      const max = row.scrollWidth - row.clientWidth
+      // Right to left the row starts at its right end and scrolls to negative offsets.
+      const x = getComputedStyle(row).direction === 'rtl' ? max + row.scrollLeft : row.scrollLeft
+      const more = max > 2 && [x > 2 && 'left', x < max - 2 && 'right'].filter(Boolean).join(' ')
+      if (more) row.dataset.more = more
+      else delete row.dataset.more
+    }
+    mark()
+    row.addEventListener('scroll', mark, { passive: true })
+    const size = typeof ResizeObserver === 'function' ? new ResizeObserver(mark) : null
+    size?.observe(row)
+    for (const b of row.querySelectorAll('button')) size?.observe(b)
+    return () => { row.removeEventListener('scroll', mark); size?.disconnect() }
+  }, [on, key])
+  return ref
+}
+
 export function Segmented({ options, value, onChange, className = '', tour, ariaLabelledby: own, of }) {
+  const row = useSegScroll(className.includes('seg-scroll'), value, options)
   const rowTitle = useContext(RowTitle)
   const ariaLabelledby = own || rowTitle
   const i = Math.max(0, options.findIndex(o => o.value === value))
   return (
-    <div className={'seg ' + className} style={{ '--n': options.length, '--i': i }} data-tour={tour}
+    <div ref={row} className={'seg ' + className} style={{ '--n': options.length, '--i': i }} data-tour={tour}
       role={ariaLabelledby ? 'group' : undefined} aria-labelledby={ariaLabelledby}>
       <span className="seg-sel" aria-hidden="true" />
       {options.map(o => (
@@ -224,7 +270,7 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder, fit = false }) {
+export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, clock = false, placeholder, fit = false, onOpen }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -275,8 +321,9 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
         {/* `display`: a word instead of the number at a special value ("Bar" for an empty bar), the
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
+          : onOpen ? <TapNumber value={value} step={step} disabled={disabled} onOpen={onOpen} aria-label={ariaLabel || own || undefined} />
           : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
-            nullable={nullable} placeholder={placeholder} fit={fit}
+            nullable={nullable} clock={clock} placeholder={placeholder} fit={fit}
             aria-label={ariaLabel || own || undefined} />}
         {display == null && unit && <i>{unit}</i>}
       </span>
@@ -412,6 +459,8 @@ export function Section({ title, footer, children, className = '', tour }) {
 
 /** How long a value may be and still sit beside a row's title and subtitle on a phone. */
 export const VALUE_BESIDE_MAX = 14
+/** The same on a 320 px phone, for a row with or without an icon and subtitle. */
+export const VALUE_BESIDE_MAX_SMALL = 11
 
 export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '', tour }) {
   const Tag = onClick ? 'button' : 'div'
@@ -419,9 +468,11 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
   // nächsten Übung") leaves the title a column a word wide on a phone: it goes under the text
   // there instead (index.css .lrow-vlong). Numbers and short words stay beside the title.
   const vlong = icon && subtitle && !children && typeof value === 'string' && value.length > VALUE_BESIDE_MAX
+  // On the narrowest phones (index.css, 359 px) a shorter one already goes there: "Wie im Profil (kg)".
+  const vsmall = !vlong && onClick && !children && typeof value === 'string' && value.length > VALUE_BESIDE_MAX_SMALL
   const id = useId()
   return (
-    <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + (vlong ? ' lrow-vlong' : '') + ' ' + className} onClick={onClick} data-tour={tour}>
+    <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + (vlong ? ' lrow-vlong' : vsmall ? ' lrow-vsmall' : '') + ' ' + className} onClick={onClick} data-tour={tour}>
       {icon && <span className="lrow-i" style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
       <span className="lrow-m">
         <span className="lrow-t" id={id}>{title}</span>
@@ -441,7 +492,7 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
 // theme entirely — on dark mode it flashes a white sheet — and can't show more
 // than a bare label per option. This opens our own sheet with a checkmark on the
 // current value, which is also how iOS itself handles a long option list.
-export function SelectRow({ icon, iconTint, title, value, options, onChange, sheetTitle, stackedValue = false, search }) {
+export function SelectRow({ icon, iconTint, title, subtitle, value, options, onChange, sheetTitle, stackedValue = false, search }) {
   const cur = options.find(o => o.value === value)
   const open = () => {
     const { openSheet } = require_ui()
@@ -450,7 +501,7 @@ export function SelectRow({ icon, iconTint, title, value, options, onChange, she
     return h
   }
   return (
-    <Row icon={icon} iconTint={iconTint} title={title} value={cur ? cur.label : value} accessory="chevron" onClick={open}
+    <Row icon={icon} iconTint={iconTint} title={title} subtitle={subtitle} value={cur ? cur.label : value} accessory="chevron" onClick={open}
       className={stackedValue ? 'lrow-stack-value' : ''} />
   )
 }
@@ -488,7 +539,11 @@ function SelectSheet({ title, value, options, onChange, search, close }) {
     sheet.style.setProperty('--picker-visual-height', `${visualHeight}px`)
   }, [])
   const matcher = typeof search === 'function' ? search : search?.match
-  const visible = matcher ? options.filter(o => matcher(o, query)) : options
+  // `search.more`: options that only a search brings, listed after the ones it leaves.
+  const more = search?.more
+  const extra = useMemo(() => (more && query.trim() ? more(query) : []), [more, query])
+  const matching = matcher ? options.filter(o => matcher(o, query)) : options
+  const visible = extra.length ? [...matching, ...extra] : matching
 
   useEffect(() => {
     if (!search) return

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
-  activitiesFromStravaExport, isStravaExport, stravaStart,
+  activitiesFromStravaExport, isStravaExport, stravaStart, dayActivities,
 } from './activities.js'
 import { streakInfo } from './streak.ts'
 import { fatigueOf } from './recovery.ts'
@@ -34,6 +34,25 @@ describe('activities: the stored entry', () => {
     expect(tot).toMatchObject({ n: 3, min: 150, km: 18.5, days: 2 })
     expect(tot.sports[0]).toMatchObject({ sport: 'run', n: 2, min: 90 })
     expect(activityLine({ sport: 'run', min: 42, km: 8.1 })).toBe('Run · {0} min · 8.1 km')
+  })
+})
+
+describe('activities: a day’s line (#1942)', () => {
+  const tr = (s, ...a) => a.reduce((out, v, i) => out.replace('{' + i + '}', v), s)
+  it('one activity is its own line, with the sport’s icon', () => {
+    const S = { activities: { a: { d: '2026-12-21', sport: 'football', min: 90, src: 'manual', _ts: 1 } } }
+    expect(dayActivities(S, '2026-12-21', tr)).toEqual({ line: 'Football · 90 min', icon: 'target', min: 90, n: 1 })
+  })
+  it('several are named together with their minutes, in the order done; none is null', () => {
+    const S = { activities: {
+      a: { d: '2026-12-21', sport: 'run', min: 40, at: 1000, src: 'manual', _ts: 1 },
+      b: { d: '2026-12-21', sport: 'climb', min: 90, at: 5000, src: 'manual', _ts: 1 },
+      c: { d: '2026-12-20', sport: 'swim', min: 30, src: 'manual', _ts: 1 },
+      gone: { _ts: 2 },
+    } }
+    expect(dayActivities(S, '2026-12-21', tr)).toMatchObject({ line: 'Run + Climbing · 130 min', icon: 'figureRun', min: 130, n: 2 })
+    expect(dayActivities(S, '2026-12-22', tr)).toBeNull()
+    expect(dayActivities({}, '2026-12-22', tr)).toBeNull()
   })
 })
 
@@ -88,6 +107,26 @@ describe('activities: from the health store', () => {
   it('skips one that lies over a workout logged here (the treadmill the watch also saved)', () => {
     const S = { workouts: [{ id: 'w', d: '2026-11-02', start: rec.start - 10 * 60e3, end: rec.end + 5 * 60e3 }] }
     expect(activityFromHealth(rec, S, 'hc', now)).toBe(null)
+  })
+  it('skips one during the workout that is still going on, not one before it or while an old one is edited', () => {
+    const active = { id: 'a', start: rec.start - 10 * 60e3, entries: [] }
+    expect(activityFromHealth(rec, { active }, 'hc', now)).toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, start: rec.end } }, 'hc', now)).not.toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, editingWorkoutId: 'w' } }, 'hc', now)).not.toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, backfill: { durationMin: 60 } } }, 'hc', now)).not.toBe(null)
+  })
+  it('one treadmill run from the machine, the watch and Strava comes in once (#1846)', () => {
+    const S = {}, min = 60e3
+    const twins = [
+      { ...rec, id: 'machine', origin: 'com.technogym.mywellness' },
+      { ...rec, id: 'watch', origin: 'com.garmin.android.apps.connectmobile', start: rec.start - 8 * min },
+      { ...rec, id: 'strava', start: rec.start + 7 * min, end: rec.end + min },
+    ]
+    expect(mergeHealthActivities(S, twins, { src: 'hc', now })).toHaveLength(1)
+    // Read again later, one at a time.
+    for (const r of twins) expect(mergeHealthActivities(S, [r], { src: 'hc', now })).toHaveLength(0)
+    // Another sport at that time, and a second run right after it, are their own sessions.
+    expect(mergeHealthActivities(S, [{ ...rec, id: 'bike', sport: 'ride' }, { ...rec, id: 'next', start: rec.end, end: rec.end + 20 * min }], { src: 'hc', now })).toHaveLength(2)
   })
   it('merges once, and never brings a removed one back', () => {
     const S = {}

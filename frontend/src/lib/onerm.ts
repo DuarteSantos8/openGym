@@ -2,6 +2,7 @@ import { isAssisted } from './exercises.ts'
 import { isSideSet, clustersOf } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
+import { gymSplitView } from './gym-split.js'
 import type { Entry, SetRow, State } from '../types/model.ts'
 import type { Best1RM, BestSet, E1rmPoint, OneRmFn, OneRmFormula, OneRmFormulaName, OneRmRecord } from '../types/training.ts'
 // Estimated one-rep max (issue #18, extended issue #155).
@@ -227,7 +228,8 @@ function bestSetOfEntries(entries: Entry[] | null | undefined, formula: string =
 export function e1rmSeries(S: State, exId: string, formula: string = formulaOf(S), as: string = currentDbLoad(S, exId)): E1rmPoint[] {
   if (isAssisted(exId)) return []
   const pts: E1rmPoint[] = []
-  ;(S.workouts || []).forEach(w => {
+  // An exercise kept per gym: the sessions from where you are (lib/gym-split.js).
+  ;((gymSplitView(S, exId) as State).workouts || []).forEach(w => {
     const best = bestSetOfEntries(entriesForExercise(workoutAs(w, exId, as), exId), formula)
     // `bw`: the body weight checked in for that session, when there is one (lib/strength-level.js).
     if (best) pts.push({ t: workoutAt(w), d: w.d, y: best.est, w: best.w, r: best.r, ...(Number(w.bw) > 0 ? { bw: Number(w.bw) } : {}) })

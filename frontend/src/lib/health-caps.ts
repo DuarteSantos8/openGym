@@ -34,6 +34,15 @@ export function canRead(caps: HealthCaps | null | undefined, name: string): bool
   return !caps?.reads || caps.reads.includes(name)
 }
 
+/**
+ * Whether this build may write heart rate, from a status answer: the native side leaves the key out
+ * when the manifest does not declare it (the Play build since v1.4.8). Without that, Samsung Health
+ * takes no workout at all (#1370), so the page does not talk about it. No `available`: as before.
+ */
+export function writesHeartRate(st: { available?: unknown, status?: unknown, heartRate?: unknown } | null | undefined): boolean {
+  return !(st?.status === 'available' && Array.isArray(st.available) && st.heartRate === undefined)
+}
+
 /** Of `names`, the ones this build can ask for. */
 export function readsFor(names: string[], caps: HealthCaps | null | undefined): string[] {
   return names.filter(n => canRead(caps, n))

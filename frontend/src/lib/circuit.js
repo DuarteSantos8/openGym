@@ -23,7 +23,7 @@
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, isSideSet, hasCompletedWork, nextSideSet, setPlannedSideWeight, syncSideAggregate } from './workout-model.ts'
 
 export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10
@@ -139,6 +139,23 @@ export function roundsPerStation(cfg, stations) {
   return cfg.rounds
 }
 
+/**
+ * The sets exercise `e` gets in its group's EMOM, or null when it is not in one. Intervals that do
+ * not share out evenly go to the first stations: ten over three is 4, 3, 3. A per-side hold is two
+ * stations (stationsOf), and a set of it is done when both sides are.
+ */
+export function emomSets(ex, e, modeOf) {
+  const cfg = cleanCircuit(e?.sgCircuit)
+  if (cfg?.mode !== 'emom' || !e.sg) return null
+  const members = (ex || []).filter(x => x?.sg === e.sg)
+  const at = members.includes(e) ? members.indexOf(e) : members.findIndex(x => x.id === e.id)
+  if (at < 0) return null
+  const slots = members.map(x => (modeOf(x) === 'time' && x.side ? 2 : 1))
+  const sum = xs => xs.reduce((a, b) => a + b, 0)
+  const last = sum(slots.slice(0, at + 1)) - 1
+  return Math.max(1, Math.ceil((cfg.count - last) / sum(slots)))
+}
+
 /* ---------- the plan: stations and steps ---------- */
 
 /**
@@ -156,12 +173,17 @@ export function stationsOf(entries, unit, modeOf) {
     const rows = (e.sets || []).filter(s => !isWarmupRow(s))
     const target = e.target || {}
     const mode = modeOf ? modeOf({ ...target, id: e.id }) : (target.mode || 'reps')
-    const base = rows.filter(s => s.done).length
+    const base = rows.filter(hasCompletedWork).length
     const perSide = mode === 'time' && !!target.side
     const sides = perSide ? ['L', 'R'] : [undefined]
     sides.forEach((side, slot) => {
       const mine = side ? (rows.find(s => !s.done && s.side === side) || rows.find(s => s.side === side) || null) : null
-      const first = mine || rows.find(s => !s.done) || rows[0] || {}
+      const first = mine || rows.find(s => !hasCompletedWork(s)) || rows[0] || {}
+      // A pyramid, back-off sets or 5/3/1 ask each round for its own numbers.
+      // The run fills the open rows in order, also where a later one was ticked by hand first.
+      const open = side ? [] : rows.map((s, i) => (hasCompletedWork(s) ? -1 : i)).filter(i => i >= 0)
+      const rounds = open.map(i => rows[i]).map(s => ({ reps: Math.max(0, Math.round(Number(s.r) || 0)), w: Number(s.w) || 0 }))
+      const vary = rounds.some(x => x.reps !== rounds[0].reps || x.w !== rounds[0].w)
       out.push({
         idx,
         id: e.id,
@@ -174,6 +196,8 @@ export function stationsOf(entries, unit, modeOf) {
         // Rows already ticked before the clock started (by hand, or a run before this one): the
         // run's rounds are written after them, never over them.
         base,
+        ...(open.some((i, k) => i !== base + k) ? { open } : {}),
+        ...(vary ? { rounds } : {}),
         ...(side ? { side } : {}),
         slot,
         slots: sides.length,
@@ -341,7 +365,7 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   const from = run.at
   // EMOM: the work ended at Done (the split), the rest of the minute was rest.
   const to = step.emom && run.split ? run.split : at
-  const now = stationNow(run, step.m) || {}
+  const now = stationNow(run, step.m, step.r) || {}
   const entry = { i: run.i, m: step.m, r: step.r, from, to, reps: now.reps || 0, ...(now.w ? { w: now.w } : {}), ...(skipped ? { skipped: true } : {}) }
   run.log.push(entry)
   events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round((to - from) / 1000)) })
@@ -439,12 +463,31 @@ export function stopRun(prev, now = Date.now()) {
   return { run, events }
 }
 
-/** What the player shows for station `m` this round: its plan with your changes on the player. */
-export function stationNow(run, m) {
+// Round `r` of a station whose rounds differ. More rounds than planned sets (5/3/1 in a circuit of
+// five) go on at the lightest set of the plan, never at its heaviest again and again.
+const roundOf = (rounds, r) => rounds[r] || rounds.reduce((a, b) => (b.w < a.w || (b.w === a.w && b.reps < a.reps) ? b : a))
+
+/** What the player shows for station `m` in round `r`: its plan with your changes on the player. */
+export function stationNow(run, m, r = 0) {
   const s = run?.stations?.[m]
   if (!s) return null
-  const a = run.adj?.[m] || {}
-  return { ...s, ...(a.reps != null ? { reps: a.reps } : {}), ...(a.w != null ? { w: a.w } : {}) }
+  // Where the rounds differ, so do the changes: they are kept per round (adjustStation).
+  const a = (s.rounds ? run.adj?.[m]?.[r] : run.adj?.[m]) || {}
+  return { ...s, ...(s.rounds ? roundOf(s.rounds, r) : {}), ...(a.reps != null ? { reps: a.reps } : {}), ...(a.w != null ? { w: a.w } : {}) }
+}
+
+/**
+ * Reps or weight changed on the player: for the station's rounds from now on, or for round `r` alone
+ * where every round has numbers of its own. The run, copied.
+ */
+export function adjustStation(run, m, r, patch) {
+  const clean = {
+    ...(patch.reps != null ? { reps: Math.max(0, Math.min(999, Math.round(patch.reps))) } : {}),
+    ...(patch.w != null ? { w: Math.max(0, Math.round(patch.w * 100) / 100) } : {}),
+  }
+  const was = run.adj?.[m] || {}
+  const now = run.stations[m]?.rounds ? { ...was, [r]: { ...was[r], ...clean } } : { ...was, ...clean }
+  return { ...run, adj: { ...run.adj, [m]: now } }
 }
 
 /* ---------- writing it into the session ---------- */
@@ -461,15 +504,16 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   if (!Array.isArray(e.sets)) e.sets = []
   const workIdx = () => e.sets.map((s, i) => (isWarmupRow(s) ? -1 : i)).filter(i => i >= 0)
   // A per-side hold has one row per side per round (#1394): left, right, left, right.
-  const at0 = (Number(station.base) || 0) + r * (station.slots || 1) + (station.slot || 0)
+  const at0 = station.open?.[r] ?? (Number(station.base) || 0) + r * (station.slots || 1) + (station.slot || 0)
   let rows = workIdx()
   while (rows.length <= at0) {
     const last = rows.length ? e.sets[rows[rows.length - 1]] : {}
-    const { done: _d, at: _a, rpe: _r, note: _n, ...shape } = last || {}
-    e.sets.push({ ...shape, done: false })
+    const { done: _d, at: _a, rpe: _r, rir: _i, note: _n, ...shape } = last || {}
+    e.sets.push({ ...shape, done: false, ...(isSideSet(last) ? nextSideSet(last) : {}) })
     rows = workIdx()
   }
   const row = e.sets[rows[at0]]
+  if (station.mode === 'reps' && isSideSet(row)) { e.sets[rows[at0]] = { ...sidesDone(row, reps, w), at }; return }
   row.done = true
   row.at = at
   // A hold's sides are separate rows, so each keeps its own duration and label.
@@ -481,12 +525,23 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   if (station.mode !== 'cardio' && w != null) row.w = w
 }
 
+// A left/right row (#2249): the sides carry the ticks, the reps and the loads, the row only mirrors
+// them. `reps` is the total of both sides, shared out as the row plans it; the gap between two
+// sides with different weights stays.
+function sidesDone(row, reps, w) {
+  const { sides } = w != null ? setPlannedSideWeight(row, w) : row
+  const n = Math.max(0, Math.round(reps) || 0)
+  const plan = (Number(sides.L.r) || 0) + (Number(sides.R.r) || 0)
+  const left = Math.round(plan > 0 ? n * sides.L.r / plan : n / 2)
+  return syncSideAggregate({ ...row, sides: { L: { ...sides.L, r: left, done: true }, R: { ...sides.R, r: n - left, done: true } } })
+}
+
 /** The work rows a finished run left unticked go: the circuit is over, nothing is owed. */
 export function trimUnlogged(entries, unit) {
   for (const idx of unit || []) {
     const e = entries?.[idx]
     if (!e || !Array.isArray(e.sets)) continue
-    e.sets = e.sets.filter(s => isWarmupRow(s) || s.done)
+    e.sets = e.sets.filter(s => isWarmupRow(s) || hasCompletedWork(s))
   }
 }
 
@@ -615,7 +670,7 @@ export function compareResult(today, last) {
 
 /**
  * Next time, per station (the simple part of progression): a bodyweight or unloaded reps station
- * that hit its reps in every round it was done gets one more rep, a timed station of a circuit or
+ * that hit its reps in every round it was done gets one more rep (per side: one each), a timed station of a circuit or
  * AMRAP five more seconds. Loaded stations are left to the progression engine, which already
  * moves their weight from these same sets. `[{ idx, id, field: 'reps' | 'sec', from, to }]`.
  */
@@ -625,8 +680,8 @@ export function stationSuggestions(run, entries) {
   if (!run || run.ended === 'stopped') return out
   run.stations.forEach((s, m) => {
     const rows = (entries?.[s.idx]?.sets || []).filter(x => !isWarmupRow(x) && x.done)
-    if (!rows.length) return
-    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every(x => (Number(x.r) || 0) >= s.reps)) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + 1 })
+    if (!rows.length || s.rounds) return
+    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every(x => (Number(x.r) || 0) >= s.reps)) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + (rows.some(isSideSet) ? 2 : 1) })
     else if (s.mode === 'time' && s.sec > 0 && ['circuit', 'amrap'].includes(run.cfg.mode) && rows.every(x => (Number(x.sec) || 0) >= s.sec)) out.push({ idx: s.idx, id: s.id, field: 'sec', from: s.sec, to: s.sec + 5 })
   })
   return out

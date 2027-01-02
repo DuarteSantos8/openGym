@@ -40,6 +40,70 @@ final class EffortTests: XCTestCase {
         XCTAssertNil(odd?["x"], "a scale the phone does not know is not sent")
     }
 
+    // #1603: the phone sends what a logged set was rated; the watch keeps its own rating until it does.
+    func testALoggedSetsRatingIsReadPerScaleAndSide() throws {
+        let json = #"{"id":"a","name":"A","mode":"reps","sets":[{"done":true,"warmup":false,"w":60,"r":8,"rir":0},"# +
+            #"{"done":true,"warmup":false,"sides":{"L":{"w":20,"r":8,"done":true,"rpe":9},"R":{"w":20,"r":8,"done":true}}},{"done":true,"warmup":false}]}"#
+        let sets = try JSONDecoder().decode(Entry.self, from: Data(json.utf8)).sets
+        XCTAssertEqual(sets[0].rating("rir"), 0)
+        XCTAssertNil(sets[0].rating("rpe"), "never turned into the other scale")
+        XCTAssertEqual(sets[1].rating("rpe", side: "L"), 9)
+        XCTAssertNil(sets[1].rating("rpe", side: "R"))
+        XCTAssertNil(sets[2].rating("rir"), "an older phone says nothing")
+    }
+
+    func testARatingGivenHereStaysOnTheSetUntilThePhoneSendsIt() {
+        let phoneRow = SetRow(w: 60, r: 8, sec: nil, done: false, warmup: false, at: nil)
+        func snap(_ row: SetRow) -> Snapshot {
+            Snapshot(v: 1, active: ActiveWorkout(id: "w1", name: "Push", unit: "kg", cur: 0, restSec: 90, rest: nil,
+                                                 entries: [Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row])]))
+        }
+        var s = SessionCore.applySnapshot(SessionState(), snap(phoneRow))
+        s = SessionCore.tick(s, entry: 0, set: 0, w: 60, r: 8, at: 1000, id: "e1").0
+        s = SessionCore.tick(s, entry: 0, set: 0, w: 60, r: 8, at: 2000, id: "e2", effort: Effort.Rating(kind: "rir", value: 2)).0
+        XCTAssertEqual(s.workout?.entries[0].sets[0].rir, 2)
+        // the weight put right after it: the rating is not lost, and not sent again
+        let (fixed, ev) = SessionCore.tick(s, entry: 0, set: 0, w: 62.5, r: 8, at: 3000, id: "e3")
+        XCTAssertNil(ev?["rir"])
+        s = SessionCore.applySnapshot(fixed, snap(phoneRow))
+        XCTAssertEqual(s.workout?.entries[0].sets[0].rir, 2, "a snapshot from before the phone had it")
+        // the phone has it all, and its own rating counts from then on
+        s = SessionCore.applySnapshot(s, snap(SetRow(w: 62.5, r: 8, sec: nil, done: true, warmup: false, at: 4000, rir: 1)))
+        XCTAssertTrue(s.pending.isEmpty)
+        XCTAssertEqual(s.workout?.entries[0].sets[0].rir, 1)
+    }
+
+    func testATapOnTheEffortOfASetBeingFixedGoesRoundFromTheOneLogged() {
+        func walk(_ kind: String, _ logged: Double?) -> [Double?] {
+            var out: [Double?] = [], v: Double? = nil
+            repeat { v = Effort.next(kind, picked: v, logged: logged); out.append(v) } while v != nil && out.count < 9
+            return out
+        }
+        XCTAssertEqual(walk("rir", nil), [0, 1, 2, 3, 4, nil])
+        XCTAssertEqual(walk("rir", 2), [3, 4, 0, 1, nil], "back at the one logged: nothing changed")
+        XCTAssertEqual(walk("rpe", 8.5), [10, 9, 8, 7, 6, nil], "a half point the chips do not have")
+    }
+
+    // #1582: "how many reps were left" makes no sense after a hold; RPE does.
+    func testAHoldIsNotAskedForRepsInReserve() {
+        let row = SetRow(w: 60, r: 8, sec: 45, done: true, warmup: false, at: 1)
+        var warm = row
+        warm.warmup = true
+        func entry(_ mode: String) -> Entry { Entry(id: mode, name: mode, mode: mode, restSec: nil, last: nil, sets: [row, warm]) }
+        var s = SessionState()
+        s.workout = ActiveWorkout(id: "w1", name: "Core", unit: "kg", cur: 0, restSec: 90, rest: nil,
+                                  entries: [entry("reps"), entry("time"), entry("cardio")])
+        s.settings.effort = "rir"
+        XCTAssertEqual((0...2).map { Effort.canRate(s, SetRef(entry: $0, set: 0)) }, [true, false, false])
+        s.settings.effort = "rpe"
+        XCTAssertEqual((0...2).map { Effort.canRate(s, SetRef(entry: $0, set: 0)) }, [true, true, false])
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 1)), "a warm-up is not rated")
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 9)), "a set that is gone")
+        XCTAssertFalse(Effort.canRate(s, nil))
+        s.settings.effort = nil
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 0)))
+    }
+
     func testColoursFollowThePhonesBandsInEitherScale() {
         XCTAssertEqual(Effort.band("rir", 0), 0)
         XCTAssertEqual(Effort.band("rpe", 10), 0, "RPE 10 is RIR 0")

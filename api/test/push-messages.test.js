@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
+import { dayReminderPush, eveReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.js';
 
 test('localizes every server-generated notification in pt-BR', () => {
   assert.deepEqual(restTimerPush('pt-BR'), {
@@ -78,4 +78,11 @@ test('the rest push names the next set when the app sent one, as one clean line'
   assert.equal(restTimerPush('en', { evil: true }).body, restTimerPush('en').body);
   assert.equal(cleanNext('Plank,\n45 s\u202e'), 'Plank, 45 s');
   assert.equal(cleanNext('x'.repeat(300)).length, 120);
+});
+
+test('the reminder on the evening before says tomorrow, in the profile language', () => {
+  const r = { name: 'Push $& Day', emoji: 'dumbbell' };
+  assert.deepEqual(eveReminderPush('en', r), { title: 'Workout day tomorrow', body: 'Push $& Day is on the plan tomorrow. Sleep well!', tag: 'day-reminder' });
+  assert.match(eveReminderPush('de-CH', r).body, /morgen/);
+  assert.equal(eveReminderPush('xx', r).title, 'Workout day tomorrow');
 });

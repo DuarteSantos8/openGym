@@ -69,6 +69,8 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
   Smith leg press is `smith`. The list is `MACHINE_KINDS` in
   [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs); `other` is for a machine
   no card fits, `none` for an "assisted" exercise that needs no machine (a partner, a band).
+- **media** (optional): the id of another entry whose picture and animation this one shows, for a
+  picture filed under the wrong exercise. The media files themselves are never renamed.
 - **muscleMap** (optional): a more precise muscle-map drawing with the body map's own muscle names
   and weights from 0 to 1. Only needed when target and secondaryMuscles don't draw it right.
 - **femaleVariant / variantOf**: links the same exercise drawn on a female figure. Leave as is.

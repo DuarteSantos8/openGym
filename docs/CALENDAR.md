@@ -19,9 +19,11 @@ docs/API_TOKENS.md, `API_TOKENS`).
 ## What is in it
 
 - Planned sessions from a week ago to eight weeks ahead, as all-day events named after the
-  routine, with its exercises in the description. A day holds what the app's own day plan says:
+  routine, with its exercises in the description (those of the day itself, when it was edited with
+  "Edit for this day"). A day holds what the app's own day plan says:
   a pinned or moved session, a rest day you set, the weekday plan (a combined day is one event per
-  routine). A coach week or a rotation has no fixed days, so its next session shows today only;
+  routine). A coach week or a rotation has no fixed days, so its next session shows today only
+  (never on days gone by);
   sessions you pinned to a day show on that day. While a rotation runs, a weekday shows only the
   routines that are not in it.
 - With "Show finished workouts too": every workout of the last 90 days as a timed event

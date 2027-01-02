@@ -81,9 +81,31 @@ test('review payload: warm-ups, programmes, muscles, gym, challenges and the dai
   assert.deepEqual(prog.weeks[1].targets, [{ exId: '0025', routineId: 'push', pct: 80, rpe: 8 }]);
   assert.deepEqual(prog.running, { startedOn: day(9), week: 2 });
   assert.ok(p.muscles.length && p.gym && p.challenges);
+  // Past its last week the block is marked done, not left sitting in its final (maybe deload) week.
+  const over = payloadLib.build({ ...S, programme: { ...S.programme, startedOn: day(60) } }, { handle: H, kind: 'review', now: NOW });
+  assert.deepEqual(over.plan.programmes[0].running, { startedOn: day(60), week: over.plan.programmes[0].weeks.length, done: true });
   assert.equal(p.bodyweight.daily, 'avg');
   assert.equal(payloadLib.build({ ...S, bwDaily: undefined }, { handle: H, kind: 'review', now: NOW }).bodyweight.daily, undefined);
   assert.deepEqual(p.bodyweight.series.find(b => b.n), { d: day(3), w: 80.4, n: 2 });
+});
+
+test('programme week: calendar weeks from the week start, frozen while paused, running block always listed', () => {
+  const run = (programme, now) => payloadLib.build({ ...S, programme: { id: 'p1', cycle: 1, bump: 0, ...programme } }, { handle: H, kind: 'review', now: Date.parse(now) }).plan.programmes.find(p => p.id === 'p1').running;
+  // Started Thu Oct 22 (Monday weeks): its third week ends Sun Nov 8, so Nov 9 is past it, not Nov 12.
+  assert.deepEqual(run({ startedOn: '2026-10-22' }, '2026-11-08T12:00:00Z'), { startedOn: '2026-10-22', week: 3 });
+  assert.deepEqual(run({ startedOn: '2026-10-22' }, '2026-11-09T12:00:00Z'), { startedOn: '2026-10-22', week: 3, done: true });
+  // Paused in week 2: it stays there, not done, however late the review is.
+  assert.deepEqual(run({ startedOn: '2026-10-19', pausedOn: '2026-10-27' }, '2026-11-12T12:00:00Z'), { startedOn: '2026-10-19', week: 2, paused: true });
+  // An impossible pause date is ignored, not thrown on: the payload still builds.
+  assert.deepEqual(run({ startedOn: '2026-10-22', pausedOn: '2026-00-01' }, '2026-11-08T12:00:00Z'), { startedOn: '2026-10-22', week: 3 });
+  // 01:00 UTC on Nov 9 is still Nov 8 in Los Angeles: week 3, not done, when the profile's zone says so.
+  const la = (now, tz) => payloadLib.build({ ...S, reminder: { tz }, programme: { id: 'p1', cycle: 1, bump: 0, startedOn: '2026-10-22' } }, { handle: H, kind: 'review', now: Date.parse(now) }).plan.programmes.find(p => p.id === 'p1').running;
+  assert.deepEqual(la('2026-11-09T01:00:00Z', 'America/Los_Angeles'), { startedOn: '2026-10-22', week: 3 });
+  assert.deepEqual(la('2026-11-09T01:00:00Z', 'Nope/Zone'), { startedOn: '2026-10-22', week: 3, done: true });
+  const many = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`n${i}`, { id: `n${i}`, name: 'N', at: 100 + i, weeks: [{}] }]));
+  const out = payloadLib.build({ ...S, programmes: { ...S.programmes, ...many } }, { handle: H, kind: 'review', now: NOW }).plan.programmes;
+  assert.equal(out.length, payloadLib.MAX_PROGRAMMES);
+  assert.ok(out.find(p => p.id === 'p1')?.running);
 });
 
 test('the fingerprint of a plan does not move because it gained warm-up choices or programmes', () => {
@@ -107,6 +129,19 @@ test('adapt payload: the running session indexed, the exercise asked about, like
   // A reason nobody knows reads as other; an index past the session focuses nothing.
   assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 0, reason: 'x' } }).focus.reason, 'other');
   assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 9 } }).focus, null);
+  // Mid-workout superset tags stay bounded on paired entries and omitted on standalone ones.
+  const pairedToday = {
+    ...today,
+    entries: [
+      { ...today.entries[0], sg: 'sg-live-'.padEnd(100, 'x') },
+      { ...today.entries[1], sg: 'sg-live-'.padEnd(100, 'x') },
+      today.entries[2]
+    ]
+  };
+  const paired = payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today: pairedToday, focus: { entry: 0, reason: 'busy' } });
+  assert.equal(paired.today.entries[0].sg.length, payloadLib.ID_MAX);
+  assert.equal(paired.today.entries[0].sg, paired.today.entries[1].sg);
+  assert.equal('sg' in paired.today.entries[2], false);
 });
 
 const adaptPayload = () => payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today, focus: { entry: 0, reason: 'busy' } });

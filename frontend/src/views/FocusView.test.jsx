@@ -35,7 +35,7 @@ function mount(entry, over = {}) {
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = c => { const m = c.querySelector('.menu-more'); if (m) act(() => m.click()); return c }
 function openMenu() {
-  act(() => container.querySelector('button[aria-label="More"]').click())
+  act(() => container.querySelector('button[aria-label="More options"]').click())
   const sheet = useUI.getState().sheets.at(-1)
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
@@ -138,6 +138,18 @@ describe('Focus workout view', () => {
     expect(container.querySelector('.focus-prescription').textContent).toContain('8–12 Reps')
   })
 
+  // QA 1.4.8: "8 Reps, @ 72.5 kg" stood over a warm-up of 35.
+  it('says a warm-up is one, with its own rest, and not the work sets\' numbers', () => {
+    const warm = done => ({ w: 45, r: 5, phase: 'warmup', done })
+    mount({ id: SQUAT, target: { sets: 1, reps: 8, weight: 95, restSec: 180, warmupRestSec: 60 }, sets: [warm(false), warm(false), { w: 95, r: 8, done: false }] })
+    const badges = () => [...container.querySelectorAll('.focus-prescription > .focus-badge:not(.plate)')].map(b => b.textContent)
+    expect(badges()).toEqual(['1/3', 'Warm-up', expect.stringContaining('60s')])
+    act(() => root.unmount()); container.remove()
+    mount({ id: SQUAT, target: { sets: 1, reps: 8, weight: 95, restSec: 180 }, sets: [warm(true), { w: 95, r: 8, done: false }] })
+    expect(badges().join(' ')).toContain('8 Reps')
+    expect(badges().join(' ')).not.toContain('Warm-up')
+  })
+
   it('offers the per-exercise progression switch and marks the current exercise', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [{ w: 95, r: 5, done: false }] })
 
@@ -216,6 +228,12 @@ describe('Focus workout view', () => {
     expect(container.querySelector('.focus-progress').textContent).toBe('1/1')
   })
 
+  it('counts both sides of a timed hold as one set', () => {
+    const row = (side, done) => ({ sec: 20, w: 0, done, side })
+    mount({ id: '1001', target: { mode: 'time', sets: 3, sec: 20, side: true }, sets: [row('L', true), row('R', true), row('L', false), row('R', false), row('L', false), row('R', false)] })
+    expect(container.querySelector('.focus-progress').textContent).toBe('2/3')
+  })
+
   it('survives deleting the sole L/R timed set pair in saved-workout edit mode', () => {
     const S = clone(DEF)
     S.workoutView = 'focus'
@@ -286,5 +304,46 @@ describe('Focus view cardio speed', () => {
     expect(cell().querySelector('input').value).toBe('8')
     act(() => container.querySelector('button[aria-label="Increase speed"]').click())
     expect(stored()).toBe(8.5)
+  })
+})
+
+describe('Focus: rest-pause rows, sides and a saved workout (QA 1.4.8)', () => {
+  const PLANK = '0463'
+  const set0 = () => useStore.getState().S.active.entries[0].sets[0]
+  it('takes a burst off, its reps off the total', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 14, type: 'restpause', done: false, clusters: [{ r: 4, restSec: 15 }, { r: 2, restSec: 15 }] }] })
+    const x = container.querySelectorAll('.focus-extra-x')
+    expect([...x].map(b => b.getAttribute('aria-label'))).toEqual(['Burst 1: Remove', 'Burst 2: Remove'])
+    act(() => x[0].click())
+    expect(set0().r).toBe(10)
+    expect(set0().clusters.map(c => c.r)).toEqual([2])
+  })
+  it('takes a drop off', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: false, drops: [{ w: 80, r: 8 }, { w: 60, r: 8 }] }] })
+    act(() => container.querySelector('.focus-extra-x').click())
+    expect(set0().drops.map(d => d.w)).toEqual([60])
+    expect(set0().r).toBe(8)
+  })
+  it('says which side of a per-side hold is up', () => {
+    mount({ id: PLANK, target: { sets: 1, sec: 30, mode: 'time', side: true }, sets: [{ sec: 30, side: 'L', done: true }, { sec: 30, side: 'R', done: false }] })
+    expect(container.querySelector('.focus-timed strong').textContent).toBe('Right · 30s hold')
+    expect(container.querySelector('.focus-tags').textContent).toContain('Per side')
+  })
+  it('opens the numbers of a saved workout for correcting, done as they are', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: true }] })
+    const load = () => container.querySelector('[data-testid="focus-set"] button[aria-label="Increase load"]')
+    expect(load().disabled).toBe(true)
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, editingWorkoutId: 'w1' } } })))
+    expect(load().disabled).toBe(false)
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: [{ id: PLANK, target: { sets: 1, sec: 30, mode: 'time' }, sets: [{ sec: 30, done: true }] }] } } })))
+    expect(container.querySelector('[data-testid="focus-set"] button[aria-label="Increase seconds"]').disabled).toBe(false)
+  })
+  it('names the session the list names: the routine’s own, not the newest anywhere', () => {
+    const past = (id, d, rid) => ({ id, d, start: new Date(d + 'T10:00').getTime(), routineIds: [rid], entries: [{ id: SQUAT, rid, target: { reps: 8 }, sets: [{ w: 100, r: 8, done: true }] }] })
+    mount({ id: SQUAT, rid: 'a', target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: false }] }, {
+      workouts: [past('w2', '2026-09-20', 'b'), past('w1', '2026-09-12', 'a')],
+      routines: [{ id: 'a', name: 'A', ex: [{ id: SQUAT }] }, { id: 'b', name: 'B', ex: [{ id: SQUAT }] }],
+    })
+    expect(container.querySelector('.focus-last').textContent).toContain('12')
   })
 })

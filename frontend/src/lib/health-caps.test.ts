@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_CAPS, bodyExtrasReadable, bodyKindsReadable, canRead, capsOf, gatedHealth, readsFor, vitalsReadable, BODY_READS } from './health-caps.ts'
+import { ALL_CAPS, bodyExtrasReadable, bodyKindsReadable, canRead, capsOf, gatedHealth, readsFor, vitalsReadable, writesHeartRate, BODY_READS } from './health-caps.ts'
 
 // v1.4.7, Google Play review 2026-12-11: what the page offers follows the permissions the build
 // declares (HealthConnectPlugin status `available`), never a channel name.
@@ -21,6 +21,13 @@ describe('health caps', () => {
     expect(readsFor(BODY_READS, PLAY)).toEqual(['bodyFat', 'leanMass'])
     expect(canRead(PLAY, 'history')).toBe(false)
     expect(canRead(PLAY, 'exercise')).toBe(true)
+  })
+
+  it('writing heart rate: only a build whose status names it (v1.4.8)', () => {
+    const available = ['heartRate']
+    expect(writesHeartRate({ status: 'available', available })).toBe(false)
+    expect(writesHeartRate({ status: 'available', available, heartRate: false })).toBe(true)
+    for (const st of [null, {}, { status: 'available' }, { status: 'missing', available }]) expect(writesHeartRate(st)).toBe(true)
   })
 
   it('one vital is enough for the switch', () => {

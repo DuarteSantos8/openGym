@@ -17,6 +17,7 @@
 // was easier on purpose. Pure, and nothing here is sent anywhere.
 import { workoutDay, sessionVolume } from './history.ts'
 import { bestSetOf, formulaOf } from './onerm.ts'
+import { historyKey } from './gym-split.js'
 import { isCardio } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { rirOf } from './effort.ts'
@@ -56,9 +57,10 @@ export function workoutPerformance(S) {
       const best = bestSetOf(e, formula)
       if (!best) continue
       seen.add(e.id)
-      const prev = exHist.get(e.id) || []
+      const key = historyKey(S, w, e)
+      const prev = exHist.get(key) || []
       if (prev.length >= 2) ratios.push(best.est / median(prev))
-      exHist.set(e.id, [...prev, best.est].slice(-LOOKBACK))
+      exHist.set(key, [...prev, best.est].slice(-LOOKBACK))
     }
     const key = [].concat(w.routineIds || w.routineId || []).filter(Boolean).sort().join('+') || 'free'
     const vol = sessionVolume(w, S)

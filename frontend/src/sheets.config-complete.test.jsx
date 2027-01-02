@@ -56,6 +56,9 @@ const INSIDE = {
   'drop set: every set or the last': [bar, { ...plain, intensifier: { type: 'dropset', count: 1, pct: 20 } }, css('.seg-drops')],
   'drop set: drops': [bar, { ...plain, intensifier: { type: 'dropset', count: 1, pct: 20 } }, field('Drops')], 'drop set: percent': [bar, { ...plain, intensifier: { type: 'dropset', count: 1, pct: 20 } }, field('Weight drop (%)')],
   'rest-pause: reps': [bar, { ...plain, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }, field('Rest-pause reps')], 'rest-pause: rest': [bar, { ...plain, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }, field('Rest (s)')],
+  'rest-pause: one long set or the last': [bar, { ...plain, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }, css('.seg-drops')],
+  'hold: a time range': [bar, { sets: 3, sec: 40, weight: 10, mode: 'time', prog: 'timeDouble' }, h => field('Seconds from')(h) && field('Seconds up to')(h)],
+  'a rep range without a rule': [bar, { ...plain, prog: 'off' }, button('Add a rep range')], 'taking it out': [bar, { ...plain, prog: 'off', repsMin: 8 }, button('Remove the rep range')],
   'cluster: size': [bar, { ...plain, intensifier: { type: 'cluster', size: 3, restSec: 20 } }, field('Reps per mini-set')],
   'back-off by the step or by percent': [bar, { ...plain, backoff: true, backoffPct: 85 }, row('Back-off weight')],
   'added weight': [body, { ...plain, weight: 0 }, field('Added (kg)')], 'pyramid: as many as possible': [bar, { ...plain, pyramid: [10, 8] }, cell(': Max')], 'pyramid: presets': [bar, { ...plain, pyramid: [10, 8] }, css('.cfg-plan .chips .chip')],
@@ -76,7 +79,7 @@ function open([ex, cfg]) {
   mounted.push(root)
   act(() => root.render(sheet.render(() => {})))
   // Folded parts that are only drawn once opened.
-  act(() => [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'More').forEach(b => b.click()))
+  act(() => [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'More options').forEach(b => b.click()))
   return host
 }
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; _setLangState('en', null, null, null); bindUI(useUI); useUI.setState({ sheets: [] }); useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } })) })
@@ -95,7 +98,7 @@ describe('an exercise’s settings are all there', () => {
 
   it('knows every field the sheet saves', () => {
     const src = readFileSync(resolve(__dirname, 'sheets.jsx'), 'utf8')
-    const save = src.slice(src.indexOf('  const commitDraft = () => {'), src.indexOf('  // The latest draft\'s save'))
+    const save = src.slice(src.indexOf('  const draftCfg = () => {'), src.indexOf('  // The latest draft\'s save'))
     expect(save.length).toBeGreaterThan(2000)
     // `out.x = …`, `prog.x = …`, `flags.x = …` and the keys of the object literals it spreads together.
     const names = new Set([...save.matchAll(/\b(?:out|prog|flags)\.(\w+) = /g)].map(m => m[1]))

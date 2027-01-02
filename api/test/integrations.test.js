@@ -481,3 +481,17 @@ test('deleting a profile takes its connections and its queue with it', () => {
   assert.deepEqual(r.hub.describe('u1').connections, []);
   assert.equal(r.hub._outbox().snapshot().jobs.length, 0);
 });
+
+test('a workout payload counts volume like the app and lists only what was done (#2374)', () => {
+  const side = (w, r, done) => ({ w, r, done });
+  const pay = (sets, more = {}) => eventData({ type: 'workout.finished', entity: 'x', at: NOW, data: { ...W('x', 0), entries: [{ id: '0025', sets }], ...more } }, { unit: 'kg' }).workout;
+  const drop = pay([{ w: 80, r: 8, done: true, type: 'dropset', drops: [{ w: 64, r: 8 }] }]);
+  assert.equal(drop.totals.volume, 1152);
+  assert.deepEqual(drop.exercises[0].sets[0].drops, [{ weight: 64, reps: 8 }]);
+  const one = pay([{ sides: { L: side(20, 10, true), R: side(20, 10, false) }, w: 20, r: 20, done: false }]);
+  assert.deepEqual(one.exercises[0].sets[0], { sides: { left: { weight: 20, reps: 10 } } });
+  assert.equal(one.totals.volume, 200);
+  const warm = pay([{ phase: 'warmup', sides: { L: side(10, 10, true), R: side(10, 10, true) } }]);
+  assert.equal(warm.totals.sets, 0);
+  assert.equal(pay([{ w: 20, r: 10, done: true }], { vol: 400 }).totals.volume, 400, 'a pair of dumbbells, as the app saved it');
+});

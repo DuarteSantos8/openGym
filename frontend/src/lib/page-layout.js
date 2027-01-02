@@ -38,21 +38,22 @@ export const PAGES = {
   ],
   stats: [
     { id: 'totals', label: 'Totals', group: 'overview' },
+    { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'streak', label: 'Streak', group: 'overview', needs: 'motivation' },
     { id: 'challenges', label: 'Challenges', group: 'overview', needs: 'motivation' },
     { id: 'dailyform', label: 'Daily form', group: 'overview', needs: 'health' },
     { id: 'cardio', label: 'Cardio', group: 'overview' },
     { id: 'activity', label: 'Activity', group: 'overview' },
-    { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
+    { id: 'records', label: 'Records', group: 'lifts' },
     { id: 'muscles', label: 'Sets per muscle', group: 'lifts' },
     { id: 'strength', label: 'Strength levels', group: 'lifts', needs: 'strength' },
     { id: 'effort', label: 'Effort', group: 'effort', needs: 'effort' },
     { id: 'time', label: 'Time per exercise', group: 'effort' },
     // The list of pages behind Stats (Journal, Tools, …): under Body, or at the end of Lifts when
     // the Body module is off. Its rows can be switched off one by one too (STATS_LINKS).
-    { id: 'links', label: 'More', group: S => (isOn(S, 'body') ? 'body' : 'lifts') },
+    { id: 'links', label: 'More to explore', group: S => (isOn(S, 'body') ? 'body' : 'lifts') },
   ],
 }
 

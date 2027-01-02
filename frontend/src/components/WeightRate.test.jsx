@@ -86,7 +86,7 @@ describe('weekly rate on the body-weight card', () => {
   it('a hold keeps within plus or minus one number', () => {
     rateGoalSheet()
     const sheet = topSheet()
-    act(() => button(sheet, 'Hold').click())
+    act(() => button(sheet, 'Maintain').click())
     type(sheet.querySelector('input[aria-label="Within ±"]'), '0.25')
     act(() => button(sheet, 'Save').click())
     expect(useStore.getState().S.rateGoal).toEqual({ dir: 'hold', by: '%', lo: 0, hi: 0.25 })

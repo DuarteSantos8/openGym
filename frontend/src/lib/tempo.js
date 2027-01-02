@@ -16,7 +16,7 @@
 export const PHASES = ['down', 'bottom', 'up', 'top']
 // What a phase is called on screen and how it sounds: the lowering low, the lift high, the two
 // pauses in between, so a pocket can tell them apart without a look.
-export const PHASE_LABEL = { down: 'Lower', bottom: 'Pause', up: 'Lift', top: 'Squeeze' }
+export const PHASE_LABEL = { down: 'Lower', bottom: 'Short pause', up: 'Lift', top: 'Squeeze' }
 export const PHASE_FREQ = { down: 523, bottom: 659, up: 880, top: 659 }
 // The seconds an X stands for in the guide and in time under tension: one quick second.
 export const X_SEC = 1

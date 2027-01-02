@@ -260,4 +260,10 @@ describe('a workout\'s photos and videos', () => {
     expect(row.querySelector('.wrow-media').textContent).toBe('2')
     expect(row.querySelector('.wrow-media').getAttribute('aria-label')).toBe('2 photos or videos')
   })
+
+  it('the history row keeps its badges together, so they can go under the date on a narrow phone', () => {
+    expect(render(<WorkoutRow w={workout()} onClick={() => {}} />).querySelector('.wrow-tagged, .wrow-tags')).toBeNull()
+    const row = render(<WorkoutRow w={workout({ media: [refOf(1)], prs: ['0025'] })} onClick={() => {}} />)
+    expect(row.querySelector('.wrow-tagged > .wrow-tags').children).toHaveLength(2)
+  })
 })

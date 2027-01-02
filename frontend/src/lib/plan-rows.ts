@@ -7,9 +7,9 @@ import type { ChartRow, Technique } from './set-chart.ts'
 import { backoffAt, backoffPctAt } from './backoff.js'
 import { PYRAMID_MAX, isPyramid, pyramidTargetAt, pyramidWeightAt } from './pyramid.js'
 import { failureSetsOf } from './failure-selection.ts'
-import { nextPrescription } from './progression.ts'
+import { nextPrescription, secRange } from './progression.ts'
 import { warmupBlock, warmupSource } from './warmup-ramp.js'
-import { buildSets } from './history/build-sets.ts'
+import { buildSets, restPauseOnLast, restPauseWhole } from './history/build-sets.ts'
 import { isWarmupRow, splitBurstReps } from './workout-model.ts'
 import { t } from './i18n-core.ts'
 
@@ -24,7 +24,7 @@ export interface PlanContext {
   mode: string
   /** The rule in force ("linear", "double", "wendler"...). */
   policy: string
-  /** The slot's rule climbs a rep range. */
+  /** The slot has a rep range: its rule climbs one, or it is simply what to aim for. */
   ranged: boolean
   /** No weight is asked for on this slot. */
   bodyweight: boolean
@@ -57,7 +57,7 @@ export function techniqueOf(cfg: ExerciseCfg): Technique | null {
   if (x.type === 'dropset') return { type: 'dropset', count: num(x.count) || 1, pct: num(x.pct) || 20, last: x.on === 'last' }
   if (x.type === 'restpause') {
     const total = burstReps(x.totalReps, cfg.side === true)
-    return { type: 'restpause', total, pause: num(x.restSec) || 15, pauses: splitBurstReps(total).length }
+    return { type: 'restpause', total, pause: num(x.restSec) || 15, pauses: splitBurstReps(total).length, last: x.on === 'last' }
   }
   if (x.type === 'cluster') return { type: 'cluster', size: num(x.size) || 1, pause: num(x.restSec) || 20 }
   return null
@@ -78,8 +78,11 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
   const warmUps = (w: number): ChartRow[] => warmupRows(c, ctx, w, rest, side)
   if (mode === 'cardio') return Array.from({ length: count }, () => ({ w: 0, n: num(c.min) || 20, label: String(num(c.min) || 20), rest }))
   if (mode !== 'reps') {
-    const n = mode === 'time' ? num(c.sec) || 45 : num(c.m) || 20
-    return [...warmUps(weight), ...Array.from({ length: count }, (_, i) => ({ w: weight, n, label: sided(String(n), side), rest, fail: isFail(c, i, count) }))]
+    // "Add time, then weight" climbs a range of seconds, as a rep range is climbed (#1621).
+    const span = mode === 'time' && ranged ? secRange(cfg) : null
+    const n = span ? span.secMin : mode === 'time' ? num(c.sec) || 45 : num(c.m) || 20
+    const words = span ? `${n}–${span.sec}` : String(n)
+    return [...warmUps(weight), ...Array.from({ length: count }, (_, i) => ({ w: weight, n, ...(span ? { to: span.sec } : {}), label: sided(words, side), rest, fail: isFail(c, i, count) }))]
   }
 
   const work: ChartRow[] = []
@@ -101,7 +104,7 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
       work.push({ w: s.weight, n, ...(s.amrap ? { to: n * 1.45, open: true } : {}), label: sided(String(n), side) + (s.amrap ? '+' : ''), rest, fail: !!s.amrap || isFail(c, i, plan.length) })
     })
   } else {
-    const oneSet = (c.intensifier as { type?: unknown } | undefined)?.type === 'restpause'
+    const oneSet = restPauseWhole(c.intensifier), lastOnly = restPauseOnLast(c.intensifier)
     const total = oneSet ? 1 : count
     const hi = perSideReps(num(c.reps) || 10, side)
     const lo = ranged ? Math.min(hi, perSideReps(num(c.repsMin) || num(c.reps) || 10, side)) : hi
@@ -111,7 +114,7 @@ export function planRows(cfg: ExerciseCfg, ctx: PlanContext): ChartRow[] {
       const lighter = ctx.backoff && i > 0
       const w = !lighter ? weight : pct ? pctAt(weight, pct, step, grid) : backoffAt(weight, i, step)
       const own = lighter && pct ? { n: back } : { n: lo, ...(hi > lo ? { to: hi } : {}) }
-      const more = oneSet ? burstReps((c.intensifier as { totalReps?: unknown }).totalReps, side) : 0, extra = more ? '+' + more : ''
+      const more = oneSet || (lastOnly && i === total - 1) ? burstReps((c.intensifier as { totalReps?: unknown }).totalReps, side) : 0, extra = more ? '+' + more : ''
       work.push({ w, ...own, label: sided('to' in own ? `${lo}–${hi}` : String(own.n), side) + extra, rest, fail: isFail(c, i, total) })
     }
   }

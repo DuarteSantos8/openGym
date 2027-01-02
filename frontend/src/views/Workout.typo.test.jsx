@@ -80,4 +80,19 @@ describe('typo check at the tick', () => {
     expect(setAt(0).done).toBe(true)
     expect(useUI.getState().sheets).toHaveLength(0)
   })
+
+  it('ticks a planned rest-pause set as planned, and asks once it is over the plan (QA 1.4.8)', () => {
+    const long = r => [{ w: 65, r, type: 'restpause', done: false, clusters: [{ r: 8, restSec: 15 }, { r: 8, restSec: 15 }] }, { w: 65, r: 10, done: false }]
+    const go = r => {
+      const el = mount(long(r), [past([{ w: 65, r: 10, done: true }])])
+      act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: [{ ...s.S.active.entries[0], target: { sets: 2, reps: 10, mode: 'reps', intensifier: { type: 'restpause', totalReps: 16, restSec: 15 } } }] } } })))
+      tick(el)
+    }
+    go(26)
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(setAt(0).done).toBe(true)
+    go(260)
+    expect(setAt(0).done).toBe(false)
+    expect(sheet().textContent).toContain('260')
+  })
 })

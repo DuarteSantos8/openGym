@@ -3,11 +3,12 @@ import WatchKit
 
 /*
  * The set page, read top to bottom like Apple's Workout: the exercise, which set this is (Warm-up,
- * Left or Right beside it, the superset's partner under it), the numbers in boxes, last time, and
- * one wide button with ‹ and › either side of it.
+ * Left or Right beside it, the superset's partner under it), the numbers in boxes, one wide button
+ * with ‹ and › either side of it, and last time in the strip under that, above the page dots.
  *
  * The Digital Crown edits the numbers: it turns the box that is outlined (the reps, or the weight
- * when the phone says so), in the exercise's own steps. A tap on the other box hands the crown to
+ * when the phone says so), in the exercise's own steps. With the phone's "Tap first" switch on
+ * (#1557) no box is outlined, and the crown does nothing, until one is tapped. A tap on the other box hands the crown to
  * it; a second tap on an outlined box opens a keypad for a value the steps don't land on. The
  * crown never pages exercises any more (the Overview does that).
  *
@@ -25,6 +26,7 @@ struct SetPanel: View {
     @State private var selected: NumberField?
     @State private var keypad: NumberField?
     @State private var confirmSkip = false
+    @Environment(\.decimalMark) private var mark
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -34,19 +36,33 @@ struct SetPanel: View {
            w.entries.indices.contains(ref.entry), w.entries[ref.entry].sets.indices.contains(ref.set) {
             let entry = w.entries[ref.entry]
             let fixing = store.viewing != nil
-            // What fits: on 41 mm the name takes one line and the extra lines go; on 45 mm and up
-            // the superset's partner and last time come back.
+            // Last time takes nothing from the boxes: the page is 125 pt high on a 40 mm and 151 on an Ultra, never
+            // enough for a line of its own (#2142), but the strip between the button and the page dots is free.
             GeometryReader { g in
-                layout(entry, ref: ref, unit: entry.weightUnit(w.unit), fixing: fixing, height: g.size.height)
+                let last = lastTime(entry, ref: ref, fixing: fixing)
+                let crowded = hasPlaceLine(entry, ref: ref, fixing: fixing)
+                let under = SetFit.lastUnderButton(height: Double(g.size.height), strip: Double(g.safeAreaInsets.bottom), crowded: crowded)
+                layout(entry, ref: ref, unit: entry.weightUnit(w.unit), fixing: fixing, last: under ? nil : last,
+                       clear: CGFloat(SetFit.clearance(height: Double(g.size.height), crowded: crowded)))
                     .frame(width: g.size.width, height: g.size.height)
+                    .overlay(alignment: .bottom) {
+                        if under, let last = last {
+                            lastLine(last)
+                                .frame(height: CGFloat(SetFit.lastHeight))
+                                .padding(.horizontal, 14) // clear of the rounded bottom corners
+                                .offset(y: CGFloat(SetFit.lastHeight) + 2) // just under the button
+                        }
+                    }
             }
             .padding(.horizontal, 2)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .animation(Motion.fade(reduceMotion, dimmed), value: ref)
             .onAppear { pickCrown(entry) }
             .onChange(of: ref) { _ in pickCrown(entry) }
+            // The other side of a per-side set is a new set of numbers: with "tap first" on, it wants its own tap.
+            .onChange(of: entry.sets[ref.set].sideUp) { _ in if store.crownWaitsForTap { pickCrown(entry) } }
             .fullScreenCover(item: $keypad) { field in
-                KeypadView(field: field, unit: entry.weightUnit(w.unit), start: value(field)) { set(field, $0) }
+                KeypadView(field: field, unit: entry.weightUnit(w.unit), start: value(field), mark: mark) { set(field, $0) }
             }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
                 Button("Skip set") { store.skipSet() }
@@ -58,14 +74,10 @@ struct SetPanel: View {
     }
 
     @ViewBuilder
-    private func layout(_ entry: Entry, ref: SetRef, unit: String, fixing: Bool, height: CGFloat) -> some View {
+    private func layout(_ entry: Entry, ref: SetRef, unit: String, fixing: Bool, last: String?, clear: CGFloat) -> some View {
         let row = entry.sets[ref.set]
         // A tag row (side, warm-up, bands) under the name: the name gets two lines at most (SetPage name).
         let tagged = row.sideUp != nil || row.sides != nil || row.warmup || !(row.band ?? "").isEmpty
-        let fit = room(entry, ref: ref, row: row, fixing: fixing, height: height)
-        let partnerLine = fit.partner
-        let lastLine = fit.last
-        let twoLines = fit.twoLines
         VStack(spacing: 3) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
             VStack(alignment: .leading, spacing: 3) {
@@ -84,7 +96,10 @@ struct SetPanel: View {
                     ViewThatFits(in: .horizontal) {
                         exerciseName(entry.name, size: 22, lines: 1)
                         exerciseName(entry.name, size: 18, lines: 1)
-                        exerciseName(entry.name, size: twoLines ? 18 : 16, lines: tagged ? 2 : 3)
+                        // Over a tag row one smaller line beats two: the second one pushed the boxes onto
+                        // the button on a 40 mm ("Bulgarian Split Squat").
+                        if tagged, clear > 0 { exerciseName(entry.name, size: 15, lines: 1) }
+                        exerciseName(entry.name, size: 16, lines: tagged ? 2 : 3)
                             .minimumScaleFactor(0.6)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -93,15 +108,8 @@ struct SetPanel: View {
                 // No trailing inset: 4 pt there sent "Bulgarian Split Squat with Dumbbells" onto a third
                 // line on a 40 mm per-side set, where it ran up into the set pill.
                 .frame(maxWidth: .infinity, alignment: .leading)
-                placeLine(entry, ref: ref, row: row, fixing: fixing, partner: partnerLine ? nil : partnerNames(ref.entry))
-                if partnerLine, let partners = partnerNames(ref.entry) {
-                    Label { Text(verbatim: partners) } icon: { Image(systemName: "link") }
-                        .font(.system(.caption2, design: .rounded))
-                        .foregroundStyle(Theme.purple)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityLabel(Text("Superset") + Text(verbatim: ", \(partners)"))
-                        .padding(.leading, 8)
+                if hasPlaceLine(entry, ref: ref, fixing: fixing) || last != nil {
+                    placeLine(entry, ref: ref, row: row, fixing: fixing, partner: partnerNames(ref.entry), last: last)
                 }
                 if fixing, row.sides != nil { sideSwitch }
                 if entry.isCardio {
@@ -114,35 +122,34 @@ struct SetPanel: View {
                 } else {
                     numbers(entry, row: row, unit: unit).frame(maxHeight: .infinity)
                 }
-                if fixing, !row.warmup, !entry.isCardio, let kind = store.effortKind { fixEffort(kind) }
-                if lastLine, !fixing, !row.warmup, store.show.showLast, let last = entry.last, !last.isEmpty {
-                    Text("Last time: \(last)")
-                        .font(.system(size: 12, design: .rounded))
-                        .foregroundStyle(Theme.label2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .dynamicTypeSize(...DynamicTypeSize.large)
-                }
+                if fixing, let kind = store.effortKind, Effort.rates(kind, entry, row) { fixEffort(kind) }
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .id(ref)
             .transition(Motion.nudge(store.lastStep, reduceMotion: reduceMotion))
-            bottomRow(entry, fixing: fixing)
+            bottomRow(entry, fixing: fixing).padding(.top, clear)
         }
     }
 
-    /// "Set 2 of 4" and what kind of set: warm-up, the side up, done (when it is a fix).
-    /// What fits, in order of use: the superset's partner on a line of its own, last time, a
-    /// second line for a long name. The set's place line, the boxes and the button always do.
-    private func room(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, height: CGFloat) -> (partner: Bool, last: Bool, twoLines: Bool) {
-        guard !typeSize.isAccessibilitySize else { return (false, false, false) }
-        var spare = height - 146
-        let partner = partnerNames(ref.entry) != nil && spare >= 15
-        if partner { spare -= 15 }
-        let hasLast = !fixing && !row.warmup && store.show.showLast && !(entry.last ?? "").isEmpty
-        let last = hasLast && spare >= 14
-        if last { spare -= 14 }
-        return (partner, last, spare >= 20)
+    /// What this set was last time, when the phone sent it and Settings has it on: not on a warm-up, not on a fix.
+    private func lastTime(_ entry: Entry, ref: SetRef, fixing: Bool) -> String? {
+        guard !fixing, store.show.showLast, !entry.sets[ref.set].warmup, let last = entry.last, !last.isEmpty else { return nil }
+        return last
+    }
+
+    private func lastLine(_ last: String) -> some View {
+        Text("Last time: \(last)")
+            .font(.system(size: 12, design: .rounded))
+            .foregroundStyle(Theme.label2)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+
+    /// Whether anything sits between the name and the boxes: a tag, the superset's partner, the sides of a fix.
+    private func hasPlaceLine(_ entry: Entry, ref: SetRef, fixing: Bool) -> Bool {
+        let row = entry.sets[ref.set]
+        return fixing || row.warmup || !(row.band ?? "").isEmpty || row.sideUp != nil || partnerNames(ref.entry) != nil
     }
 
     /// The exercise's name at one size; one line is used only when it fits whole (ViewThatFits).
@@ -152,8 +159,9 @@ struct SetPanel: View {
             .lineLimit(lines)
     }
 
-    /// `partner`: on a small screen the superset's partner goes on this line instead of one of its own.
-    private func placeLine(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, partner: String?) -> some View {
+    /// What kind of set: warm-up, bands, the side up, done (when it is a fix), the superset's partner; `last`:
+    /// last time as well, where there is no room for it under the button.
+    private func placeLine(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, partner: String?, last: String?) -> some View {
         let side = fixing ? store.fixSide : row.sideUp
         return HStack(spacing: 4) {
             // "Set 2 of 4" is the top row's pill now (SetPill).
@@ -178,6 +186,7 @@ struct SetPanel: View {
                     .foregroundStyle(store.accent)
                     .frame(maxWidth: 40)
             }
+            if let last = last { lastLine(last) }
         }
         .padding(.leading, 8)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -203,20 +212,16 @@ struct SetPanel: View {
         }
     }
 
-    /// The effort on a set being fixed: a tap goes through the quick ratings and back to as it was.
+    /// The effort on a set being fixed: the one logged (#1603), and a tap goes
+    /// through the quick ratings and back to it.
     private func fixEffort(_ kind: String) -> some View {
-        let v = store.fixEffort
+        let v = store.fixEffort ?? store.fixRated
         let color = v.map { Effort.color(kind, $0) } ?? Theme.label2
         return Button {
-            let chips = Effort.chips(kind)
-            if let cur = v, let i = chips.firstIndex(of: cur) {
-                store.fixEffort = i + 1 < chips.count ? chips[i + 1] : nil
-            } else {
-                store.fixEffort = chips.first
-            }
+            store.fixEffort = Effort.next(kind, picked: store.fixEffort, logged: store.fixRated)
             WKInterfaceDevice.current().play(.click)
         } label: {
-            Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0) } ?? "–")")
+            Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0, mark: mark) } ?? "–")")
                 .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
                 .foregroundStyle(color)
                 .padding(.horizontal, 10)
@@ -226,7 +231,7 @@ struct SetPanel: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(Text("Effort"))
-        .accessibilityValue(v.map { Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, $0))") } ?? Text("None"))
+        .accessibilityValue(v.map { Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, $0, mark: mark))") } ?? Text("None"))
         .accessibilityHint(Text("Tap to change it."))
     }
 
@@ -257,7 +262,7 @@ struct SetPanel: View {
                 .modifier(BoxAccessibility(field: field, value: value, unit: unit, label: label, step: step(field),
                                            nudge: nudge, edit: { keypad = field }))
         } else {
-            NumberBox(value: (plus && value > 0 ? "+" : "") + formatNumber(value), unit: unit, label: label, tint: tint, selected: false)
+            NumberBox(value: (plus && value > 0 ? "+" : "") + NumberText.string(value, mark: mark), unit: unit, label: label, tint: tint, selected: false)
                 .onTapGesture { selected = field; focus = field }
                 .modifier(BoxAccessibility(field: field, value: value, unit: unit, label: label, step: step(field),
                                            nudge: nudge, edit: { keypad = field }))
@@ -344,9 +349,10 @@ struct SetPanel: View {
         }
     }
 
-    /// The box the crown turns when a set comes up: the phone's choice (reps, or weight), a hold's seconds.
+    /// The box the crown turns when a set comes up: the phone's choice (reps, or weight), a hold's seconds; none
+    /// while the phone's switch says a tap comes first (#1557).
     private func pickCrown(_ entry: Entry) {
-        let field: NumberField? = entry.isCardio ? nil
+        let field: NumberField? = entry.isCardio || store.crownWaitsForTap ? nil
             : entry.isTimed ? .seconds
             : (store.crownStartsOnWeight && !entry.isBodyweight ? .weight : .reps)
         if SessionStore.demoScreen == "edit-weight" { selected = .weight } else { selected = field }
@@ -399,9 +405,10 @@ struct NumberBox: View {
             .minimumScaleFactor(0.3) // the largest text sizes: smaller digits, never "62…"
         }
         .foregroundStyle(color.opacity(dimmed ? 0.7 : 1))
-        .padding(.horizontal, 8).padding(.vertical, 5)
-        // As tall as the page lets it (the numbers are what a glance is for), up to 96 pt on the biggest cases.
-        .frame(maxWidth: .infinity, minHeight: Theme.tap, maxHeight: 96, alignment: .leading)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        // As tall as the page lets it (the numbers are what a glance is for), up to 96 pt on the biggest cases;
+        // under a long name on a 40 mm down to 36, or the button went down toward the page dots.
+        .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 96, alignment: .leading)
         // Flat, as Apple's (glass is for the buttons): a dark tint of the colour, an outline only in Always On.
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(dimmed ? Color.clear : color.opacity(0.22)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -419,12 +426,13 @@ private struct BoxAccessibility: ViewModifier {
     let step: Double
     let nudge: (NumberField, Double) -> Void
     let edit: () -> Void
+    @Environment(\.decimalMark) private var mark
 
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
-            .accessibilityValue(Text(verbatim: unit.map { "\(formatNumber(value)) \($0)" } ?? formatNumber(value)))
+            .accessibilityValue(Text(verbatim: unit.map { "\(NumberText.string(value, mark: mark)) \($0)" } ?? NumberText.string(value, mark: mark)))
             .accessibilityHint(Text("Turn the Digital Crown to change it."))
             .accessibilityAdjustableAction { d in
                 switch d {
@@ -452,9 +460,10 @@ struct CrownBox: View {
     let apply: (Double) -> Void
     let tap: () -> Void
     @State private var index = 0
+    @Environment(\.decimalMark) private var mark
 
     var body: some View {
-        NumberBox(value: (plus && value > 0 ? "+" : "") + formatNumber(value), unit: unit, label: label, tint: tint, selected: true)
+        NumberBox(value: (plus && value > 0 ? "+" : "") + NumberText.string(value, mark: mark), unit: unit, label: label, tint: tint, selected: true)
             .focusable()
             .focusEffectDisabled()
             .focused(focus, equals: field)
@@ -494,36 +503,62 @@ struct ArrowButton: View {
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
-        VStack(spacing: 6) {
+        // The whole name, however long: squeezed for height it shrank to one line and ended in "…". So the
+        // page is tried from full to small, and gives up the symbol before it cuts the name. Only a name too
+        // long for all of them shrinks (the last one).
+        ViewThatFits(in: .vertical) {
+            page(left: left, nameSize: 16, symbol: 34)
+            page(left: left, nameSize: 16, symbol: 24)
+            page(left: left, nameSize: 16, symbol: nil)
+            page(left: left, nameSize: 14, symbol: nil)
+            page(left: left, nameSize: 14, symbol: nil, lines: 3)
+        }
+        .padding(.horizontal, 2)
+        // A little past the page at both ends, still clear of the clock and the page dots.
+        .padding(.top, -6)
+        .padding(.bottom, -4)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// `symbol`: its size, nil for none. `lines`: at most so many for the name, smaller to fit them; nil: all it needs.
+    private func page(left: Bool, nameSize: CGFloat, symbol: CGFloat?, lines: Int? = nil) -> some View {
+        // In the middle of the page, its line in the body size and white: it was small and grey, and hard
+        // to read mid-workout (#1639).
+        VStack(spacing: symbol == 34 ? 6 : 3) {
+            Spacer(minLength: 0)
             if let e = store.entry {
                 Text(verbatim: e.name)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
+                    .font(.system(size: nameSize, weight: .semibold, design: .rounded))
+                    .lineLimit(lines)
+                    .minimumScaleFactor(lines == nil ? 1 : 0.65)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: lines == nil)
             }
-            Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(left ? Theme.label2 : accent)
-                .accessibilityHidden(true)
+            if let symbol = symbol {
+                Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
+                    .font(.system(size: symbol))
+                    .foregroundStyle(left ? Theme.label2 : accent)
+                    .accessibilityHidden(true)
+            }
             Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
-                .font(.footnote)
-                .foregroundStyle(Theme.label2)
+                .font(.system(.body, design: .rounded).weight(.medium))
+                .foregroundStyle(dimmed ? Theme.label2 : Color.white)
                 .multilineTextAlignment(.center)
+                .lineLimit(3)
                 .minimumScaleFactor(0.7)
-            Spacer(minLength: 2)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
                 ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
                 Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6) }
-                    .buttonStyle(RowButtonStyle())
+                    .buttonStyle(RowButtonStyle(alignment: .center))
                 ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
             }
         }
-        .padding(.horizontal, 2)
     }
 }
 
@@ -537,6 +572,8 @@ struct KeypadView: View {
     let field: NumberField
     let unit: String
     let start: Double
+    /// The decimal sign on the key and in the number. Only what shows: the pad types and reads a point.
+    let mark: String
     let save: (Double) -> Void
     @State private var pad: Keypad
     @Environment(\.dismiss) private var dismiss
@@ -544,10 +581,11 @@ struct KeypadView: View {
     @Environment(\.onAccent) private var onAccent
     @Environment(\.isLuminanceReduced) private var dimmed
 
-    init(field: NumberField, unit: String, start: Double, save: @escaping (Double) -> Void) {
+    init(field: NumberField, unit: String, start: Double, mark: String, save: @escaping (Double) -> Void) {
         self.field = field
         self.unit = unit
         self.start = start
+        self.mark = mark
         self.save = save
         _pad = State(initialValue: Keypad(decimals: field == .weight ? 2 : 0))
     }
@@ -584,6 +622,7 @@ struct KeypadView: View {
                     HStack(spacing: 4) {
                         ForEach(keys, id: \.self) { key in keyButton(key, height: keyH) }
                     }
+                    .environment(\.layoutDirection, .leftToRight) // 1 2 3 in Arabic too, not 3 2 1
                 }
                 let ok = pad.confirms(range)
                 Button {
@@ -618,7 +657,7 @@ struct KeypadView: View {
         let typed = !pad.text.isEmpty
         let bad = typed && !pad.fits(range)
         return HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(verbatim: typed ? pad.text : formatNumber(start))
+            Text(verbatim: typed ? NumberText.shown(pad.text, mark: mark) : NumberText.string(start, mark: mark))
                 .font(.system(size: 28, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(bad ? Theme.red : (typed ? Color.white : Theme.label3))
             if field != .reps {
@@ -638,7 +677,7 @@ struct KeypadView: View {
             WKInterfaceDevice.current().play(.click)
         } label: {
             Group {
-                if key == "⌫" { Image(systemName: "delete.left") } else { Text(verbatim: key) }
+                if key == "⌫" { Image(systemName: "delete.left") } else { Text(verbatim: NumberText.shown(key, mark: mark)) }
             }
             .font(.system(size: 22, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -649,7 +688,7 @@ struct KeypadView: View {
         .buttonStyle(PressStyle())
         .opacity(off ? 0 : 1)
         .disabled(off)
-        .accessibilityLabel(key == "⌫" ? Text(verbatim: "⌫") : Text(verbatim: key))
+        .accessibilityLabel(key == "⌫" ? Text(verbatim: "⌫") : Text(verbatim: NumberText.shown(key, mark: mark)))
     }
 }
 

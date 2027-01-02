@@ -18,6 +18,11 @@ module Ui {
     var accV = null;
     var inkV = null;
 
+    // What never changes on a watch, asked for once: getDeviceSettings() builds a new object on
+    // every call, and a draw needs these many times over.
+    var lit = null;
+    var shape = null;
+
     //! "#30d158" as 0x30D158, or null.
     function hex(v) {
         if (!(v instanceof Lang.String) || v.length() != 7 || !v.substring(0, 1).equals("#")) {
@@ -89,8 +94,11 @@ module Ui {
     //! Screens that stay lit (AMOLED): filled boxes, a smooth 3-2-1. MIP and mono: outlines, steps.
     (:color)
     function amoled() {
-        var ds = System.getDeviceSettings();
-        return (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        if (lit == null) {
+            var ds = System.getDeviceSettings();
+            lit = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        }
+        return lit;
     }
     (:mono)
     function amoled() {
@@ -381,8 +389,15 @@ module Ui {
         return WatchUi.loadResource(id);
     }
 
+    function screenShape() {
+        if (shape == null) {
+            shape = System.getDeviceSettings().screenShape;
+        }
+        return shape;
+    }
+
     function isRound() {
-        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+        return screenShape() == System.SCREEN_SHAPE_ROUND;
     }
 
     function isTouch() {
@@ -448,7 +463,7 @@ module Ui {
     //! How far the Instinct's semi-octagon cuts into the screen at height y, on each side (its
     //! corners are cut off at 45 degrees); 0 elsewhere.
     function cut(dc, y) {
-        if (System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        if (screenShape() != System.SCREEN_SHAPE_SEMI_OCTAGON) {
             return 0;
         }
         var c = (dc.getWidth() * 0.16).toNumber();
@@ -547,11 +562,26 @@ module Ui {
         if (dc.getTextWidthInPixels(s, font) <= maxW) {
             return s;
         }
-        var n = s.length();
-        while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
-            n -= 1;
+        return s.substring(0, longest(dc, s, "...", font, maxW)) + "...";
+    }
+
+    //! How many characters of s, with tail after them, fit maxW: at least one. For a text that does
+    //! not fit whole. Halves the range each time, so a long name takes a handful of measurements.
+    function longest(dc, s, tail, font, maxW) {
+        var fits = 1;
+        var over = s.length();
+        if (over < 1) {
+            return over;
         }
-        return s.substring(0, n) + "...";
+        while (over - fits > 1) {
+            var mid = (fits + over) / 2;
+            if (dc.getTextWidthInPixels(s.substring(0, mid) + tail, font) <= maxW) {
+                fits = mid;
+            } else {
+                over = mid;
+            }
+        }
+        return fits;
     }
 
     //! One line, centred, cut to the width at its height.
@@ -582,10 +612,7 @@ module Ui {
                 rest = "";
                 break;
             }
-            var cut = rest.length();
-            while (cut > 1 && dc.getTextWidthInPixels(rest.substring(0, cut), font) > maxW) {
-                cut -= 1;
-            }
+            var cut = longest(dc, rest, "", font, maxW);
             // back to the last space, when there is one in the line
             var sp = cut;
             while (sp > 0 && !rest.substring(sp - 1, sp).equals(" ")) {
@@ -610,8 +637,34 @@ module Ui {
 
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
-    //! with "..." at the end. Returns [font, lines].
+    //! with "..." at the end. Returns [font, lines]: kept for the next draw, so not to be changed
+    //! (not on the watches with 128 KB or less: ten of them are kilobytes those need for a message).
+    (:small)
     function title(dc, s, fonts, y, maxLines) {
+        return setTitle(dc, s, fonts, y, maxLines);
+    }
+    (:big)
+    function title(dc, s, fonts, y, maxLines) {
+        var key = y.toString() + "/" + inset + "/" + maxLines;
+        for (var i = 0; i < fonts.size(); i += 1) {
+            key += "/" + fonts[i];
+        }
+        key += "/" + s;
+        var kept = titles[key];
+        if (kept == null) {
+            kept = setTitle(dc, s, fonts, y, maxLines);
+            // a page sets nine at most; starting over beats a list that grows on a small watch
+            if (titles.size() >= 10) {
+                titles = {};
+            }
+            titles[key] = kept;
+        }
+        return kept;
+    }
+    (:big)
+    var titles = {};
+
+    function setTitle(dc, s, fonts, y, maxLines) {
         // nothing to set (a routine or workout without a name): lines() has no line for it
         if (s.length() == 0) {
             return [fonts[0], [s]];
@@ -676,6 +729,87 @@ module Ui {
         }
         dc.drawText(cx, cy, font, fit(dc, label, font, w - 12), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         return [x, y, w, h];
+    }
+
+    //! The buttons that do it, on a watch without touch: a mark at the edge beside START in the
+    //! colour of the button on screen (without it that button looked like one to tap: a Forerunner
+    //! 255's owner wrote that it "can not be pressed"). what: 0 START alone, 1 also "+" beside UP
+    //! and "-" beside DOWN, 2 also a mark beside DOWN (the second button on screen). On every watch
+    //! here START sits at 30 degrees, UP at 180, DOWN at 210; the Instinct's START is beside its window.
+    //! (The Instinct 2 family, 92 KB: START's mark and "+" / "-" only.)
+    (:nofixui)
+    function keys(dc, col, what) {
+        var h = dc.getHeight();
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        var sb = subscreen();
+        if (sb != null) {
+            // in the round window: beside it the frame hides it
+            dc.setPenWidth(6);
+            dc.drawArc(sb[0] + sb[2] / 2, sb[1] + sb[3] / 2, sb[2] / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 335, 25);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillRectangle(dc.getWidth() - 5, h * 0.27, 5, 18);
+        }
+        if (what == 1) {
+            sign(dc, 2, h / 2, true);
+            sign(dc, 2, h * 3 / 4, false);
+        }
+    }
+    (:fixui)
+    function keys(dc, col, what) {
+        if (isTouch()) {
+            return;
+        }
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var round = isRound();
+        var sb = subscreen();
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(6);
+        if (sb != null) {
+            dc.drawArc(sb[0] + sb[2] / 2, sb[1] + sb[3] / 2, sb[2] / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 335, 25);
+        } else if (round) {
+            dc.drawArc(w / 2, h / 2, w / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 22, 38);
+        } else {
+            dc.drawLine(w - 4, h * 0.25, w - 4, h * 0.37);
+        }
+        if (what == 2) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            if (round) {
+                dc.drawArc(w / 2, h / 2, w / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 202, 218);
+            } else {
+                dc.drawLine(4, h * 0.69, 4, h * 0.81);
+            }
+        }
+        dc.setPenWidth(1);
+        if (what == 1) {
+            sign(dc, inset + 2, h / 2, true);
+            sign(dc, (round ? w / 2 - (w / 2 - inset) * 0.866 : 0).toNumber() + 3, h * 3 / 4, false);
+        }
+    }
+
+    //! A small "+" or "-" from x, centred at y.
+    function sign(dc, x, y, plus) {
+        dc.setColor(quiet(), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y - 1, 7, 2);
+        if (plus) {
+            dc.fillRectangle(x + 2, y - 4, 2, 7);
+        }
+    }
+
+    //! A thin line across at y (a superset's first and last edge on the Overview; the Instinct 2
+    //! family has its heading only).
+    (:nofixui)
+    function rule(dc, y) {
+    }
+    (:fixui)
+    function rule(dc, y) {
+        var w = widthFor(dc, y, 2) - 16;
+        if (w > 0) {
+            var x = cxFor(dc, y, 2) - w / 2;
+            dc.setColor(quiet(), Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(x, y, x + w, y);
+        }
     }
 
     function pillH(dc) {

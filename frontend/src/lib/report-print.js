@@ -4,9 +4,9 @@
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
 import { EXIDX } from './exercises.ts'
-import { setLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
+import { sidedSetLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
+import { fmtNum, fmtVol, fmtDur, fmtDate, setCount, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale } from './i18n-core.ts'
 import { speedUnitOf } from './speed.js'
 import { printedName } from './plan-share.js'
@@ -286,7 +286,7 @@ function setsHTML(e, speedUnit, unit) {
     const warm = isWarmupRow(s)
     const done = hasCompletedWork(s)
     const key = warm ? t('Warm-up') : t('Set {0}', ++n)
-    const value = done ? setLabel(e.id, s, e.target, speedUnit, unit) : '–'
+    const value = done ? sidedSetLabel(e.id, s, e.target, speedUnit, unit) : '–'
     return `<div class="set${warm ? ' warm' : ''}${done ? '' : ' skip'}"><span class="k">${esc(key)}</span><span class="v">${esc(value)}</span></div>`
   })
   return rows.length ? `<div class="sets">${rows.join('')}</div>` : ''
@@ -319,7 +319,7 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
   const exHTML = e => {
     const v = entryVolume(e, S)
     const done = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).length
-    const sum = [t('{0} sets', done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
+    const sum = [setCount(done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
     return `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>`
       + setsHTML(viewEntry(S, e), speedUnit, exUnitOf(S, e.id))
       + (e.note ? `<div class="wx-note">${esc(e.note)}</div>` : '') + '</div>'
@@ -424,7 +424,7 @@ function musclesHTML(R, m) {
   const list = R.muscles.worked
   if (!list.length) return `<div class="keep panel"><h3 class="sec-h">${esc(t('Sets per muscle'))}</h3><p class="none">${esc(t('No muscle work in this period.'))}</p></div>`
   const max = list[0].sets || 1
-  const rows = list.map((x, i) => `<tr><td class="m">${m.s('mus' + i)}${esc(t(x.name))}${m.e('mus' + i)}</td><td><div class="hbar${i === 0 ? ' top' : ''}" style="width:${Math.max(2, Math.round(x.sets / max * 100))}%"></div></td><td class="v">${esc(t('{0} sets', x.sets >= 0.5 ? fmtNum(Math.round(x.sets)) : '<1'))}</td></tr>`).join('')
+  const rows = list.map((x, i) => `<tr><td class="m">${m.s('mus' + i)}${esc(t(x.name))}${m.e('mus' + i)}</td><td><div class="hbar${i === 0 ? ' top' : ''}" style="width:${Math.max(2, Math.round(x.sets / max * 100))}%"></div></td><td class="v">${esc(x.sets >= 0.5 ? setCount(Math.round(x.sets)) : setCount(x.sets, '<1'))}</td></tr>`).join('')
   const missed = R.muscles.missed.length ? `<div class="note-line">${esc(t('Not trained:'))} ${esc(R.muscles.missed.map(x => t(x.name)).join(', '))}</div>` : ''
   return `<table class="mus">${headRow(t('Sets per muscle'), 3, 'mus0', m)}<tbody>${rows}</tbody></table>${missed}<div class="note-line">${esc(t('Rounded to whole sets. A set counts fully for its main muscle and partly for the ones that help, so the muscles add up to more than your work sets.'))}</div>`
 }
@@ -452,7 +452,7 @@ function headRow(title, cols, id, m, more = '') {
 function prsHTML(R, unit, m) {
   const rows = R.prs.map((p, i) => {
     const e = p.entry || { id: p.id }
-    const set = p.best ? isoRun(`${fmtNum(p.best.w)} ${unit} × ${p.best.r}`) : (p.entry ? (p.entry.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => setLabel(p.id, s, p.entry.target)).slice(-1)[0] || '' : '')
+    const set = p.best ? isoRun(`${fmtNum(p.best.w)} ${unit} × ${p.best.r}`) : (p.entry ? (p.entry.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => sidedSetLabel(p.id, s, p.entry.target)).slice(-1)[0] || '' : '')
     return `<tr><td style="white-space:nowrap">${m.s('pr' + i)}${esc(listDate(p.d))}${m.e('pr' + i)}</td><td>${nameHTML(e)}</td><td class="num">${esc(set)}</td><td class="num">${p.best ? esc(fmtNum(p.best.est) + ' ' + unit) : '–'}</td></tr>`
   }).join('')
   return `<table>${headRow(t('New bests'), 4, 'pr0', m, `<tr><th>${esc(t('Date'))}</th><th>${esc(t('Exercise'))}</th><th class="num">${esc(t('Best set'))}</th><th class="num">${esc(t('Est. 1RM'))}</th></tr>`)}<tbody>${rows}</tbody></table>`
@@ -461,11 +461,11 @@ function prsHTML(R, unit, m) {
 function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
   const prs = new Set(w.prs || [])
   const ms = workoutDuration(w)
-  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), t('{0} sets', workSetsOf(w))].filter(Boolean).join(' · ')
+  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), setCount(workSetsOf(w))].filter(Boolean).join(' · ')
   const rows = workoutUnits(w).flat().map((e, j) => {
     // Written the way "Copy as text" writes it ("100 kg × 5"); these are stored weights, which are in
     // the profile's unit.
-    const sets = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => setLabel(e.id, s, e.target, speedUnit, unit))
+    const sets = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => sidedSetLabel(e.id, s, e.target, speedUnit, unit))
     if (!sets.length) return ''
     return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
   }).join('')

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { autoplayClip, autoplayMuted } from './Media.jsx'
 
 // Android's WebView autoplays only a video that carries the muted *attribute*; React sets the
@@ -17,30 +17,80 @@ describe('autoplayMuted', () => {
   it('ignores the unmount call', () => { expect(() => autoplayMuted(null)).not.toThrow() })
 })
 
-// A clip plays while it is on screen: one scrolled away is paused, and started again when it is back.
+// A clip plays while it is on screen: one scrolled away is paused, and started again when it is
+// back. While the page scrolls none is started: a chip tap in the List layout flies past every
+// exercise in between and woke a decoder for each (#2258).
 describe('autoplayClip', () => {
-  it('pauses a clip out of view and plays it again in view, and stops watching it on unmount', () => {
-    const seen = new Set()
-    let report = null
+  let report
+  const watched = new Set()
+  const clip = () => ({
+    paused: true, dataset: {}, setAttribute() {},
+    play: vi.fn(function () { this.paused = false; return Promise.resolve() }),
+    pause: vi.fn(function () { this.paused = true }),
+  })
+  const see = (el, isIntersecting) => report([{ target: el, isIntersecting }])
+  const scroll = () => window.dispatchEvent(new Event('scroll'))
+  beforeAll(() => {
     vi.stubGlobal('IntersectionObserver', class {
       constructor(cb) { report = cb }
-      observe(el) { seen.add(el) }
-      unobserve(el) { seen.delete(el) }
+      observe(el) { watched.add(el) }
+      unobserve(el) { watched.delete(el) }
     })
-    const el = { muted: false, attrs: {}, setAttribute(k, v) { this.attrs[k] = v }, play: vi.fn(() => Promise.resolve()), pause: vi.fn() }
+  })
+  afterAll(() => vi.unstubAllGlobals())
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => { vi.runAllTimers(); vi.useRealTimers() })
+
+  it('starts a clip once it is in view, pauses it out of view, and stops watching it on unmount', () => {
+    const el = clip()
     const stop = autoplayClip(el)
+    expect(watched.has(el)).toBe(true)
+    see(el, false)
+    expect(el.play).not.toHaveBeenCalled()
+    see(el, true)
     expect(el.play).toHaveBeenCalledTimes(1)
-    expect(seen.has(el)).toBe(true)
-    report([{ target: el, isIntersecting: false }])
-    expect(el.pause).toHaveBeenCalledTimes(1)
-    report([{ target: el, isIntersecting: true }])
-    expect(el.play).toHaveBeenCalledTimes(2)
-    el.dataset = { paused: '1' }
-    report([{ target: el, isIntersecting: false }])
-    report([{ target: el, isIntersecting: true }])
+    see(el, false)
+    expect(el.paused).toBe(true)
+    see(el, true)
     expect(el.play).toHaveBeenCalledTimes(2)
     stop()
-    expect(seen.has(el)).toBe(false)
-    vi.unstubAllGlobals()
+    expect(watched.has(el)).toBe(false)
+  })
+
+  it('starts only what is in view once the scroll rests, and leaves a playing clip alone', () => {
+    const [here, passed, there] = [clip(), clip(), clip()]
+    const stops = [here, passed, there].map(el => autoplayClip(el))
+    see(here, true)
+    scroll()
+    expect(here.paused).toBe(false)
+    see(passed, true)
+    vi.advanceTimersByTime(80); scroll()
+    see(passed, false); see(here, false); see(there, true)
+    vi.advanceTimersByTime(80)
+    expect(there.play).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(80)
+    expect(there.paused).toBe(false)
+    expect(passed.play).not.toHaveBeenCalled()
+    expect(here.paused).toBe(true)
+    stops.forEach(stop => stop())
+  })
+
+  it('a clip paused by hand stays paused after a scroll', () => {
+    const el = clip()
+    const stop = autoplayClip(el)
+    el.dataset.paused = '1'
+    see(el, true); scroll(); vi.runAllTimers()
+    expect(el.play).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('tells the caller when the browser refuses', async () => {
+    const el = { ...clip(), play: () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) }
+    const refused = vi.fn()
+    const stop = autoplayClip(el, refused)
+    see(el, true)
+    await Promise.resolve(); await Promise.resolve()
+    expect(refused).toHaveBeenCalled()
+    stop()
   })
 })

@@ -33,10 +33,15 @@ export function suggestedSubstitutes(list, exercise) {
 // Prefer the same type and primary muscle, then related muscles, then a labelled type change.
 export function relatedSubstitutes(list, exercise) {
   if (!exercise?.tg || !exercise.cat) return []
+  // Nearly every exercise ends here, so stop at the third instead of reading the whole catalogue.
+  const sameMuscle = []
+  for (const candidate of list) {
+    if (candidate.tg !== exercise.tg || candidate.cat !== exercise.cat || candidate.id === exercise.id) continue
+    if (sameMuscle.push(candidate) === 3) break
+  }
+  if (sameMuscle.length) return sameMuscle
   const candidates = list.filter(candidate => candidate.id !== exercise.id)
   const sameType = candidates.filter(candidate => candidate.cat === exercise.cat)
-  const sameMuscle = sameType.filter(candidate => candidate.tg === exercise.tg)
-  if (sameMuscle.length) return sameMuscle.slice(0, 3)
   const muscles = new Set([exercise.tg, exercise.mg, ...(exercise.sm || [])].filter(Boolean))
   const related = sameType.filter(candidate => [candidate.tg, candidate.mg, ...(candidate.sm || [])].some(muscle => muscle && muscles.has(muscle)))
   return (related.length ? related : candidates.filter(candidate => candidate.tg === exercise.tg)).slice(0, 3)

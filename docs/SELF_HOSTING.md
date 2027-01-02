@@ -3,6 +3,10 @@
 openGym is two small containers (a web server and an API) plus a folder of your data.
 This guide takes you from "just cloned it" to "using it from my phone over the internet".
 
+> **New here?** [Get started](GET_STARTED.md) is the short version: no clone, and three paths
+> (this computer, your phone with Tailscale, your own domain) of a few steps each. This page is
+> the full reference behind it.
+
 **On this page**
 
 1. [Run it locally](#1-run-it-locally-5-minutes) — five minutes, nothing else needed
@@ -31,7 +35,7 @@ Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose plu
 git clone https://github.com/DuarteSantos8/openGym   # or https://gitlab.com/DuarteSantos8/opengym — same repo
 cd openGym
 cp .env.example .env
-docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64; the same images are on GitLab's registry) — or skip and build from source
+docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64), or skip and build from source
 docker compose up -d
 ```
 
@@ -48,6 +52,33 @@ curl http://localhost:8080/api/health      # {"ok":true,...}
 ```
 
 Logs: `docker compose logs -f`. Stop: `docker compose down`.
+
+### Without Docker, to try it out
+
+With [Node.js](https://nodejs.org) 22.12 or newer you can look at openGym without installing Docker. This
+runs the frontend's development server, which is fine for trying things on your own computer. For
+an install you keep, use Docker as above.
+
+```bash
+git clone https://github.com/DuarteSantos8/openGym
+cd openGym
+npm --prefix api ci
+npm --prefix frontend ci
+mkdir -p data
+DATA_DIR="$PWD/data" npm --prefix api start
+```
+
+`DATA_DIR` has to be a full path: npm starts the API inside `api/`, so `./data` would end up there.
+Leave that terminal open. In a second one, go to the same `openGym` folder and start the frontend:
+
+```bash
+cd openGym      # the folder you cloned, wherever it is
+npm --prefix frontend run dev -- --port 8080 --strictPort
+```
+
+Open **http://localhost:8080** and create a profile with a passkey. Ctrl+C in both terminals stops
+it, and your data stays in `data/`. On another port, give the API `ORIGIN=http://localhost:<port>`
+and the frontend `API_ORIGIN` with the same value, or sign-in is refused.
 
 ## 2. Understand the passkey requirement (important)
 
@@ -223,6 +254,27 @@ answered in openGym's place, it says that too. Since v1.3.11 the Android app als
 plain `http://` address on your LAN (type the `http://`; #428). Sign in on the web with a password
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
+
+#### Behind a web application firewall (CrowdSec, ModSecurity)
+
+The app uploads a profile as one JSON document. A WAF that inspects JSON turns every number in it into
+one argument, so a few months of training look like an attack: CrowdSec's AppSec refuses it with
+`protocol error: too_many_args`, whatever the rules say about the method.
+
+Since v1.4.8 app and server get along with that on their own: when an upload is refused by something
+that is not openGym, the app sends the same JSON again as `application/octet-stream`, which a WAF does
+not take apart. The session and the origin check stay as they are, and the app remembers what got
+through for a week. Both sides need v1.4.8.
+
+With an older server or app, raise CrowdSec's limit instead of switching the WAF off: a new file
+under `appsec-configs/`, added to the AppSec configs your acquisition loads.
+
+```yaml
+name: myrules/appsec-args
+on_load:
+  - apply:
+      - SetArgumentsLimit(100000)
+```
 
 ## 4. Multiple users
 
@@ -1060,7 +1112,8 @@ HTTPS — see section 3).
 No setup needed server-side, and nothing to configure per timezone: VAPID keys are generated on
 first run and saved to `./data/vapid.json`, and each user's browser reports its own timezone
 automatically when they turn the reminder on — it fires at their local time, and follows them if
-they travel, regardless of what timezone the server itself runs in.
+they travel, regardless of what timezone the server itself runs in. It goes out on the day itself
+or on the evening before, and "Pause workout reminders" keeps it and the nudge quiet until a date.
 
 Under the reminder there is an opt-in **missed-workout nudge** ("Nudge me when I skip a planned
 workout", with a tone: Friendly, Guilt trip or Drill sergeant). It is one push on the evening of a
@@ -1412,6 +1465,8 @@ browser (see section 2).
 | The app says "Your server no longer accepts this phone" (or "this browser") | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, `data/secret` was lost or replaced when the stack was moved (every session and pairing dies with it), or a proxy with its own login rejects requests that carry `Authorization: Bearer`. Nothing on the device is lost: pair the phone again (browser: Settings → "Pair the mobile app"), or sign in again in the browser, and what the device kept is merged into the account. |
 | The app says the server "answered with something other than openGym (HTTP 200)" | Something other than the API answered `/api/*` with a success page — an auth proxy's sign-in page, or a catch-all route serving `index.html`. Every API answer is JSON; forward `/api/*` to the API unchanged. |
 | The app says "Your server answered with an error (HTTP …)" | The code is what the server or its proxy sent: 502/504 usually means the API container is down or unreachable from `web`, 413 that the proxy's upload limit is too small. Changes stay on the device and go through once the server answers. |
+| The app says "Your server answers, but uploads don't get through" | Reading works and `PUT /api/data` is stopped on the way. Usually a web application firewall: see [Behind a firewall](#behind-a-web-application-firewall-crowdsec-modsecurity). |
+| Something else does not sync, and you want to know what | Settings → Account → Server & sync names the request that failed and its status. "Copy details" there gives the rest as text, without your address or name. |
 | `docker compose pull` fails with "denied" / "unauthorized" | The prebuilt images aren't published yet, or need to be, or the GHCR package is still private — build from source instead (`docker compose up -d --build`). |
 | Exercise images/GIFs blank when a routine is open | Fixed in current images (issue #79). On an older build, see the note below. |
 | An exercise shows a plain tile instead of its animation when offline | The web app installed on the home screen keeps the media of every exercise in your plan and your current workout, fetched in the background once the app has settled (not on a cellular or Data Saver connection, where the browser says so), plus everything it has shown you, up to 150 MB, across updates. In an ordinary browser tab nothing is fetched ahead: only what it has shown you is kept. An exercise outside your plan that was never shown while online has nothing to show offline. The phone app carries its exercise media inside the package, so it has them offline anyway. |

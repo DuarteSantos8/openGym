@@ -113,6 +113,12 @@ enum OutboxCore {
         return o.items.filter { !$0.delivered || soon.contains($0.id) }.sorted { $0.seq < $1.seq }
     }
 
+    /// The workout just ended here: everything the phone has not stored yet, oldest first, to go with
+    /// the system as well (transferUserInfo). The workout session ends with it, so the app may be
+    /// suspended before the message is answered, and nothing would send it again until it is opened.
+    /// The phone applies an event once, however often it comes.
+    static func last(_ o: Outbox) -> [OutItem] { o.items.filter { !$0.delivered }.sorted { $0.seq < $1.seq } }
+
     /// Events the phone's side has not stored yet: the watch's small "syncs later" count.
     static func waiting(_ o: Outbox) -> Int { o.items.filter { !$0.delivered }.count }
 

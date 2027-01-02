@@ -8,6 +8,8 @@
 //   restHaptics  the wrist taps when a rest is over
 //   crown        what the Digital Crown turns first on a set: 'reps' or 'weight' (older watch apps;
 //                the watch now edits a value on its own screen, the crown there is that value's)
+//   crownTap     the crown changes a number only after a tap on it (#1557); off: it turns the first
+//                number as soon as a set comes up
 //   show         what a workout screen shows: clip (the animation), hr, last (last time's sets),
 //                kcal (calories, default on), next (the next exercise during a rest), and rest:
 //                'ring' or 'plain' (the countdown alone)
@@ -23,7 +25,7 @@ export const GARMIN_LINK_KEY = 'gym_garmin_link_v1'
 // that goes missing ("Not found"), where a phone that never had one shows no watch row.
 export const WATCH_SEEN_KEY = 'gym_watch_seen_v1'
 export const SHOW_DEFAULTS = Object.freeze({ clip: true, hr: true, last: true, kcal: true, next: true, zones: true, rest: 'ring' })
-export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', show: SHOW_DEFAULTS })
+export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', crownTap: false, show: SHOW_DEFAULTS })
 
 const showOf = v => {
   const o = v && typeof v === 'object' ? v : {}
@@ -46,6 +48,7 @@ export function readWatchPrefs(storage = globalThis.localStorage) {
     autoShow: v.autoShow !== false,
     restHaptics: v.restHaptics !== false,
     crown: v.crown === 'weight' ? 'weight' : 'reps',
+    crownTap: v.crownTap === true,
     show: showOf(v.show),
   }
 }
@@ -113,8 +116,8 @@ export function noteWatchHeard (at, now = Date.now(), storage = globalThis.local
 /** When the watch was last heard from: its status (sent at each launch) or its newest event, whichever is later. */
 export const lastHeardAt = (status = readWatchStatus(), storage = globalThis.localStorage) => Math.max(Number(status?.at) || 0, readWatchHeard(storage))
 
-/** The choices as the watch reads them (WatchCore Model.swift WatchSettings); `health` is the phone's Apple Health switch. */
-export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, crown: p.crown, show: { ...p.show } })
+/** The choices as the watch reads them (WatchCore Model.swift WatchSettings); `health` is the phone's Apple Health switch. `crownTap` only when on. */
+export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, crown: p.crown, ...(p.crownTap ? { crownTap: true } : {}), show: { ...p.show } })
 
 /**
  * Where the phone and its Apple Watch stand, for Settings → Apple Watch, so every state can say

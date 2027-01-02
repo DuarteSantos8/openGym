@@ -3,8 +3,10 @@
 // writes an estimate: MET of what was done × body weight × time. The Apple Watch app measures its
 // own and saves those instead (WorkoutManager.swift); this is only for the phone's copy.
 //
-// Active energy leaves out what the body burns at rest anyway (Apple Health adds that as resting
-// energy on its own), so each MET counts minus the 1 MET of sitting still.
+// Active energy leaves out what the body burns at rest anyway, so each MET counts minus the 1 MET of
+// sitting still. Neither store adds that back by itself: a workout with active energy alone showed
+// the same number as its total in Apple Health (#2109). The resting burn goes beside it
+// (health-connect.js: `basalKcal` for Apple Health, inside `totalKcal` for Health Connect).
 import { exerciseType, sessionType } from './health-connect.js'
 import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.ts'
 import { bodyweightAt } from './relative-strength.js'
@@ -52,7 +54,7 @@ export function bodyKgFor(S, w) {
 
 /**
  * Estimated active kcal for a finished workout, rounded, or null without a start and end. Cardio
- * with its minutes logged counts those minutes at its own MET (and effort); the rest of the
+ * with its minutes logged counts those minutes at its own MET (and effort), up to MAX_HOURS; the rest of the
  * session counts at strength training's MET, or the session's own type when nothing was lifted.
  * `restType` stands in for that type while the workout still runs (kcalSoFar in live-tiles.js):
  * nothing is done yet during the first walk of a session, so its planned type is all there is.
@@ -70,7 +72,9 @@ export function activeKcal(w, kg, { restType } = {}) {
       if (isWarmupRow(s) || !hasCompletedWork(s)) continue
       const h = Math.max(0, Number(s.min) || 0) / 60
       if (!h) continue
-      const take = Math.min(h, hours - cardioHours)
+      // Counted in full, also past the workout's own length: a run typed in afterwards sits in a
+      // workout that was open for a minute (#2367).
+      const take = Math.min(h, MAX_HOURS - cardioHours)
       if (take <= 0) break
       cardioHours += take
       kcal += (met * effortFactor(s.rpe) - 1) * kg * take

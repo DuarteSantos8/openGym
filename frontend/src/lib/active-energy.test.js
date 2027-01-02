@@ -33,6 +33,10 @@ describe('activeKcal', () => {
     const long = activeKcal(workout([strength], { end: at(18) + 10 * 3600e3 }), 80)
     expect(long).toBe(Math.round((MET.strength_training - 1) * 80 * MAX_HOURS))
   })
+  it('counts a run typed in afterwards in full, though the workout was open for a minute (#2367)', () => {
+    expect(activeKcal(workout([treadmill(31)], { end: at(18) + 60e3 }), 75)).toBe(Math.round((MET.walking - 1) * 75 * 31 / 60))
+    expect(activeKcal(workout([treadmill(600)], { end: at(18) + 60e3 }), 75)).toBe(Math.round((MET.walking - 1) * 75 * MAX_HOURS))
+  })
   it('is null without a real start and end', () => {
     expect(activeKcal(workout([strength], { end: at(17) }), 80)).toBeNull()
     expect(activeKcal(workout([strength], { start: undefined }), 80)).toBeNull()

@@ -1,6 +1,6 @@
 // Editing a session's rows: a weight edit cascading down the later sets, and taking a set out,
 // copying it, or putting it back.
-import { isWarmupRow, syncSideAggregate, isSideSet, WEIGHT_ORIGIN_MANUAL } from '../workout-model.ts'
+import { isWarmupRow, isRestPauseSet, firstPartReps, syncSideAggregate, isSideSet, WEIGHT_ORIGIN_MANUAL } from '../workout-model.ts'
 import { backoffAt } from '../backoff.js'
 import type { SetRow } from '../../types/model.ts'
 import type { Side } from '../../types/training.ts'
@@ -26,14 +26,18 @@ import type { Side } from '../../types/training.ts'
  * still holds that same weight is inherited and follows; a row with a load of its own (a pyramid's
  * 70/85/100/110, or each set's weight carried from last time) keeps it. Without it, every later
  * undone row follows, as before. Back-off rows always follow, since they hang off the edited one.
+ *
+ * `opts.only` names the rows that may follow by index instead (lib/weight-followers.ts, #2156), so a
+ * weight stepped past another set's does not take that set along.
  */
-export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown } | null = {}): SetRow[] {
+export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown; only?: number[] } | null = {}): SetRow[] {
   const source = rows[from]
   if (!source || isWarmupRow(source)) return rows.slice()
   const sides: Side[] | null = isSideSet(source) ? (side ? [side] : ['L', 'R']) : null
   const next = rows.slice()
   const stepDown = backoffStep > 0 && value != null
-  const byPrev = !stepDown && opts != null && Object.prototype.hasOwnProperty.call(opts, 'prev')
+  const only = !stepDown && Array.isArray(opts?.only) ? opts!.only! : null
+  const byPrev = !stepDown && !only && opts != null && Object.prototype.hasOwnProperty.call(opts, 'prev')
   const sameW = (a: unknown, b: unknown): boolean => (a == null || a === '' ? b == null || b === '' : Number(a) === Number(b))
   const inherits = (w: unknown): boolean => !byPrev || sameW(w, opts!.prev)
   let k = 0
@@ -52,6 +56,7 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
   for (let j = from + 1; j < next.length; j++) {
     const row = next[j]!
     if (isWarmupRow(row)) continue
+    if (only && !only.includes(j)) continue
     // How many work sets below the edited one this row sits, done or not: a logged set in
     // between still holds its place in the sequence.
     k++
@@ -77,16 +82,31 @@ export function setSpanAt(rows: SetRow[], i: number): [number, number] {
   return [i, 1]
 }
 
+/** An exercise's sets as the plan counts them, and how many are done: both sides of a per-side set
+ *  or hold are one set, done when both are. */
+export function plannedSetsOf(rows: SetRow[]): { done: number; total: number } {
+  let done = 0, total = 0
+  for (let i = 0; i < rows.length;) {
+    const [at, n] = setSpanAt(rows, i)
+    total++
+    if (rows.slice(at, at + n).every(s => s.done)) done++
+    i = at + n
+  }
+  return { done, total }
+}
+
 
 // What a copied set leaves behind (v1.3.11, swipe right or "Copy this set"): the tick and when it
 // happened, a hold's set-aside plan, the manual-weight marker (the copy follows a weight change
 // above it like any inherited row) and the drop/burst sub-rows, which belong to the set that was
-// actually done, and so does the set's form video (lib/set-videos.js). Weight, reps, time,
+// actually done, a rest-pause set's burst reps with them, and so does the set's form video
+// (lib/set-videos.js). Weight, reps, time,
 // speed, effort, the warm-up phase, a pyramid's Max and the side layout all come along.
-const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'media']
+const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'act', 'cluster', 'media']
 const bare = (src: SetRow): SetRow => {
   const out = { ...src }
   for (const k of NOT_COPIED) delete out[k]
+  if (isRestPauseSet(src) && out.r != null) out.r = firstPartReps(src)
   return out
 }
 function copyOfRow(src: SetRow): SetRow {

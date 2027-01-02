@@ -65,6 +65,14 @@ describe('a Garmin on the watch link', () => {
     stop()
   })
 
+  it('"not installed" by Garmin Connect\'s word only: the snapshot is made for the try, the link is not remembered (#2144)', async () => {
+    const b = bridge({ paired: false, installed: false, garmin: false, garminTry: true })
+    const { stop } = await run(b, { ...S0, active })
+    expect(JSON.parse(lastCall(b).garmin).active.id).toBe('w-1')
+    expect(readGarminLink()).toBe(false)
+    stop()
+  })
+
   it('pauses with the Watch module: told there is nothing, still linked', async () => {
     const b = bridge()
     const { stop } = await run(b, { ...S0, active, modules: { watch: false } })

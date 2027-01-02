@@ -11,7 +11,11 @@ vi.mock('../lib/update.js', async orig => ({ ...(await orig()), checkForUpdate: 
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: mocks.toast, openSheet: mocks.openSheet }) } }))
 globalThis.__APP_VERSION__ = '1.4.6'
 
-const { lookOnStart, _resetLookForTests } = await import('./WhatsNew.jsx')
+const { lookOnStart, openWhatsNew, _resetLookForTests } = await import('./WhatsNew.jsx')
+const { default: React, act } = await import('react')
+const { createRoot } = await import('react-dom/client')
+const { setLang } = await import('../lib/i18n.js')
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const seen = { workouts: [] }
 
 beforeEach(() => {
@@ -52,5 +56,30 @@ describe('the look on start', () => {
     await lookOnStart({ workouts: [], active: { id: 'a' } }, () => {})
     expect(mocks.openSheet).not.toHaveBeenCalled()
     expect(mocks.toast).not.toHaveBeenCalled()
+  })
+})
+
+// A guest's cold start: Home looks before the language pack is there, and the rows were handed to
+// the sheet as finished English while its title and button changed language (QA 1.4.8).
+describe('the sheet and a language pack that arrives late', () => {
+  it.each([['de', /[äöüß]/i], ['ar', /[\u0600-\u06ff]/]])('%s: every row follows', async (lang, letters) => {
+    openWhatsNew('1.4.8')
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    const sheet = mocks.openSheet.mock.calls[0][0](() => {})   // one element, never rendered again from outside
+    act(() => root.render(sheet))
+    const rows = () => [...host.querySelectorAll('.tt')].map(x => x.textContent)
+    const en = rows()
+    expect(en).toHaveLength(5)
+    expect(en[0]).toContain('Four new styles')
+    try {
+      await act(async () => { await setLang(lang) })
+      expect(rows()).toHaveLength(5)
+      rows().forEach((r, i) => expect(r).not.toBe(en[i]))
+      expect(rows().join(' ')).toMatch(letters)
+    } finally {
+      await act(async () => { await setLang('en') })
+      act(() => root.unmount()); host.remove()
+    }
   })
 })

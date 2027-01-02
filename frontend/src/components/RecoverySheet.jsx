@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { isoRun } from '../lib/bidi.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
@@ -56,7 +57,7 @@ function RecoveryLog({ id = null, day = null, close }) {
     <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
       {RECOVERY_PRESETS[kind].map(m => <button key={m} type="button" className={'chip nocap' + (min === m ? ' on' : '')}
         aria-pressed={min === m} onClick={() => setMin(m)}>{t('{0} min', m)}</button>)}
-      <Stepper value={min} min={1} max={RECOVERY_MIN_MAX} step={1} decimal={false} onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
+      <Stepper value={min} min={1} max={RECOVERY_MIN_MAX} step={1} decimal={false} clock onChange={setMin} unit={t('min')} ariaLabel={t('Minutes')} />
     </div>
     <label className="measure-date">
       <span>{t('Date')}</span>
@@ -79,7 +80,7 @@ export function RecoveryRow({ r, showDate = true }) {
   return <div className="item rec-row" {...tappable(() => recoverySheet({ id: r.id }))}>
     <span className="lrow-i rec-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={RECOVERY_ICON[r.kind]} /></span>
     <div className="grow"><div className="tt">{t(RECOVERY_LABEL[r.kind])}</div>
-      <div className="ss">{[showDate ? fmtDate(r.d, true) : null, t('{0} min', r.min), r.note].filter(Boolean).join(' · ')}</div></div>
+      <div className="ss">{[showDate ? fmtDate(r.d, true) : null, t('{0} min', r.min), r.note && isoRun(r.note)].filter(Boolean).join(' · ')}</div></div>
     <Icon name="chevronRight" className="chev" />
   </div>
 }

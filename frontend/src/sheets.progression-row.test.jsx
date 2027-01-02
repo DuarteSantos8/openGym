@@ -11,8 +11,8 @@ import { exConfigSheet } from './sheets.jsx'
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []
 
-function renderConfig(cfg) {
-  exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, vi.fn())
+function renderConfig(cfg, of = ex) {
+  exConfigSheet(of, { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, vi.fn())
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -47,6 +47,16 @@ describe('exercise configuration progression row', () => {
     const host = renderConfig({ prog: 'linear', inc: 2.5 })
     expect(host.querySelector('.cfg-range')).toBeNull()
     expect(host.querySelector('.cfg-prog').textContent).toContain('After success: 42.5')
+  })
+
+  // The stylesheet wraps a row by its number of children (cfgrow-narrow.test.js), so every stepper
+  // has to be a direct child of its row (#2247).
+  it('a cross trainer has five in its row, each a child of its own', () => {
+    const cross = EXDB.find(e => e.id === '2658')
+    const host = renderConfig({ sets: 1, min: 20, speed: 8, reps: undefined, mode: undefined }, cross)
+    const row = [...host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent === 'Intervals')
+    expect(row.children).toHaveLength(5)
+    expect([...row.children].every(c => c.classList.contains('stp-w'))).toBe(true)
   })
 
   it('has no step to set where there is no weight to add', () => {

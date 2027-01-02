@@ -171,3 +171,17 @@ describe('the server joins what an older app sends', () => {
     }
   })
 })
+
+// #1930: a swap that also went into the running workout keeps what Undo needs on its snapshot.
+describe('the running workout’s part of an Undo snapshot', () => {
+  it('comes through a merge on the phone and on the server', () => {
+    const S0 = base()
+    const activeRestore = { id: 'a1', rows: [{ to: '0002', entry: { id: '0001', rid: 'r1', sets: [{ w: 60, r: 5, done: false }] } }] }
+    const a = change(S0, T + 1000, s => { pushSnapshot(s, 'p1', 'x'); s.coach.snapshots.at(-1).activeRestore = activeRestore })
+    const b = change(S0, T + 2000, s => appendChat(s, { role: 'user', kind: 'text', text: 'hi' }))
+    for (const merge of [mergeCoach, server.mergeCoach]) {
+      expect(merge(b.coach, a.coach).snapshots.map(x => x.activeRestore)).toEqual([activeRestore])
+      expect(merge(a.coach, b.coach).snapshots.map(x => x.activeRestore)).toEqual([activeRestore])
+    }
+  })
+})

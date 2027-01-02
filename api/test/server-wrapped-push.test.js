@@ -18,7 +18,8 @@ const SECRET = crypto.randomBytes(32).toString('hex');
 const keys = { p256dh: 'p', auth: 'a' };
 const created = new Date().toISOString();
 const sub = userId => ({ userId, endpoint: `https://localhost/${userId}`, keys, created });
-const workouts = d => [{ id: 'w1', d, start: 1, end: 2, entries: [] }];
+// Ten, the least a year is brought up for (wrapped.js READY_MIN).
+const workouts = d => Array.from({ length: 10 }, (_, i) => ({ id: 'w' + i, d, start: 1 + i, end: 2 + i, entries: [] }));
 // Who is who: one owed, and one for every reason not to send.
 const PEOPLE = {
   u_owed: { state: { workouts: workouts('2026-03-04'), lang: 'de' } },
@@ -91,8 +92,9 @@ test('Dec 1 from 18:00: one push per user and year, only to whoever is owed one,
   assert.equal(firings(h.log, 'u_owed'), 0, h.log);
 
   // Switching it back on is not a second push this year either way, and the next day is quiet.
-  fs.writeFileSync(path.join(dataDir, 'state-u_off.json'), JSON.stringify({ workouts: workouts('2026-03-04') }));
+  // (The clock first: switched on while it is still Dec 1, the push would be owed.)
   await h.at(at('2026-12-02T18:30:00Z'));
+  fs.writeFileSync(path.join(dataDir, 'state-u_off.json'), JSON.stringify({ workouts: workouts('2026-03-04') }));
   await wait(800);
   assert.doesNotMatch(h.log, /wrapped push firing/, h.log);
   assert.equal(h.child.exitCode, null, h.log);

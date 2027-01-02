@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration } from './workout-date.ts'
+import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration, startIn } from './workout-date.ts'
 import { backfillStart } from './backfill.js'
 
 const set = w => ({ w, r: 5, done: true })
@@ -80,6 +80,12 @@ describe('retimeWorkout', () => {
 })
 
 describe('rebuildPrHistory', () => {
+  it('a session kept out of progression keeps no badge, and still raises the bar (#2138)', () => {
+    const out_ = w('out', '2026-01-05', '18:00', 60, [{ ...entry('bench', 100), noProg: true }], ['bench'])
+    const after = w('after', '2026-01-09', '18:00', 60, [entry('bench', 95)], ['bench'])
+    const out = rebuildPrHistory([out_, after], ['bench'], out_)
+    expect(out.map(x => x.prs)).toEqual([[], []])
+  })
   it('gives the moved session the badge when it is now the first to hit a weight', () => {
     // Logged heavy-first, so the 90 kg session never claimed a record.
     const heavy = w('heavy', '2026-01-05', '18:00', 60, [entry('bench', 100)], ['bench'])
@@ -194,10 +200,43 @@ describe('moveWorkout', () => {
     const out = moveWorkout(list(), { id: 'c' }, '2026-01-03', '07:00')
     expect(out.map(x => x.id)).toEqual(['a', 'c', 'b'])
   })
-  it('takes the zone of the device that set the new time, for Strava (#1594)', () => {
-    const old = list().map(x => (x.id === 'c' ? { ...x, tz: 'Europe/Vilnius' } : x))
-    expect(moveWorkout(old, { id: 'c' }, '2026-01-03', '07:00', 0, 'UTC').find(x => x.id === 'c').tz).toBe('UTC')
-    expect('tz' in moveWorkout(old, { id: 'c' }, '2026-01-03', '07:00', 0, null).find(x => x.id === 'c'), 'no zone on this device: the old one goes too').toBe(false)
+  it('one without a zone takes the zone of the device that set the new time, for Strava (#1594)', () => {
+    expect(moveWorkout(list(), { id: 'c' }, '2026-01-03', '07:00', 0, 'UTC').find(x => x.id === 'c').tz).toBe('UTC')
+    expect('tz' in moveWorkout(list(), { id: 'c' }, '2026-01-03', '07:00', 0, null).find(x => x.id === 'c')).toBe(false)
+    const odd = list().map(x => (x.id === 'c' ? { ...x, tz: 'No/Where' } : x))
+    expect(moveWorkout(odd, { id: 'c' }, '2026-01-03', '07:00', 0, 'UTC').find(x => x.id === 'c')).toMatchObject({ tz: 'UTC', start: backfillStart('2026-01-03', '07:00') })
+  })
+  it('a workout from a trip is read and moved on the clocks of the place it was done in', () => {
+    // Each start is 18:00 there, whatever zone the test runs in.
+    for (const [tz, d, utc] of [
+      ['America/New_York', '2027-03-09', '2027-03-09T23:00:00Z'],
+      ['America/New_York', '2027-03-15', '2027-03-15T22:00:00Z'],   // summer time began on the 14th
+      ['Asia/Tokyo', '2027-03-09', '2027-03-09T09:00:00Z'],
+      ['Pacific/Auckland', '2027-03-09', '2027-03-09T05:00:00Z'],
+      ['Asia/Kathmandu', '2027-03-09', '2027-03-09T12:15:00Z'],
+    ]) {
+      const start = Date.parse(utc)
+      const trip = { id: 't', d, start, end: start + 3600000, tz, entries: [], prs: [] }
+      expect(startTimeOf(trip), tz).toBe('18:00')
+      const [out] = moveWorkout([trip], { id: 't' }, d, '18:05', 0, 'Europe/Helsinki')
+      expect(out, tz).toMatchObject({ d, tz, start: start + 5 * 60000, end: start + 65 * 60000 })
+    }
+  })
+  it('an hour the clocks repeat or skip is read as Date reads it', () => {
+    const at = (d, time, tz) => new Date(startIn(d, time, tz)).toISOString()
+    expect(at('2025-10-26', '03:35', 'Europe/Helsinki')).toBe('2025-10-26T00:35:00.000Z')
+    expect(at('2025-11-02', '01:30', 'America/New_York')).toBe('2025-11-02T05:30:00.000Z')
+    expect(at('2025-03-09', '02:30', 'America/New_York')).toBe('2025-03-09T07:30:00.000Z')
+    const own = Intl.DateTimeFormat().resolvedOptions().timeZone
+    for (const d of ['2025-03-09', '2025-03-30', '2025-10-26', '2025-11-02']) for (const t of ['00:30', '01:30', '02:30', '03:30', '04:30', '18:00']) {
+      expect(startIn(d, t, own), d + ' ' + t).toBe(backfillStart(d, t))
+    }
+  })
+  it('a move across a clock change keeps the time of day there', () => {
+    const start = Date.parse('2027-03-13T23:00:00Z')
+    const [out] = moveWorkout([{ id: 't', d: '2027-03-13', start, end: start + 3600000, tz: 'America/New_York', entries: [] }], { id: 't' }, '2027-03-14', '18:00')
+    expect(new Date(out.start).toISOString()).toBe('2027-03-14T22:00:00.000Z')
+    expect(startTimeOf(out)).toBe('18:00')
   })
   it('rebuilds the badges of every exercise the session trained', () => {
     // 90 kg on 2026-01-03 beats the 80 kg before it, and the 100 kg session still leads.

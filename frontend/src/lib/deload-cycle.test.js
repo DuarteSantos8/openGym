@@ -70,6 +70,21 @@ describe('the automatic trigger', () => {
     expect(performanceTrend({ workouts: [] }, '2026-11-04').trend).toBe(null)
   })
 
+  // #2064: 13 reps is above the estimate's cap, and dropping it made a rep more read as a drop.
+  it('one rep more is never a drop, above 12 reps either', () => {
+    const sets = (...x) => x.map(([w, r]) => ({ w, r, done: true }))
+    const W = (d, id, ...x) => ({ id: d + id, d, entries: [{ id, sets: sets(...x) }] })
+    const at = (before, now) => performanceTrend({ workouts: ['a', 'b'].flatMap(id => [W('2026-11-24', id, ...before), W('2026-12-08', id, ...now)]) }, '2026-12-15')
+    expect(at([[60, 12], [60, 10]], [[60, 13], [60, 10]])).toMatchObject({ trend: 'rising', down: 0, compared: 2 })
+    expect(at([[40, 18]], [[40, 20]])).toMatchObject({ trend: 'rising', down: 0 })
+    // fewer reps at the same weight is a drop there too
+    expect(at([[40, 20]], [[40, 16]]).trend).toBe('falling')
+    // a long set against a short one at another weight is no evidence either way
+    expect(at([[60, 20]], [[80, 6]])).toMatchObject({ trend: null, compared: 0 })
+    // unless both have short sets as well
+    expect(at([[60, 20], [80, 8]], [[80, 6]]).trend).toBe('falling')
+  })
+
   it('suggests next week from performance alone without check-ins, once a week', () => {
     const S = falling()
     const sug = deloadSuggestion(S, '2026-11-04')

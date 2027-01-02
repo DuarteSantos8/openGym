@@ -6,7 +6,7 @@
 //
 // Idea and first version of sharing custom exercises with everyone on a server: davoloko (#441).
 import { t } from './i18n.js'
-import { uid } from './format.ts'
+import { uid, capFirst } from './format.ts'
 import { normalizeMediaRef } from './media-refs.js'
 import { soundsOf, addSound, SOUNDS_MAX } from './user-sounds.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
@@ -256,7 +256,7 @@ export function cardLine(item) {
     }
     case 'tip': return p.exName || ''
     case 'measures': return (p.fields || []).map(f => f.name).slice(0, 4).join(', ')
-    case 'exercise': return [p.ex?.bp, p.ex?.eq].filter(Boolean).map(x => t(x)).join(' · ')
+    case 'exercise': return [p.ex?.bp, p.ex?.eq].filter(Boolean).map(x => capFirst(t(x))).join(' · ')
     case 'sound': return p.m?.dur ? t('{0} s', (Math.round(p.m.dur * 10) / 10).toLocaleString()) : ''
     case 'equipment': {
       const n = (p.profile?.equipment || []).length

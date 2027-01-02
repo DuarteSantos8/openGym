@@ -30,6 +30,11 @@ export const EVENTS_PER_POST = 50;
 export const QUEUE_MAX = 500;
 // An event the page never came to fetch in two weeks is about a workout long over.
 export const EVENT_MAX_AGE_MS = 14 * 24 * 3600 * 1000;
+// A page that left a running workout here and was never heard of again (phone lost, app removed)
+// holds the mailbox this long and no longer.
+export const OWNER_MS = 12 * 3600 * 1000;
+// Two snapshots of one page sent together may arrive the wrong way round, within this.
+export const LATE_MS = 60 * 1000;
 export const EVENT_TYPES = new Set(['start', 'setDone', 'setHr', 'finish', 'discard', 'watchStatus', 'weighIn']);
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -100,10 +105,17 @@ export function findWatchLink(db, token, svOf, now = Date.now()) {
   return sv != null && sv === link.sv ? link : null;
 }
 
-/** Marks a link used; true when that is worth a save (at most once an hour per link). */
+const savedSeen = new WeakMap();   // link -> the `seen` last worth a save
+/**
+ * Marks a link used; true when that is worth a save (at most once an hour per link). `seen` itself
+ * moves with every request: the app calls a watch in reach when it checked in within two minutes,
+ * and with the hourly value one that was syncing all along read as offline most of the time.
+ */
 export function touchWatchLink(link, now = Date.now()) {
-  if (now - (link.seen || 0) < 3600e3) return false;
-  link.seen = now;
+  const saved = savedSeen.get(link) ?? (link.seen || 0);
+  link.seen = Math.max(link.seen || 0, now);
+  if (now - saved < 3600e3) { savedSeen.set(link, saved); return false; }
+  savedSeen.set(link, now);
   return true;
 }
 
@@ -127,6 +139,7 @@ export function boxOf(raw) {
   return {
     snapshot: typeof b.snapshot === 'string' ? b.snapshot : null,
     snapAt: Number(b.snapAt) || 0,
+    ...(typeof b.from === 'string' && b.from ? { from: b.from } : {}),
     events: Array.isArray(b.events) ? b.events.filter(e => e && typeof e.id === 'string' && e.ev && typeof e.ev === 'object') : [],
   };
 }
@@ -139,11 +152,39 @@ export function snapshotText(json) {
   return v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.v) ? json : null;
 }
 
-export function putSnapshot(box, json, now = Date.now()) {
+const activeIdOf = v => (v?.active && typeof v.active === 'object' ? String(v.active.id ?? '') : null);
+
+/**
+ * The workout another page is running, as its snapshot says: { id }, or null when there is none or
+ * it is this page's (`from`: the page's device id, null for an app too old to send one). A running
+ * workout stays on its own device, so any other page of the profile knows nothing of it.
+ */
+function runningElsewhere(box, from, now) {
+  if (!box.from || box.from === from || now - box.snapAt >= OWNER_MS || !box.snapshot) return null;
+  let id = null;
+  try { id = activeIdOf(JSON.parse(box.snapshot)); } catch { /* none */ }
+  return id == null ? null : { id };
+}
+
+/**
+ * The page's snapshot into the mailbox. → false when it is not one, 'kept' when the one there stays:
+ *   - a page with no workout does not end the one running on another device. The web app opened at
+ *     home did just that, and the watch said "Ended on your phone" (Discord, Amazfit Active Max);
+ *   - an older snapshot of the same page that was overtaken on the way.
+ */
+export function putSnapshot(box, json, now = Date.now(), from = null) {
   const text = snapshotText(json);
   if (!text) return false;
+  const next = JSON.parse(text);
+  if (activeIdOf(next) == null && runningElsewhere(box, from, now)) return 'kept';
+  if (from && box.from === from && box.snapshot && Number.isFinite(next.now)) {
+    let was = 0;
+    try { was = Number(JSON.parse(box.snapshot).now) || 0; } catch { /* taken as none */ }
+    if (next.now < was && was - next.now < LATE_MS) return 'kept';
+  }
   box.snapshot = text;
   box.snapAt = now;
+  if (from) box.from = from; else delete box.from;
   return true;
 }
 
@@ -175,8 +216,15 @@ export function pushEvents(box, events, now = Date.now()) {
   return done;
 }
 
-/** What waits for the page, oldest first. */
-export const queuedEvents = (box, now = Date.now()) => box.events.filter(e => now - (e.at || 0) < EVENT_MAX_AGE_MS).map(e => e.ev);
+/**
+ * What waits for the page, oldest first. Not what belongs to a workout running on another device
+ * (runningElsewhere): this page does not know that workout, would take its sets for meaningless and
+ * acknowledge them away before the phone saw them.
+ */
+export function queuedEvents(box, now = Date.now(), from = null) {
+  const other = runningElsewhere(box, from, now);
+  return box.events.filter(e => now - (e.at || 0) < EVENT_MAX_AGE_MS && !(other && other.id && e.ev.wid === other.id)).map(e => e.ev);
+}
 
 /** The page applied these: out of the queue. Says whether anything went. */
 export function ackEvents(box, ids) {

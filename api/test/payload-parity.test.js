@@ -15,6 +15,7 @@ import { tempData, sampleState } from './helpers.mjs';
 import { isWarmupRow } from '../../frontend/src/lib/workout-model.ts';
 import { readSession as frontendReadSession } from '../../frontend/src/lib/progression.ts';
 import { NOTE_MAX as frontendNoteMax } from '../../frontend/src/lib/history.ts';
+import { sessionCases, parityDiffs } from './fixtures/coach-session-parity.mjs';
 
 tempData();
 const payload = await import('../coach/core/payload.js');
@@ -118,3 +119,26 @@ test('readSession agrees with the frontend on per-set aims under triple progress
   assert.equal(frontendReadSession(miss, PLAN).ok, false);
   assert.equal(exOf(reviewFor([passing, passing, miss])).lastOk, false);
 });
+
+/* ---------- the randomised corpus (issue #1571) ----------
+   The tests above are the cases somebody thought of. This is the rest: one deterministic table of
+   sessions, read by both copies, so a rule taught to one side and not the other fails here rather
+   than in a review. api/test/fixtures/coach-session-parity.mjs says what it covers, what it
+   deliberately does not, and why `count` is not compared.
+
+   It lives here rather than in coach-parity.test.js because this is where the two runtimes can
+   both be loaded: the frontend's own suite runs the same table, so a drift fails whichever side
+   it was introduced on. */
+for (const c of sessionCases()) {
+  test(`readSession parity: ${c.name}`, () => {
+    assert.deepEqual(parityDiffs(payload.readSession, frontendReadSession, c), []);
+  });
+}
+
+// Three rules the app has and the payload copy does not. All three point the same way: the payload
+// calls the session a hit the app calls a miss, so stallCount under-reports and the Coach proposes
+// a raise where the app would hold. Pinned as todos so they cannot be forgotten; each becomes a
+// real test above, in the corpus, once the payload learns the rule.
+test.todo('a back-off set taken a step light is a miss in the payload too');
+test.todo('a training-max row taken under its planned weight is a miss in the payload too');
+test.todo('a per-side hold needs all of its rows in the payload too');

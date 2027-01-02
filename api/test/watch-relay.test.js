@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
   dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents,
-  WATCH_CODE_TTL_MS, WATCH_IDLE_MS, WATCH_LINKS_MAX, SNAPSHOT_MAX_BYTES, QUEUE_MAX, EVENT_MAX_AGE_MS
+  WATCH_CODE_TTL_MS, WATCH_IDLE_MS, WATCH_LINKS_MAX, SNAPSHOT_MAX_BYTES, QUEUE_MAX, EVENT_MAX_AGE_MS, OWNER_MS, LATE_MS
 } from '../watch-relay.js';
 
 test('a code is one-shot, ten minutes long, one per profile, and typed any which way', () => {
@@ -52,6 +52,8 @@ test('a link is a hashed token that ends with the sessions, the account, or 90 i
   // idle
   assert.equal(findWatchLink(db, token, svOf, 1000 + WATCH_IDLE_MS), null);
   assert.equal(touchWatchLink(link, 1000 + 60e3), false, 'not saved for every request');
+  assert.equal(link.seen, 1000 + 60e3, 'but known: "in reach" is two minutes, not an hour');
+  assert.equal(touchWatchLink(link, 1000 + 3599e3), false);
   assert.equal(touchWatchLink(link, 1000 + 3600e3), true);
   assert.equal(findWatchLink(db, token, svOf, 1000 + WATCH_IDLE_MS), link, 'used since');
 
@@ -106,6 +108,46 @@ test('events queue in order, once each; the page acknowledges them out', () => {
   assert.deepEqual(queuedEvents(box, 300).map(e => e.id), ['b']);
   // too old to matter
   assert.deepEqual(queuedEvents(box, 100 + EVENT_MAX_AGE_MS), []);
+});
+
+test('another device without a workout does not end the one that runs', () => {
+  const PHONE = 'phone-0001', WEB = 'web-000001';
+  const snap = (active, now) => JSON.stringify({ v: 1, unit: 'kg', now, active, ready: null });
+  const running = snap({ id: 'w-1', name: 'Push', entries: [] }, 1000);
+  const box = boxOf(null);
+  assert.equal(putSnapshot(box, running, 1000, PHONE), true);
+  // the web app opened meanwhile, and an app too old to say which device it is
+  assert.equal(putSnapshot(box, snap(null, 2000), 2000, WEB), 'kept');
+  assert.equal(putSnapshot(box, snap(null, 2000), 2000), 'kept');
+  assert.equal(boxOf(JSON.parse(JSON.stringify(box))).from, PHONE, 'the owner survives the file');
+  assert.equal(box.snapshot, running);
+
+  // its events are the phone's to apply: another page would acknowledge them away
+  pushEvents(box, [{ id: 'a', type: 'setDone', wid: 'w-1' }, { id: 'b', type: 'watchStatus' }], 2000);
+  assert.deepEqual(queuedEvents(box, 2000, WEB).map(e => e.id), ['b']);
+  assert.deepEqual(queuedEvents(box, 2000).map(e => e.id), ['b']);
+  assert.deepEqual(queuedEvents(box, 2000, PHONE).map(e => e.id), ['a', 'b']);
+
+  // a workout of its own is shown, the phone's own end is an end, and nobody holds it forever
+  const own = boxOf(JSON.parse(JSON.stringify(box)));
+  assert.equal(putSnapshot(own, snap({ id: 'w-2', entries: [] }, 3000), 3000, WEB), true);
+  const gone = boxOf(JSON.parse(JSON.stringify(box)));
+  assert.equal(putSnapshot(gone, snap(null, 9), 1000 + OWNER_MS, WEB), true);
+  assert.equal(putSnapshot(box, snap(null, 3000), 3000, PHONE), true);
+  assert.equal(putSnapshot(box, snap(null, 4000), 4000, WEB), true);
+
+  // apps that never say who they are: as before
+  const old = boxOf(null);
+  putSnapshot(old, running, 1000);
+  assert.equal(putSnapshot(old, snap(null, 2000), 2000), true);
+});
+
+test('a snapshot overtaken on the way does not undo the newer one', () => {
+  const snap = (active, now) => JSON.stringify({ v: 1, now, active });
+  const box = boxOf(null);
+  putSnapshot(box, snap({ id: 'w-1', entries: [] }, 5000), 1, 'phone-0001');
+  assert.equal(putSnapshot(box, snap(null, 4900), 2, 'phone-0001'), 'kept');
+  assert.equal(putSnapshot(box, snap(null, 5000 - LATE_MS), 3, 'phone-0001'), true, 'a clock set back is not late');
 });
 
 test('a full queue takes no more, and says which it did not take', () => {

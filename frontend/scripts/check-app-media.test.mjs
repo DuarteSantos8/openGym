@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { bundleMediaConfig, checkAppMedia, wantedMedia, webpWidth } from './check-app-media.mjs'
+import { bundleMediaConfig, checkAppMedia, wantedMedia, webpLongestFrame, webpWidth } from './check-app-media.mjs'
 import { EXDB } from '../src/lib/exercises-data.js'
 
 const DB = [
@@ -23,17 +23,23 @@ const header = px => {
   b.writeUIntLE(px - 1, 24, 3); b.writeUIntLE(px - 1, 27, 3)
   return b
 }
+// The same header, then one empty ANMF chunk per frame time.
+const animated = (px, times) => Buffer.concat([header(px), ...times.map(ms => {
+  const b = Buffer.alloc(24)
+  b.write('ANMF', 0, 'latin1'); b.writeUInt32LE(16, 4); b.writeUIntLE(ms, 20, 3)
+  return b
+})])
 const STILLS = ['0001', '9001', '0002', '9002', '0003'].map(n => `exercise-media/still/${n}.webp`)
 const clipsOf = ext => ['0001', '9001', '0002', '9002', '0003'].map(n => `exercise-media/clip/${n}${ext}`)
 
-function run(files, { env = 'VITE_CLIP_EXT:`webp`,', px = 180 } = {}) {
+function run(files, { env = 'VITE_CLIP_EXT:`webp`,', px = 180, times = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'check-media-'))
   try {
     mkdirSync(join(dir, 'assets'), { recursive: true })
     writeFileSync(join(dir, 'assets/exercises-abc.js'), chunk(env))
     for (const f of files) {
       mkdirSync(join(dir, f, '..'), { recursive: true })
-      writeFileSync(join(dir, f), f.endsWith('.webp') && f.includes('/clip/') ? header(px) : '')
+      writeFileSync(join(dir, f), f.endsWith('.webp') && f.includes('/clip/') ? animated(px, times[f.split('/').pop()] || []) : '')
     }
     return checkAppMedia(dir, DB).map(p => p.replace(dir + '/', ''))
   } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -80,6 +86,19 @@ describe('check-app-media', () => {
   it('fails when the built-in size the bundle claims is not the size it carries', () => {
     const [p] = run([...STILLS, ...clipsOf('.webp')], { env: 'VITE_CLIP_EXT:`webp`,VITE_BUILTIN_CLIP_PX:`360`,', px: 180 })
     expect(p).toMatch(/180 px but the bundle says 360 px/)
+  })
+
+  it('fails an animation that holds one frame for minutes, and leaves a long real hold alone', () => {
+    const files = [...STILLS, ...clipsOf('.webp')]
+    expect(run(files, { times: { '0001.webp': [1000, 100, 100], '0002.webp': [1000, 100, 5000, 100] } })).toEqual([])
+    expect(run(files, { times: { '0001.webp': [1000, 100, 461760, 100], '0002.webp': [1000, 100] } }))
+      .toEqual(['exercise-media/clip/: 1 animations hold one frame for over 5 s and look frozen: 0001.webp'])
+  })
+
+  it('reads the longest frame chunk by chunk, not wherever the letters ANMF turn up', () => {
+    const odd = Buffer.alloc(8 + 32); odd.write('EXIF', 0, 'latin1'); odd.writeUInt32LE(32, 4); odd.write('ANMF', 8, 'latin1'); odd.fill(255, 12)
+    expect(webpLongestFrame(Buffer.concat([animated(180, [1000, 100]), odd]))).toBe(1000)
+    expect(webpLongestFrame(header(180))).toBe(0)
   })
 
   it('leaves a build that loads its media from elsewhere alone', () => {

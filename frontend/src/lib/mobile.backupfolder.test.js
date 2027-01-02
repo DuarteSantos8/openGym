@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { todayISO } from './format.ts'
 
-const h = vi.hoisted(() => ({ files: new Map(), plugin: null, calls: [], picked: null, held: true, refuse: false }))
+const h = vi.hoisted(() => ({ files: new Map(), plugin: null, calls: [], picked: null, held: true, refuse: false, reason: undefined, code: undefined, slow: null }))
 
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
@@ -27,8 +27,8 @@ vi.mock('@capacitor/core', () => ({
     const call = (method, fn) => async arg => { h.calls.push([method, arg]); return fn(arg) }
     return {
       pick: call('pick', () => h.picked || {}),
-      check: call('check', () => ({ ok: h.held })),
-      write: call('write', () => { if (h.refuse) throw new Error('could not write to the backup folder'); return { ok: true } }),
+      check: call('check', async () => { if (h.slow) await h.slow; return h.held ? { ok: true } : { ok: false, reason: h.reason } }),
+      write: call('write', () => { if (h.refuse) throw Object.assign(new Error('could not write to the backup folder'), { code: h.code }); return { ok: true } }),
       prune: call('prune', () => ({ deleted: 0 })),
       release: call('release', () => undefined),
     }
@@ -45,7 +45,7 @@ const SYNC = 'content://com.android.externalstorage.documents/tree/primary%3ASyn
 
 beforeEach(() => {
   h.files.clear(); h.calls.length = 0
-  h.picked = null; h.held = true; h.refuse = false
+  h.picked = null; h.held = true; h.refuse = false; h.reason = undefined; h.code = undefined; h.slow = null
   _resetBackupFolder()
 })
 
@@ -139,5 +139,79 @@ describe('writing into the chosen folder', () => {
     expect((await backupFolder()).lost).toBe(true)
     await resetBackupFolder()
     expect(await backupFolder()).toEqual({})
+  })
+})
+
+// #1542: BackupFolderPlugin.swift says why a folder failed, so being offline does not lose it.
+describe('on an iPhone', () => {
+  const ICLOUD = 'bookmark:6F9619FF-8B86-D011-B42D-00C04FC964FF'
+  beforeEach(async () => {
+    h.picked = { uri: ICLOUD, label: 'Backups' }
+    await chooseBackupFolder()
+    h.calls.length = 0
+  })
+
+  it('a folder out of reach: this copy stays on the phone, the folder stays chosen, and the next copy gets there', async () => {
+    const heard = []
+    onBackupFolderChange(s => heard.push(s))
+    h.held = false; h.reason = 'unreachable'
+    await writeAutoBackup({ n: 1 })
+    await writeAutoBackup({ n: 2 })
+    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 2 })
+    expect(saved()).toEqual({ uri: ICLOUD, label: 'Backups', missed: true })
+    expect(methods()).toEqual(['check', 'check'])   // tried each time, never given up
+    h.held = true
+    await writeAutoBackup({ n: 3 })
+    expect(methods().slice(2)).toEqual(['check', 'write', 'prune'])
+    expect(saved()).toEqual({ uri: ICLOUD, label: 'Backups' })
+    expect(heard).toEqual([{ uri: ICLOUD, label: 'Backups', missed: true }, { uri: ICLOUD, label: 'Backups' }])
+  })
+
+  it('the same when only the write fails for now (no room, no answer)', async () => {
+    h.refuse = true; h.code = 'unreachable'
+    await writeAutoBackup({ n: 1 })
+    expect(saved()).toMatchObject({ uri: ICLOUD, missed: true })
+    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 1 })
+    expect(methods()).not.toContain('release')
+  })
+
+  it.each([['at the check', { held: false, reason: 'gone' }], ['at the write', { refuse: true, code: 'gone' }]])('a folder that is gone %s is given up and said so', async (_, how) => {
+    Object.assign(h, how)
+    await writeAutoBackup({ n: 1 })
+    expect(saved()).toEqual({ lost: true, lostLabel: 'Backups' })
+    expect(methods()).toContain('release')
+    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 1 })
+  })
+
+  it('a folder chosen while the old one was still being tried is not undone by the old one failing', async () => {
+    let go
+    h.slow = new Promise(r => { go = r })
+    h.held = false; h.reason = 'gone'
+    const writing = writeAutoBackup({ n: 1 })
+    await vi.waitFor(() => expect(methods()).toContain('check'))
+    h.picked = { uri: ICLOUD.replace('6F', '7F'), label: 'New' }
+    await chooseBackupFolder()
+    go()
+    await writing
+    expect(saved()).toEqual({ uri: ICLOUD.replace('6F', '7F'), label: 'New' })
+    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 1 })
+  })
+})
+
+// No Mac builds this repo's tests, so what can be read off the files is: the plugin is in the
+// target, registered, and answers to the name and the calls the page uses.
+describe('the native side', () => {
+  const read = async p => (await import('node:fs')).readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+  it('is in the Xcode target and registered, with the same calls as Android', async () => {
+    const project = await read('ios/App/App.xcodeproj/project.pbxproj')
+    expect(project.match(/BackupFolderPlugin\.swift in Sources \*\//g)).toHaveLength(2)
+    expect(project.match(/BackupFolderPlugin\.swift \*\//g)).toHaveLength(3)
+    expect(await read('ios/App/App/MainViewController.swift')).toContain('registerPluginInstance(BackupFolderPlugin())')
+    const swift = await read('ios/App/App/BackupFolderPlugin.swift')
+    const java = await read('android/app/src/main/java/ch/duartesantos/opengym/BackupFolderPlugin.java')
+    expect(swift).toContain('jsName = "BackupFolder"')
+    const calls = [...swift.matchAll(/CAPPluginMethod\(name: "(\w+)"/g)].map(m => m[1])
+    expect(calls).toEqual([...java.matchAll(/@PluginMethod\s+public void (\w+)/g)].map(m => m[1]))
+    for (const c of calls) expect(swift).toContain(`@objc func ${c}(_ call: CAPPluginCall)`)
   })
 })

@@ -13,9 +13,10 @@ import { isWarmupRow } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.ts'
 import { sessionPrs } from './finish-workout.ts'
+import { entryContext, samePlace } from './gym-split.js'
 import { comparisonFor } from './wrapped.js'
 import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js'
-import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'
+import { weekKey, weekStartOf, fmtDur, fmtNum, monthLong } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { LB_KG } from './units.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.ts'
@@ -64,7 +65,7 @@ function weeksOfMonth(ym, wkStart) {
 /** The records a workout set: its saved `prs`, or sessionPrs against the history before it. */
 function recordsOf(w, before, S) {
   if (Array.isArray(w.prs)) return w.prs.filter(id => typeof id === 'string')
-  return sessionPrs({ ...S, workouts: before }, w.entries || []).prs
+  return sessionPrs({ ...S, workouts: before }, w.entries || [], { of: w }).prs
 }
 
 /**
@@ -95,7 +96,7 @@ export function monthStats(S, ym, today = null) {
     const before = list.slice(0, list.indexOf(w))
     for (const id of new Set(recordsOf(w, before, S))) {
       const top = Math.max(0, ...(w.entries || []).filter(e => e?.id === id).map(topWeight))
-      if (!records.has(id) || top > records.get(id).w) records.set(id, { w: top, d: workoutDay(w) })
+      if (!records.has(id) || top > records.get(id).w) records.set(id, { w: top, d: workoutDay(w), at: entryContext(w, (w.entries || []).find(e => e?.id === id)) })
     }
     for (const e of w.entries || []) {
       if (!e || typeof e.id !== 'string') continue
@@ -117,9 +118,10 @@ export function monthStats(S, ym, today = null) {
 
   // Records: the heaviest gain past the best before the month first, assisted lifts left out of the
   // list (less help is the record there, and "+10 kg" would read the wrong way round).
-  const bestBefore = id => Math.max(0, ...list.filter(w => workoutDay(w) < start).flatMap(w => (w.entries || []).filter(e => e?.id === id).map(topWeight)))
+  const bestBefore = (id, at) => Math.max(0, ...list.filter(w => workoutDay(w) < start)
+    .flatMap(w => (w.entries || []).filter(e => e?.id === id && samePlace(S, id, entryContext(w, e), at)).map(topWeight)))
   const recordList = [...records].filter(([id, r]) => !isAssisted(id) && r.w > 0)
-    .map(([id, r]) => { const prev = bestBefore(id); return { id, w: r.w, d: r.d, gain: prev > 0 ? r.w - prev : null } })
+    .map(([id, r]) => { const prev = bestBefore(id, r.at); return { id, w: r.w, d: r.d, gain: prev > 0 ? r.w - prev : null } })
     .sort((a, b) => (b.gain ?? -1) - (a.gain ?? -1) || b.w - a.w || (a.id < b.id ? -1 : 1))
 
   const monthWeeks = weeksOfMonth(ym, wkStart)
@@ -149,7 +151,7 @@ export function monthStats(S, ym, today = null) {
 const nf = (n, max = 0) => { try { return new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: max }).format(n) } catch (e) { return String(Math.round(n)) } }
 
 /** "October" in the app's language. */
-export const monthName = ym => t(MONTHS_LONG[Number(ym.slice(5, 7)) - 1])
+export const monthName = ym => monthLong(Number(ym.slice(5, 7)) - 1)
 /** "October 2026", for the story's header pill and the share card. */
 export const monthLabel = ym => `${monthName(ym)} ${ym.slice(0, 4)}`
 

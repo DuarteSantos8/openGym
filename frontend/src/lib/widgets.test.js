@@ -49,7 +49,8 @@ describe('buildWidgetSnapshot', () => {
 
   it('counts the week, the streak and names the last PR with its best weight', () => {
     const older = { id: 'w0', d: '2026-10-01', end: 1, prs: ['0043'], entries: [{ id: '0043', target: { mode: 'reps' }, sets: [{ w: 90, r: 5, done: true }] }] }
-    const newer = { id: 'w1', d: '2026-10-13', end: 5, prs: ['0025'], entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 62.5, r: 8, done: true }, { w: 65, r: 6, done: true }] }] }
+    // Tuesday, nothing planned: Friday's Legs done early, one of the two planned days.
+    const newer = { id: 'w1', d: '2026-10-13', end: 5, routineIds: ['r2'], prs: ['0025'], entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 62.5, r: 8, done: true }, { w: 65, r: 6, done: true }] }] }
     const snap = buildWidgetSnapshot(S({ workouts: [newer, older] }), { today: TODAY })
     expect(snap.week).toEqual({ done: 1, planned: 2 })
     // #753: what is left of the plan rides along for the widgets
@@ -72,7 +73,7 @@ describe('buildWidgetSnapshot', () => {
   it('carries the accent and its words, and stands up to a thin state', () => {
     const snap = buildWidgetSnapshot(S(), { today: TODAY })
     expect(snap.accent).toBe('#0a84ff')
-    expect(snap.ink).toBe('#ffffff')
+    expect(snap.ink).toBe('#000000')
     expect(buildWidgetSnapshot(S({ accent: 'custom', accentCustom: '#123456' }), { today: TODAY }).accent).toBe('#123456')
     for (const k of ['today', 'restDay', 'upNext', 'thisWeek', 'weekStreak', 'streak', 'lastPR', 'done', 'running']) {
       expect(typeof snap.labels[k], k).toBe('string')

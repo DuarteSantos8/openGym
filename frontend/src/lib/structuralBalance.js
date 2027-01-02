@@ -3,6 +3,7 @@ import { LB_TO_KG } from './recovery.ts'
 import { isBw } from './history.ts'
 import { EXIDX, isAssisted } from './exercises.ts'
 import { isSideSet, isWarmupRow } from './workout-model.ts'
+import { gymStandingAll } from './gym-split.js'
 import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.js'
 
 const kgOf = (n, unit) => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
@@ -278,7 +279,9 @@ function evaluateRole(template, role, currentByRoleId, bodyweightKg, S) {
 }
 
 // Pure ratio-computation engine entry point.
-export function computeBalance(S, template) {
+export function computeBalance(full, template) {
+  // A lift kept per gym is read where you are, or where it was last done (lib/gym-split.js).
+  const S = gymStandingAll(full)
   const bodyweightKg = bodyweightKgOf(S)
   const currentByRoleId = new Map(
     template.roles.map(role => {

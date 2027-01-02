@@ -59,12 +59,16 @@ export function displayScale(S: EffortState): string {
 export const scaleName = (kind: string): string => (EFFORT as EffortScales)[kind]!.hd
 
 // Every finished set in the profile, oldest first. `fn` gets the set plus the workout it
-// belongs to, which is what the windowed and per-week views need.
-function eachDoneSet(S: EffortState, fn: (s: SetRow, w: Workout, e: Entry) => void): void {
-  ;(S.workouts || []).forEach(w =>
-    (w.entries || []).forEach(e =>
+// belongs to, which is what the windowed and per-week views need; it answers true to stop there.
+// With `days`, a workout before that window is passed over whole, its sets unread.
+function eachDoneSet(S: EffortState, fn: (s: SetRow, w: Workout, e: Entry) => boolean | void, days?: number | null): void {
+  for (const w of S.workouts || []) {
+    if (!inWindow(w, days)) continue
+    for (const e of w.entries || []) for (const s of e.sets || []) {
       // Cardio takes no rating, so it is not a set that "went unrated" either.
-      (e.sets || []).forEach(s => { if (s.done && !isWarmupRow(s) && modeForSet(s, e.target) !== 'cardio') fn(s, w, e) })))
+      if (s.done && !isWarmupRow(s) && modeForSet(s, e.target) !== 'cardio' && fn(s, w, e)) return
+    }
+  }
 }
 
 // A window in days, counted back from now. 0 = everything, which is also what an empty
@@ -97,7 +101,6 @@ export const avgRir = (sets: SetRow[] | null | undefined): number | null => {
 export function effortSummary(S: EffortState, days: number | null | undefined, resolve: RirResolver = rirOf): EffortSummary {
   let done = 0, rated = 0, est = 0, sum = 0, hard = 0
   eachDoneSet(S, (s, w, e) => {
-    if (!inWindow(w, days)) return
     done++
     const r = normRir(resolve(s, w, e))
     if (r == null || r.rir == null) return
@@ -105,7 +108,7 @@ export function effortSummary(S: EffortState, days: number | null | undefined, r
     else rated++
     sum += r.rir
     if (r.rir <= HARD_RIR) hard++
-  })
+  }, days)
   const covered = rated + est
   return {
     done, rated, est, covered, hard,
@@ -126,19 +129,18 @@ export function effortSummary(S: EffortState, days: number | null | undefined, r
 export const RATED_SHARE: number = 0.25
 export function readsRatingsOnly(S: EffortState, days: number | null | undefined): boolean {
   let done = 0, scored = 0
-  eachDoneSet(S, (s, w) => {
-    if (!inWindow(w, days)) return
+  eachDoneSet(S, s => {
     done++
     const sides = s.sides && typeof s.sides === 'object' ? [s.sides.L, s.sides.R] : []
     if ([s, ...sides].some(x => x && (x.rir != null || x.rpe != null))) scored++
-  })
+  }, days)
   return scored >= MIN_RATED && scored >= done * RATED_SHARE
 }
 
 /** Does this profile hold any rated set at all? Decides whether the effort UI exists. */
 export function hasEffort(S: EffortState): boolean {
   let any = false
-  eachDoneSet(S, s => { if (!any && rirOf(s) != null) any = true })
+  eachDoneSet(S, s => (any = rirOf(s) != null))
   return any
 }
 
@@ -151,12 +153,9 @@ export function hasEffort(S: EffortState): boolean {
 export function hasEstimableEffort(S: EffortState): boolean {
   let any = false
   eachDoneSet(S, (s, w, e) => {
-    if (any) return
     const wgt = Number(s?.w)
     const reps = Number(s?.r)
-    if (!(wgt > 0) || !(reps >= 1) || reps > 12) return
-    if (isAssisted(e?.id ? { id: e.id } : e)) return
-    any = true
+    return (any = wgt > 0 && reps >= 1 && reps <= 12 && !isAssisted(e?.id ? { id: e.id } : e))
   })
   return any
 }
@@ -171,14 +170,13 @@ export function effortWeeks(S: EffortState, days: number | null | undefined, res
   const ws = weekStartOf(S)
   const wk = new Map<string, { k: string; t: number; sum: number; n: number; est: number; sets: number }>()
   eachDoneSet(S, (s, w, entry) => {
-    if (!inWindow(w, days)) return
     const k = weekKey(w.d, ws)
     let b = wk.get(k)
     if (!b) wk.set(k, b = { k, t: startOfWeek(w.d, ws).getTime(), sum: 0, n: 0, est: 0, sets: 0 })
     b.sets++
     const r = normRir(resolve(s, w, entry))
     if (r != null && r.rir != null) { b.sum += r.rir; b.n++; if (r.estimated) b.est++ }
-  })
+  }, days)
   return [...wk.values()].filter(e => e.n >= 2).sort((a, b) => a.t - b.t)
     .map(e => ({ t: e.t, rir: e.sum / e.n, n: e.n, est: e.est, sets: e.sets }))
 }
@@ -194,12 +192,11 @@ export function effortHistogram(S: EffortState, days: number | null | undefined,
   const bins: number[] = new Array(BUCKETS + 1).fill(0)
   let rated = 0
   eachDoneSet(S, (s, w, e) => {
-    if (!inWindow(w, days)) return
     const r = normRir(resolve(s, w, e))
     if (r == null || r.rir == null) return
     rated++
     bins[Math.min(BUCKETS, Math.max(0, Math.floor(r.rir)))]!++
-  })
+  }, days)
   return bins.map((n, i) => ({ rir: i, tail: i === BUCKETS, n, pct: rated ? n / rated : 0 }))
 }
 

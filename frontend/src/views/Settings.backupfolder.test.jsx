@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The backup-folder rows (#161) sit under Auto-backup, on Android only, and only while it is on.
+// The backup-folder rows (#161) sit under Auto-backup in both phone apps (iPhone: #1542), only while it is on.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { bindUI } from '../components/ui.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, MOBILE: true, android: true, folder: {}, asked: [] }
+  const state = { S: null, MOBILE: true, android: true, platform: null, folder: {}, asked: [] }
   state.snapshot = () => ({
     S: state.S,
     user: null,
@@ -49,6 +49,7 @@ vi.mock('../components/BackupFolderRow.jsx', async () => {
     autoBackupSubtitle: real.autoBackupSubtitle,
   }
 })
+vi.mock('../lib/platform-now.js', () => ({ platformNow: () => mocks.platform }))
 vi.mock('../lib/update.js', () => ({ checkForUpdate: () => new Promise(() => {}), downloadAndInstall: vi.fn() }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
@@ -72,6 +73,7 @@ beforeEach(() => {
   }
   mocks.MOBILE = true
   mocks.android = true
+  mocks.platform = null
   mocks.folder = {}
   mocks.asked = []
   host = document.createElement('div')
@@ -97,8 +99,18 @@ describe('the backup folder rows', () => {
     await mount()
     expect(shown()).toBe(false)
   })
-  it('not on iOS', async () => {
+  it('show on an iPhone too, and the row above names the folder', async () => {
     mocks.S.autoBackup = true
+    mocks.android = false
+    mocks.platform = 'ios'
+    mocks.folder = { uri: 'bookmark:x', label: 'Backups' }
+    await mount()
+    expect(shown()).toBe(true)
+    expect(host.textContent).toContain('“Backups”')
+  })
+  it('not on the web', async () => {
+    mocks.S.autoBackup = true
+    mocks.MOBILE = false
     mocks.android = false
     await mount()
     expect(shown()).toBe(false)

@@ -4,7 +4,8 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
 import { resolvePending } from '../lib/coach-api.js'
-import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
+import { confirmSheet } from '../sheets.jsx'
+import { applyCreatedPlan, CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
 import { effectiveRoutine } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 
@@ -116,6 +117,46 @@ afterEach(async () => {
   container = null; dom = null
 })
 
+describe('Undo the last Coach changes (#2262)', () => {
+  const open = async mut => {
+    const S = state()
+    S.routines = [{ id: 'old', name: 'Old', ex: [] }]
+    applyCreatedPlan(S, { id: 'p1', kind: 'create', bundle: bundle({ 1: 'x1' }) }, { schedule: true })
+    S.coach.snapshots[0].at = new Date(todayISO() + 'T12:00:00').getTime()
+    mut(S)
+    await mount(null, null, { S })
+    await click(container.querySelector('[aria-label="More options"]'))
+    const sheet = mocks.openSheet.mock.calls.at(-1)[0](() => {})
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const r2 = createRoot(host)
+    await act(async () => { r2.render(sheet) })
+    await click([...host.querySelectorAll('button')].find(b => /Undo the last Coach changes/.test(b.textContent)))
+    await act(async () => { r2.unmount() })
+    return confirmSheet.mock.calls.at(-1)[0]
+  }
+  it('says from when the change is and what stays, and does just that', async () => {
+    const ask = await open(S => { S.routines.push({ id: 'mine', name: 'Mine', ex: [] }); S.routines[1].name = 'My A' })
+    expect(ask.message).toMatch(/^Takes back what the Coach changed on .*\d.*\. What you changed yourself since then stays\. Changed again since, so this stays: My A\.$/)
+    await act(async () => { ask.onConfirm() })
+    expect(mocks.S.routines.map(r => r.name)).toEqual(['Old', 'My A', 'Mine'])
+    expect(mocks.S.coach.chat.at(-1).kind).toBe('reverted')
+  })
+  it('says which dates given by hand are free again, and nothing about them when there are none', async () => {
+    const ask = await open(S => { S.dayPlan = { '2099-02-03': S.routines[1].id } })
+    expect(ask.message).toMatch(/ The Coach’s routines also come off the dates you gave them: .*3.*\.$/)
+    await act(async () => { ask.onConfirm() })
+    expect(mocks.S.dayPlan).toEqual({})
+    expect((await open(() => {})).message).not.toContain('come off')
+  })
+  it('explains why it cannot, with nothing to confirm', async () => {
+    const ask = await open(S => { S.unit = 'lb' })
+    expect(ask.message).toMatch(/^Your plan has changed since the Coach changes from .*, so they can’t be undone safely\.$/)
+    expect(ask.onConfirm).toBeUndefined()
+    expect(ask.noCancel).toBe(true)
+  })
+})
+
 describe('the Coach chat', () => {
   it('opens with the questionnaire summary and pitches the plan as a card with routine tabs', async () => {
     await mount({ id: 'p1', kind: 'create', bundle: bundle(everyDay) })
@@ -185,6 +226,20 @@ describe('the Coach chat', () => {
     } finally {
       mocks.maxMessageLen = 2200
     }
+  })
+
+  it('says "nothing to change" beside a card that is still waiting (#2288)', async () => {
+    mocks.S = state()
+    const card = { id: 'r1', kind: 'review', summary: 's', changes: [{ id: 'a', type: 'week', target: { weekday: 1 }, before: null, after: null, why: 'rest' }] }
+    await mount(card, { id: 'j2', kind: 'adapt', state: 'running', startedAt: Date.now() })
+    const before = mocks.last
+    try {
+      mocks.job = null
+      mocks.last = { id: 'j2', kind: 'adapt', outcome: 'nochange', reading: 'Carry on as planned.' }
+      await act(async () => { root.render(React.createElement(CoachChat)) })
+      expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'nochange', text: 'Carry on as planned.' })
+      expect(container.querySelector('.pcard')).toBeTruthy()
+    } finally { mocks.last = before }
   })
 
   it('applies the accepted subset of a review and logs it', async () => {

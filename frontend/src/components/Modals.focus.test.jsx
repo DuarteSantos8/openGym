@@ -69,6 +69,16 @@ describe('a sheet as a dialog', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('finds the button again when it moved while the sheet was open', async () => {
+    opener.dataset.tour = 'routine-add'
+    opener.focus()
+    await set([weighIn])
+    const moved = opener.cloneNode(true)
+    opener.replaceWith(moved)
+    await set([])
+    expect(document.activeElement).toBe(moved)
+  })
+
   it('does not put the focus back into a text field (the keyboard would come up again)', async () => {
     document.getElementById('field').focus()
     await set([weighIn])

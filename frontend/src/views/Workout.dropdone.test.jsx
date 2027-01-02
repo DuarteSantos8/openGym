@@ -45,7 +45,7 @@ describe('drops and bursts of a done set', () => {
       { w: 100, r: 8, done: true, type: 'restpause', clusters: [{ r: 3, restSec: 15 }] },
     ])
     const subs = [...container.querySelectorAll('.subrow')]
-    expect(subs.map(el => el.classList.contains('done'))).toEqual([true, true, false, true])
+    expect(subs.map(el => el.classList.contains('done'))).toEqual([true, true, false, true, true])   // the burst's set says its first part too (#2129)
   })
 
   it('the stylesheet greys them like the row', () => {

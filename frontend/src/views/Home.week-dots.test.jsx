@@ -98,3 +98,16 @@ describe('Home week strip dots for activities and recovery sessions', () => {
     expect(css).toMatch(/\.wday \.dot\.recov\{background:var\(--teal\)\}/)
   })
 })
+
+// QA 1.4.8: "edited for today" sat behind the name, whose two-line clamp cut it off.
+it('says a day was edited on a line of its own, not inside the clamped name', () => {
+  const ex = [{ id: '0025', sets: 3, reps: 8, weight: 60 }]
+  const long = [{ id: 'A', name: 'Upper Body Strength A with a very long name', ex }]
+  const today = isoOf(new Date())
+  mountWith({ routines: long, week: { [new Date().getDay()]: ['A'] }, dayEdits: { [today]: { A: { ex: [{ ...ex[0], weight: 40 }] } } } })
+  const row = host.querySelector('.today-row')
+  const mark = row.querySelector('.day-edited')
+  expect(mark.textContent).toBe('edited for today')
+  expect(mark.closest('.ttl')).toBeNull()
+  expect(row.querySelector('.ttl').textContent).toBe(long[0].name)
+})

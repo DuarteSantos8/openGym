@@ -39,6 +39,19 @@ describe('planRows', () => {
   it('a rest-pause is one set and says what follows', () => {
     expect(brief(planRows({ ...bench, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }, ctx()))).toEqual(['10+8@80'])
   })
+  it('a rest-pause on the last set only leaves the others straight, as the session builds them', () => {
+    const cfg = { ...bench, intensifier: { type: 'restpause', totalReps: 8, restSec: 15, on: 'last' } }
+    expect(brief(planRows(cfg, ctx()))).toEqual(['10@80', '10@80', '10+8@80'])
+    expect(techniqueOf(cfg).last).toBe(true)
+  })
+  it('a hold that climbs a time range shows both ends', () => {
+    const hold = { id: '0025', mode: 'time', sets: 3, sec: 40, secMin: 30, weight: 10, prog: 'timeDouble' }
+    expect(planRows(hold, ctx({ mode: 'time', policy: 'timeDouble', ranged: true }))[0]).toMatchObject({ n: 30, to: 40, label: '30–40' })
+    expect(planRows(hold, ctx({ mode: 'time' }))[0]).toMatchObject({ n: 40, label: '40' })
+  })
+  it('a rep range that is only what to aim for shows as one', () => {
+    expect(planRows({ ...bench, repsMin: 8 }, ctx({ ranged: true }))[0]).toMatchObject({ n: 8, to: 10, label: '8–10' })
+  })
   it('sets to failure: the last, all, or the ones picked', () => {
     const f = x => planRows({ ...bench, ...x }, ctx()).map(r => !!r.fail)
     expect(f({ lastToFailure: true })).toEqual([false, false, true])
@@ -107,6 +120,12 @@ describe('the chart and the session it stands for', () => {
       expect(warm(session), mode).toHaveLength(2)
       expect(warm(chart).map(r => [r.w, r.n]), mode).toEqual(warm(session).map(r => [r.w, n(r)]))
     }
+  })
+  it('a rest-pause on the last set only has as many sets as the session, the bursts on the last', () => {
+    const [chart, session] = both({ ...bench, intensifier: { type: 'restpause', totalReps: 8, restSec: 15, on: 'last' } })
+    expect(chart).toHaveLength(session.length)
+    expect(session.map(s => s.r)).toEqual([10, 10, 18])
+    expect(chart.map(r => r.label)).toEqual(['10', '10', '10+8'])
   })
   it('a rest-pause per side splits its bursts too', () => {
     const cfg = { ...bench, reps: 20, side: true, intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } }

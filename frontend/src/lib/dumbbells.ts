@@ -30,10 +30,12 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.js, the plates you own (plate-stock.ts) and a plain list (one-bell.ts) are imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
+import { ONE_BELL } from './one-bell.ts'
+import { canLoad, inventoryFor, loadKindOf, ownsPlates, plateShare } from './plate-stock.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -89,8 +91,8 @@ export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
 }
 /** Whether this is a goblet lift: one bell held at the chest in both hands. */
 export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET.test(exOf(cfg?.id)?.n || '')
-/** How many bells are lifted at once: 1 for one-arm work, else 2. */
-export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) ? 1 : 2)
+/** How many bells are lifted at once: 1 for one-arm work or an exercise done with one bell (#2097), else 2. */
+export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) || ONE_BELL.has(String(cfg?.id)) ? 1 : 2)
 
 /**
  * A freestyle entry's target with the meaning it is logged in stamped on it, as buildPlannedEntry
@@ -103,6 +105,22 @@ export function withMeaning<C extends ExerciseCfg | null | undefined>(S: DbState
 
 /** The meaning a logged entry was saved with: its target's stamp, 'as' when it has none. */
 export const entryDbLoad = (entry: Entry | null | undefined): DbLoad => dbLoadOf(entry?.target?.dbLoad) || 'as'
+/**
+ * Says afterwards what an entry's weights meant (a saved workout being corrected): only the stamp
+ * on its target changes, every number stays as typed. "As entered" is no stamp, as a session
+ * writes it. Mutates the entry and returns the way back, for an Undo.
+ */
+export function setEntryDbLoad(entry: Entry, mode: DbLoad): (e: Entry) => void {
+  const put = (e: Entry, value: unknown) => {
+    const { dbLoad: _was, ...rest } = (e.target || {}) as Record<string, unknown>
+    const next = value == null ? rest : { ...rest, dbLoad: value }
+    // An imported entry without a target goes back to having none.
+    e.target = (Object.keys(next).length ? next : null) as Entry['target']
+  }
+  const was = entry.target?.dbLoad
+  put(entry, mode === 'as' ? null : mode)
+  return e => put(e, was)
+}
 const cfgOfEntry = (entry: Entry | null | undefined): ExerciseCfg => ({ ...(entry?.target || {}), id: entry?.id })
 
 /** What one logged kilo of this entry is worth in volume: 2 for "each" on two bells, else 1. */
@@ -138,9 +156,28 @@ export function entryAs(entry: Entry, to: string): Entry {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  // The weights the session was held to go along (#2312): a back-off or training-max set reads as
+  // lighter than planned otherwise, and the training max carries on in the old meaning.
+  const target: Record<string, unknown> = { ...(entry.target || {}), dbLoad: to }
+  for (const k of ['tm', 'backoffStep']) if (Number(target[k]) > 0) target[k] = tidy(Number(target[k]) * f)
+  if (Array.isArray(target.rowWeights)) target.rowWeights = target.rowWeights.map(w => tidy((Number(w) || 0) * f))
+  const out: Entry = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
+}
+
+/**
+ * How a past `entry` may have been meant beside one logged as `to`, its weights in today's terms.
+ * One reading as a rule (entryAs). Two when exactly one of the two sessions was logged "as entered"
+ * on a lift with two bells: 30 as entered can be 30 in each hand or two 15s, and nothing says
+ * which. A comparison counts only where both readings agree (Discord: 30 as entered, then 15 each,
+ * is no step down).
+ */
+export function entryReadings(entry: Entry, to: string): Entry[] {
+  const from = entryDbLoad(entry)
+  if ((from === 'as') === (to === 'as') || !isBellEx(entry?.id) || bellsIn(cfgOfEntry(entry)) === 1) return [entryAs(entry, to)]
+  const other = (m: string): DbLoad => (m === 'each' ? 'total' : 'each')
+  return [entry, to === 'as' ? entryAs(entry, other(from)) : entryAs({ ...entry, target: { ...(entry.target || {}), dbLoad: other(to) } }, to)]
 }
 
 /** A workout with every entry of `exId` read as `to` (entryAs); the workout itself when nothing changes. */
@@ -187,6 +224,18 @@ export function currentDbLoad(S: DbState, exId: string): DbLoad {
   return 'as'
 }
 
+/** currentDbLoad for every exercise at once, in one walk; one that is not in it reads 'as'. */
+export function currentDbLoads(S: DbState): Map<string, DbLoad> {
+  const out = new Map<string, DbLoad>()
+  for (const [id, value] of Object.entries(isMap(S?.dbLoad) ? S.dbLoad : {})) { const own = dbLoadOf(value); if (own) out.set(id, own) }
+  const ws = Array.isArray(S?.workouts) ? S.workouts : []
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const list = Array.isArray(ws[i]?.entries) ? ws[i]!.entries : []
+    for (let j = list.length - 1; j >= 0; j--) { const e = list[j]; if (e?.target?.dbLoad && !out.has(e.id)) out.set(e.id, entryDbLoad(e)) }
+  }
+  return out
+}
+
 // ---- dumbbell inventory (issue #376) ---------------------------------------------------------
 
 /** The quick lists the inventory editor offers, per unit: 2–50 kg in 2s, 5–100 lb in 5s. */
@@ -226,6 +275,26 @@ export const withNoDumbbells = (S: DbState, on: unknown, now: Millis = Date.now(
   ({ ...(isMap(S?.dumbbells) ? S.dumbbells : {}), none: { on: !!on, _ts: now } })
 
 /**
+ * The listed weights you can have two of at once (#2304). An exercise set up to load
+ * plates on its dumbbells (Plate loading, the handle as its base weight) builds both from the plates
+ * you counted: a weight those make once but not twice is one for a row, not for a press. A weight
+ * they cannot make at all is a fixed dumbbell and stays. With nothing left the whole list stays: no
+ * list at all would put the lift on the plain increment, at weights not even one dumbbell can be.
+ */
+function pairableOf(S: DbState, exId: string, ws: number[]): number[] {
+  const kind = loadKindOf(S?.loadKind?.[exId])
+  if ((kind !== 'pairs' && kind !== 'single') || !ownsPlates(S)) return ws
+  const base = Math.max(0, Number(S?.barWeights?.[exId]) || 0)
+  const all = inventoryFor(S), half = plateShare(kind, all)
+  const pairs = ws.filter(w => canLoad(kind, w, base, half) || !canLoad(kind, w, base, all))
+  return pairs.length ? pairs : ws
+}
+
+/** Whether some of the listed dumbbells are left out because there are plates for only one of them. */
+export const pairsRunOut = (S: DbState, cfg: ExerciseCfg | null | undefined): boolean =>
+  ownedKindFor(S, cfg) === 'dumbbells' && ownedWeightsFor(S, cfg)!.length < dumbbellsOf(S).length
+
+/**
  * The loads this exercise can be done at with the bells you own, lightest first, in the unit and
  * meaning the sets are logged in; null when the inventory does not apply and the increment's grid
  * stays in charge. Only dumbbell exercises with a load of their own: an added-weight (bodyweight)
@@ -240,9 +309,10 @@ export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined)
   if (stack.length) return stack
   const ex = exOf(cfg?.id)
   if (ex?.eq !== 'dumbbell') return null
-  const ws = dumbbellsOf(S)
+  const two = bellsIn(cfg) === 2
+  const ws = two ? pairableOf(S, ex.id, dumbbellsOf(S)) : dumbbellsOf(S)
   if (!ws.length) return null
-  return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? ws.map(w => tidy(w * 2)) : ws
+  return dbLoadFor(S, cfg) === 'total' && two ? ws.map(w => tidy(w * 2)) : ws
 }
 
 /** Which list ownedWeightsFor answers from: 'stack', 'dumbbells', or null for the increment. */
@@ -375,11 +445,12 @@ export function ownedAround(ideal: number, ws: number[] | null | undefined, max:
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
- * rows without a load stay untouched; a per-side row moves both sides.
+ * rows without a load stay untouched; a per-side row moves both sides. So does a weight in `keep`,
+ * the routine's own (#2197).
  */
-export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined): SetRow[] | null | undefined {
+export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined, keep: number[] = []): SetRow[] | null | undefined {
   if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: number | null | undefined) => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : w)
+  const snap = (w: number | null | undefined) => (Number(w) > 0 && !keep.includes(Number(w)) ? ownedFloor(owned, Number(w)) : w)
   const warm = (s: SetRow) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
     if (!s || typeof s !== 'object' || s.done || warm(s)) return s
@@ -388,4 +459,10 @@ export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] |
       : null
     return { ...s, w: snap(s.w), ...(sides ? { sides } : {}) }
   })
+}
+
+/** Whether rowsOnOwned moved a load: the card says so, a weight never changes without a word (#2197). */
+export function movedOnOwned(was: SetRow[] | null | undefined, now: SetRow[] | null | undefined): boolean {
+  const loads = (rows: SetRow[] | null | undefined) => JSON.stringify((rows || []).map(s => [Number(s?.w) || 0, Number(s?.sides?.L?.w) || 0, Number(s?.sides?.R?.w) || 0]))
+  return loads(was) !== loads(now)
 }

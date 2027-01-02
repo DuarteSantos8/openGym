@@ -5,11 +5,12 @@
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Button } from '../components/ui.jsx'
-import { relayLinks, relayPairCode, relayUnlink, relayChanged } from '../lib/watch-relay.js'
+import { relayLinks, relayCheck, relayPairCode, relayUnlink, relayChanged, REACHABLE_MS } from '../lib/watch-relay.js'
 import { remoteAuth } from '../lib/api.js'
 import { appBase } from '../lib/app-base.js'
 import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
+import WatchCheck from '../components/WatchCheck.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { connectServer } from '../components/ServerSync.jsx'
@@ -23,6 +24,20 @@ export function serverAddress (remote = pairedServer(), loc = typeof location !=
   if (remote?.base) return String(remote.base).replace(/\/+$/, '')
   if (!loc) return ''
   return (loc.origin + appBase(loc)).replace(/\/+$/, '')
+}
+
+// One look at the watch through the server, for "Check the connection". A link's `seen` starts as the
+// time it was made: only a later one is a word from the watch.
+export async function loadZeppCheck (check = relayCheck, now = Date.now()) {
+  let r = null
+  try { r = await check() } catch { /* the server did not answer */ }
+  if (!r) return { link: { supported: false }, enabled: true, todo: t('Couldn’t reach your server. Try again in a moment.') }
+  const heardAt = r.links.reduce((m, l) => (l.seen && l.seen !== l.created ? Math.max(m, l.seen) : m), 0)
+  const paired = r.links.length > 0, reachable = paired && now - heardAt < REACHABLE_MS
+  return {
+    link: { supported: true, paired, reachable, heardAt, ...(r.snapAt != null && { sentAt: r.snapAt }) }, enabled: true,
+    todo: !paired ? t('Pair your watch') : !reachable ? t('Open openGym on the watch, with the Zepp app running on your phone.') : '',
+  }
 }
 
 // Not in the Zepp App Store yet (Discord, jag86_ and might1338 looked for it): say so on the page,
@@ -107,6 +122,7 @@ export default function ZeppSettingsPage ({ api = { relayLinks, relayPairCode, r
         </Row>
       ))}
     </Section>}
+    <WatchCheck kind="zepp" load={loadZeppCheck} />
     <StoreNote />
   </>
 }

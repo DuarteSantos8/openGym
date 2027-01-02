@@ -50,9 +50,21 @@ describe('DateField', () => {
     expect(field.tagName).toBe('BUTTON')
     expect(field.value).toBe('2026-08-25')
     expect(field.querySelector('time').getAttribute('datetime')).toBe('2026-08-25')
-    expect(field.textContent).toMatch(/25 Aug 2026/)
+    expect(field.textContent).toMatch(/25 Aug/)
     expect(field.getAttribute('aria-label')).toMatch(/^Date: .*25 Aug 2026/)
     expect(host.querySelector('input')).toBeNull()
+  })
+
+  it('says Today for today and leaves this year out; a screen reader hears the whole date', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T10:00:00'))
+    const today = mount(<Harness initial="2026-12-24" />).querySelector('[data-datefield]')
+    expect(today.textContent).toBe('Today')
+    expect(today.getAttribute('aria-label')).toMatch(/^Date: Today, .*24 Dec 2026/)
+    const past = mount(<Harness initial="2026-12-23" />).querySelector('[data-datefield]')
+    expect(past.textContent).toMatch(/23 Dec$/)
+    expect(past.getAttribute('aria-label')).toMatch(/23 Dec 2026/)
+    expect(mount(<Harness initial="2025-12-23" />).querySelector('[data-datefield]').textContent).toMatch(/2025/)
   })
 
   it('opens on the value’s month, marks it and hands back an ISO string', () => {
@@ -147,12 +159,20 @@ describe('DateField', () => {
   it('speaks the UI language', async () => {
     await setLang('de')
     const host = mount(<Harness initial="2026-08-25" />)
-    expect(host.querySelector('[data-datefield]').textContent).toMatch(/25\. Aug\. 2026|25\. Aug 2026/)
+    expect(host.querySelector('[data-datefield]').textContent).toMatch(/25\. Aug/)
     const p = openPicker(host)
     expect(title(p)).toBe('August 2026')
     expect(p.querySelector('[aria-label="Vorheriger Monat"]')).toBeTruthy()
     expect(p.querySelector('.cal-h').textContent).toBe('Mo')
     expect([...p.querySelectorAll('button')].some(b => b.textContent === 'Heute')).toBe(true)
+  })
+
+  it('heads the columns with one letter where a language has no short weekday (Arabic, 320 px)', async () => {
+    await setLang('ar')
+    const p = openPicker(mount(<Harness initial="2026-08-25" />))
+    const heads = [...p.querySelectorAll('.cal-h')].map(h => h.textContent)
+    expect(new Set(heads).size).toBeGreaterThanOrEqual(6)
+    for (const h of heads) expect(h.length).toBeLessThanOrEqual(4)
   })
 
   it('moves by keyboard: arrows by day and week, PageDown by month, clamped to max', () => {

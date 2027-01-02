@@ -31,7 +31,7 @@ server {
     # index.html, by its hash, so an injected <script> or handler does not run, and frames only from
     # youtube-nocookie.com (an exercise's video, after a tap). Referrer-Policy stays same-origin: the
     # player asks for the origin as its referrer itself (YouTubeVideo.jsx). TLS and HSTS stay
-    # the reverse proxy's job (see SECURITY.md).
+    # the reverse proxy's job (see docs/SECURITY_MODEL.md).
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "same-origin" always;
@@ -259,7 +259,12 @@ server {
     }
 
     gzip on;
-    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+    # Behind another proxy too: nginx sends a request that carries a Via header (a tunnel, a CDN,
+    # another nginx or Caddy) uncompressed unless told otherwise, the profile's JSON included.
+    gzip_proxied any;
+    # The default, 1, leaves the app's files about a sixth bigger; past 5 there is little to gain.
+    gzip_comp_level 5;
+    gzip_types text/plain text/css text/javascript text/calendar application/json application/javascript image/svg+xml;
     gzip_vary on;
     gzip_min_length 1024;
 }

@@ -12,7 +12,7 @@ import { routineFromSession } from './session-routines.js'
 import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
-import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
+import { ownedWeightsFor, rowsOnOwned, movedOnOwned } from './dumbbells.ts'
 import { weightIncrement, defaultIncrement } from './progression.ts'
 
 const sourceEntries = w => (Array.isArray(w?.entries) ? w.entries : []).filter(entry => entry?.sets?.length)
@@ -43,9 +43,11 @@ export function repeatSessionEntries(st, w, { exists = id => !!EXIDX[id] } = {})
     // or the same exercise twice in one workout, does not seed the rows.
     const only = { ...st, workouts: [{ ...w, entries: [source] }] }
     const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
-    const sets = applyIntensifierPlan(rowsOnOwned(buildSets(only, cfg, { step, preferLast: true }), owned), cfg, dropGrid(st, cfg))
+    const logged = buildSets(only, cfg, { step, preferLast: true })
+    const onRack = rowsOnOwned(logged, owned)
+    const sets = applyIntensifierPlan(onRack, cfg, dropGrid(st, cfg))
       .map(row => ({ ...row, done: false }))
-    entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target: { ...cfg }, plan: null, sets })
+    entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target: { ...cfg }, plan: null, sets, ...(movedOnOwned(logged, onRack) ? { racked: true } : {}) })
   })
   return { entries: regroup(entries), skipped }
 }

@@ -23,4 +23,13 @@ final class DebounceTests: XCTestCase {
         }
         XCTAssertEqual(count, 2, "a later set reloads again")
     }
+
+    func testCancelDropsPendingCall() {
+        let d = Debounce(after: 0.05)
+        var ran = false
+        d.call { ran = true }
+        d.cancel()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+        XCTAssertFalse(ran, "a cancelled call must not run")
+    }
 }

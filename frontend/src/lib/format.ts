@@ -1,5 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, getLang, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { dateLocale, getLang, t, tn, tnf, exerciseNameFor, exerciseShortName, exerciseNameClass } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 import type { ISODate, Millis, State } from '../types/model.ts'
 import type { ExerciseLike } from '../types/training.ts'
@@ -12,6 +12,16 @@ export const isoOf = (d: Date): ISODate =>
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+/**
+ * A weekday over its column in a month grid or a week strip: the two-letter name, or a single letter where a
+ * language has no such short form (Arabic writes the whole name, wider than the column).
+ */
+export function dayHead(d: number): string {
+  const s = t(DAYS[d]!)
+  if (s.length <= 4) return s
+  // 2023-01-01 was a Sunday.
+  try { return new Intl.DateTimeFormat(dateLocale(), { weekday: 'narrow' }).format(new Date(2023, 0, 1 + d, 12)) } catch { return s }
+}
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -57,6 +67,18 @@ export function fmtDur(ms: number): string {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? t('{0}h {1}m', Math.floor(m / 60), m % 60) : t('{0} min', m)
 }
+// Month and weekday names from the platform, for the two places a pack's one word per key cannot
+// serve (#2042): "May" is the short and the long name in English, so packs that answered with the
+// short one ("kvě.", "Tra") had it in full headings; and a weekday inside a sentence is lower case
+// in most languages, while the pack's stands at the head of a card.
+export const monthLong = (month: number): string => capFirst(formatter(Intl.DateTimeFormat, dateLocale(), { month: 'long' } as Intl.DateTimeFormatOptions).format(new Date(2026, month, 15, 12)))
+export const weekdayInText = (day: number): string => formatter(Intl.DateTimeFormat, dateLocale(), { weekday: 'long' } as Intl.DateTimeFormatOptions).format(new Date(2026, 1, 1 + day, 12))   // 1 Feb 2026 is a Sunday
+// The label of a chart's range button: "3M", "90d" in English, the language's own short unit elsewhere.
+export function rangeLabel(n: number, unit: 'day' | 'month' | 'year'): string {
+  if (baseEnglish()) return n + (unit === 'day' ? 'd' : unit === 'month' ? 'M' : 'Y')
+  return formatter(Intl.NumberFormat, dateLocale(), { style: 'unit', unit, unitDisplay: 'short' } as Intl.NumberFormatOptions).format(n)
+}
+const baseEnglish = () => (getLang() || 'en') === 'en'
 // Imported history has no clock — an unknown duration is left out rather than shown as "0 min".
 export const durPart = (ms: number): string[] => (ms >= 60000 ? [fmtDur(ms)] : [])
 // Numbers follow the UI language, like the dates above — a hardcoded locale put Swiss
@@ -80,6 +102,8 @@ export const capFirst = (s: unknown): string => {
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.
 export const exerciseNameText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseNameFor(ex)) : exerciseNameFor(ex))
+/** The same without the English name in brackets (i18n-core exerciseShortName). */
+export const exerciseShortText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseShortName(ex)) : exerciseShortName(ex))
 /* How many decimals a weight is shown with. One is enough for plate-loadable numbers, but a
  * per-side figure from kg plates lands on .25 and .75 and reading those as .3 and .8 is the
  * complaint in issue #139 — as is microplate work. The setting is read here rather than passed
@@ -125,10 +149,13 @@ export const fmtVol = (v: number, unit: string): string => isoRun(fmtNum(v) + ' 
 export const fmtWeight = (v: number, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
 // Plural forms come from the pack via tn(): three forms in Russian, two in English.
 export const exCount = (n: number): string => tn('{0} exercise', '{0} exercises', n)
+// "1 set", "2,5 sets", "3/12 sets": `n` picks the word's form, `shown` is what stands before it.
+export const setCount = (n: number, shown: unknown = fmtNum(n)): string => tnf('{0} set', '{0} sets', n, shown)
 export const routineCount = (n: number): string => tn('{0} routine', '{0} routines', n)
 export const changeCount = (n: number): string => tn('{0} change', '{0} changes', n)
-// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets.
-export const setsWorkCount = (n: number, work: number): string => tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
+// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets,
+// said only when some were not: "9 sets", "12 sets · 9 work".
+export const setsWorkCount = (n: number, work: number): string => n === work ? setCount(n) : tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
 
 // "5 minutes ago", "yesterday", "now" — in the UI language, from the platform's own rules
 // (Intl.RelativeTimeFormat), so no pack has to carry a word for every unit and plural. Used for
@@ -217,8 +244,6 @@ export const uid = (): string => Date.now().toString(36) + Math.random().toStrin
 // and still what a profile that never picked one draws (DEFAULT_ACCENT).
 export const ACCENT_NAMES = { brand: 'openGym green', lime: 'Classic green', sky: 'Blue', orange: 'Orange', violet: 'Purple', pink: 'Pink', red: 'Red', teal: 'Teal', gold: 'Yellow' }
 export const ACCENTS = { brand: '#a3e635', lime: '#30d158', sky: '#0a84ff', orange: '#ff9f0a', violet: '#bf5af2', pink: '#ff375f', red: '#ff453a', teal: '#40c8e0', gold: '#ffd60a' }
-// Text drawn on top of that swatch. Matches the --on-acc values in index.css.
-export const ACCENT_INK = { brand: '#0c0e12', lime: '#000000', sky: '#ffffff', orange: '#000000', violet: '#ffffff', pink: '#ffffff', red: '#ffffff', teal: '#000000', gold: '#000000' }
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 export const argb = (hex: string): number => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0
 

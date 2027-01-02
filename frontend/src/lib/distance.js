@@ -40,12 +40,13 @@ export function distanceKmOf(s) {
 
 /**
  * The set with its speed worked out from its distance and minutes (km/h, to hundredths). Called
- * whenever either of them changes on a set that has a distance. Mutates and returns `s`.
+ * whenever either of them changes on a set that has a distance. A distance cleared to 0 takes the
+ * speed with it, or speed × time would answer for the distance just taken out. Mutates and returns `s`.
  */
 export function settleSpeed(s) {
   const km = Number(s?.km) || 0, min = Number(s?.min) || 0
   if (km > 0 && min > 0) s.speed = round(km / (min / 60), 2)
-  else if (km > 0) s.speed = 0
+  else if (km > 0 || Number(s?.km) === 0) s.speed = 0
   return s
 }
 

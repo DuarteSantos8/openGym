@@ -335,6 +335,7 @@ class OfflineSyncTest {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val listener = manifest.substringAfter("android:name=\".WearListener\"").substringBefore("</service>")
         assertTrue(listener.contains("android:path=\"${Paths.SNAPSHOT}\""))
+        assertTrue("every routine as a file", listener.contains("android:path=\"${Paths.ROUTINES}\""))
         assertTrue(listener.contains("android:pathPrefix=\"${Paths.STILL_PREFIX}\""))
         assertTrue("the phone's deletions of our events (PhoneLink.delivered)", listener.contains("android:pathPrefix=\"${Paths.EVENT_PREFIX}\""))
         assertTrue(listener.contains("android:path=\"${Paths.OPEN}\""))

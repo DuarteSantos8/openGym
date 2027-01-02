@@ -6,6 +6,8 @@
 //
 // Only the shape is checked here, never the numbers: a set of 1,000,000 reps is the person's own.
 
+import { mapDayEdits } from './day-edit.ts'
+
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const rows = (list, ok = isObj) => (Array.isArray(list) ? list.filter(ok) : [])
 
@@ -35,6 +37,11 @@ export function dropBrokenRows(state) {
     const ex = rows(r.ex, e => isObj(e) && e.id != null)
     return Array.isArray(r.ex) && ex.length === r.ex.length ? r : { ...r, ex }
   }))
+  // The dates edited on their own (lib/day-edit.ts): a routine's slots again, by date and routine.
+  if (isObj(state.dayEdits)) {
+    const kept = mapDayEdits(state.dayEdits, ex => (ex.every(e => isObj(e) && e.id != null) ? ex : ex.filter(e => isObj(e) && e.id != null)))
+    if (kept !== state.dayEdits) { out.dayEdits = kept; dropped++ }
+  } else if ('dayEdits' in state && state.dayEdits != null) { delete out.dayEdits; dropped++ }
   // A weigh-in needs its day and a weight that is a number.
   clean('bodyweight', list => rows(list, b => isObj(b) && typeof b.d === 'string' && typeof b.w === 'number' && Number.isFinite(b.w)))
   clean('measurements', list => rows(list, m => isObj(m) && typeof m.d === 'string'))

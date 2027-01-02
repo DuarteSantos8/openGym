@@ -45,6 +45,11 @@ async function choose(host, which = 'capture') {
   Object.defineProperty(input, 'files', { value: [new File(['x'], 'VID_0001.MOV', { type: 'video/quicktime' })], configurable: true })
   act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
   await settle()
+  // The picker loads its reader on first use, which takes longer than a few ticks on a busy machine:
+  // the camera button is off until the file is through.
+  const busy = () => host.querySelector('.fv-film button')?.disabled
+  for (let i = 0; busy() && i < 1000; i++) await act(async () => { await new Promise(r => setTimeout(r, 10)) })
+  await settle()
 }
 const active = () => ({ id: 'live', d: '2026-10-28', start: 1, name: 'Legs', entries: [{ id: '0043', target: { sets: 2, reps: 5 }, sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: false }] }] })
 

@@ -18,22 +18,23 @@ vi.mock('../sheets.jsx', async () => {
     beginWorkout: vi.fn(ids => useStore.getState().update(s => {
       s.active = { id: 'run-1', d: '2026-10-26', start: Date.now(), routineIds: ids, name: 'Practice run', cur: 0, entries: [] }
     })),
+    starterPlanSheet: vi.fn(),
   }
 })
 
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { beginWorkout } from '../sheets.jsx'
-import { openTour, closeTour, tourState, readTour, noteStep, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID } from '../lib/tour.js'
-import Tour, { _setAnchorWait } from './Tour.jsx'
+import { beginWorkout, starterPlanSheet } from '../sheets.jsx'
+import { openTour, closeTour, tourState, tourBack, readTour, noteStep, resumeAt, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID } from '../lib/tour.js'
+import Tour, { _setAnchorWait, _setTapGuard } from './Tour.jsx'
 
 const clone = o => JSON.parse(JSON.stringify(o))
-const ANCHORS = ['today', 'start', 'plan-mode', 'plan-views', 'plan-menu', 'lib-search', 'lib-filters', 'set', 'tick', 'swipe', 'workout-more', 'finish', 'stats-tiles',
-  'settings-look', 'settings-units', 'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
+const ANCHORS = ['today', 'start', 'plan-views', 'set', 'tick', 'finish', 'stats-tiles',
+  'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
 const TABS = { 'tab-home': '/home', 'tab-plan': '/plan', 'tab-stats': '/stats', 'tab-library': '/library', 'settings-gear': '/settings' }
-let root, host, where, tapped, made
-function Screens({ skip = [] }) {
-  const nav = useNavigate()
+let root, host, where, tapped, made, goTo
+function Screens({ skip = [], hidden = [] }) {
+  const nav = goTo = useNavigate()
   where = useLocation().pathname
   const S = useStore(s => s.S)
   const rid = where.startsWith('/plan/r/') ? where.split('/').pop() : null
@@ -46,7 +47,7 @@ function Screens({ skip = [] }) {
   return <div>
     {ANCHORS.filter(a => !skip.includes(a)).map(a => <button key={a} data-tour={a} aria-label={'the ' + a}
       onClick={() => { tapped = a; if (TABS[a]) nav(TABS[a], { replace: true }) }}>{a}</button>)}
-    {where === '/plan' && <button data-tour="plan-new" onClick={newRoutine}>new routine</button>}
+    {where === '/plan' && !hidden.includes('plan-new') && <button data-tour="plan-new" onClick={newRoutine}>new routine</button>}
     {where === '/library' && <button data-tour="lib-new" onClick={() => useUI.getState().openSheet(() => <ExForm />)}>create</button>}
     {r && <>
       <input data-tour="routine-name" aria-label="Routine name" />
@@ -89,6 +90,7 @@ const run = async (at, flow, path) => {
 beforeEach(() => {
   localStorage.clear()
   _setAnchorWait(120)
+  _setTapGuard(0)
   useStore.setState({ S: clone(DEF), user: null, ready: true })
   useUI.getState().closeAll()
   // Every stand-in anchor sits somewhere on screen; a test moves one by giving it a box of its own.
@@ -123,10 +125,13 @@ describe('the first-run question', () => {
     expect(tourState()).toBe(null)
     expect(card()).toBe(null)
   })
-  it('also asks how much app this profile wants (Settings → Modules): Everything until a tap, a tap applies it', async () => {
+  it('asks one thing: how much app this profile wants (Settings → Modules) waits behind a link, Everything until a tap', async () => {
     useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
     await act(async () => { openTour({ kind: 'offer' }) })
     await render()
+    expect(card().querySelector('[role="radiogroup"]')).toBe(null)
+    await click(btn('Choose how much app you want'))
+    expect(document.activeElement).toBe(card())
     const radios = [...card().querySelectorAll('[role="radio"]')]
     expect(radios.map(r => r.querySelector('.tour-tut-t').textContent)).toEqual(['Just training', 'Training and body', 'Everything'])
     expect(radios.map(r => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
@@ -135,14 +140,23 @@ describe('the first-run question', () => {
     expect(useStore.getState().S.modules.body).toBe(false)
     expect(useStore.getState().S.modules.effort).toBe(true)
     expect(card().querySelector('[data-preset="training"]').getAttribute('aria-checked')).toBe('true')
-    // the choice holds whichever way the card closes, and the tour question is still there
+    // Escape and Done lead back to the tour question, and the choice holds
+    await key('Escape')
+    expect(card().textContent).toContain('Want a 1-minute tour?')
+    await click(btn('Choose how much app you want'))
+    // so does Android's back; a second one closes
+    await act(async () => { expect(tourBack()).toBe(true) })
+    expect(card().textContent).toContain('Want a 1-minute tour?')
+    await click(btn('Choose how much app you want'))
+    await click(btn('Done'))
     await click(btn('Skip'))
+    expect(tourState()).toBe(null)
     expect(useStore.getState().S.modules.body).toBe(false)
     useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
   })
   it('the halfway card does not ask about modules again', async () => {
-    noteStep('lib-search')
-    await act(async () => { openTour({ kind: 'resume', at: 'lib-search' }) })
+    noteStep('start')
+    await act(async () => { openTour({ kind: 'resume', at: 'start' }) })
     await render()
     expect(card().querySelector('[role="radiogroup"]')).toBe(null)
   })
@@ -158,14 +172,23 @@ describe('the first-run question', () => {
     expect(tourState()).toBe(null)
   })
   it('a tour closed halfway is picked up where it was, once', async () => {
-    noteStep('lib-search')
-    await act(async () => { openTour({ kind: 'resume', at: 'lib-search' }) })
+    noteStep('stats')
+    await act(async () => { openTour({ kind: 'resume', at: resumeAt(readTour()) }) })
     await render()
     expect(card().textContent).toContain('Finish the tour?')
     expect(readTour().resumeAsked).toBe(true)
     await click(btn('Continue'))
-    expect(step()).toBe('lib-search')
-    expect(where).toBe('/library')
+    expect(step()).toBe('stats')
+    expect(where).toBe('/stats')
+  })
+  it('one closed halfway in the longer tour before 1.4.8 goes on at the stop that comes next now', async () => {
+    noteStep('swipe')   // a stop that is gone, in the middle of the practice workout
+    await act(async () => { openTour({ kind: 'resume', at: resumeAt(readTour()) }) })
+    await render()
+    await click(btn('Continue'))
+    expect(step()).toBe('finish')
+    expect(where).toBe('/workout')
+    expect(useStore.getState().tourSandbox).toBe(true)
   })
 })
 
@@ -176,19 +199,19 @@ describe('the stops', () => {
     expect(card().textContent).toMatch(/Step 1 of \d+/)
     expect(btn('Back')).toBeUndefined()
     await click(btn('Next'))
-    expect(step()).toBe('go-plan')
+    expect(step()).toBe('start')
     await click(btn('Back'))
     expect(step()).toBe('today')
     expect(readTour().at).toBe('today')
   })
   it('describes the highlighted element for a screen reader and moves focus to the card each time', async () => {
-    await run('plan-menu')
+    await run('stats')
     expect(card().getAttribute('role')).toBe('dialog')
-    expect(card().querySelector('.tour-sr').textContent).toContain('the plan-menu')
+    expect(card().querySelector('.tour-sr').textContent).toContain('the stats-tiles')
     expect(document.activeElement).toBe(card())
   })
   it('Tab stays inside the card, Escape ends the tour and marks it seen', async () => {
-    await run('plan-mode')
+    await run('today')
     const buttons = [...card().querySelectorAll('button')]
     buttons.at(-1).focus()
     await key('Tab')
@@ -201,7 +224,7 @@ describe('the stops', () => {
     expect(readTour().at).toBe(null)
   })
   it('the dimmed screen takes the taps and the scrolling: the highlighted element is covered unless the stop asks for it', async () => {
-    await run('plan-mode')
+    await run('today')
     // four panes around the hole plus one over it
     expect(document.querySelectorAll('.tour-block').length).toBe(5)
     const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 })
@@ -211,77 +234,210 @@ describe('the stops', () => {
     await act(async () => { card().dispatchEvent(touch) })
     expect(touch.defaultPrevented).toBe(true)
   })
-  it('a missing optional stop is passed over in the direction of travel', async () => {
+  it('Next on the tick really ticks, and a missing optional stop is passed over', async () => {
     useStore.setState({ S: { ...clone(DEF), restSec: 90 } })
     await run('tick')
-    expect(step()).toBe('tick')
-    await click(btn('Next'))   // no tick, so no rest timer: the rest stop has nothing to show
-    await settle(300)
-    expect(step()).toBe('swipe')
+    await click(btn('Next'))
+    expect(tapped).toBe('tick')
+    // this stand-in has no rest timer, so the rest stop has nothing to show
+    await vi.waitFor(async () => { await settle(50); expect(step()).toBe('finish') }, { timeout: 5000 })
   })
-  it('the closing card offers the tutorials, and Let’s go ends it and goes Home', async () => {
-    await run('done', null, '/settings')
-    expect(card().textContent).toContain('Want more?')
-    expect([...card().querySelectorAll('.tour-tut')].map(b => b.querySelector('.tour-tut-t').textContent))
-      .toEqual(['Build your first plan', 'Create your own exercise', 'Edit your data', 'Export & import'])
+  it('without a plan it ends on Pick a plan, which opens the starter plans on Home', async () => {
+    await run('done', null, '/stats')
     expect(document.querySelector('.tour-hole')).toBe(null)
-    await click(btn('Let’s go'))
+    expect(btn('Back')).toBeUndefined()
+    await click(btn('Pick a plan'))
     expect(tourState()).toBe(null)
     expect(where).toBe('/home')
+    expect(starterPlanSheet).toHaveBeenCalledTimes(1)
   })
-  it('a tutorial from the closing card runs from its start, and the tour counts as seen', async () => {
-    await run('done', null, '/settings')
+  it('Later just ends it: nothing opens by itself', async () => {
+    starterPlanSheet.mockClear()
+    await run('done', null, '/stats')
+    await click(btn('Later'))
+    expect(tourState()).toBe(null)
+    expect(readTour().done).toBeGreaterThan(0)
+    expect(starterPlanSheet).not.toHaveBeenCalled()
+  })
+  it('with a plan it ends on Start your first workout, which presses Start', async () => {
+    useStore.getState().update(s => { s.routines = [{ id: 'mine', name: 'Mine', ex: [] }] }, false)
+    await run('done', null, '/stats')
+    expect(card().querySelector('.tour-tut')).toBe(null)
+    await click(btn('Start your first workout'))
+    expect(tourState()).toBe(null)
+    expect(tapped).toBe('start')
+  })
+  it('for someone who has trained already it just ends', async () => {
+    useStore.getState().update(s => { s.routines = [{ id: 'mine', name: 'Mine', ex: [] }]; s.workouts = [{ id: 'w', d: '2026-12-01', entries: [] }] }, false)
+    await run('done', null, '/stats')
+    await click(btn('Let’s go'))
+    expect(tourState()).toBe(null)
+    expect(tapped).toBe(null)
+    expect(where).toBe('/home')
+  })
+  it('the plan tutorial from the closing card runs from its start, and the tour counts as seen', async () => {
+    await run('done', null, '/stats')
     await click(card().querySelector('.tour-tut'))
     expect(tourState()).toEqual({ kind: 'run', at: null, flow: 'plan' })
     expect(readTour().done).toBeGreaterThan(0)
     expect(step()).toBe('p-intro')
-    expect(card().textContent).toContain('This one is for real')
+    expect(card().textContent).toContain('Nothing is kept until you tap Save plan.')
   })
   it('with reduced motion the spotlight jumps instead of gliding', async () => {
     vi.stubGlobal('matchMedia', q => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }))
-    await run('plan-mode')
+    await run('today')
     expect(document.querySelector('.tour-hole').style.transition).toBe('none')
+  })
+})
+
+describe('back (the browser’s and Android’s)', () => {
+  const browserBack = async () => { await act(async () => { goTo(-1) }); await settle(250) }
+  // Whatever back did: no card is left on a screen its stop is not on.
+  it('the browser’s back off the stop’s screen closes the card when no earlier stop is there', async () => {
+    await render({}, '/settings')
+    await act(async () => { goTo('/home') })
+    await act(async () => { openTour({ kind: 'run', at: 'start' }) })
+    await settle()
+    expect(step()).toBe('start')
+    await browserBack()
+    expect(where).toBe('/settings')
+    expect(tourState()).toBe(null)
+    expect(card()).toBe(null)
+    expect(readTour().done).toBeGreaterThan(0)
+  })
+  it('the browser’s back goes to the stop of that screen when there is one, and keeps the draft', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    expect(step()).toBe('p-name')
+    await browserBack()
+    expect(where).toBe('/plan')
+    expect(step()).toBe('p-new')
+    expect(document.querySelector('.tour-hole')).toBeTruthy()
+    expect(useStore.getState().S.routines).toHaveLength(1)
+  })
+  it('a back that stays on the screen (a sheet’s entry) leaves the tour alone', async () => {
+    await run('stats', null, '/stats')
+    await act(async () => { goTo('/stats') })
+    await browserBack()
+    expect(step()).toBe('stats')
+  })
+  it('Android’s back goes back one stop, and closes on the first', async () => {
+    await run('start')
+    await act(async () => { expect(tourBack()).toBe(true) })
+    await settle()
+    expect(step()).toBe('today')
+    await act(async () => { expect(tourBack()).toBe(true) })
+    await settle()
+    expect(tourState()).toBe(null)
+    expect(readTour().done).toBeGreaterThan(0)
+    expect(tourBack()).toBe(false)
+  })
+  it('Android’s back out of the practice workout leaves the copy and its screen', async () => {
+    await run('set')
+    expect(where).toBe('/workout')
+    await act(async () => { tourBack() })
+    await settle()
+    expect(step()).toBe('start')
+    expect(where).toBe('/home')
+    expect(useStore.getState().tourSandbox).toBeFalsy()
+  })
+  it('Android’s back goes past a way to a screen that is on already, not forward again', async () => {
+    await run('b-go-settings', 'backup', '/home')
+    expect(step()).toBe('b-go-settings')
+    await act(async () => { tourBack() })
+    await settle(500)
+    expect(step()).toBe('b-intro')
+    await act(async () => { tourBack() })
+    await settle()
+    expect(tourState()).toBe(null)
+  })
+  it('Android’s back closes a sheet of the stop first', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    await click(btn('Next'))
+    await click(anchor('routine-add'))
+    await settle(200)
+    expect(step()).toBe('p-pick')
+    await act(async () => { tourBack() })
+    await settle(500)
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(step()).toBe('p-add')
+  })
+})
+
+describe('a fast double tap', () => {
+  const twice = async get => { await act(async () => { get()?.click() }); await settle(120); await act(async () => { get()?.click() }); await settle(150) }
+  beforeEach(() => { _setTapGuard(400) })
+  it('on Next moves one stop, not two', async () => {
+    await run('b-export', 'backup', '/settings/data')
+    await settle(450)
+    expect(step()).toBe('b-export')
+    await twice(() => btn('Next'))
+    expect(step()).toBe('b-csv')
+    await settle(450)
+    await click(btn('Next'))
+    expect(step()).not.toBe('b-csv')
+  })
+  it('on the set’s tick does not take the tick back', async () => {
+    await run('tick')
+    let ticks = 0
+    anchor('tick').addEventListener('click', () => { ticks++ })
+    await twice(() => anchor('tick'))
+    expect(ticks).toBe(1)
+  })
+  it('on Show me presses once', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    await settle(450)
+    await click(btn('Next'))
+    expect(step()).toBe('p-add')
+    await settle(450)
+    const open = vi.spyOn(useUI.getState(), 'openSheet')
+    await act(async () => { btn('Show me').click(); btn('Show me')?.click() })
+    await settle(200)
+    expect(open).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('the ways between screens', () => {
   it('points at the real tab and waits for the tap, then goes on on the new screen', async () => {
-    await run('go-plan')
+    await run('p-go', 'plan')
     expect(where).toBe('/home')
-    expect(card().textContent).toContain('Tap Plan')
+    expect(card().textContent).toContain('Routines are made in Plan. Tap it.')
     expect(btn('Next')).toBeUndefined()
     expect(btn('Show me')).toBeTruthy()
     // the hole lets the tap through: no pane over it
     expect(document.querySelectorAll('.tour-block').length).toBe(4)
     await settle(300)
-    expect(step()).toBe('go-plan')   // it waits
+    expect(step()).toBe('p-go')   // it waits
     await click(anchor('tab-plan'))
     expect(tapped).toBe('tab-plan')
     expect(where).toBe('/plan')
-    expect(step()).toBe('plan-mode')
-    // Back takes the tour to the screen the way started from, to be shown again
-    await click(btn('Back'))
-    expect(step()).toBe('go-plan')
-    expect(where).toBe('/home')
+    expect(step()).toBe('p-new')
   })
   it('Show me taps it for you', async () => {
-    await run('go-stats')
+    await run('e-go-stats', 'edit')
     await click(btn('Show me'))
     expect(tapped).toBe('tab-stats')
     expect(where).toBe('/stats')
-    expect(step()).toBe('stats')
+    expect(step()).toBe('e-history')
   })
   it('Settings is shown the way it is reached: Home first, then the gear', async () => {
-    await run('stats', null, '/stats')
+    await run('b-intro', 'backup', '/stats')
     await click(btn('Next'))
-    await settle(300)
-    expect(step()).toBe('go-home')
+    expect(step()).toBe('b-go-home')
     await click(anchor('tab-home'))
-    expect(step()).toBe('go-settings')
+    expect(step()).toBe('b-go-settings')
     await click(anchor('settings-gear'))
     expect(where).toBe('/settings')
-    // top to bottom, as the screen lists them since #1105: Units & language comes before Look & Home
-    expect(step()).toBe('units')
+    expect(step()).toBe('b-data')
+  })
+  it('a stop whose element is missing goes back to the one that brings it up', async () => {
+    await act(async () => { openTour({ kind: 'run', at: 'p-go', flow: 'plan' }) })
+    await render({ hidden: ['plan-new'] })
+    await click(btn('Show me'))
+    await settle(400)
+    expect(step()).toBe('p-views')   // no New routine on the Schedule side: the way to Routines first
   })
 })
 
@@ -346,7 +502,7 @@ describe('the practice workout', () => {
     useStore.getState().update(s => { s.routines = [{ id: 'mine', name: 'Mine', ex: [] }] }, false)
     const real = useStore.getState().S
     const saved = localStorage.getItem('gym_state_v1')
-    await run('start', null, '/library')
+    await run('start')
     expect(card().textContent).toContain('Tap it for a practice run')
     await click(anchor('start'))
     expect(tapped).toBe(null)   // the app's own Start never heard of it
@@ -357,7 +513,7 @@ describe('the practice workout', () => {
     expect(st.S.active.tour).toBe(true)
     expect(st.S.routines.map(r => r.id)).toEqual(['mine', SAMPLE_ROUTINE_ID])
     expect(localStorage.getItem('gym_state_v1')).toBe(saved)
-    // Back to the Library: the sample is thrown away
+    // Back to Home: the sample is thrown away
     await click(btn('Back'))
     expect(useStore.getState().tourSandbox).toBe(false)
     expect(useStore.getState().S).toBe(real)
@@ -374,12 +530,12 @@ describe('the practice workout', () => {
     expect(useStore.getState().S.active).toBeFalsy()
     expect(where).toBe('/home')
   })
-  it('the practice is over before the way to Stats, on Home', async () => {
+  it('the practice is over by the time it shows Stats', async () => {
     await run('finish')
     await click(btn('Next'))
-    expect(step()).toBe('go-stats')
+    expect(step()).toBe('stats')
     expect(useStore.getState().tourSandbox).toBe(false)
-    expect(where).toBe('/home')
+    expect(where).toBe('/stats')
   })
 })
 

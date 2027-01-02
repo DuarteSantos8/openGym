@@ -66,6 +66,15 @@ public enum HealthWriteCore {
         return v
     }
 
+    /// The resting calories to put on a workout: what a watch measured over the same stretch, when that covers
+    /// it; else the page's estimate (a watch put on for the last ten minutes knows only those). nil without an
+    /// estimate: the page sends one only beside active calories (lib/health-connect.js, #2109).
+    public static func basal(estimate: Double?, measured: Double?) -> (kcal: Double, measured: Bool)? {
+        guard let estimate = kcal(estimate) else { return nil }
+        if let worn = kcal(measured), worn >= estimate / 2 { return (worn, true) }
+        return (estimate, false)
+    }
+
     /// Whether a weigh-in from the page may be written.
     public static func weight(id: String?, time: Double?, kg: Double?, now: Double) -> Bool {
         guard let id = id, !id.isEmpty, let time = time, let kg = kg else { return false }

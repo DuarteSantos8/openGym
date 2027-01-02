@@ -46,8 +46,17 @@ describe('Add routine mid-session sheet', () => {
     useStore.setState({ S, user: null })
   }
 
+  it('goes on to what was added when everything before it is done (a stretch block, QA 1.4.8)', () => {
+    setup()
+    addRoutineToSessionSheet()
+    const host = renderTop()
+    act(() => { rowFor(host, 'Core').click() })
+    expect(useStore.getState().S.active.cur).toBe(1)
+  })
+
   it('appends the picked routine’s entries with rid, updates routineIds + name, toasts', () => {
     setup()
+    useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: s.S.active.entries.map(e => ({ ...e, sets: [...e.sets, { w: 60, r: 5, done: false }] })) } } }))
     addRoutineToSessionSheet()
     const host = renderTop()
     act(() => { rowFor(host, 'Core').click() })

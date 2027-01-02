@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, tnf } from '../lib/i18n.js'
 import { fmtNum, fmtDate } from '../lib/format.ts'
 import {
   CARDIO_KINDS, KIND_LABEL, KIND_ICON, GOALS_MAX, GOAL_MAX, STEP, unitsOf, cardioGoalsOf, withCardioGoals,
@@ -18,7 +18,7 @@ import { Button, Row, Section, Segmented, Stepper } from './ui.jsx'
 /** "45 min", "3 sessions", "5 km", "1,000 m". */
 export function amountText(v, u) {
   if (u === 'min') return t('{0} min', fmtNum(v))
-  if (u === 'n') return t('{0} sessions', fmtNum(v))
+  if (u === 'n') return tnf('{0} session', '{0} sessions', v, fmtNum(v))
   return `${fmtNum(v)} ${u}`
 }
 /** "45 of 150 min", "2 of 3 sessions", "4.2 of 10 km". */

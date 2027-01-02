@@ -10,6 +10,7 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { routinesOnDay } from '../lib/day-edit.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -55,7 +56,7 @@ export default function TabBar({ onStart, onPick }) {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
     if (!S.active) {
-      // Settings → Workout → Start button (#930): every tap asks which workout.
+      // Settings → Workout → Fine-tuning → Start button (#930): every tap asks which workout.
       if (S.startPick === 'ask' && onPick) { onPick(); return }
       // A day trained separately (#908) starts its next session not done yet.
       if (dayApart(S, todayISO())) {
@@ -65,7 +66,7 @@ export default function TabBar({ onStart, onPick }) {
       // exercises, otherwise fall through to the picker.
       // Today's plan done already: ask what to train instead of starting the same routine again.
       } else if (planDoneOn(S, todayISO())) { if (onPick) { onPick(); return } }
-      else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
+      else if (routinesOnDay(S, effectiveRoutines(S, todayISO()), todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
     }
     nav('/workout')
   }
@@ -92,14 +93,15 @@ export default function TabBar({ onStart, onPick }) {
           glyph is always play: start and resume are one concept, and an exercise is a dumbbell.
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
-          clock to run. */}
+          clock to run. An edit says just that, since "Edit workout" is wider than a tab;
+          its name starts with the word on screen, for voice control. */}
       <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
         onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
-        aria-label={running ? t('Resume') : undefined}>
+        aria-label={running ? t('Resume') : S.active?.editingWorkoutId && cur !== 'workout' ? t('Edit') + ', ' + t('Workout') : undefined}>
         <span className="cir"><Icon name="play" /></span>
         {running ? <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>
-          : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
+          : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit') : t('Resume')) : t('Start')}</span>}
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
       <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />

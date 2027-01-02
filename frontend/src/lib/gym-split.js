@@ -22,6 +22,15 @@
 // sessions never do: a first visit starts from the plan, as a new exercise would.
 //
 // An exercise that is not split reads everything, exactly as before; nothing here runs for it.
+//
+// Every reader that holds a number against the history goes through here (#2014, asked for by
+// @lsopenad). Three questions, three answers:
+//   - now, in a workout or before one: gymSplitView(S, exId), the place you are at;
+//   - about one saved session: gymSplitView(S, exId, entryContext(w, en)), the place it was at;
+//   - a page about the lift, away from the gym: gymStandingView, the place you are at, or while
+//     nothing was done there the one it was last done at.
+// The shared readers (bestWeightFor, e1rmSeries, recordBaseline and the like) ask the first
+// question by themselves. A view made for another answer is marked, and they leave it alone.
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 export const BRAND_MAX = 40
@@ -79,6 +88,10 @@ export function matchesContext(entryCtx, ctx) {
 }
 const unlabelled = c => c.gym == null && !c.brand
 
+// The exercises a view was already read for, so a reader further down does not narrow it again.
+const READ = Symbol('gymSplit')
+const marked = (S, exId, workouts) => ({ ...S, workouts, [READ]: new Set([...(S[READ] || []), exId]) })
+
 // One view per (workouts list, exercise, place): the readers ask many times per render.
 const cache = new WeakMap()
 
@@ -86,10 +99,15 @@ const cache = new WeakMap()
  * S as a split exercise sees it from where it is done now: the workouts with that exercise's
  * entries from other gyms or brands taken out (the workouts themselves and every other exercise
  * left as they are). S itself for an exercise that is not split, or when there are no workouts.
+ * `at` reads it from another place: a saved workout's own (entryContext).
+ * @param {any} S
+ * @param {any} exId
+ * @param {{ gym: any, brand: string } | null} [at]
  */
-export function gymSplitView(S, exId) {
+export function gymSplitView(S, exId, at = null) {
   if (!isGymSplit(S, exId) || !Array.isArray(S?.workouts) || !S.workouts.length) return S
-  const ctx = contextOf(S, exId)
+  if (!at && S[READ]?.has(exId)) return S
+  const ctx = at || contextOf(S, exId)
   const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
   let byKey = cache.get(S.workouts)
   if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }
@@ -108,8 +126,43 @@ export function gymSplitView(S, exId) {
     })
     byKey.set(key, workouts)
   }
-  return { ...S, workouts }
+  return marked(S, exId, workouts)
 }
+
+const lastOf = (S, exId) => {
+  for (let i = S.workouts.length - 1; i >= 0; i--) {
+    const en = (S.workouts[i]?.entries || []).find(e => e && e.id === exId)
+    if (en) return { w: S.workouts[i], en }
+  }
+  return null
+}
+
+/**
+ * S for a page about a split exercise (Stats, the calculators): its numbers where you are now, or
+ * while there are none there, those of the place it was last done at. S itself when not split.
+ */
+export function gymStandingView(S, exId) {
+  const here = gymSplitView(S, exId)
+  if (here === S || lastOf(here, exId)) return here
+  const last = lastOf(S, exId)
+  return last ? gymSplitView(S, exId, entryContext(last.w, last.en)) : here
+}
+
+/** Whether `view` (S read at a place) holds nothing of a split exercise done elsewhere: the first
+ *  time at a gym. That sets a baseline there, not a record. */
+export const firstHere = (S, view, exId) => view !== S && !lastOf(view, exId) && !!lastOf(S, exId)
+
+/** gymStandingView for every split exercise at once, for what reads the whole log. */
+export const gymStandingAll = S => Object.keys(isMap(S?.exGym) ? S.exGym : {}).reduce(gymStandingView, S)
+
+/** Whether two saved entries of an exercise may be compared: always when it is not split. */
+export function samePlace(S, exId, a, b) {
+  if (!isGymSplit(S, exId)) return true
+  return matchesContext(a, b) || (unlabelled(a) && unlabelled(b))
+}
+
+/** What an exercise's running history is filed under: its id, and for a split one its place too. */
+export const historyKey = (S, w, en) => (isGymSplit(S, en.id) ? en.id + '\u0000' + (placeKey(w, en) || '') : en.id)
 
 /** The line a split exercise shows in a workout: "Big gym · Life Fitness", or '' when not split. */
 export function splitLabel(S, exId, gymName) {
@@ -145,11 +198,15 @@ export function placesOf(S, exId) {
   return [...out.values()]
 }
 
-/** S with only the entries of `exId` done at place `key` (placesOf); S itself for no key. */
+/** S with only the entries of `exId` done at place `key` (placesOf); every place for no key. */
 export function onlyPlace(S, exId, key) {
-  if (!key || !Array.isArray(S?.workouts)) return S
-  return { ...S, workouts: S.workouts.map(w => {
+  if (!Array.isArray(S?.workouts)) return S
+  if (!key) return isGymSplit(S, exId) ? marked(S, exId, S.workouts) : S
+  return marked(S, exId, S.workouts.map(w => {
     if (!(w?.entries || []).some(e => e && e.id === exId)) return w
     return { ...w, entries: w.entries.filter(e => !(e && e.id === exId) || placeKey(w, e) === key) }
-  }) }
+  }))
 }
+
+/** The place (placesOf key) the newest entry of `exId` in this view was done at, or null. */
+export const lastPlaceKey = (S, exId) => { const l = Array.isArray(S?.workouts) ? lastOf(S, exId) : null; return l && placeKey(l.w, l.en) }

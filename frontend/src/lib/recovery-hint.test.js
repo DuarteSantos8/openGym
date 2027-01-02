@@ -24,6 +24,10 @@ const hint = (S, now = NOW) => recoveryHint(S, { now, today: TODAY, fatigue: fat
 const HISTORY = [legs(12), upper(10), legs(6), upper(4), legs(1)]
 
 describe('recoveryHint', () => {
+  it('reads the same with years of older workouts before it', () => {
+    const old = Array.from({ length: 60 }, (_, i) => { const x = new Date(2026, 9, 28 - 40 - i * 7, 18); return { ...legs(1), id: 'old' + i, d: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`, start: +x, end: +x + 3600e3, entries: [{ id: '0294', sets: sets(5) }] } }).reverse()
+    expect(hint(state([...old, ...HISTORY]))).toEqual(hint(state(HISTORY)))
+  })
   it('freestyle: the region still recovering, and the other one as the idea for today', () => {
     const h = hint(state(HISTORY))
     expect(h).toEqual({ kind: 'split', region: 'legs', day: '2026-10-27' })

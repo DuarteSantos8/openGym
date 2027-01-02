@@ -71,7 +71,12 @@ export async function api(path, opts) {
   // is served, so a subpath deployment reaches its own API instead of the proxy's root.
   const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
   const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
-  return request(url, Object.assign({}, init, { headers }), ms)
+  try { return await request(url, Object.assign({}, init, { headers }), ms) }
+  catch (e) {
+    // Which request it was, for the sync's own words ("Failed to fetch" names none).
+    try { e.req = (init.method || 'GET').toUpperCase() + ' ' + path.split('?')[0] } catch { /* not an object */ }
+    throw e
+  }
 }
 
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
@@ -131,15 +136,17 @@ export async function gzipInit(init) {
 }
 
 // An answer from Cloudflare Access rather than from openGym: a 401/403 whose body is not openGym's
-// JSON from a Cloudflare edge (cf-ray) or with Access's own markers, or any answer that ended on
-// Access's sign-in page (the redirect a request without a valid token gets).
+// JSON and that carries Access's own markers, or any answer that ended on Access's sign-in page
+// (the redirect a request without a valid token gets). cf-ray is on everything Cloudflare passes
+// on, a firewall rule or the reverse proxy behind it included (#2078), so it only counts when this
+// request carried an Access service token, which Access may refuse without any marker (#1529).
 const header = (r, k) => { try { return (r.headers && typeof r.headers.get === 'function' && r.headers.get(k)) || '' } catch { return '' } }
-export function cfAccessRefusal(r, body) {
+export function cfAccessRefusal(r, body, withToken = false) {
   const url = String((r && r.url) || '')
   if (/\.cloudflareaccess\.com\//i.test(url) || /\/cdn-cgi\/access\//i.test(url)) return true
   if (!r || (r.status !== 401 && r.status !== 403)) return false
   if (body && typeof body.error === 'string') return false   // openGym's own refusal
-  return !!(header(r, 'cf-ray') || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
+  return !!((withToken && header(r, 'cf-ray')) || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
 }
 
 async function exchange(url, init) {
@@ -150,7 +157,12 @@ async function exchange(url, init) {
   const body = parsed && data && typeof data === 'object' ? data : null
   // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
   // error, or as "not openGym" for its login page. Its own words say what to look at.
-  if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
+  if (cfAccessRefusal(r, body, !!init?.headers?.['CF-Access-Client-Id'])) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
+  // A 401/403 in anyone else's words: a firewall, a forward-auth, the reverse proxy. openGym never
+  // saw the request, so it must not sign anyone out (useStore `foreign`).
+  if ((r.status === 401 || r.status === 403) && typeof body?.error !== 'string') {
+    throw Object.assign(failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status), { data: body || {} })
+  }
   // The body rides along on the error: a 409 from /api/data carries the server's document.
   if (!r.ok) { const e = new Error(refusal(r.status, body)); e.status = r.status; e.data = body || {}; throw e }
   if (!body) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status)
@@ -331,6 +343,8 @@ async function nativeWhy(base, ms) {
     return String(e?.message || e || '').replace(/\s+/g, ' ').trim().slice(0, 200)
   } finally { clearTimeout(timer) }
 }
+/** The sync details (lib/sync-details.ts): what the paired server's /api/health says right now. */
+export const probeServer = (ms = PROBE_MS) => (MOBILE && !remoteBase ? Promise.resolve(null) : healthAnswer(remoteBase || appBase().replace(/\/$/, ''), ms))
 async function whyUnreachable(base, ms) {
   let reached = false
   const ctl = typeof AbortController === 'function' ? new AbortController() : null

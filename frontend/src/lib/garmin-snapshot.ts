@@ -24,7 +24,7 @@
 // Pure: lib/watch-sync.js makes it with every snapshot when the watch link says a Garmin is there
 // (status `garmin`), and the native bridge (the Connect IQ Mobile SDK on the phone: GarminLink in
 // android/app/src/ciq and ios/App/App) sends it as a Connect IQ dictionary.
-import type { GarminActiveIn, GarminEntry, GarminEntryIn, GarminLook, GarminSnapshot, LeanRow, ReadySession, WatchSnapshot, WatchSnapshotSettings } from '../types/watch.ts'
+import type { GarminActiveIn, GarminEntry, GarminEntryIn, GarminLook, GarminSnapshot, LeanRow, ReadySession, WatchSet, WatchSnapshot, WatchSnapshotSettings } from '../types/watch.ts'
 
 export const GARMIN_SNAPSHOT_VERSION = 1
 // Connect IQ hands a message to the app as one object in its memory; older watches give a watch
@@ -32,6 +32,14 @@ export const GARMIN_SNAPSHOT_VERSION = 1
 // Instinct 2 (92 KB for the app, the 1.4.5 watch round) parses 3.2 KB and runs out of memory at
 // 3.5 KB, so 3 KB.
 export const GARMIN_MAX_BYTES = 3 * 1024
+// And at most this many sets, whatever their bytes: on the watch each is a dictionary of its own, held
+// twice while a message comes in (the message, and the workout it replaces). In the simulator a
+// Forerunner 245 (128 KB) ran out of memory on a workout of long supersets, the 1.4.6 watch app too
+// (sim/run.sh soak). The superset up now is not cut for this: a six-exercise circuit of four sets
+// (24) goes whole (#1471).
+export const GARMIN_ROWS_MAX = 24
+// From this many on the other exercises' "last time" stays home as well.
+export const GARMIN_ROWS_LEAN = 16
 // How many routines besides today's the watch lists.
 export const GARMIN_OTHERS_MAX = 8
 // How many of the newest applied event ids go along (the watch's outbox lets go of those). A
@@ -154,12 +162,18 @@ const slim = <T extends object>(e: T, ...keys: string[]): T => { const o = { ...
 // (the bridges leave nulls out anyway; counted here they cost a long routine its exercises).
 const leanRow = (row: object | null | undefined): LeanRow => Object.fromEntries(Object.entries(row || {}).filter(([, v]) => v != null && v !== false))
 const nameOnly = (r: { routineIds?: string[]; name?: string }): ReadySession => ({ routineIds: r.routineIds || [], name: r.name || '', entries: [] })
+// A set without its rating (#1603): the Garmin app has no place for it, so it would only cost bytes.
+const unrated = (row: Partial<WatchSet>): Partial<WatchSet> => {
+  const out = slim(row, 'rpe', 'rir')
+  if (out.sides) out.sides = { L: slim(out.sides.L, 'rpe', 'rir'), R: slim(out.sides.R, 'rpe', 'rir') }
+  return out
+}
 // A running workout's exercise as the watch reads it: the same lean rows (a set not done and not a
 // warm-up goes without `done: false`, `warmup: false`, `sec: null`), and the exercise without its
 // nulls and noes, without `mode` when it is reps and without `step` when it is the watch's own
 // default (2.5 kg, 5 lb: Core.stepOf). Half the bytes: a six-exercise circuit fits (#1471).
 const leanEntry = (e: GarminEntryIn, unit: string): GarminEntry => {
-  const out: GarminEntry = { ...(leanRow(e) as Omit<GarminEntry, 'sets'>), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(r) : r)) }
+  const out: GarminEntry = { ...(leanRow(e) as Omit<GarminEntry, 'sets'>), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(unrated(r)) : r)) }
   if (out.mode === 'reps') delete out.mode
   if (out.step === ((e.unit || unit) === 'lb' ? 5 : 2.5)) delete out.step
   return out
@@ -177,7 +191,7 @@ const shortName = <E extends { name?: string }>(e: E): E => ({ ...e, name: cutNa
 /**
  * The snapshot (buildSnapshot's, with settings, streak and discarded as startWatchSync adds them)
  * made into what a Garmin watch gets. Under `max` bytes as JSON, cutting first what matters least:
- * the other routines' count, the records, the "last time" lines, today's exercises (the watch then
+ * the other routines' count, the "last time" lines, today's exercises (the watch then
  * asks the phone to start it), then the block after the one up now (whole: half a superset would
  * be done in the wrong order), long names, and last of all the members of the superset up now
  * that come furthest after it (#1471: a six-exercise circuit did not fit). The exercise up now
@@ -210,10 +224,10 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   if (A && Array.isArray(A.entries)) {
     const win = garminWindow(A)
     const { progress, volume } = garminTotals(A)
-    // The Garmin watch has no Muscles page and shows no session note: both would only cost bytes
+    // The Garmin watch has no Muscles page and shows no session note and no records: they would only cost bytes
     // (a long note filled the snapshot the watch has little room for, #1729).
     const { entries, muscleNames, note: _note, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles'), A.unit), i })) }
+    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles', 'best'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready
@@ -228,7 +242,6 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   }
   const steps = [
     () => { if (out.ready) out.ready.others = out.ready.others.slice(0, 4) },
-    () => { if (out.active) out.active.entries = out.active.entries.map(e => slim(e, 'best')) },
     () => { if (out.active) out.active.entries = out.active.entries.map(e => (e.i === upNow ? e : slim(e, 'last'))) },
     () => { if (out.ready?.today) out.ready.today = nameOnly(out.ready.today) },
     () => { if (out.active) out.active.entries = out.active.entries.map(e => slim(e, 'last')) },
@@ -248,10 +261,22 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   const inBlock = (i: number | undefined) => { const [lo, hi] = blockOf(A!.entries, upNow); return i! >= lo && i! <= hi }
   const doing = A && Array.isArray(A.entries) ? garminDoing(A) : -1
   const inDoing = (i: number | undefined) => { if (doing < 0) return false; const [lo, hi] = blockOf(A!.entries, doing); return i! >= lo && i! <= hi }
+  const rows = (): number => (out.active?.entries || []).reduce((n, e) => n + e.sets.length, 0)
+  // Too many sets: the blocks after go first, then the rest of the superset being done (the phone
+  // looks at another one meanwhile), and the exercise being done itself (#1692) only when the
+  // superset up now leaves no room for it.
+  if (out.active && upNow >= 0 && rows() > GARMIN_ROWS_MAX) {
+    out.active.entries = out.active.entries.filter(e => inBlock(e.i) || inDoing(e.i))
+    if (rows() > GARMIN_ROWS_MAX) out.active.entries = out.active.entries.filter(e => inBlock(e.i) || e.i === doing)
+    if (rows() > GARMIN_ROWS_MAX) out.active.entries = out.active.entries.filter(e => inBlock(e.i))
+  }
+  if (out.active && rows() >= GARMIN_ROWS_LEAN) out.active.entries = out.active.entries.map(e => (e.i === upNow ? e : slim(e, 'last')))
   for (const step of steps) {
     if (bytesOf(out) <= max) break
     step()
   }
+  // the same for bytes: before anything of the superset up now goes
+  if (out.active && upNow >= 0 && bytesOf(out) > max) out.active.entries = out.active.entries.filter(e => inBlock(e.i) || e.i === doing)
   // Still too big (a circuit of many exercises with long names): the superset's exercises that
   // come furthest after the one up now go, one by one. The phone's next snapshot, a set later,
   // brings them again.

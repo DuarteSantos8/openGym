@@ -55,6 +55,9 @@ public final class WatchEventQueue {
         return new JSONArray(rows.subList(from, rows.size()));
     }
 
+    /** Whether `eventJson` is an event `add` can store: one with an id and a type. */
+    public static boolean isEvent(String eventJson) { return add(new JSONArray(), eventJson, 0) != null; }
+
     /** The events, in order, for the page's drain. */
     public static JSONArray events(JSONArray queue) {
         JSONArray out = new JSONArray();

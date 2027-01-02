@@ -17,6 +17,7 @@
 // Only our own stickers: nothing here reads, copies or emulates a gym's access card.
 import { effectiveRoutineIds, effectiveRoutines } from './history.ts'
 import { canonicalExId } from './exercises.ts'
+import { routinesOnDay } from './day-edit.ts'
 
 export const TAG_HOST = 'opengym.ch'
 export const TAG_PATH = '/nfc'
@@ -105,7 +106,7 @@ export function routeTag(S, tag, { today, hasExercise = () => false } = {}) {
     const st = { ...S, routines: S.routines || [], week: S.week || {}, dayPlan: S.dayPlan || {} }
     let ids = []
     try {
-      if (effectiveRoutines(st, today).some(r => r.ex && r.ex.length)) ids = effectiveRoutineIds(st, today)
+      if (routinesOnDay(st, effectiveRoutines(st, today), today).some(r => r.ex && r.ex.length)) ids = effectiveRoutineIds(st, today)
     } catch { ids = [] }
     return ids.length ? { do: 'start', ids } : { do: 'open-start' }
   }

@@ -356,6 +356,48 @@ test('reauth: only for a linked profile, and the provider has to sign in the sam
   assert.equal(landed(other).get('oidc-error'), 'wrong-account');
 });
 
+// #1798: a strict cookie stays behind on the way back from the provider. `cookie` is what the
+// browser sends once our own page asks again.
+async function strictReturn(h, { query, start, cookie }) {
+  const s = await h.get('/api/oidc/start' + query, { cookie: start });
+  const flow = cookieNamed(s, 'gymoidc');
+  const auth = await fetch(s.headers.get('location'), { redirect: 'manual' });
+  const back = '/api/oidc/callback?' + new URL(auth.headers.get('location')).searchParams;
+  const page = await h.get(back, { cookie: flow });
+  const html = await page.text();
+  const to = /http-equiv="refresh" content="0;url=([^"]+)"/.exec(html)?.[1].replace(/&amp;/g, '&');
+  if (!to) return { page, html };
+  const cb = await h.get('/api/oidc/callback' + to, { cookie: [flow, cookie].filter(Boolean).join('; ') });
+  return { page, html, to, cb, location: cb.headers.get('location') || '', session: sessionOf(cb), flow };
+}
+test('SESSION_SAMESITE=strict: reauth asks again from our own page, and still wants the same person signed in (#1798)', async t => {
+  const h = await setup(t, { env: { SESSION_SAMESITE: 'strict' } });
+  const first = await roundTrip(h);
+  assert.equal(landed(first).get('oidc'), 'signed-in', 'a plain sign-in needs no session and no second ask');
+  const me = first.session;
+  const ok = await strictReturn(h, { query: '?mode=reauth', start: me, cookie: me });
+  assert.equal(ok.page.status, 200);
+  assert.equal(ok.page.headers.get('cache-control'), 'no-store');
+  assert.equal(ok.page.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(ok.page.headers.getSetCookie().length, 0, 'nothing is granted yet');
+  assert.equal(landed(ok).get('oidc'), 'confirmed');
+  // Signed out meanwhile: the second ask carries no session either, and that is the end of it.
+  const out = await strictReturn(h, { query: '?mode=reauth', start: me });
+  assert.equal(landed(out).get('oidc-error'), 'link-expired');
+  assert.equal(out.session, null);
+  // The one-time state is spent.
+  const replay = await h.get('/api/oidc/callback' + ok.to, { cookie: ok.flow + '; ' + me });
+  assert.equal(new URL(replay.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'state');
+});
+
+test('SESSION_SAMESITE=lax: a callback without a session is refused at once, as before', async t => {
+  const h = await setup(t);
+  const first = await roundTrip(h);
+  const r = await strictReturn(h, { query: '?mode=reauth', start: first.session, cookie: first.session });
+  assert.equal(r.to, undefined);
+  assert.equal(new URL(r.page.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'link-expired');
+});
+
 test('OIDC_ONLY: no passkey sign-ups, no passkey sign-in for members, admins keep theirs', async t => {
   const member = softPasskey(ORIGIN), admin = softPasskey(ORIGIN);
   const users = [{ id: 'u_m', name: 'Mo', created: new Date().toISOString() }, { id: 'u_a', name: 'Al', created: new Date().toISOString(), admin: true, owner: true }];

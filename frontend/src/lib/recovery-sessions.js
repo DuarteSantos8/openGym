@@ -2,7 +2,7 @@
 // taps with how long it took. They are not workouts: no sets, no volume, no PRs, and they stay out
 // of everything that reads S.workouts. They show in History and the month calendar beside the
 // workouts, in the journal when they carry a note, and they count for the week streak only when
-// the profile asks for it (`S.recoveryStreak`, Settings → Look & Home; the walk is
+// the profile asks for it (`S.recoveryStreak`, Settings → Look & Home → Streak; the walk is
 // api/coach/core/streak.js, shared with the server so a trainer sees the same number).
 //
 // Stored one entry per session, keyed by its id, the way day photos are (lib/day-photos.js):
@@ -16,7 +16,7 @@ import { NOTE_MAX } from './history.ts'
 
 export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'walk', 'other']
 export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', walk: 'Easy walk', other: 'Other recovery' }
-export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'heart', stretch: 'stretch', walk: 'steps', other: 'sparkles' }
+export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'heart', stretch: 'stretch', walk: 'steps', other: 'recovery' }
 // The durations the sheet offers in one tap, in minutes, per kind (a typed one is fine too).
 export const RECOVERY_PRESETS = { sauna: [10, 15, 20], cold: [2, 3, 5], massage: [30, 45, 60], stretch: [10, 20, 30], walk: [20, 30, 45], other: [10, 20, 30] }
 export const RECOVERY_MIN_MAX = 600

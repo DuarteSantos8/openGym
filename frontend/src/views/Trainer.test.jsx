@@ -46,6 +46,11 @@ function render(el) {
 }
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
 const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+// React listens for input events and reads the value through the native setter, not the property.
+const type = (el, text) => act(() => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+})
 const byText = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 const today = new Date().toISOString().slice(0, 10)
 const lv = (o = {}) => ({ metrics: 'view', workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', photos: 'off', notes: 'off', nutrition: 'off', ...o })
@@ -96,6 +101,16 @@ describe('the trainer list', () => {
     await settle()
     await click(byText(host, 'PRs'))
     expect([...host.querySelectorAll('.tr-row-t')].map(n => n.textContent)).toEqual(['Lea Sommer'])
+  })
+  // #2088: the box got the change event, not its text, so it showed "[object Object]" and matched
+  // nobody. Typing a name now keeps the text and narrows the list to it.
+  it('searches members by the text typed, not the event', async () => {
+    const host = render(<TrainerPage />)
+    await settle()
+    const box = host.querySelector('input[aria-label="Search members"]')
+    await type(box, 'tim')
+    expect(box.value).toBe('tim')
+    expect([...host.querySelectorAll('.tr-row-t')].map(n => n.textContent)).toEqual(['Tim Roth'])
   })
   it('opens a member, and assigns to several at once', async () => {
     const host = render(<TrainerPage />)

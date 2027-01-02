@@ -269,3 +269,24 @@ test('nutrition: reads openNutrition\'s own summary.v1 names (energy, carbohydra
     { date: '2026-10-05', kcal: 2512, protein: 171, carbs: 280, fat: null, target: { kcal: 2600, protein: 170 }, logged: true, proteinMeals: 4 });
   assert.equal(cleanDay({ date: '2026-10-05', kcal: null }).kcal, null);
 });
+
+test('volume and the estimated 1RM read a workout like the app (#2374)', () => {
+  const lv = { metrics: 'view', workouts: 'view' };
+  const see = (sets, more = {}) => {
+    const p = project({ unit: 'kg', workouts: [{ id: 'w', d: '2026-11-03', entries: [{ id: 'x', sets }], ...more }] }, lv, { today: '2026-11-05' });
+    return [p.workouts.list[0].volume, p.metrics.stats.lifts[0]?.e1rm];
+  };
+  assert.equal(see([{ w: 80, r: 8, done: true, type: 'dropset', drops: [{ w: 64, r: 8 }] }])[0], 1152);
+  assert.equal(see([{ w: 20, r: 10, done: true }], { vol: 400 })[0], 400);
+  assert.deepEqual(see([{ w: 20, r: 22, done: true, sides: { L: { w: 20, r: 12, done: true }, R: { w: 20, r: 10, done: true } } }]), [440, 28]);
+  assert.deepEqual(see([{ w: 90, r: 9, done: true, type: 'restpause', cluster: true, clusters: [{ r: 3 }, { r: 3 }, { r: 3 }] }]), [810, 99]);
+  assert.deepEqual(see([{ w: 100, r: 11, done: true, type: 'restpause', act: true, clusters: [{ r: 3 }, { r: 2 }] }])[1], 120);
+});
+
+test('a trainer correcting a set drops the volume saved with the workout', () => {
+  const S = { ...base(), workouts: [{ id: 'w1', d: '2026-11-03', vol: 300, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] }] };
+  applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', name: 'New name' }]), { by, t: 10 });
+  assert.equal(S.workouts[0].vol, 300);
+  applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', sets: [{ e: 0, s: 0, ex: 'bench', r: 8 }] }]), { by, t: 11 });
+  assert.equal(S.workouts[0].vol, undefined);
+});

@@ -85,7 +85,7 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
     const top = flatSets(sets).reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
     if (!top || !(Number(top.r) > 0)) return null
     const r = Math.round(Number(top.r))
-    return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : t('{0} reps', r)
+    return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : tn('{0} rep', '{0} reps', r)
   }
   const score = s => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
   const top = sets.reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
@@ -124,10 +124,12 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
   }
   const ms = workoutDuration(w)
   const hr = workoutHr(w)
+  const vol = volumeOf(w, state, warmups)
   const records = lifts.filter(l => l.pr).length
   const stats = [
     ...(ms >= 60000 ? [{ id: 'duration', label: t('Duration'), value: fmtDur(ms) }] : []),
-    { id: 'volume', label: t('Volume'), value: fmtVol(volumeOf(w, state, warmups), unit) },
+    // None for a run or a plank session: "0 kg" is no news.
+    ...(vol > 0 ? [{ id: 'volume', label: t('Volume'), value: fmtVol(vol, unit) }] : []),
     { id: 'sets', label: t('Sets'), value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
     { id: 'prs', label: t('PRs'), value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
     ...(hr ? [{ id: 'hr', label: t('Heart rate'), value: t('{0} bpm', hr.avg), icon: 'heart' }] : []),

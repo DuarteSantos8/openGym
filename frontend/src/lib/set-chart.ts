@@ -265,6 +265,6 @@ export function planSeconds(rows: ChartRow[], { mode = 'reps', side = false, tec
     if (x.type === 'restpause') return (x.total ?? 0) * 3 + (x.pauses ?? 0) * (x.pause ?? 0)
     return Math.max(0, Math.ceil(r.n / (x.size || 1)) - 1) * (x.pause ?? 0)
   }
-  const per = (r: ChartRow, i: number): number => ((mode === 'time' ? r.n : mode === 'cardio' ? r.n * 60 : mode === 'distance' ? r.n : ((r.n + (r.to ?? r.n)) / 2) * 3) + inside(r, i)) * (side && (mode === 'reps' || mode === 'time') ? 2 : 1)
+  const per = (r: ChartRow, i: number): number => ((mode === 'time' ? (r.n + (r.to ?? r.n)) / 2 : mode === 'cardio' ? r.n * 60 : mode === 'distance' ? r.n : ((r.n + (r.to ?? r.n)) / 2) * 3) + inside(r, i)) * (side && (mode === 'reps' || mode === 'time') ? 2 : 1)
   return Math.round(rows.reduce((a, r, i) => a + per(r, i) + (i < rows.length - 1 ? r.rest ?? 0 : 0), 0))
 }

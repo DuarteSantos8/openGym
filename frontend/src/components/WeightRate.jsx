@@ -58,7 +58,7 @@ function RateGoalSheet({ close }) {
     </div>
     {rate.enough && <div className="small" style={{ marginBottom: 12 }}><b>{rateText(rate, S.unit)}</b></div>}
     <Segmented value={dir} onChange={setDir}
-      options={[{ value: 'lose', label: t('Lose') }, { value: 'gain', label: t('Gain') }, { value: 'hold', label: t('Hold') }]} />
+      options={[{ value: 'lose', label: t('Lose') }, { value: 'gain', label: t('Gain') }, { value: 'hold', label: t('Maintain') }]} />
     <div style={{ height: 10 }} />
     <Segmented value={by} onChange={setBy}
       options={[{ value: '%', label: t('% of body weight') }, { value: 'w', label: S.unit }]} />

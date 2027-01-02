@@ -12,8 +12,10 @@
  */
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
+import { placedWorkouts, placeNumbers } from './places.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
+import { weekStartOf, weekKeyOf } from './streak.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
 
 export const CONTRACT = 1;
@@ -86,7 +88,7 @@ const weekday = d => (typeof d === 'number' ? d : typeof d === 'string' && /^\d$
 // any id an import or an older build ever wrote, and no room for a paragraph.
 export const ID_MAX = 64;
 // The progression engine's policies (frontend/src/lib/progression.js POLICIES, validate.js).
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'timeDouble', 'wendler', 'accumulation'];
 const ident = v => (typeof v === 'string' ? v.slice(0, ID_MAX) : typeof v === 'number' && Number.isFinite(v) ? v : null);
 const policy = v => (POLICIES.includes(v) ? v : null);
 // A finite number, or a number written as a short string (the app writes numbers, but a
@@ -179,7 +181,7 @@ export const isWarmupSet = s => {
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
   return s?.warmup === true;
 };
-function readSession(entry, fallback) {
+export function readSession(entry, fallback) {
   const target = (entry && entry.target) || fallback || {};
   const ex = LIB_BY_ID.get(entry?.id);
   const mode = modeOf(target, ex);
@@ -227,7 +229,7 @@ function cleanEx(e, custom) {
   o.mode = mode;
   const put = (k, v) => { if (num(v) !== undefined) o[k] = v; };
   if (mode === 'cardio') { put('min', e.min); put('speed', e.speed); }
-  else if (mode === 'time') { put('sec', e.sec); if (e.weight) put('weight', e.weight); }
+  else if (mode === 'time') { put('sec', e.sec); put('secMin', e.secMin); if (e.weight) put('weight', e.weight); }
   else { put('reps', e.reps); if (e.weight) put('weight', e.weight); }
   if (policy(e.prog)) o.prog = e.prog;
   if (e.inc > 0) put('inc', e.inc);
@@ -300,24 +302,41 @@ function programmeWeekOut(w) {
 export function programmesOut(S, now) {
   const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
   const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
-  return all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
-    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
-    .slice(0, MAX_PROGRAMMES)
-    .map(p => {
+  const sorted = all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+  const picked = sorted.slice(0, MAX_PROGRAMMES);
+  // The running block always makes the list, however many newer ones were saved after it.
+  const live = run && sorted.find(p => p.id === run.id);
+  if (live && !picked.includes(live)) picked[MAX_PROGRAMMES - 1] = live;
+  return picked.map(p => {
       const weeks = list(p.weeks).slice(0, 16).map(programmeWeekOut);
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
+      const n = weeks.length || 1;
+      const week = running ? runWeek(run, now, S) : 0;
+      const paused = running && Number.isFinite(Date.parse(day(run.pausedOn) ?? ''));
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
-        ...(running ? { running: { startedOn: day(run.startedOn), week: runWeek(run, now, weeks.length || 1), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
+        // Past its last week the block is over (the app's programmeStatus calls it done): `done`, so a final deload week is not read as current. Paused: the week is frozen at the pause, as in the app.
+        ...(running ? { running: { startedOn: day(run.startedOn), week: Math.min(week, n), ...(week > n ? { done: true } : {}), ...(paused ? { paused: true } : {}) } } : {})
       };
     });
 }
-// The week of the block a running programme is in today, by whole weeks since it started (the
-// app counts calendar weeks from the profile's week start; a week either way is close enough here).
-function runWeek(run, now, weeks) {
-  const start = Date.parse(String(run.startedOn).slice(0, 10) + 'T12:00:00Z');
-  if (!Number.isFinite(start)) return 1;
-  return Math.min(weeks, Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
+// The week of the block a running programme is in, as the app counts it (programmeStatus): calendar
+// weeks from the profile's week start, frozen at the day it was paused. Days are UTC dates here.
+function runWeek(run, now, S) {
+  const start = day(run.startedOn);
+  if (!start || !Number.isFinite(Date.parse(start))) return 1;
+  const at0 = new Date(Number.isFinite(now) ? now : Date.now());
+  // The user's own calendar date (their reminder zone, like the app); UTC without a usable zone.
+  let today = iso(at0);
+  try { if (S?.reminder?.tz) today = new Intl.DateTimeFormat('en-CA', { timeZone: S.reminder.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at0); } catch { /* bad zone: UTC */ }
+  // An impossible date ("2026-00-01") passes day() but would throw below: treat it as no pause.
+  const p = day(run.pausedOn);
+  const pausedOn = p && Number.isFinite(Date.parse(p)) ? p : null;
+  const at = pausedOn && pausedOn < today ? pausedOn : today;
+  const ws = weekStartOf(S);
+  const weeks = Math.round((Date.parse(weekKeyOf(at, ws) + 'T12:00:00Z') - Date.parse(weekKeyOf(start, ws) + 'T12:00:00Z')) / (7 * 86400000));
+  return Math.max(1, weeks + 1);
 }
 /**
  * The plan reduced to exactly the fields that decide whether it has *changed* — mode-aware,
@@ -412,8 +431,11 @@ function aggregates(S, workouts, custom = customOf(S)) {
   const byEx = new Map();
   const planCfg = new Map();
   (S.routines || []).forEach(r => (r.ex || []).forEach(e => planCfg.set(e.id, e)));
-  (S.workouts || []).forEach(w => (w.entries || []).forEach(en => {
+  // Kept per gym: a lighter stack at the other gym is no missed target (core/places.js).
+  const at = placeNumbers(S), place = new Map();
+  placedWorkouts(S).forEach(w => (w.entries || []).forEach(en => {
     if (!en.sets?.some(s => s.done)) return;
+    place.set(en.id, at(w, en));
     if (!byEx.has(en.id)) byEx.set(en.id, []);
     byEx.get(en.id).push(readSession(en, planCfg.get(en.id)));
   }));
@@ -421,7 +443,7 @@ function aggregates(S, workouts, custom = customOf(S)) {
   for (const [id, sessions] of byEx) {
     const stalls = stallCount(sessions);
     if (stalls > 0 || sessions.length >= 3) {
-      exercises.push({ id: ident(id), name: nameOf(id, custom), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
+      exercises.push({ id: ident(id), name: nameOf(id, custom), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok, ...(place.get(id) ? { place: place.get(id) } : {}) });
     }
   }
 
@@ -499,7 +521,7 @@ const targetOf = en => (en.target && typeof en.target === 'object'
   : null);
 
 /** One older workout as a summary: what was done, the top set, whether targets were hit. */
-function compactWorkout(w, custom) {
+function compactWorkout(w, custom, place) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
@@ -517,6 +539,7 @@ function compactWorkout(w, custom) {
       return {
         id: ident(en.id),
         name: nameOf(en.id, custom),
+        ...(place?.(w, en) ? { place: place(w, en) } : {}),
         done: done.length + '/' + sets.length,
         ...(target ? { target: fmtSet({ w: target.weight, r: target.reps, sec: target.sec }) } : {}),
         ...(top ? { top: fmtSet(top) } : {})
@@ -526,7 +549,7 @@ function compactWorkout(w, custom) {
 }
 
 /** One workout, reduced to what a coach reads. */
-function cleanWorkout(w, custom) {
+function cleanWorkout(w, custom, place) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
@@ -534,17 +557,22 @@ function cleanWorkout(w, custom) {
     ...(w.rating ? { rating: typeof w.rating === 'number' ? w.rating : text(String(w.rating), 20) } : {}),
     ...(w.note ? { note: String(w.note).slice(0, NOTE_MAX) } : {}),
     prs: list(w.prs).length,
-    entries: entriesOf(w).map(en => ({
-      id: ident(en.id),
-      name: nameOf(en.id, custom),
-      target: targetOf(en),
-      // A set's own note rides along like the workout's note above (the app's set menu → Note).
-      sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
-        const o = cleanSet(s);
-        if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
-        return o;
-      })
-    }))
+    entries: entriesOf(w).map(en => {
+      const sg = typeof en.sg === 'string' && en.sg ? ident(en.sg) : null;
+      return {
+        id: ident(en.id),
+        name: nameOf(en.id, custom),
+        ...(place?.(w, en) ? { place: place(w, en) } : {}),
+        ...(sg ? { sg } : {}),
+        target: targetOf(en),
+        // A set's own note rides along like the workout's note above (the app's set menu → Note).
+        sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
+          const o = cleanSet(s);
+          if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
+          return o;
+        })
+      };
+    })
   };
 }
 const SET_NOTE_MAX = 140;
@@ -555,10 +583,10 @@ const MAX_SETS_PER_ENTRY = 30;
 const MAX_ENTRIES_TODAY = 40;
 
 /** The session running on the phone as the question is asked, bounded like a logged one. */
-function cleanToday(a, custom) {
+function cleanToday(a, custom, place) {
   if (!a || typeof a !== 'object' || !Array.isArray(a.entries)) return null;
   const w = { ...a, entries: a.entries.filter(en => en && typeof en === 'object').slice(0, MAX_ENTRIES_TODAY), end: null };
-  const out = cleanWorkout(w, custom);
+  const out = cleanWorkout(w, custom, (x, en) => place?.(x, en, true));
   out.minutes = num(a.minutes) ?? null;
   return out;
 }
@@ -638,6 +666,8 @@ export function build(S, opts = {}) {
   const profile = opts.intake || coach.profile || null;
   // The profile's own exercises, resolved for every name below. Built once per payload.
   const custom = customOf(S);
+  // Which gym's machine a set of an exercise kept per gym was done on, as a number (core/places.js).
+  const place = placeNumbers(S);
   // The one clock the payload reads, so a test can pin it.
   const now = Number.isFinite(opts.now) ? opts.now : Date.now();
   const p = {
@@ -718,8 +748,8 @@ export function build(S, opts = {}) {
       const all = (S.workouts || []).filter(x => x && x.d);
       const idx = all.indexOf(w);
       const previous = all.slice(0, idx).filter(x => x.name && x.name === w.name).slice(-3);
-      p.session = { id: ident(w.id) || null, ...cleanWorkout(w, custom) };
-      p.previous = previous.map(x => cleanWorkout(x, custom));
+      p.session = { id: ident(w.id) || null, ...cleanWorkout(w, custom, place) };
+      p.previous = previous.map(x => cleanWorkout(x, custom, place));
       const inSession = new Set(entriesOf(w).map(en => ident(en.id)));
       const agg = aggregates(S, [w], custom);
       p.aggregates = { ...agg, exercises: agg.exercises.filter(e => inSession.has(e.id)) };
@@ -744,10 +774,10 @@ export function build(S, opts = {}) {
     p.window = {
       from: day(workouts[0]?.d),
       to: day(workouts[workouts.length - 1]?.d),
-      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom) : compactWorkout(w, custom)))
+      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom, place) : compactWorkout(w, custom, place)))
     };
     p.aggregates = aggregates(S, workouts, custom);
-    const today = cleanToday(opts.today, custom);
+    const today = cleanToday(opts.today, custom, place);
     if (today) p.today = today;
     // Four weeks of weigh-ins, typed in or synced from Apple Health / Health Connect (they land in
     // the same S.bodyweight). Without them "what do I weigh?" got "I don't know your weight" while
@@ -769,7 +799,7 @@ export function build(S, opts = {}) {
     // can name exactly which one), the last few sessions for the usual loads, and candidates
     // like the exercise asked about (same muscle first) to swap to. The server never holds the
     // running session; the phone sends it, bounded here like a logged one.
-    const today = cleanToday(opts.today, custom);
+    const today = cleanToday(opts.today, custom, place);
     if (today) today.entries = today.entries.map((en, i) => ({ i, ...en }));
     p.today = today;
     const at = Number.isInteger(opts.focus?.entry) ? opts.focus.entry : -1;
@@ -780,7 +810,7 @@ export function build(S, opts = {}) {
     } : null;
     if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
     const recent = (S.workouts || []).filter(w => w && w.d).slice(-ADAPT_RECENT);
-    p.window = { workouts: recent.map(x => compactWorkout(x, custom)) };
+    p.window = { workouts: recent.map(x => compactWorkout(x, custom, place)) };
     p.library = swapSlice(S, p.coachProfile?.equipment?.length ? p.coachProfile.equipment : (p.gym?.equipment || []), entry?.id, {
       keep: (today?.entries || []).map(en => en.id), max: 36
     });
@@ -790,7 +820,7 @@ export function build(S, opts = {}) {
     p.window = {
       from: day(workouts[0]?.d),
       to: day(workouts[workouts.length - 1]?.d),
-      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom) : compactWorkout(w, custom)))
+      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, custom, place) : compactWorkout(w, custom, place)))
     };
     p.aggregates = aggregates(S, workouts, custom);
     p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, p.window.from, null) };
@@ -805,7 +835,7 @@ export function build(S, opts = {}) {
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};
-    (S.workouts || []).forEach(w => (w.entries || []).forEach(en => en.sets?.forEach(s => {
+    placedWorkouts(S).forEach(w => (w.entries || []).forEach(en => en.sets?.forEach(s => {
       if (s.done && s.w > 0 && !isWarmupSet(s)) best[en.id] = Math.max(best[en.id] || 0, s.w);
     })));
     if (Object.keys(best).length) {

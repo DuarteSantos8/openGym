@@ -19,6 +19,12 @@ const EX = { id: 'bench', n: 'bench press', gif: 'bench.mp4', img: 'bench.webp' 
 let host, root, inTap, calls, refuse
 const settle = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
 beforeEach(() => {
+  // On screen from the start: happy-dom's own observer never reports, and a clip waits for that.
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb) { this.cb = cb }
+    observe(el) { queueMicrotask(() => this.cb([{ target: el, isIntersecting: true }])) }
+    unobserve() {}
+  })
   inTap = false
   calls = []
   refuse = true
@@ -35,11 +41,18 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks() })
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 const hint = () => host.querySelector('.gifhint').textContent
 const tap = () => act(() => { inTap = true; host.querySelector('.exmedia').click(); inTap = false })
 
 describe('a built-in clip', () => {
+  it('shows its still until it has played once, and leaves the start to autoplayClip (#2258)', () => {
+    act(() => root.render(<Media ex={EX} />))
+    const video = host.querySelector('video')
+    expect(video.style.backgroundImage).toContain('bench.webp')
+    expect(video.hasAttribute('autoplay')).toBe(false)
+  })
+
   it('reads "tap to play" when autoplay is refused, and the tap plays it inside the gesture', async () => {
     act(() => root.render(<Media ex={EX} />))
     await settle()
